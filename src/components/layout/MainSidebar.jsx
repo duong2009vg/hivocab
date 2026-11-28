@@ -24,7 +24,6 @@ import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useProfileStats } from '../../hooks/useProfileStats.js';
-import { getMasteryBadge } from '../../utils/masteryBadge.js';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'hivocab_sidebar_collapsed';
 
@@ -32,7 +31,7 @@ export function MainSidebar() {
   const { user, signOut, isPaidPro: isPro, isPremium } = useAuth();
   const { currentRoute, navigateTo } = useRoute();
   const { openModal } = useModal();
-  const { streak, wordCount, masteredCount, loading: statsLoading } = useProfileStats();
+  const { streak, wordCount, loading: statsLoading } = useProfileStats();
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -85,12 +84,7 @@ export function MainSidebar() {
       (user?.email ? user.email.split('@')[0] : 'Bạn học')
     : 'Khách trải nghiệm';
 
-  const masteryBadge = getMasteryBadge(masteredCount);
-  const userRank = user
-    ? statsLoading
-      ? 'Đang cập nhật huy hiệu…'
-      : `Huy hiệu: ${masteryBadge.name}`
-    : 'Chưa đăng nhập';
+  const tierLabel = isPremium ? 'PREMIUM' : isPro ? 'PRO' : 'FREE';
   const displayStreak = user ? (statsLoading ? '…' : streak) : 0;
   const displayWordCount = user ? (statsLoading ? '…' : wordCount) : null;
 
@@ -378,7 +372,7 @@ export function MainSidebar() {
               className={`relative w-9 h-9 rounded-full border-2 border-[#382E2B] shadow-[1.5px_1.5px_0px_#382E2B] flex items-center justify-center overflow-visible cursor-pointer transition-all ${
                 activeTab === 'profile' ? 'ring-2 ring-[#4D6B53]' : ''
               }`}
-              title={`${userName} • ${userRank} • ${displayStreak} ngày streak`}
+              title={`${userName} • ${tierLabel} • ${displayStreak} ngày streak`}
               aria-label={`Hồ sơ ${userName}`}
             >
               <div className="w-full h-full rounded-full bg-[#FFE8C2] flex items-center justify-center overflow-hidden">
@@ -430,7 +424,7 @@ export function MainSidebar() {
             <button
               type="button"
               onClick={() => navigateTo('profile')}
-              className={`w-full text-left p-2.5 rounded-2xl border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] flex items-center justify-between gap-2 cursor-pointer transition-all ${
+              className={`w-full text-left p-2.5 rounded-2xl border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] flex items-center gap-2.5 cursor-pointer transition-all ${
                 activeTab === 'profile'
                   ? 'bg-[#E8F1E8] border-[#4D6B53]'
                   : 'bg-[#FFFDF9] hover:bg-[#FAF5EB]'
@@ -438,45 +432,49 @@ export function MainSidebar() {
               title="Xem thông tin và quản lý hồ sơ học viên"
               data-purpose="sidebar-profile-card"
             >
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <div className="relative shrink-0">
-                  <div className="w-9 h-9 rounded-full bg-[#FFE8C2] border-2 border-[#382E2B] flex items-center justify-center text-sm font-bold overflow-hidden">
-                    {user?.user_metadata?.avatar_url ? (
-                      <img
-                        src={user.user_metadata.avatar_url}
-                        alt="Avatar"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <User className="w-5 h-5 text-[#382E2B]" />
-                    )}
-                  </div>
-                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white" />
+              <div className="relative shrink-0">
+                <div className="w-9 h-9 rounded-full bg-[#FFE8C2] border-2 border-[#382E2B] flex items-center justify-center text-sm font-bold overflow-hidden">
+                  {user?.user_metadata?.avatar_url ? (
+                    <img
+                      src={user.user_metadata.avatar_url}
+                      alt="Avatar"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User className="w-5 h-5 text-[#382E2B]" />
+                  )}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <div className="text-xs font-extrabold text-[#382E2B] truncate">{userName}</div>
-                    {isPro && (
-                      <span
-                        className={`profile-pro-badge inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-black border border-[#382E2B] rounded-md shadow-[1px_1px_0px_#382E2B] shrink-0 ${
-                          isPremium
-                            ? 'bg-[#F3E8FF] text-[#6B21A8]'
-                            : 'bg-[#FFE8C2] text-[#8C5311]'
-                        }`}
-                        title={isPremium ? 'Thành viên HiVocab PREMIUM' : 'Thành viên HiVocab PRO'}
-                      >
-                        <Crown className={`w-2.5 h-2.5 shrink-0 ${isPremium ? 'text-[#6B21A8]' : 'text-[#8C5311]'}`} />
-                        <span>{isPremium ? 'PREMIUM' : 'PRO'}</span>
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[10.5px] font-medium text-[#6E6259] truncate">{userRank}</div>
-                </div>
+                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white" />
               </div>
 
-              <div className="flex items-center gap-1 text-xs font-extrabold tabular-nums text-[#C85A3F] bg-[#FBECE7] px-2 py-0.5 rounded-full border border-[#C85A3F]/40 shrink-0 whitespace-nowrap">
-                <Flame className="w-3.5 h-3.5 text-[#C85A3F] shrink-0" />
-                <span>{displayStreak}</span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[12.5px] font-extrabold text-[#382E2B] leading-snug break-words">
+                  {userName}
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-1.5">
+                  {isPro ? (
+                    <span
+                      className={`profile-pro-badge inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-black border border-[#382E2B] rounded-md shadow-[1px_1px_0px_#382E2B] shrink-0 ${
+                        isPremium
+                          ? 'bg-[#F3E8FF] text-[#6B21A8]'
+                          : 'bg-[#FFE8C2] text-[#8C5311]'
+                      }`}
+                      title={isPremium ? 'Thành viên HiVocab PREMIUM' : 'Thành viên HiVocab PRO'}
+                    >
+                      <Crown className={`w-2.5 h-2.5 shrink-0 ${isPremium ? 'text-[#6B21A8]' : 'text-[#8C5311]'}`} />
+                      <span>{isPremium ? 'PREMIUM' : 'PRO'}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-extrabold text-[#6E6259] bg-[#F4EFE6] border border-[#382E2B]/25 rounded-md shrink-0">
+                      FREE
+                    </span>
+                  )}
+
+                  <div className="flex items-center gap-1 text-[11px] font-extrabold tabular-nums text-[#C85A3F] bg-[#FBECE7] px-2 py-0.5 rounded-full border border-[#C85A3F]/40 shrink-0 whitespace-nowrap ml-auto">
+                    <Flame className="w-3 h-3 text-[#C85A3F] shrink-0" />
+                    <span>{displayStreak}</span>
+                  </div>
+                </div>
               </div>
             </button>
 

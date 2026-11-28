@@ -112,7 +112,27 @@ export function PageVocabulary() {
 
   const [selectedWordId, setSelectedWordId] = useState(null);
   const [showSrsStrip, setShowSrsStrip] = useState(true);
+  const [isMobileAddMenuOpen, setIsMobileAddMenuOpen] = useState(false);
   const desktopSearchRef = useRef(null);
+  const mobileAddMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!isMobileAddMenuOpen) return undefined;
+    const handlePointerDown = (e) => {
+      if (mobileAddMenuRef.current && !mobileAddMenuRef.current.contains(e.target)) {
+        setIsMobileAddMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setIsMobileAddMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMobileAddMenuOpen]);
 
   // Sync selected word
   useEffect(() => {
@@ -228,54 +248,100 @@ export function PageVocabulary() {
       {/* ========================================================================= */}
       <div className="block lg:hidden w-full max-w-[430px] mx-auto min-h-screen pb-28 px-4 pt-2 pwa-safe-top">
         {/* Title & Header Section */}
-        <section className="space-y-3 pt-2">
+        <section className="pt-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-2xl font-black tracking-tight text-[#382E2B] font-['Quicksand',sans-serif] truncate">
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[#382E2B] font-['Quicksand',sans-serif] truncate">
                 Sổ từ cá nhân
               </h1>
-              <span className="inline-block px-2.5 py-0.5 text-[11px] font-extrabold text-[#35523B] bg-[#EAF3EB] border border-[#4D6B53]/50 rounded-full tabular-nums shrink-0">
+              <span className="inline-block px-2 py-0.5 text-[11px] font-extrabold text-[#35523B] bg-[#EAF3EB] border border-[#4D6B53]/50 rounded-full tabular-nums shrink-0">
                 {total} từ
               </span>
             </div>
-            <button
-              type="button"
-              onClick={handleStartReview}
-              className="px-3 py-1.5 rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs font-extrabold border-2 border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B] active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap"
-            >
-              Ôn tập ({srsStats.due || 0})
-            </button>
-          </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center gap-2 pt-0.5">
-            <button
-              onClick={handleOpenAddWord}
-              className="flex-1 min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 bg-[#D95D39] hover:bg-[#BF4D2C] text-white rounded-2xl border-2 border-[#382E2B] shadow-[2px_2.5px_0px_#382E2B] active:scale-95 transition-transform text-sm font-extrabold cursor-pointer"
-              type="button"
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>Thêm từ mới</span>
-            </button>
-            <button
-              onClick={handleOpenBulkAdd}
-              className="flex-1 min-h-[44px] flex items-center justify-center gap-1.5 py-2.5 px-3 bg-[#FFFDF9] text-[#382E2B] border-2 border-[#382E2B] rounded-2xl shadow-[2px_2.5px_0px_#382E2B] active:scale-95 transition-transform text-sm font-extrabold cursor-pointer"
-              type="button"
-            >
-              <Layers className="w-4 h-4 text-[#382E2B] shrink-0" />
-              <span>Thêm hàng loạt</span>
-            </button>
-            <button
-              aria-label="Cài đặt"
-              onClick={() => navigateTo('settings')}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#FAF5EB] border-2 border-[#382E2B] text-[#382E2B] rounded-2xl shadow-[1.5px_2px_0px_#382E2B] active:scale-90 transition-transform cursor-pointer"
-              type="button"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <circle cx="12" cy="8" r="4"></circle>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 20v-1a6 6 0 0 1 12 0v1"></path>
-              </svg>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleStartReview}
+                className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs font-extrabold border-2 border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B] active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap tabular-nums"
+              >
+                Ôn tập ({srsStats.due || 0})
+              </button>
+
+              <div className="relative" ref={mobileAddMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileAddMenuOpen((prev) => !prev)}
+                  aria-label="Thêm từ vựng"
+                  aria-expanded={isMobileAddMenuOpen}
+                  aria-haspopup="menu"
+                  className={`w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border-2 border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B] active:scale-95 transition-all cursor-pointer ${
+                    isMobileAddMenuOpen
+                      ? 'bg-[#382E2B] text-white'
+                      : 'bg-[#D95D39] hover:bg-[#BF4D2C] text-white'
+                  }`}
+                >
+                  <Plus
+                    className={`w-5 h-5 stroke-[2.6] transition-transform duration-200 ${
+                      isMobileAddMenuOpen ? 'rotate-45' : 'rotate-0'
+                    }`}
+                  />
+                </button>
+
+                {isMobileAddMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-[calc(100%+8px)] w-60 bg-[#FFFDF9] rounded-2xl border-2 border-[#382E2B] shadow-[3px_4px_0px_#382E2B] p-1.5 z-50 fade-in"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsMobileAddMenuOpen(false);
+                        handleOpenAddWord();
+                      }}
+                      className="w-full min-h-[46px] flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#FAF5EB] active:bg-[#F3E9D8] text-left transition-colors cursor-pointer"
+                    >
+                      <span className="w-8 h-8 rounded-xl bg-[#D95D39] text-white flex items-center justify-center shrink-0 border border-[#382E2B]">
+                        <Plus className="w-4 h-4 stroke-[2.5]" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-black text-[#382E2B] leading-tight">
+                          Thêm từ mới
+                        </div>
+                        <div className="text-[11px] font-semibold text-[#6E6259] truncate mt-0.5">
+                          Nhập từng từ &amp; tra nghĩa
+                        </div>
+                      </div>
+                    </button>
+
+                    <div className="my-1 border-t border-dashed border-[#E3D7C5]" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsMobileAddMenuOpen(false);
+                        handleOpenBulkAdd();
+                      }}
+                      className="w-full min-h-[46px] flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#FAF5EB] active:bg-[#F3E9D8] text-left transition-colors cursor-pointer"
+                    >
+                      <span className="w-8 h-8 rounded-xl bg-[#EAF3EB] text-[#35523B] flex items-center justify-center shrink-0 border border-[#382E2B]">
+                        <Layers className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-black text-[#382E2B] leading-tight">
+                          Thêm hàng loạt
+                        </div>
+                        <div className="text-[11px] font-semibold text-[#6E6259] truncate mt-0.5">
+                          Dán danh sách nhiều từ
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </section>
 

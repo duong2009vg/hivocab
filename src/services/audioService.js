@@ -20,6 +20,16 @@ const SOUND_PATHS = {
   ],
 };
 
+const TYPING_SOUND_PATHS = {
+  keys: [
+    '/data/sound/typing-key-1.mp3',
+    '/data/sound/typing-key-2.mp3',
+    '/data/sound/typing-key-3.mp3',
+  ],
+  space: '/data/sound/typing-space.mp3',
+  backspace: '/data/sound/typing-backspace.mp3',
+};
+
 // ─── Web Audio API Fallback Tone Synthesizer ─────────────────────────────────
 function playWebAudioTone(type) {
   if (typeof window === 'undefined') return;
@@ -68,7 +78,11 @@ class SoundEngine {
     this._correctIdx = 0;
     this._incorrectIdx = 0;
     this._sfxCtx = null;
-    this._noiseBuffer = null;
+    this._typingRawBytes = new Map();
+    this._typingBuffers = new Map();
+    this._typingLoadPromise = null;
+    this._typingFallbackPool = new Map();
+    this._lastTypingKeyIdx = -1;
 
     if (typeof window !== 'undefined') {
       try {
@@ -171,17 +185,6 @@ class SoundEngine {
       if (this._sfxCtx.state === 'suspended') {
         this._sfxCtx.resume().catch(() => {});
       }
-      if (!this._noiseBuffer && this._sfxCtx) {
-        const sr = this._sfxCtx.sampleRate || 44100;
-        const len = Math.floor(sr * 0.045);
-        const buf = this._sfxCtx.createBuffer(1, len, sr);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < len; i += 1) {
-          // Sharp exponential decay impulse noise for mechanical keycap feel
-          ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
-        }
-        this._noiseBuffer = buf;
-      }
       return this._sfxCtx;
     } catch (_) {
       return null;
@@ -189,91 +192,137 @@ class SoundEngine {
   }
 
   /**
-   * Zero-latency mechanical / typewriter keystroke SFX synthesized via shared Web Audio API.
+   * Preload real recorded mechanical keyboard MP3 samples (~12 KB total)
+   * and decode them into Web Audio AudioBuffers for 0ms polyphonic playback.
+   */
+  preloadTypingSounds() {
+    if (typeof window === 'undefined' || typeof fetch !== 'function') {
+      return Promise.resolve();
+    }
+    if (this._typingLoadPromise) {
+      // Decode any already-fetched bytes if AudioContext became available later
+      this._decodeFetchedTypingBytes();
+      return this._typingLoadPromise;
+    }
+
+    const allUrls = [
+      ...TYPING_SOUND_PATHS.keys,
+      TYPING_SOUND_PATHS.space,
+      TYPING_SOUND_PATHS.backspace,
+    ];
+
+    this._typingLoadPromise = Promise.all(
+      allUrls.map(async (url) => {
+        try {
+          if (!this._typingRawBytes.has(url)) {
+            const res = await fetch(url);
+            if (!res.ok) return;
+            const buf = await res.arrayBuffer();
+            this._typingRawBytes.set(url, buf);
+          }
+          await this._decodeSingleTypingUrl(url);
+        } catch (_) {}
+      })
+    );
+    return this._typingLoadPromise;
+  }
+
+  async _decodeSingleTypingUrl(url) {
+    if (this._typingBuffers.has(url)) return;
+    const raw = this._typingRawBytes.get(url);
+    const ctx = this._ensureSfxContext();
+    if (!raw || !ctx || typeof ctx.decodeAudioData !== 'function') return;
+    try {
+      // Pass a slice copy because decodeAudioData detaches its input ArrayBuffer
+      const decoded = await ctx.decodeAudioData(raw.slice(0));
+      this._typingBuffers.set(url, decoded);
+    } catch (_) {}
+  }
+
+  _decodeFetchedTypingBytes() {
+    if (!this._typingRawBytes.size) return;
+    for (const url of this._typingRawBytes.keys()) {
+      if (!this._typingBuffers.has(url)) {
+        this._decodeSingleTypingUrl(url);
+      }
+    }
+  }
+
+  _playHtmlFallbackKey(url, volume = 0.6) {
+    if (typeof Audio === 'undefined') return;
+    try {
+      let pool = this._typingFallbackPool.get(url);
+      if (!pool) {
+        pool = [];
+        this._typingFallbackPool.set(url, pool);
+      }
+      let audio = pool.find((a) => a.paused || a.ended);
+      if (!audio) {
+        if (pool.length < 4) {
+          audio = new Audio(url);
+          audio.preload = 'auto';
+          pool.push(audio);
+        } else {
+          audio = pool[0];
+        }
+      }
+      audio.volume = volume;
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } catch (_) {}
+  }
+
+  _pickTypingSample(kind) {
+    if (kind === 'backspace') {
+      return { url: TYPING_SOUND_PATHS.backspace, gain: 0.58, rate: 0.98 + Math.random() * 0.04 };
+    }
+    if (kind === 'space' || kind === 'wordComplete') {
+      return { url: TYPING_SOUND_PATHS.space, gain: 0.68, rate: 0.98 + Math.random() * 0.04 };
+    }
+    if (kind === 'hint') {
+      return { url: TYPING_SOUND_PATHS.keys[1], gain: 0.45, rate: 1.12 };
+    }
+    const keys = TYPING_SOUND_PATHS.keys;
+    let idx = Math.floor(Math.random() * keys.length);
+    if (keys.length > 1 && idx === this._lastTypingKeyIdx) {
+      idx = (idx + 1 + Math.floor(Math.random() * (keys.length - 1))) % keys.length;
+    }
+    this._lastTypingKeyIdx = idx;
+    return {
+      url: keys[idx],
+      gain: 0.62,
+      rate: 0.97 + Math.random() * 0.06,
+    };
+  }
+
+  /**
+   * Real mechanical keyboard typing SFX powered by pre-decoded Web Audio API buffers
+   * (with polyphonic zero-cutoff playback + HTMLAudio fallback).
    * kind: 'char' | 'wordComplete' | 'space' | 'backspace' | 'hint'
    */
   playKeyType(kind = 'char') {
     if (this._isMuted) return;
     const ctx = this._ensureSfxContext();
-    if (!ctx || !this._noiseBuffer) return;
+    this.preloadTypingSounds();
 
-    try {
-      const now = ctx.currentTime;
-      const jitter = 0.92 + Math.random() * 0.16; // Organic ±8% variation per keystroke
+    const { url, gain, rate } = this._pickTypingSample(kind);
+    const buffer = this._typingBuffers.get(url);
 
-      if (kind === 'hint') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(560, now);
-        osc.frequency.exponentialRampToValueAtTime(780, now + 0.045);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.08);
+    if (ctx && buffer) {
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.playbackRate.setValueAtTime(rate, ctx.currentTime);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(gain, ctx.currentTime);
+        src.connect(g);
+        g.connect(ctx.destination);
+        src.start(0);
         return;
-      }
+      } catch (_) {}
+    }
 
-      // Layer 1: Crisp mechanical keycap transient click (bandpass noise burst)
-      const noise = ctx.createBufferSource();
-      noise.buffer = this._noiseBuffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      const clickGain = ctx.createGain();
-
-      if (kind === 'backspace') {
-        filter.frequency.setValueAtTime(980 * jitter, now);
-        filter.Q.setValueAtTime(1.4, now);
-        clickGain.gain.setValueAtTime(0.11, now);
-        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
-      } else if (kind === 'space' || kind === 'wordComplete') {
-        filter.frequency.setValueAtTime(1250 * jitter, now);
-        filter.Q.setValueAtTime(1.2, now);
-        clickGain.gain.setValueAtTime(0.18, now);
-        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
-      } else {
-        filter.frequency.setValueAtTime(2450 * jitter, now);
-        filter.Q.setValueAtTime(1.7, now);
-        clickGain.gain.setValueAtTime(0.16, now);
-        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
-      }
-
-      noise.connect(filter);
-      filter.connect(clickGain);
-      clickGain.connect(ctx.destination);
-      noise.start(now);
-      noise.stop(now + 0.04);
-
-      // Layer 2: Warm wooden/tactile switch body thock
-      const osc = ctx.createOscillator();
-      const bodyGain = ctx.createGain();
-      osc.type = 'triangle';
-
-      if (kind === 'backspace') {
-        osc.frequency.setValueAtTime(125 * jitter, now);
-        osc.frequency.exponentialRampToValueAtTime(60, now + 0.022);
-        bodyGain.gain.setValueAtTime(0.075, now);
-        bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.026);
-      } else if (kind === 'space' || kind === 'wordComplete') {
-        osc.frequency.setValueAtTime(118 * jitter, now);
-        osc.frequency.exponentialRampToValueAtTime(48, now + 0.036);
-        bodyGain.gain.setValueAtTime(0.14, now);
-        bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
-      } else {
-        osc.frequency.setValueAtTime(165 * jitter, now);
-        osc.frequency.exponentialRampToValueAtTime(68, now + 0.022);
-        bodyGain.gain.setValueAtTime(0.105, now);
-        bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
-      }
-
-      osc.connect(bodyGain);
-      bodyGain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.045);
-    } catch (_) {}
+    this._playHtmlFallbackKey(url, Math.min(1, gain));
   }
 
   isMuted() {

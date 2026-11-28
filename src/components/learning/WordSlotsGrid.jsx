@@ -1,7 +1,7 @@
 // src/components/learning/WordSlotsGrid.jsx
 // Clean underline-style word typing canvas (inspired by minimal dictation underline UX)
 // Single native hidden input for zero-lag typing on Desktop + Mobile + per-keystroke SFX.
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { HiSound } from '../../services/audioService.js';
 
 function cleanTypedChars(raw) {
@@ -56,6 +56,10 @@ export default function WordSlotsGrid({
   onCheckSubmit,
 }) {
   const [isFocused, setIsFocused] = useState(false);
+
+  useEffect(() => {
+    HiSound.preloadTypingSounds?.();
+  }, []);
 
   const partMeta = useMemo(() => {
     let offset = 0;
