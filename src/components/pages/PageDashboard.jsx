@@ -34,6 +34,13 @@ import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
 import { getWordsDueForReview } from '../../services/db.js';
 import { IeltsGoalModal, getIeltsVocabStandard } from '../modals/IeltsGoalModal.jsx';
+import {
+  CrayonCard,
+  CrayonButton,
+  CrayonChip,
+  CrayonTabs,
+  CrayonInput,
+} from '../ui/crayon/index.jsx';
 
 const DAILY_WORDS_POOL = [
   {
@@ -887,18 +894,14 @@ export function PageDashboard() {
   return (
     <div
       id="page-dashboard"
-      className="page active min-h-screen text-[#3d352e] font-nunito antialiased bg-[#f7f3eb]"
-      style={{
-        backgroundImage: 'radial-gradient(#dfd5c4 1px, transparent 1px)',
-        backgroundSize: '20px 20px',
-      }}
+      className="page active min-h-screen text-[#3D352E] font-nunito antialiased bg-[#FAF5EB]"
     >
-      {/* MOBILE LAYOUT */}
+      {/* MOBILE LAYOUT — Crayon One UI */}
       <div className="block lg:hidden w-full">
-        <div className="w-full max-w-[430px] min-h-screen flex flex-col px-4 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative mx-auto bg-[#FAF5EB] pwa-safe-top">
+        <div className="w-full max-w-[430px] min-h-screen flex flex-col px-5 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] relative mx-auto bg-[#FAF5EB] pwa-safe-top">
           {/* Header Section */}
           <section className="mt-1 mb-3 flex items-center justify-between">
-            <div className="inline-flex items-center space-x-1.5 bg-[#382E2B] text-[#FFF9F0] py-2 px-3.5 rounded-2xl shadow-sm">
+            <div className="inline-flex items-center space-x-1.5 bg-[#3D352E] text-white py-2 px-4 rounded-full shadow-[0_2px_0px_#211A14]">
               <Flame className="w-4 h-4 text-amber-400 shrink-0" />
               <span className="text-sm font-bold tracking-wide">{streak} Ngày giữ lửa</span>
             </div>
@@ -911,7 +914,7 @@ export function PageDashboard() {
                   navigateTo('settings');
                 }
               }}
-              className="w-10 h-10 rounded-2xl border-2 border-[#382E2B] bg-[#FFFBF2] flex items-center justify-center text-[#382E2B] shadow-sm hover:bg-[#FAF5EB] transition-all overflow-hidden"
+              className="w-11 h-11 rounded-full border-2 border-[#3D352E] bg-white flex items-center justify-center text-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:bg-[#FAF5EB] active:scale-95 transition-all overflow-hidden cursor-pointer"
             >
               {profile?.avatar_url || user?.user_metadata?.avatar_url ? (
                 <img
@@ -983,19 +986,15 @@ export function PageDashboard() {
                 )}
               </p>
             </div>
-            <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
               {heroState === 'ready' && wordsDueCount > 0 ? (
                 <div className="flex flex-col items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleStartReview}
-                    className="inline-flex items-center justify-center space-x-2 px-6 py-2.5 bg-[#759864] hover:bg-[#6A8B5A] text-white text-base font-bold rounded-full border-[2.5px] border-[#382E2B] shadow-[2px_3px_0px_#382E2B] transition-transform active:scale-95 cursor-pointer"
-                  >
+                  <CrayonButton variant="primary" size="lg" onClick={handleStartReview}>
                     <Play className="w-4 h-4 fill-white shrink-0" />
                     <span>Ôn tập ngay ({wordsDueCount} từ)</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
-                  </button>
-                  <span className="text-[11px] font-semibold text-[#786F66]">
+                  </CrayonButton>
+                  <span className="text-[11px] font-semibold text-[#43493E]">
                     {wordsDueCount > 15
                       ? `Gợi ý phiên nhanh ~5 phút (15/${wordsDueCount} từ)`
                       : `Mất tầm ~${Math.max(1, Math.round(wordsDueCount * 0.35))} phút`}
@@ -1003,22 +1002,14 @@ export function PageDashboard() {
                 </div>
               ) : (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('topics')}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#759864] hover:bg-[#6A8B5A] text-white text-sm font-bold rounded-full border-[2.5px] border-[#382E2B] shadow-[2px_3px_0px_#382E2B] transition-transform active:scale-95"
-                  >
+                  <CrayonButton variant="primary" size="lg" onClick={() => navigateTo('topics')}>
                     <FolderOpen className="w-4 h-4 shrink-0" />
                     <span>Học từ mới theo Chủ đề</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('studio')}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-[#FAF5EB] text-[#382E2B] text-sm font-bold rounded-full border-[2.5px] border-[#382E2B] shadow-[2px_3px_0px_#382E2B] transition-transform active:scale-95"
-                  >
+                  </CrayonButton>
+                  <CrayonButton variant="outline" size="lg" onClick={() => navigateTo('studio')}>
                     <Mic className="w-4 h-4 text-[#DE5D53] shrink-0" />
                     <span>Luyện Shadowing</span>
-                  </button>
+                  </CrayonButton>
                 </>
               )}
             </div>
@@ -1027,8 +1018,8 @@ export function PageDashboard() {
           {/* Quick Hub (4 Core Features) */}
           <QuickHubSection items={quickHubItems} onSelectItem={handleSelectQuickHub} variant="mobile" />
 
-          {/* SRS Analytics Card */}
-          <section className="bg-[#FFFDF9] p-4 border-[2.5px] border-[#382E2B] rounded-[26px] shadow-[3px_4px_0px_#382E2B] relative overflow-hidden mb-4">
+          {/* SRS Analytics Card — Crayon One Card */}
+          <CrayonCard as="section" className="relative overflow-hidden mb-4">
             <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#E3D7C5]">
               <div className="flex items-center space-x-2">
                 <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" />
@@ -1103,11 +1094,11 @@ export function PageDashboard() {
 
             <div className="mt-2.5 pt-2.5 border-t border-dashed border-[#E3D7C5] flex items-center justify-between text-xs text-[#6E6259]">
               <span className="font-semibold tabular-nums">Tổng: {total.toLocaleString('vi-VN')} từ</span>
-              <span className="bg-[#FCECE7] text-[#B8452A] border border-[#E5B49A] px-2.5 py-0.5 rounded-full font-extrabold tabular-nums">
+              <CrayonChip tone="coral">
                 Cần ôn: {wordsDueCount} từ
-              </span>
+              </CrayonChip>
             </div>
-          </section>
+          </CrayonCard>
 
           {/* Daily Quests Card */}
           <DailyQuestsCard
@@ -1120,35 +1111,17 @@ export function PageDashboard() {
 
           {/* Compact Tabbed Secondary Panel (Lịch học | Từ hôm nay | Mục tiêu IELTS) */}
           <section className="mb-4">
-            <div
-              role="tablist"
-              aria-label="Tiện ích học tập phụ"
-              className="grid grid-cols-3 gap-1.5 p-1 mb-3 rounded-2xl bg-[#F2E9DA] border-2 border-[#382E2B]"
-            >
-              {[
+            <CrayonTabs
+              ariaLabel="Tiện ích học tập phụ"
+              value={mobileSecondaryTab}
+              onChange={setMobileSecondaryTab}
+              className="mb-3"
+              tabs={[
                 { id: 'calendar', label: 'Lịch học' },
                 { id: 'dailyWord', label: 'Từ hôm nay' },
                 { id: 'ielts', label: 'Mục tiêu' },
-              ].map((t) => {
-                const active = mobileSecondaryTab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setMobileSecondaryTab(t.id)}
-                    className={`min-h-[38px] rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[#382E2B] text-[#FFFDF9] shadow-xs'
-                        : 'text-[#5C524B] hover:text-[#382E2B]'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
+              ]}
+            />
 
             {mobileSecondaryTab === 'dailyWord' && (
               <DailyWordCard
@@ -1162,7 +1135,7 @@ export function PageDashboard() {
             )}
 
             {mobileSecondaryTab === 'calendar' && (
-              <div className="bg-[#FFFDF9] border-[2.5px] border-[#382E2B] rounded-[26px] shadow-[3px_4px_0px_#382E2B] p-4">
+              <CrayonCard>
                 <div className="flex items-center justify-between pb-2 border-b border-dashed border-[#E3D7C5]">
                   <div className="flex items-center space-x-2">
                     <Flame className="w-5 h-5 text-amber-500 shrink-0" />
@@ -1233,13 +1206,13 @@ export function PageDashboard() {
                     Tổng: {totalWords} từ
                   </span>
                 </div>
-              </div>
+              </CrayonCard>
             )}
 
             {mobileSecondaryTab === 'ielts' && (
-              <div
+              <CrayonCard
                 onClick={handleOpenIELTSModal}
-                className="bg-[#FFFDF9] border-[2.5px] border-[#382E2B] rounded-[26px] shadow-[3px_4px_0px_#382E2B] p-4 text-center cursor-pointer active:scale-[0.99] transition-transform"
+                className="text-center cursor-pointer active:scale-[0.99] transition-transform"
               >
                 <Flag className="w-6 h-6 mx-auto mb-1 text-[#D95D39]" />
                 <h3 className="text-base font-extrabold text-[#382E2B]">
@@ -1272,23 +1245,24 @@ export function PageDashboard() {
                     </span>
                   </div>
                 </div>
-                <button
-                  type="button"
+                <CrayonButton
+                  variant="outline"
+                  size="sm"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleOpenIELTSModal();
                   }}
-                  className="mt-3.5 bg-[#FAF5EB] hover:bg-[#F2ECE0] text-[#382E2B] py-2 px-4 rounded-2xl text-xs font-extrabold border-2 border-[#382E2B] inline-flex items-center space-x-1.5 shadow-xs cursor-pointer"
+                  className="mt-3.5"
                 >
-                  <Target className="w-4 h-4 text-[#D95D39]" />
+                  <Target className="w-4 h-4 text-[#DE5D53]" />
                   <span>Tinh chỉnh band điểm mục tiêu</span>
-                </button>
-              </div>
+                </CrayonButton>
+              </CrayonCard>
             )}
           </section>
 
           {/* Exam Hall Card */}
-          <section className="bg-[#FFFDF9] border-[2.5px] border-[#382E2B] rounded-[26px] shadow-[3px_4px_0px_#382E2B] p-4 mb-4">
+          <CrayonCard as="section" className="mb-4">
             <div className="flex items-start space-x-3">
               <GraduationCap className="w-7 h-7 text-[#2A7BA0] shrink-0 mt-0.5" />
               <div className="flex-1">
@@ -1316,16 +1290,17 @@ export function PageDashboard() {
               </div>
             </div>
             <div className="mt-3">
-              <button
-                type="button"
+              <CrayonButton
+                variant="ink"
+                size="lg"
                 onClick={() => navigateTo('exercises')}
-                className="w-full min-h-[44px] bg-[#382E2B] hover:bg-[#2A2220] text-white py-2.5 px-4 rounded-2xl font-extrabold text-sm flex items-center justify-center space-x-2 cursor-pointer"
+                className="w-full"
               >
                 <span>Khám phá lộ trình ngay</span>
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </CrayonButton>
             </div>
-          </section>
+          </CrayonCard>
 
           <footer className="text-center py-2 mb-4">
             <p className="text-[11px] text-[#6E6259] font-semibold">
@@ -1334,14 +1309,14 @@ export function PageDashboard() {
           </footer>
         </div>
 
-        {/* Mobile FAB — Add New Word */}
+        {/* Mobile FAB — Add New Word (Crayon One Coral) */}
         <div className="fixed bottom-[calc(5.65rem+env(safe-area-inset-bottom,0px))] right-4 z-40">
           <button
             type="button"
             onClick={handleOpenAddWord}
             aria-label="Thêm từ mới"
             title="Thêm từ mới"
-            className="w-12 h-12 sm:w-14 sm:h-14 bg-[#D95D39] hover:bg-[#BF4D2C] text-white rounded-full border-[2.5px] border-[#382E2B] shadow-[2px_3px_0px_#382E2B] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+            className="w-12 h-12 sm:w-14 sm:h-14 bg-[#DE5D53] hover:bg-[#C84E45] text-white rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] flex items-center justify-center active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer"
           >
             <Plus className="w-6 h-6 stroke-[2.5]" />
           </button>
@@ -1374,8 +1349,8 @@ export function PageDashboard() {
                   >
                     <Search className="w-4 h-4" />
                   </button>
-                  <input
-                    className="w-full pl-9 pr-8 py-2 text-xs xl:text-sm bg-[#FFFDF9] rounded-full border-2 border-[#382E2B] focus:ring-2 focus:ring-[#4D6B53] focus:outline-none transition-all placeholder:text-[#8E8176]"
+                  <CrayonInput
+                    className="pl-9 pr-8 py-2 text-xs xl:text-sm"
                     placeholder="Tra nhanh từ vựng..."
                     type="text"
                     value={searchQuery}
@@ -1393,19 +1368,20 @@ export function PageDashboard() {
                   )}
                 </form>
 
-                <div className="hidden sm:flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-full bg-[#FCECE7] text-[#B8452A] font-extrabold tabular-nums text-xs xl:text-sm border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] whitespace-nowrap shrink-0">
-                  <Flame className="w-4 h-4 text-[#D98A1C] shrink-0 inline" />
+                <div className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FFF0EE] text-[#A93630] font-extrabold tabular-nums text-xs xl:text-sm border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] whitespace-nowrap shrink-0">
+                  <Flame className="w-4 h-4 text-[#DE5D53] shrink-0 inline" />
                   <span>{streak} ngày</span>
                 </div>
 
-                <button
-                  type="button"
+                <CrayonButton
+                  variant="secondary"
+                  size="sm"
                   onClick={handleOpenAddWord}
-                  className="bg-[#D95D39] hover:bg-[#BF4D2C] text-white font-extrabold text-xs xl:text-sm px-3.5 xl:px-4 py-2 rounded-full border-2 border-[#382E2B] shadow-[2px_2.5px_0px_#382E2B] active:translate-y-0.5 transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="shrink-0"
                 >
                   <Plus className="w-4 h-4 shrink-0" />
                   <span>Thêm từ mới</span>
-                </button>
+                </CrayonButton>
 
                 <div ref={bellRef} className="relative">
                   <button
@@ -1478,7 +1454,11 @@ export function PageDashboard() {
             <div className="dashboard-desktop-grid max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-7 items-start">
               {/* Left column */}
               <div className="dashboard-desktop-column lg:col-span-7 xl:col-span-8 space-y-6">
-                <section className="dashboard-desktop-card dashboard-desktop-hero bg-[#fffdf9] rounded-3xl p-6 lg:p-7 crayon-border shadow-crayon relative overflow-hidden border-2">
+                <CrayonCard
+                  as="section"
+                  padding="lg"
+                  className="dashboard-desktop-card dashboard-desktop-hero relative overflow-hidden"
+                >
                   <div className="relative z-1 flex flex-col md:flex-row items-center gap-5 xl:gap-6 justify-between">
                     <div className="space-y-3.5 flex-1 min-w-0">
                       <h2 className="text-2xl lg:text-3xl font-black text-crayonText font-quicksand leading-tight">
@@ -1548,14 +1528,10 @@ export function PageDashboard() {
                       <div className="pt-1.5 flex flex-wrap items-center gap-3">
                         {heroState === 'ready' && wordsDueCount > 0 ? (
                           <>
-                            <button
-                              type="button"
-                              onClick={handleStartReview}
-                              className="bg-terracotta hover:bg-terracotta-dark text-white text-sm xl:text-base font-black px-5 xl:px-6 py-2.5 xl:py-3 rounded-2xl crayon-border shadow-crayonOrange active:translate-y-1 transition-all flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
-                            >
+                            <CrayonButton variant="primary" size="lg" onClick={handleStartReview}>
                               <Play className="w-4 h-4 fill-white shrink-0" />
                               <span>Ôn tập ngay ({wordsDueCount} từ SRS)</span>
-                            </button>
+                            </CrayonButton>
                             <span className="text-xs font-semibold text-softMuted whitespace-nowrap">
                               {wordsDueCount > 15
                                 ? `Gợi ý phiên nhanh ~5 phút (15/${wordsDueCount} từ)`
@@ -1564,22 +1540,14 @@ export function PageDashboard() {
                           </>
                         ) : (
                           <>
-                            <button
-                              type="button"
-                              onClick={() => navigateTo('topics')}
-                              className="bg-sage hover:bg-sage-dark text-white text-sm xl:text-base font-black px-5 py-2.5 rounded-2xl crayon-border shadow-crayon active:translate-y-0.5 transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
-                            >
+                            <CrayonButton variant="primary" size="lg" onClick={() => navigateTo('topics')}>
                               <FolderOpen className="w-4 h-4 shrink-0" />
                               <span>Học từ mới theo Chủ đề</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => navigateTo('studio')}
-                              className="bg-white hover:bg-cream text-crayonText text-sm xl:text-base font-black px-4 py-2.5 rounded-2xl crayon-border shadow-crayonSm active:translate-y-0.5 transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
-                            >
-                              <Mic className="w-4 h-4 text-terracotta shrink-0" />
+                            </CrayonButton>
+                            <CrayonButton variant="outline" size="lg" onClick={() => navigateTo('studio')}>
+                              <Mic className="w-4 h-4 text-[#DE5D53] shrink-0" />
                               <span>Luyện Shadowing 5 phút</span>
-                            </button>
+                            </CrayonButton>
                           </>
                         )}
                       </div>
@@ -1598,13 +1566,13 @@ export function PageDashboard() {
                       />
                     </div>
                   </div>
-                </section>
+                </CrayonCard>
 
                 {/* Quick Hub (4 Core Features) */}
                 <QuickHubSection items={quickHubItems} onSelectItem={handleSelectQuickHub} variant="desktop" />
 
                 {/* SRS Distribution Card (Classic Bar Design) */}
-                <section className="dashboard-desktop-card bg-[#FFFDF9] rounded-3xl p-6 crayon-border shadow-crayonSm space-y-4">
+                <CrayonCard as="section" padding="lg" className="dashboard-desktop-card space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <h3 className="text-lg font-black text-[#382E2B] font-quicksand flex items-center gap-2">
@@ -1683,7 +1651,7 @@ export function PageDashboard() {
                       );
                     })}
                   </div>
-                </section>
+                </CrayonCard>
 
                 {/* THPT Exam Roadmap Card */}
                 <section className="dashboard-desktop-card bg-gradient-to-r from-[#eef4ee] to-[#f7eee4] rounded-3xl p-6 crayon-border relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-5">

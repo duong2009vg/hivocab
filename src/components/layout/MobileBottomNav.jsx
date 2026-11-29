@@ -180,22 +180,22 @@ export function MobileBottomNav() {
         />
       )}
 
-      {/* Frosted-glass More Feature Popover floating neatly above the raised center "+" button */}
+      {/* Crayon One More Feature Popover floating neatly above the raised center "+" button */}
       {isMoreOpen && (
         <div
           role="dialog"
           aria-label="Khám phá thêm tính năng"
-          className="fixed bottom-[calc(5.6rem+env(safe-area-inset-bottom,0px))] left-3 right-3 max-w-[420px] mx-auto z-50 p-3.5 rounded-[28px] bg-[#FFFDF9] border border-[#E5DAC7] shadow-[0_18px_46px_rgba(56,46,43,0.22)] select-none"
+          className="fixed bottom-[calc(5.4rem+env(safe-area-inset-bottom,0px))] left-3 right-3 max-w-[400px] mx-auto z-50 p-3.5 rounded-3xl bg-white/95 backdrop-blur-xl border-[1.5px] border-[#3D352E] shadow-[0_8px_24px_rgba(61,53,46,0.12)] select-none"
         >
-          <div className="flex items-center justify-between px-1.5 pb-2 mb-2 border-b border-[#382E2B]/10">
-            <span className="text-xs font-extrabold text-[#382E2B] tracking-tight">
+          <div className="flex items-center justify-between px-1.5 pb-2 mb-2 border-b border-[#FAF5EB]">
+            <span className="text-xs font-extrabold text-[#211A14] tracking-tight">
               Tính năng học tập
             </span>
             <button
               type="button"
               onClick={() => setIsMoreOpen(false)}
               aria-label="Đóng menu"
-              className="w-7 h-7 rounded-full flex items-center justify-center text-[#554d42] hover:bg-black/5 cursor-pointer"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#43493E] hover:bg-[#FAEBE1] cursor-pointer"
             >
               <span className="material-symbols-outlined text-[18px]">close</span>
             </button>
@@ -212,15 +212,15 @@ export function MobileBottomNav() {
                   onTouchStart={item.onTouchPrefetch}
                   className={`flex items-center gap-2.5 p-2.5 rounded-2xl text-left transition-all duration-150 active:scale-[0.97] cursor-pointer ${
                     isItemActive
-                      ? 'bg-[#5a7d4d] text-white shadow-[0_4px_12px_rgba(90,125,77,0.35)]'
-                      : 'bg-[#FAF5EB]/90 hover:bg-[#F3EBD9] text-[#382E2B]'
+                      ? 'bg-[#3D6130] text-white shadow-[0_2px_0px_#3D352E]'
+                      : 'bg-[#FAF5EB] hover:bg-[#FAEBE1] text-[#211A14]'
                   }`}
                 >
                   <span
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                       isItemActive
                         ? 'bg-white/20 text-white'
-                        : 'bg-white text-[#5a7d4d] shadow-xs'
+                        : 'bg-white text-[#3D6130] shadow-[0_1px_0px_#E5D8CD]'
                     }`}
                   >
                     <span
@@ -236,7 +236,7 @@ export function MobileBottomNav() {
                     </div>
                     <div
                       className={`text-[10.5px] font-semibold truncate mt-0.5 ${
-                        isItemActive ? 'text-white/85' : 'text-[#6E6259]'
+                        isItemActive ? 'text-white/85' : 'text-[#43493E]'
                       }`}
                     >
                       {item.sub}

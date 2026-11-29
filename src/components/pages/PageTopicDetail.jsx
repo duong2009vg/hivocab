@@ -26,6 +26,7 @@ import { useRoute } from '../../router/RouteContext.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { CrayonProBadge } from '../common/CrayonProBadge.jsx';
+import { CrayonCard, CrayonButton } from '../ui/crayon/index.jsx';
 
 export function PageTopicDetail() {
   const { user, isPro: isAuthPro } = useAuth();
@@ -231,14 +232,15 @@ export function PageTopicDetail() {
                 <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
               </svg>
             </button>
-            <button
+            <CrayonButton
+              variant="secondary"
+              size="sm"
               onClick={handleAddWord}
               aria-label="Thêm từ mới vào chủ đề"
-              className="min-h-[44px] px-3.5 py-2 shrink-0 rounded-xl bg-[#C85A3F] text-white text-xs font-bold border border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E] active:scale-95 transition-transform flex items-center justify-center cursor-pointer"
-              type="button"
+              className="min-h-[44px]"
             >
               + Từ mới
-            </button>
+            </CrayonButton>
           </div>
         </header>
 
@@ -262,9 +264,9 @@ export function PageTopicDetail() {
           </section>
         )}
 
-        {/* Course Overview Card */}
+        {/* Course Overview Card — Crayon One */}
         <main className="px-4 mt-3 flex flex-col gap-4">
-          <div className="bg-white rounded-[20px] border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] p-4 relative overflow-hidden">
+          <CrayonCard className="relative overflow-hidden">
             <div className="flex items-center gap-2 mb-2">
               <span className="px-2.5 py-0.5 text-[11px] font-bold text-[#302A24] bg-[#EFE7DA] rounded-full border border-[#3D352E] inline-flex items-center gap-1">
                 <BookOpen className="w-3 h-3 text-[#302A24] shrink-0" />
@@ -290,10 +292,10 @@ export function PageTopicDetail() {
               </div>
               <div className="flex justify-between items-center text-[10px] font-semibold text-[#786F66] mt-1.5">
                 <span>Đã nạp: <strong className="text-[#302A24]">{learnedCount} / {totalWords}</strong> từ</span>
-                <span>SRS đang ôn: <strong className="text-[#C85A3F]">{dueOrLearningCount} từ</strong></span>
+                <span>SRS đang ôn: <strong className="text-[#DE5D53]">{dueOrLearningCount} từ</strong></span>
               </div>
             </div>
-          </div>
+          </CrayonCard>
 
           {/* Test Selector Pills (if Cambridge) */}
           {isCambridge && camHierarchy?.tests && camHierarchy.tests.length > 0 && (

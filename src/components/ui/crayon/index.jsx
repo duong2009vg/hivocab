@@ -1,0 +1,175 @@
+// src/components/ui/crayon/index.jsx
+// Crayon One UI Design System — Core Reusable Primitives
+// Palette: Primary #557A46 / #3D6130 · Secondary #DE5D53 · Ink #3D352E · Canvas #FAF5EB · Surface #FFFFFF
+import React from 'react';
+
+const CARD_VARIANTS = {
+  elevated:
+    'bg-white border-2 border-[#3D352E] rounded-3xl shadow-[0_4px_0px_#3D352E]',
+  compact:
+    'bg-white border-2 border-[#3D352E] rounded-2xl shadow-[0_3px_0px_#3D352E]',
+  soft:
+    'bg-[#FAF5EB] border border-[#E5D8CD] rounded-2xl',
+  sheet:
+    'bg-white/95 backdrop-blur-xl border-[1.5px] border-[#3D352E] rounded-3xl shadow-[0_8px_24px_rgba(61,53,46,0.12)]',
+};
+
+const CARD_PADDING = {
+  none: '',
+  sm: 'p-3',
+  md: 'p-4',
+  lg: 'p-5 sm:p-6',
+};
+
+export function CrayonCard({
+  as: Component = 'div',
+  variant = 'elevated',
+  padding = 'md',
+  className = '',
+  children,
+  ...rest
+}) {
+  return (
+    <Component
+      className={`${CARD_VARIANTS[variant] || CARD_VARIANTS.elevated} ${CARD_PADDING[padding] || ''} ${className}`.trim()}
+      {...rest}
+    >
+      {children}
+    </Component>
+  );
+}
+
+const BTN_VARIANTS = {
+  primary:
+    'bg-[#557A46] hover:bg-[#496A3B] text-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]',
+  primaryDark:
+    'bg-[#3D6130] hover:bg-[#325126] text-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]',
+  secondary:
+    'bg-[#DE5D53] hover:bg-[#C84E45] text-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]',
+  ink:
+    'bg-[#3D352E] hover:bg-[#2C2520] text-white border-2 border-[#3D352E] shadow-[0_3px_0px_#211A14] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#211A14]',
+  outline:
+    'bg-white hover:bg-[#FAF5EB] text-[#3D352E] border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]',
+  ghost:
+    'bg-transparent hover:bg-[#FAEBE1] text-[#3D352E] border-2 border-transparent',
+};
+
+const BTN_SIZES = {
+  sm: 'min-h-[38px] px-3.5 py-1.5 text-xs gap-1.5',
+  md: 'min-h-[44px] px-5 py-2 text-sm gap-2',
+  lg: 'min-h-[48px] px-6 py-2.5 text-sm sm:text-base gap-2',
+};
+
+export function CrayonButton({
+  variant = 'primary',
+  size = 'md',
+  pill = true,
+  type = 'button',
+  className = '',
+  children,
+  ...rest
+}) {
+  return (
+    <button
+      type={type}
+      className={`inline-flex items-center justify-center font-extrabold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap ${
+        pill ? 'rounded-full' : 'rounded-2xl'
+      } ${BTN_VARIANTS[variant] || BTN_VARIANTS.primary} ${BTN_SIZES[size] || BTN_SIZES.md} ${className}`.trim()}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+const CHIP_TONES = {
+  neutral: {
+    active: 'bg-[#3D352E] text-white border-[#3D352E]',
+    inactive: 'bg-white text-[#3D352E] border-[#3D352E]/35 hover:border-[#3D352E]',
+  },
+  primary: {
+    active: 'bg-[#557A46] text-white border-[#3D352E]',
+    inactive: 'bg-[#EAF3E7] text-[#2C4F20] border-[#557A46]/45',
+  },
+  coral: {
+    active: 'bg-[#DE5D53] text-white border-[#3D352E]',
+    inactive: 'bg-[#FFF0EE] text-[#A93630] border-[#DE5D53]/45',
+  },
+  sky: {
+    active: 'bg-[#2A7BA0] text-white border-[#3D352E]',
+    inactive: 'bg-[#EAF4FB] text-[#226493] border-[#9ECBE0]',
+  },
+};
+
+export function CrayonChip({
+  as: Component = 'span',
+  active = false,
+  tone = 'neutral',
+  className = '',
+  children,
+  ...rest
+}) {
+  const palette = CHIP_TONES[tone] || CHIP_TONES.neutral;
+  return (
+    <Component
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full border-[1.5px] px-3 py-1 text-xs font-extrabold tabular-nums transition-colors ${
+        active ? palette.active : palette.inactive
+      } ${className}`.trim()}
+      {...rest}
+    >
+      {children}
+    </Component>
+  );
+}
+
+export function CrayonTabs({
+  tabs = [],
+  value,
+  onChange,
+  ariaLabel = 'Chuyển chế độ',
+  className = '',
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={`grid gap-1 p-1 rounded-full bg-[#FAEBE1] border-2 border-[#3D352E] ${className}`.trim()}
+      style={{ gridTemplateColumns: `repeat(${Math.max(tabs.length, 1)}, minmax(0, 1fr))` }}
+    >
+      {tabs.map((tab) => {
+        const isActive = value === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            onClick={() => onChange?.(tab.id)}
+            className={`min-h-[38px] px-3 rounded-full text-xs font-extrabold transition-all cursor-pointer truncate ${
+              isActive
+                ? 'bg-[#3D352E] text-white shadow-[0_2px_0px_#211A14]'
+                : 'text-[#43493E] hover:text-[#211A14]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function CrayonInput({
+  className = '',
+  pill = true,
+  ...rest
+}) {
+  return (
+    <input
+      className={`w-full bg-white text-[#211A14] placeholder:text-[#73796D] border-[1.5px] border-[#3D352E] focus:border-2 focus:border-[#557A46] focus:outline-none focus:ring-2 focus:ring-[#557A46]/20 transition-all ${
+        pill ? 'rounded-full' : 'rounded-2xl'
+      } ${className}`.trim()}
+      {...rest}
+    />
+  );
+}

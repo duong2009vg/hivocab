@@ -122,7 +122,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
           >
             {/* ── FRONT FACE ── */}
             <div
-              className={`w-full min-h-[350px] sm:min-h-[420px] max-h-[74vh] overflow-y-auto bg-white rounded-[26px] sm:rounded-[32px] border-[3px] border-[#2D2825] shadow-[4px_6px_0px_#2D2825] sm:shadow-[6px_8px_0px_rgba(45,40,37,0.95)] p-5 sm:p-7 md:p-8 flex flex-col justify-between items-center text-center backface-hidden ${
+              className={`w-full min-h-[350px] sm:min-h-[420px] max-h-[74vh] overflow-y-auto bg-white rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] p-5 sm:p-7 md:p-8 flex flex-col justify-between items-center text-center backface-hidden ${
                 flipped ? 'pointer-events-none select-none' : 'pointer-events-auto'
               }`}
               style={{
@@ -215,7 +215,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     e.stopPropagation();
                     flip();
                   }}
-                  className="w-full sm:w-4/5 mx-auto min-h-[48px] py-3 sm:py-3.5 px-6 bg-[#264653] hover:bg-[#1B353F] text-white font-bold text-base sm:text-lg rounded-full border-2 border-[#2D2825] shadow-[0px_3px_0px_#1B353F] flex items-center justify-center gap-2 transition-transform active:translate-y-0.5 cursor-pointer"
+                  className="w-full sm:w-4/5 mx-auto min-h-[48px] py-3 sm:py-3.5 px-6 bg-[#557A46] hover:bg-[#496A3B] text-white font-bold text-base sm:text-lg rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" />
@@ -228,7 +228,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
 
             {/* ── BACK FACE ── */}
             <div
-              className={`absolute inset-0 w-full h-full min-h-[350px] sm:min-h-[420px] max-h-[74vh] overflow-y-auto bg-white rounded-[26px] sm:rounded-[32px] border-[3px] border-[#2D2825] shadow-[-4px_6px_0px_#2D2825] sm:shadow-[-6px_8px_0px_rgba(45,40,37,0.95)] p-5 sm:p-7 md:p-8 flex flex-col justify-between items-center text-center backface-hidden rotate-y-180 ${
+              className={`absolute inset-0 w-full h-full min-h-[350px] sm:min-h-[420px] max-h-[74vh] overflow-y-auto bg-white rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] p-5 sm:p-7 md:p-8 flex flex-col justify-between items-center text-center backface-hidden rotate-y-180 ${
                 !flipped ? 'pointer-events-none select-none' : 'pointer-events-auto'
               }`}
               style={{
@@ -323,7 +323,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     e.stopPropagation();
                     handleRate('again');
                   }}
-                  className="min-h-[48px] py-2.5 px-2.5 bg-[#FDEAE2] hover:bg-[#F9D6C8] disabled:opacity-50 disabled:cursor-not-allowed text-[#C84B31] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#2D2825] shadow-[2px_2px_0px_#2D2825] active:translate-y-0.5 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[48px] py-2.5 px-2.5 bg-[#FDEAE2] hover:bg-[#F9D6C8] disabled:opacity-50 disabled:cursor-not-allowed text-[#DE5D53] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4 shrink-0 inline" />
                   <span>Quên (1)</span>
@@ -336,7 +336,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     e.stopPropagation();
                     handleRate('hard');
                   }}
-                  className="min-h-[48px] py-2.5 px-2.5 bg-[#FAF5EB] hover:bg-[#F2ECE0] disabled:opacity-50 disabled:cursor-not-allowed text-[#D36135] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#2D2825] shadow-[2px_2px_0px_#2D2825] active:translate-y-0.5 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[48px] py-2.5 px-2.5 bg-[#FAF5EB] hover:bg-[#F2ECE0] disabled:opacity-50 disabled:cursor-not-allowed text-[#C85A32] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <PenTool className="w-4 h-4 shrink-0 inline" />
                   <span>Khó (2)</span>
@@ -349,7 +349,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     e.stopPropagation();
                     handleRate('good');
                   }}
-                  className="min-h-[48px] py-2.5 px-2.5 bg-[#EBF2F7] hover:bg-[#D8E6F0] disabled:opacity-50 disabled:cursor-not-allowed text-[#264653] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#2D2825] shadow-[2px_2px_0px_#2D2825] active:translate-y-0.5 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[48px] py-2.5 px-2.5 bg-[#EDF5EA] hover:bg-[#DFEDD9] disabled:opacity-50 disabled:cursor-not-allowed text-[#3D6130] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <ThumbsUp className="w-4 h-4 shrink-0 inline" />
                   <span>Tốt (3)</span>
@@ -362,7 +362,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     e.stopPropagation();
                     handleRate('easy');
                   }}
-                  className="min-h-[48px] py-2.5 px-2.5 bg-[#609966] hover:bg-[#528357] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#2D2825] shadow-[2px_2px_0px_#2D2825] active:translate-y-0.5 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[48px] py-2.5 px-2.5 bg-[#557A46] hover:bg-[#496A3B] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Star className="w-4 h-4 shrink-0 inline" />
                   <span>Dễ (4)</span>

@@ -182,7 +182,7 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
   return (
     <div className="w-full flex flex-col items-center justify-center select-none font-comfortaa py-2 px-2 sm:px-4">
       {/* ── Expanded Spacious Crayon Card ── */}
-      <div className="w-full max-w-3xl bg-[#FFFDF9] rounded-[26px] sm:rounded-[32px] border-[3px] border-[#342e2b] px-5 sm:px-10 py-5 sm:py-7 shadow-[5px_7px_0px_#2c2523] relative transition-all">
+      <div className="w-full max-w-3xl bg-white rounded-3xl border-2 border-[#3D352E] px-5 sm:px-10 py-5 sm:py-7 shadow-[0_4px_0px_#3D352E] relative transition-all">
         {/* Top Mascot Hint & Report Header */}
         <div className="flex items-center justify-between gap-2 pb-3 mb-5 border-b-2 border-[#EFE8DC]">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF5EB] border border-[#E76F51]/40 text-[#D36135] text-xs font-bold min-w-0">
@@ -272,9 +272,9 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
             onClick={handleRevealHint}
             disabled={!canHint}
             title="Điền chữ cái kế tiếp còn thiếu/sai (Alt+H)"
-            className="px-3.5 py-1.5 bg-amber-50 border-2 border-stone-800 rounded-full text-amber-900 hover:bg-amber-100 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-[1.5px_1.5px_0px_#2B2523] active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-3.5 py-1.5 bg-[#FAF5EB] border-2 border-[#3D352E] rounded-full text-[#3D352E] hover:bg-[#F3ECE0] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-[0_2px_0px_#3D352E] active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Lightbulb className="w-3.5 h-3.5 text-amber-600 inline shrink-0" />
+            <Lightbulb className="w-3.5 h-3.5 text-[#DE5D53] inline shrink-0" />
             <span>Gợi ý ({hintLevel}/{totalLetters})</span>
           </button>
 
@@ -283,7 +283,7 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
               type="button"
               onClick={handleClearAll}
               title="Xóa toàn bộ chữ đã nhập"
-              className="px-3.5 py-1.5 bg-stone-100 hover:bg-stone-200 border-2 border-stone-800 rounded-full flex items-center gap-1.5 font-bold text-xs text-stone-700 shadow-[1.5px_1.5px_0px_#2B2523] cursor-pointer active:translate-y-0.5"
+              className="px-3.5 py-1.5 bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] rounded-full flex items-center gap-1.5 font-bold text-xs text-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer active:translate-y-0.5"
             >
               <RotateCcw className="w-3.5 h-3.5 inline shrink-0" />
               <span>Làm lại</span>
@@ -297,7 +297,7 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
             type="button"
             onClick={handleCheck}
             disabled={!!submitted || !hasAnyInput}
-            className="w-full max-w-sm min-h-[44px] py-2 sm:py-2.5 px-6 bg-[#3b6e8c] hover:bg-[#34617c] active:bg-[#2b5168] text-white font-crayon text-sm sm:text-base font-bold rounded-xl sm:rounded-2xl border-2 border-stone-800 shadow-[2px_3px_0px_#2c2523] hover:-translate-y-0.5 active:translate-y-1 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full max-w-sm min-h-[48px] py-2.5 sm:py-3 px-6 bg-[#557A46] hover:bg-[#496A3B] active:bg-[#3D6130] text-white font-crayon text-sm sm:text-base font-bold rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
               <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />

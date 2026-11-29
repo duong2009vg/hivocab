@@ -226,7 +226,7 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
   return (
     <div className="w-full flex flex-col items-center justify-center select-none font-comfortaa py-2 px-2 sm:px-4">
       {/* ── Expanded Spacious Crayon Exercise Card ── */}
-      <div className="w-full max-w-3xl bg-[#FFFDF9] border-[3px] border-[#2B2523] rounded-[26px] sm:rounded-[32px] shadow-[5px_7px_0px_#2B2523] px-5 sm:px-10 py-5 sm:py-7 flex flex-col items-center relative">
+      <div className="w-full max-w-3xl bg-white border-2 border-[#3D352E] rounded-3xl shadow-[0_4px_0px_#3D352E] px-5 sm:px-10 py-5 sm:py-7 flex flex-col items-center relative">
         {/* Top Mascot Guidance & Report Header */}
         <div className="w-full flex items-center justify-between gap-2 pb-3 mb-5 border-b-2 border-[#EFE8DC]">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-400/50 text-blue-700 text-xs font-bold min-w-0">
@@ -276,13 +276,13 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
         )}
 
         {/* ── Audio Studio Pod (Speaker + IPA + Speed Controls) ── */}
-        <div className="w-full max-w-lg bg-[#FAF5EB] border-2 border-[#2B2523] rounded-2xl px-4 sm:px-5 py-3 mb-2 shadow-[2px_3px_0px_#2B2523] flex items-center justify-between gap-3">
+        <div className="w-full max-w-lg bg-[#FAF5EB] border-2 border-[#3D352E] rounded-3xl px-4 sm:px-5 py-3 mb-2 shadow-[0_3px_0px_#3D352E] flex items-center justify-between gap-3">
           {/* Left: Play Speaker Button */}
           <button
             type="button"
             onClick={() => handlePlay(currentSpeed, false)}
-            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-b from-sky-400 via-[#3A82EE] to-blue-600 border-2 border-[#2B2523] shadow-[1.5px_2px_0px_#2B2523] flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0 group ${
-              isPlayingAudio ? 'scale-105 ring-4 ring-sky-200' : ''
+            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#557A46] hover:bg-[#496A3B] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center text-white hover:scale-105 active:scale-95 transition-all cursor-pointer shrink-0 group ${
+              isPlayingAudio ? 'scale-105 ring-4 ring-[#557A46]/25' : ''
             }`}
             title="Bấm để nghe phát âm"
             aria-label="Phát âm từ vựng"
@@ -318,14 +318,14 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
           </div>
 
           {/* Right: 1.0x / 0.8x Segmented Speed Controls */}
-          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border-2 border-[#2B2523] shrink-0">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-full border-2 border-[#3D352E] shrink-0">
             <button
               type="button"
               onClick={() => handlePlay(1.0, false)}
-              className={`px-2.5 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-full font-bold text-xs transition-all cursor-pointer ${
                 currentSpeed === 1.0
-                  ? 'bg-[#3A82EE] text-white shadow-2xs'
-                  : 'text-stone-700 hover:bg-stone-100'
+                  ? 'bg-[#3D6130] text-white shadow-2xs'
+                  : 'text-[#3D352E] hover:bg-[#FAF5EB]'
               }`}
               title="Tốc độ chuẩn 1.0x"
             >
@@ -334,10 +334,10 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
             <button
               type="button"
               onClick={() => handlePlay(0.8, false)}
-              className={`px-2.5 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-full font-bold text-xs transition-all cursor-pointer ${
                 currentSpeed === 0.8
-                  ? 'bg-amber-500 text-white shadow-2xs'
-                  : 'text-stone-700 hover:bg-stone-100'
+                  ? 'bg-[#DE5D53] text-white shadow-2xs'
+                  : 'text-[#3D352E] hover:bg-[#FAF5EB]'
               }`}
               title="Đọc chậm 0.8x (Phím Tab)"
             >
@@ -375,9 +375,9 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
             onClick={handleRevealHint}
             disabled={!canHint}
             title="Điền chữ cái kế tiếp còn thiếu/sai (Alt+H)"
-            className="px-3.5 py-1.5 bg-amber-50 border-2 border-stone-800 rounded-full flex items-center gap-1.5 font-bold text-xs text-amber-900 shadow-[1.5px_1.5px_0px_#2B2523] hover:bg-amber-100 cursor-pointer active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-3.5 py-1.5 bg-[#FAF5EB] border-2 border-[#3D352E] rounded-full flex items-center gap-1.5 font-bold text-xs text-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:bg-[#F3ECE0] cursor-pointer active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Lightbulb className="w-3.5 h-3.5 inline shrink-0" />
+            <Lightbulb className="w-3.5 h-3.5 text-[#DE5D53] inline shrink-0" />
             <span>Gợi ý ({hintLevel}/{totalLetters})</span>
           </button>
 
@@ -385,10 +385,10 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
             type="button"
             onClick={() => setShowMeaning((m) => !m)}
             title="Ẩn/hiện nghĩa tiếng Việt (Alt+M)"
-            className={`px-3.5 py-1.5 border-2 border-stone-800 rounded-full flex items-center gap-1.5 font-bold text-xs shadow-[1.5px_1.5px_0px_#2B2523] cursor-pointer active:translate-y-0.5 transition-colors ${
+            className={`px-3.5 py-1.5 border-2 border-[#3D352E] rounded-full flex items-center gap-1.5 font-bold text-xs shadow-[0_2px_0px_#3D352E] cursor-pointer active:translate-y-0.5 transition-colors ${
               showMeaning
-                ? 'bg-sky-100 text-sky-900'
-                : 'bg-stone-50 text-stone-700 hover:bg-stone-100'
+                ? 'bg-[#3D6130] text-white'
+                : 'bg-white text-[#3D352E] hover:bg-[#FAF5EB]'
             }`}
           >
             <Eye className="w-3.5 h-3.5 inline shrink-0" />
@@ -400,7 +400,7 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
               type="button"
               onClick={handleClearAll}
               title="Xóa toàn bộ chữ đã nhập"
-              className="px-3.5 py-1.5 bg-stone-100 hover:bg-stone-200 border-2 border-stone-800 rounded-full flex items-center gap-1.5 font-bold text-xs text-stone-700 shadow-[1.5px_1.5px_0px_#2B2523] cursor-pointer active:translate-y-0.5"
+              className="px-3.5 py-1.5 bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] rounded-full flex items-center gap-1.5 font-bold text-xs text-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer active:translate-y-0.5"
             >
               <RotateCcw className="w-3.5 h-3.5 inline shrink-0" />
               <span>Làm lại</span>
@@ -414,7 +414,7 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
             type="button"
             onClick={handleCheck}
             disabled={!!submitted || !hasAnyInput}
-            className="w-full min-h-[44px] py-2 sm:py-2.5 px-6 bg-[#243A5E] hover:bg-[#1C2F4D] text-white font-crayon font-bold text-sm sm:text-base rounded-xl sm:rounded-2xl border-2 border-[#2B2523] shadow-[2px_3px_0px_#2B2523] hover:-translate-y-0.5 active:translate-y-1 active:shadow-[1px_2px_0px_#2B2523] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full min-h-[48px] py-2.5 sm:py-3 px-6 bg-[#557A46] hover:bg-[#496A3B] active:bg-[#3D6130] text-white font-crayon font-bold text-sm sm:text-base rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
               <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />

@@ -507,16 +507,16 @@ export function PageLessonDetail() {
             {/* Flashcard */}
             <button
               onClick={handleOpenFlashcard}
-              className="group p-4 bg-white hover:bg-[#fff2ec] rounded-[16px] border-2 border-[#322e2b] shadow-[3px_4px_0px_#322e2b] text-left transition-all cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+              className="group p-4 bg-white hover:bg-[#fff2ec] rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] text-left transition-all cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]"
             >
               <div className="flex items-center justify-between mb-3">
-                <Zap className="w-8 h-8 text-[#e87248] group-hover:scale-110 transition-transform shrink-0" />
-                <span className="text-[10px] font-bold px-2 py-0.5 bg-[#e87248] text-white rounded-full">
+                <Zap className="w-8 h-8 text-[#DE5D53] group-hover:scale-110 transition-transform shrink-0" />
+                <span className="text-[10px] font-bold px-2.5 py-0.5 bg-[#DE5D53] text-white rounded-full">
                   Phổ biến
                 </span>
               </div>
-              <h3 className="font-bold text-sm text-[#322e2b] mb-1">Flashcard</h3>
-              <p className="text-xs text-[#78726b] font-medium leading-snug">
+              <h3 className="font-bold text-sm text-[#211A14] mb-1">Flashcard</h3>
+              <p className="text-xs text-[#43493E] font-medium leading-snug">
                 Lật thẻ ghi nhớ hai mặt &amp; phản xạ từ vựng tức thì.
               </p>
             </button>
@@ -524,16 +524,16 @@ export function PageLessonDetail() {
             {/* Trắc nghiệm */}
             <button
               onClick={() => handleStartPractice(1)}
-              className="group p-4 bg-white hover:bg-[#fff9e6] rounded-[16px] border-2 border-[#322e2b] shadow-[3px_4px_0px_#322e2b] text-left transition-all cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+              className="group p-4 bg-white hover:bg-[#fff9e6] rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] text-left transition-all cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]"
             >
               <div className="flex items-center justify-between mb-3">
                 <HelpCircle className="w-8 h-8 text-[#d49817] group-hover:scale-110 transition-transform shrink-0" />
-                <span className="text-[10px] font-bold px-2 py-0.5 bg-[#f5c35b] text-[#322e2b] rounded-full border border-[#322e2b]">
+                <span className="text-[10px] font-bold px-2.5 py-0.5 bg-[#f5c35b] text-[#3D352E] rounded-full border border-[#3D352E]">
                   SRS v2
                 </span>
               </div>
-              <h3 className="font-bold text-sm text-[#322e2b] mb-1">Trắc Nghiệm</h3>
-              <p className="text-xs text-[#78726b] font-medium leading-snug">
+              <h3 className="font-bold text-sm text-[#211A14] mb-1">Trắc Nghiệm</h3>
+              <p className="text-xs text-[#43493E] font-medium leading-snug">
                 Chọn nghĩa tiếng Việt &amp; ngữ cảnh câu chính xác.
               </p>
             </button>
@@ -541,16 +541,16 @@ export function PageLessonDetail() {
             {/* Điền từ */}
             <button
               onClick={() => handleStartPractice(2)}
-              className="group p-4 bg-white hover:bg-[#eef5ec] rounded-[16px] border-2 border-[#322e2b] shadow-[3px_4px_0px_#322e2b] text-left transition-all cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+              className="group p-4 bg-white hover:bg-[#eef5ec] rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] text-left transition-all cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]"
             >
               <div className="flex items-center justify-between mb-3">
-                <PenTool className="w-8 h-8 text-[#799b6e] group-hover:scale-110 transition-transform shrink-0" />
-                <span className="text-[10px] font-bold px-2 py-0.5 bg-[#799b6e] text-white rounded-full">
+                <PenTool className="w-8 h-8 text-[#557A46] group-hover:scale-110 transition-transform shrink-0" />
+                <span className="text-[10px] font-bold px-2.5 py-0.5 bg-[#557A46] text-white rounded-full">
                   Ghi nhớ
                 </span>
               </div>
-              <h3 className="font-bold text-sm text-[#322e2b] mb-1">Điền Từ</h3>
-              <p className="text-xs text-[#78726b] font-medium leading-snug">
+              <h3 className="font-bold text-sm text-[#211A14] mb-1">Điền Từ</h3>
+              <p className="text-xs text-[#43493E] font-medium leading-snug">
                 Nhìn nghĩa tiếng Việt &amp; gõ lại từ tiếng Anh chuẩn xác.
               </p>
             </button>
@@ -558,16 +558,16 @@ export function PageLessonDetail() {
             {/* Nghe chép chính tả */}
             <button
               onClick={() => handleStartPractice(3)}
-              className="group p-4 bg-white hover:bg-[#f3e8ff] rounded-[16px] border-2 border-[#322e2b] shadow-[3px_4px_0px_#322e2b] text-left transition-all cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+              className="group p-4 bg-white hover:bg-[#f3e8ff] rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] text-left transition-all cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]"
             >
               <div className="flex items-center justify-between mb-3">
                 <Headphones className="w-8 h-8 text-[#8b5cf6] group-hover:scale-110 transition-transform shrink-0" />
-                <span className="text-[10px] font-bold px-2 py-0.5 bg-[#8b5cf6] text-white rounded-full">
+                <span className="text-[10px] font-bold px-2.5 py-0.5 bg-[#8b5cf6] text-white rounded-full">
                   Nghe hiểu
                 </span>
               </div>
-              <h3 className="font-bold text-sm text-[#322e2b] mb-1">Nghe Chính Tả</h3>
-              <p className="text-xs text-[#78726b] font-medium leading-snug">
+              <h3 className="font-bold text-sm text-[#211A14] mb-1">Nghe Chính Tả</h3>
+              <p className="text-xs text-[#43493E] font-medium leading-snug">
                 Luyện tai nghe phát âm chuẩn giọng Anh - Mỹ.
               </p>
             </button>
@@ -575,16 +575,16 @@ export function PageLessonDetail() {
             {/* Game Hangman */}
             <button
               onClick={() => handleStartPractice(4)}
-              className="group p-4 bg-[#FBF4FF] hover:bg-[#F3E5FA] rounded-[16px] border-2 border-[#322e2b] shadow-[3px_4px_0px_#322e2b] text-left transition-all cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+              className="group p-4 bg-[#FBF4FF] hover:bg-[#F3E5FA] rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] text-left transition-all cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]"
             >
               <div className="flex items-center justify-between mb-3">
                 <Gamepad2 className="w-8 h-8 text-[#8B5A96] group-hover:scale-110 transition-transform shrink-0" />
-                <span className="text-[10px] font-bold px-2 py-0.5 bg-amber-300 text-[#322e2b] rounded-full border border-[#322e2b]">
+                <span className="text-[10px] font-bold px-2.5 py-0.5 bg-amber-300 text-[#3D352E] rounded-full border border-[#3D352E]">
                   Game mới
                 </span>
               </div>
-              <h3 className="font-bold text-sm text-[#322e2b] mb-1">Hangman Đoán Từ</h3>
-              <p className="text-xs text-[#78726b] font-medium leading-snug">
+              <h3 className="font-bold text-sm text-[#211A14] mb-1">Hangman Đoán Từ</h3>
+              <p className="text-xs text-[#43493E] font-medium leading-snug">
                 Đoán từng chữ cái trước khi hết 10 lượt!
               </p>
             </button>

@@ -18,6 +18,7 @@ import { useVocabulary } from '../../hooks/useVocabulary.js';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
+import { CrayonCard, CrayonButton, CrayonInput } from '../ui/crayon/index.jsx';
 
 const LEVEL_INTERVALS = {
   0: 'Mới thêm',
@@ -260,13 +261,14 @@ export function PageVocabulary() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
+              <CrayonButton
+                variant="primary"
+                size="sm"
                 onClick={handleStartReview}
-                className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs font-extrabold border-2 border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B] active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap tabular-nums"
+                className="tabular-nums"
               >
                 Ôn tập ({srsStats.due || 0})
-              </button>
+              </CrayonButton>
 
               <div className="relative" ref={mobileAddMenuRef}>
                 <button
@@ -275,10 +277,10 @@ export function PageVocabulary() {
                   aria-label="Thêm từ vựng"
                   aria-expanded={isMobileAddMenuOpen}
                   aria-haspopup="menu"
-                  className={`w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border-2 border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B] active:scale-95 transition-all cursor-pointer ${
+                  className={`w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer ${
                     isMobileAddMenuOpen
-                      ? 'bg-[#382E2B] text-white'
-                      : 'bg-[#D95D39] hover:bg-[#BF4D2C] text-white'
+                      ? 'bg-[#3D352E] text-white'
+                      : 'bg-[#DE5D53] hover:bg-[#C84E45] text-white'
                   }`}
                 >
                   <Plus
@@ -345,8 +347,8 @@ export function PageVocabulary() {
           </div>
         </section>
 
-        {/* SRS Overview Card (Unified FSRS-6 SrsLevelChart — zero bounce) */}
-        <section className="bg-[#FFFDF9] p-4 border-2 border-[#382E2B] rounded-[24px] shadow-[3px_4px_0px_#382E2B] relative overflow-hidden mt-4">
+        {/* SRS Overview Card — Crayon One Card */}
+        <CrayonCard as="section" className="relative overflow-hidden mt-4">
           <div className="flex items-center justify-between pb-2.5 border-b border-dashed border-[#E3D7C5]">
             <div className="flex items-center gap-2">
               <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" />
@@ -402,7 +404,7 @@ export function PageVocabulary() {
                   </div>
                   <span
                     className={`text-[11px] font-bold mt-1 ${
-                      isSelected ? 'text-[#D95D39] underline' : 'text-[#6E6259]'
+                      isSelected ? 'text-[#DE5D53] underline' : 'text-[#43493E]'
                     }`}
                   >
                     Lvl {lvl}
@@ -411,7 +413,7 @@ export function PageVocabulary() {
               );
             })}
           </div>
-        </section>
+        </CrayonCard>
 
         {/* Search & Filters Section */}
         <section className="space-y-3 pt-4">
@@ -432,10 +434,10 @@ export function PageVocabulary() {
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
             </div>
-            <input
+            <CrayonInput
               value={search}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="w-full bg-[#FFFDF7] pl-10 pr-9 py-2.5 text-sm font-medium text-[#4A3E39] placeholder-[#9C8F85] border-2 border-[#4A3E39]/70 rounded-full focus:outline-none focus:border-[#4A3E39] shadow-inner"
+              className="pl-10 pr-9 py-2.5 text-sm font-medium"
               placeholder="Tìm kiếm từ vựng, nghĩa tiếng Việt..."
               type="text"
             />
@@ -566,9 +568,11 @@ export function PageVocabulary() {
               const intervalText = LEVEL_INTERVALS[lvl] || '1h';
 
               return (
-                <article
+                <CrayonCard
+                  as="article"
+                  variant="compact"
                   key={w.id || index}
-                  className="bg-[#FFFDF8] border-2 border-[#4A3E39] p-4 rounded-[22px] shadow-[2px_3px_0px_#443833] relative transition-transform"
+                  className="relative transition-transform"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -637,7 +641,7 @@ export function PageVocabulary() {
                       </p>
                     </div>
                   )}
-                </article>
+                </CrayonCard>
               );
             })
           )}
@@ -693,44 +697,28 @@ export function PageVocabulary() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => navigateTo('topics')}
-                className="flex items-center gap-1.5 px-3 py-2 bg-[#FFFDF9] hover:bg-[#FAF5EB] text-[#382E2B] text-xs font-extrabold rounded-xl border-2 border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap"
-              >
+              <CrayonButton variant="outline" size="sm" onClick={() => navigateTo('topics')}>
                 <Folder className="w-3.5 h-3.5" />
                 <span>Chủ đề</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleOpenBulkAdd}
-                className="flex items-center gap-1.5 px-3 py-2 bg-[#FFFDF9] hover:bg-[#FAF5EB] text-[#382E2B] text-xs font-extrabold rounded-xl border-2 border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap"
-              >
+              </CrayonButton>
+              <CrayonButton variant="outline" size="sm" onClick={handleOpenBulkAdd}>
                 <Layers className="w-3.5 h-3.5" />
                 <span>Thêm hàng loạt</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleStartReview}
-                className="flex items-center gap-1.5 px-3.5 py-2 bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs font-extrabold rounded-xl border-2 border-[#382E2B] shadow-[2px_2.5px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap tabular-nums"
-              >
+              </CrayonButton>
+              <CrayonButton variant="primary" size="sm" onClick={handleStartReview} className="tabular-nums">
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Ôn tập ({srsStats.due || 0})</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleOpenAddWord}
-                className="flex items-center gap-1.5 px-3.5 py-2 bg-[#D95D39] hover:bg-[#BF4D2C] text-white text-xs font-extrabold rounded-xl border-2 border-[#382E2B] shadow-[2px_2.5px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer whitespace-nowrap"
-              >
+              </CrayonButton>
+              <CrayonButton variant="secondary" size="sm" onClick={handleOpenAddWord}>
                 <Plus className="w-3.5 h-3.5" />
                 <span>Thêm từ mới</span>
-              </button>
+              </CrayonButton>
             </div>
           </header>
 
-          {/* Compact Collapsible FSRS-6 Strip (Classic Bar Design) */}
+          {/* Compact Collapsible FSRS-6 Strip — Crayon One Card */}
           {showSrsStrip && (
-            <section className="bg-[#FFFDF9] rounded-2xl border-2 border-[#382E2B] p-4 shadow-[2px_3px_0px_#382E2B]">
+            <CrayonCard as="section">
               <div className="flex flex-col xl:flex-row items-stretch justify-between gap-5">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-3 pb-2 border-b border-dashed border-[#E3D7C5]">
@@ -837,17 +825,13 @@ export function PageVocabulary() {
                     <p className="text-[11px] text-[#6E6259] font-semibold leading-snug">
                       Ôn ngắn 5 phút mỗi ngày giúp ổn định trí nhớ dài hạn.
                     </p>
-                    <button
-                      type="button"
-                      onClick={handleStartReview}
-                      className="px-3 py-1.5 bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs font-extrabold rounded-lg border border-[#382E2B] transition-colors cursor-pointer"
-                    >
+                    <CrayonButton variant="primary" size="sm" onClick={handleStartReview}>
                       Bắt đầu ôn tập
-                    </button>
+                    </CrayonButton>
                   </div>
                 </div>
               </div>
-            </section>
+            </CrayonCard>
           )}
 
           {/* Filter & Search Bar */}

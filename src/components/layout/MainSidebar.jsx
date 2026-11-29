@@ -274,10 +274,10 @@ export function MainSidebar() {
                     aria-label={item.label}
                     className={`w-full flex items-center ${
                       collapsed ? 'justify-center px-0' : 'justify-between gap-2 px-3 py-2'
-                    } rounded-2xl cursor-pointer transition-all duration-150 shrink-0 text-left ${
+                    } rounded-full cursor-pointer transition-all duration-150 shrink-0 text-left ${
                       isActive
-                        ? 'font-extrabold text-white bg-[#4D6B53] border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B]'
-                        : 'font-bold text-[#5C524B] hover:bg-[#FFFDF9] hover:text-[#382E2B] border-2 border-transparent hover:border-[#E3D7C5]'
+                        ? 'font-extrabold text-white bg-[#3D6130] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]'
+                        : 'font-bold text-[#43493E] hover:bg-white hover:text-[#211A14] border-2 border-transparent hover:border-[#E5D8CD]'
                     }`}
                   >
                     <div
@@ -338,18 +338,18 @@ export function MainSidebar() {
             </button>
           ) : (
             <div
-              className="bg-[#FFFDF9] rounded-2xl p-2.5 border-2 border-[#382E2B] shadow-[2px_3px_0px_#382E2B] space-y-2"
+              className="bg-white rounded-3xl p-3 border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] space-y-2.5"
               data-purpose="sidebar-profile-card"
             >
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-[#FFE8C2] border-2 border-[#382E2B] flex items-center justify-center text-sm font-bold shrink-0">
-                  <User className="w-4 h-4 text-[#6E6259]" />
+                <div className="w-8 h-8 rounded-full bg-[#F4E6DB] border-2 border-[#3D352E] flex items-center justify-center text-sm font-bold shrink-0">
+                  <User className="w-4 h-4 text-[#43493E]" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-extrabold text-[#382E2B] truncate">
+                  <div className="text-xs font-extrabold text-[#211A14] truncate">
                     Khách trải nghiệm
                   </div>
-                  <div className="text-[10.5px] font-medium text-[#6E6259] truncate">
+                  <div className="text-[10.5px] font-medium text-[#43493E] truncate">
                     Chưa đăng nhập
                   </div>
                 </div>
@@ -357,7 +357,7 @@ export function MainSidebar() {
               <button
                 type="button"
                 onClick={() => navigateTo('login')}
-                className="w-full py-1.5 px-3 rounded-xl bg-[#D95D39] hover:bg-[#BF4D2C] text-white font-extrabold text-xs border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] active:translate-y-0.5 transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="w-full py-2 px-3 rounded-full bg-[#DE5D53] hover:bg-[#C84E45] text-white font-extrabold text-xs border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] active:translate-y-0.5 transition-all flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <span>Đăng nhập / Đăng ký</span>
                 <LogIn className="w-3.5 h-3.5 shrink-0" />
@@ -424,10 +424,10 @@ export function MainSidebar() {
             <button
               type="button"
               onClick={() => navigateTo('profile')}
-              className={`w-full text-left p-2.5 rounded-2xl border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] flex items-center gap-2.5 cursor-pointer transition-all ${
+              className={`w-full text-left p-2.5 rounded-3xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] flex items-center gap-2.5 cursor-pointer transition-all ${
                 activeTab === 'profile'
-                  ? 'bg-[#E8F1E8] border-[#4D6B53]'
-                  : 'bg-[#FFFDF9] hover:bg-[#FAF5EB]'
+                  ? 'bg-[#EAF3E7] border-[#3D6130]'
+                  : 'bg-white hover:bg-[#FAF5EB]'
               }`}
               title="Xem thông tin và quản lý hồ sơ học viên"
               data-purpose="sidebar-profile-card"
