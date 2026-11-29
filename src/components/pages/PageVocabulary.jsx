@@ -241,7 +241,7 @@ export function PageVocabulary() {
   };
 
   return (
-    <div id="page-vocabulary" className="page active min-h-screen text-[#37322f] bg-[#FAF5EB] font-['Quicksand',sans-serif]">
+    <div id="page-vocabulary" className="page active hi-crayon-paper min-h-screen text-[#2E2925] font-['Quicksand',sans-serif]">
 
       {/* ========================================================================= */}
       {/* MOBILE LAYOUT (block lg:hidden) - 100% Match to mobile_vocabulary.html   */}
@@ -345,19 +345,19 @@ export function PageVocabulary() {
           </div>
         </section>
 
-        {/* SRS Overview Card (Unified FSRS-6 SrsLevelChart — zero bounce) */}
-        <section className="bg-[#FFFDF9] p-4 border-2 border-[#382E2B] rounded-[24px] shadow-[3px_4px_0px_#382E2B] relative overflow-hidden mt-4">
-          <div className="flex items-center justify-between pb-2.5 border-b border-dashed border-[#E3D7C5]">
+        {/* SRS Overview Card (Hand-Illustrated Crayon Bars) */}
+        <section className="hi-crayon-card p-4 relative overflow-hidden mt-4">
+          <div className="flex items-center justify-between pb-2.5 border-b border-dashed border-[#DDD1BC]">
             <div className="flex items-center gap-2">
-              <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" />
-              <h2 className="text-base font-extrabold text-[#382E2B] tracking-tight">
+              <RotateCcw className="w-4 h-4 text-[#58873D] shrink-0" />
+              <h2 className="text-base font-black text-[#2E2925] font-crayon tracking-tight">
                 Phân bổ FSRS-6
               </h2>
               <button
                 type="button"
                 onClick={() => openModal('srsExplainer')}
                 aria-label="Tìm hiểu thuật toán FSRS-6"
-                className="w-5 h-5 rounded-full border border-[#6E6259] text-[#6E6259] text-xs flex items-center justify-center font-bold cursor-pointer"
+                className="w-5 h-5 rounded-full border-[1.8px] border-[#4A413A] text-[#4A413A] text-xs flex items-center justify-center font-extrabold cursor-pointer"
               >
                 ?
               </button>
@@ -365,19 +365,19 @@ export function PageVocabulary() {
             <button
               aria-label="Làm mới trạng thái"
               onClick={refresh}
-              className="w-10 h-10 flex items-center justify-center rounded-xl text-[#6E6259] hover:text-[#382E2B] hover:bg-[#FAF5EB] transition-colors cursor-pointer"
+              className="w-10 h-10 flex items-center justify-center rounded-xl text-[#5F554C] hover:text-[#2E2925] hover:bg-[#FAF5E8] transition-colors cursor-pointer"
               type="button"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
           </div>
 
-          {/* 6 Crayon Bars (Classic Design) */}
-          <div className="pt-3 pb-1 flex items-end justify-between px-1 text-center">
+          {/* 6 Hand-Colored Crayon Bars */}
+          <div className="pt-3.5 pb-1 flex items-end justify-between px-1 text-center gap-1">
             {[0, 1, 2, 3, 4, 5].map((lvl) => {
               const count = memoryLevels[`lv${lvl}`] || 0;
               const isSelected = levelFilter === lvl;
-              const theme = LEVEL_COLORS[lvl];
+              const hasItems = count > 0;
 
               return (
                 <div
@@ -388,21 +388,27 @@ export function PageVocabulary() {
                   }`}
                 >
                   <span
-                    className={`text-sm font-bold tabular-nums ${
-                      isSelected ? 'text-[#D95D39]' : 'text-[#382E2B]'
+                    className={`text-sm font-black tabular-nums mb-1 ${
+                      isSelected ? 'text-[#DF653A]' : 'text-[#2E2925]'
                     }`}
                   >
                     {count}
                   </span>
-                  <div className="h-24 flex items-end justify-center w-full py-1">
-                    <div
-                      className={`w-5 rounded-full border-2 border-[#382E2B] ${theme.fill} shadow-xs transition-all`}
-                      style={{ height: getBarHeight(count) }}
-                    />
+                  <div className="h-24 flex items-end justify-center w-full py-0.5">
+                    {hasItems ? (
+                      <div
+                        className={`hi-crayon-fill hi-crayon-bar hi-crayon-bar-${lvl} w-6 ${
+                          isSelected ? 'ring-2 ring-[#DF653A]/50' : ''
+                        }`}
+                        style={{ height: getBarHeight(count) }}
+                      />
+                    ) : (
+                      <div className="hi-crayon-bar-empty w-5 h-1.5" />
+                    )}
                   </div>
                   <span
-                    className={`text-[11px] font-bold mt-1 ${
-                      isSelected ? 'text-[#D95D39] underline' : 'text-[#6E6259]'
+                    className={`text-[11px] font-bold mt-1.5 ${
+                      isSelected ? 'text-[#DF653A] underline' : 'text-[#7A6E63]'
                     }`}
                   >
                     Lvl {lvl}
@@ -728,19 +734,19 @@ export function PageVocabulary() {
             </div>
           </header>
 
-          {/* Compact Collapsible FSRS-6 Strip (Classic Bar Design) */}
+          {/* Compact Collapsible FSRS-6 Strip (Hand-Illustrated Crayon Bars) */}
           {showSrsStrip && (
-            <section className="bg-[#FFFDF9] rounded-2xl border-2 border-[#382E2B] p-4 shadow-[2px_3px_0px_#382E2B]">
+            <section className="hi-crayon-card p-4">
               <div className="flex flex-col xl:flex-row items-stretch justify-between gap-5">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-dashed border-[#E3D7C5]">
+                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-dashed border-[#DDD1BC]">
                     <div className="flex items-center gap-2">
-                      <RotateCcw className="w-5 h-5 text-[#5b8fb9] shrink-0" />
+                      <RotateCcw className="w-5 h-5 text-[#58873D] shrink-0" />
                       <div>
-                        <h2 className="text-base font-black text-[#382E2B]">
+                        <h2 className="text-base font-black text-[#2E2925] font-crayon">
                           Tổng quan phân bổ trí nhớ FSRS-6
                         </h2>
-                        <p className="text-xs text-[#6E6259] font-semibold">
+                        <p className="text-xs text-[#5F554C] font-semibold">
                           Nhấn vào từng cột để lọc nhanh theo cấp độ ghi nhớ
                         </p>
                       </div>
@@ -750,7 +756,7 @@ export function PageVocabulary() {
                       <button
                         type="button"
                         onClick={refresh}
-                        className="p-1.5 rounded-lg text-[#6E6259] hover:bg-[#FAF5EB] hover:text-[#382E2B] transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#5F554C] hover:bg-[#FAF5E8] hover:text-[#2E2925] transition-colors cursor-pointer"
                         title="Làm mới dữ liệu"
                         aria-label="Làm mới dữ liệu"
                       >
@@ -759,7 +765,7 @@ export function PageVocabulary() {
                       <button
                         type="button"
                         onClick={() => openModal('srsExplainer')}
-                        className="w-6 h-6 rounded-full border border-[#6E6259] text-[#6E6259] hover:bg-[#FAF5EB] hover:text-[#382E2B] text-xs font-bold flex items-center justify-center cursor-pointer"
+                        className="w-6 h-6 rounded-full border-[1.8px] border-[#4A413A] text-[#4A413A] hover:bg-[#FAF5E8] hover:text-[#2E2925] text-xs font-extrabold flex items-center justify-center cursor-pointer"
                         title="Giải thích thuật toán FSRS-6"
                         aria-label="Giải thích thuật toán FSRS-6"
                       >
@@ -768,12 +774,12 @@ export function PageVocabulary() {
                     </div>
                   </div>
 
-                  {/* 6 Classic Crayon Bars Grid */}
+                  {/* 6 Hand-Colored Crayon Bars Grid */}
                   <div className="grid grid-cols-6 gap-3 items-end pt-1 text-center select-none">
                     {[0, 1, 2, 3, 4, 5].map((lvl) => {
                       const count = memoryLevels[`lv${lvl}`] || 0;
                       const isSelected = levelFilter === lvl;
-                      const theme = LEVEL_COLORS[lvl];
+                      const hasItems = count > 0;
 
                       return (
                         <div
@@ -786,32 +792,32 @@ export function PageVocabulary() {
                         >
                           <span
                             className={`text-sm font-black tabular-nums ${
-                              isSelected ? 'text-[#D95D39]' : 'text-[#6E6259]'
+                              isSelected ? 'text-[#DF653A]' : 'text-[#2E2925]'
                             }`}
                           >
                             {count}
                           </span>
-                          <div
-                            className={`w-full max-w-[54px] h-24 rounded-2xl border-2 p-1.5 flex flex-col justify-end ${
-                              isSelected
-                                ? 'bg-[#FCECE7] border-[#382E2B] shadow-[2px_2px_0px_#382E2B]'
-                                : 'bg-[#F5EDE2] border-dashed border-[#D8C8B4]'
-                            }`}
-                          >
-                            <div
-                              className={`w-full rounded-xl transition-all duration-300 ${theme.fill}`}
-                              style={{ height: getBarHeight(count) }}
-                            />
+                          <div className="w-full max-w-[44px] h-24 flex items-end justify-center py-0.5">
+                            {hasItems ? (
+                              <div
+                                className={`hi-crayon-fill hi-crayon-bar hi-crayon-bar-${lvl} w-8 ${
+                                  isSelected ? 'ring-2 ring-[#DF653A]/50' : ''
+                                }`}
+                                style={{ height: getBarHeight(count) }}
+                              />
+                            ) : (
+                              <div className="hi-crayon-bar-empty w-6 h-1.5" />
+                            )}
                           </div>
-                          <div className="text-xs font-black text-[#382E2B]">
+                          <div className="text-xs font-black text-[#2E2925]">
                             <span
                               className={`block ${
-                                isSelected ? 'text-[#D95D39] font-black underline' : ''
+                                isSelected ? 'text-[#DF653A] font-black underline' : ''
                               }`}
                             >
                               Lvl {lvl}
                             </span>
-                            <span className="text-[10px] text-[#6E6259] font-semibold">
+                            <span className="text-[10px] text-[#5F554C] font-semibold">
                               {LEVEL_INTERVALS[lvl]}
                             </span>
                           </div>

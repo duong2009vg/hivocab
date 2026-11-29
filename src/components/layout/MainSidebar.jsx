@@ -276,8 +276,8 @@ export function MainSidebar() {
                       collapsed ? 'justify-center px-0' : 'justify-between gap-2 px-3 py-2'
                     } rounded-2xl cursor-pointer transition-all duration-150 shrink-0 text-left ${
                       isActive
-                        ? 'font-extrabold text-white bg-[#4D6B53] border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B]'
-                        : 'font-bold text-[#5C524B] hover:bg-[#FFFDF9] hover:text-[#382E2B] border-2 border-transparent hover:border-[#E3D7C5]'
+                        ? 'hi-crayon-fill hi-crayon-fill-green font-extrabold text-white border-2 border-[#2E2925] shadow-[0_2px_0_rgba(46,41,37,0.2)]'
+                        : 'font-bold text-[#5F554C] hover:bg-[#FFFDF6] hover:text-[#2E2925] border-2 border-transparent hover:border-[#DDD1BC]'
                     }`}
                   >
                     <div
@@ -424,16 +424,16 @@ export function MainSidebar() {
             <button
               type="button"
               onClick={() => navigateTo('profile')}
-              className={`w-full text-left p-2.5 rounded-2xl border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] flex items-center gap-2.5 cursor-pointer transition-all ${
+              className={`hi-crayon-card w-full text-left p-2.5 flex items-center gap-2.5 cursor-pointer transition-all ${
                 activeTab === 'profile'
-                  ? 'bg-[#E8F1E8] border-[#4D6B53]'
-                  : 'bg-[#FFFDF9] hover:bg-[#FAF5EB]'
+                  ? '!bg-[#EAF3E7] !border-[#58873D]'
+                  : 'hover:!bg-[#FAF5E8]'
               }`}
               title="Xem thông tin và quản lý hồ sơ học viên"
               data-purpose="sidebar-profile-card"
             >
               <div className="relative shrink-0">
-                <div className="w-9 h-9 rounded-full bg-[#FFE8C2] border-2 border-[#382E2B] flex items-center justify-center text-sm font-bold overflow-hidden">
+                <div className="hi-crayon-fill hi-crayon-fill-slate w-9 h-9 rounded-full border-2 border-[#2E2925] flex items-center justify-center text-sm font-black text-white overflow-hidden">
                   {user?.user_metadata?.avatar_url ? (
                     <img
                       src={user.user_metadata.avatar_url}
@@ -441,10 +441,10 @@ export function MainSidebar() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <User className="w-5 h-5 text-[#382E2B]" />
+                    <span className="font-crayon">{(userName || 'H').trim().charAt(0).toUpperCase()}</span>
                   )}
                 </div>
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white" />
+                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white z-20" />
               </div>
 
               <div className="min-w-0 flex-1">

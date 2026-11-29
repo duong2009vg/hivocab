@@ -6,7 +6,6 @@ import {
   Target,
   Flag,
   BookOpen,
-  BookOpenText,
   ArrowRight,
   ArrowUpRight,
   Search,
@@ -320,72 +319,6 @@ function DailyWordCard({
   );
 }
 
-function QuickHubSection({ items, onSelectItem, variant = 'desktop' }) {
-  const isMobile = variant === 'mobile';
-
-  return (
-    <section
-      className={
-        isMobile
-          ? 'mb-4'
-          : 'dashboard-desktop-card bg-white rounded-3xl p-5 lg:p-6 crayon-border shadow-crayonSm space-y-3.5'
-      }
-    >
-      <div className="flex items-center justify-between mb-2.5 lg:mb-0">
-        <div>
-          <h3 className="text-base lg:text-lg font-black text-crayonText font-quicksand flex items-center gap-2">
-            <Sparkles className="w-4 h-4 lg:w-5 lg:h-5 text-terracotta shrink-0" />
-            <span>Học nhanh hôm nay</span>
-          </h3>
-          {!isMobile && (
-            <p className="text-xs text-softMuted">
-              Truy cập ngay 4 không gian rèn luyện trọng tâm của HiVocab
-            </p>
-          )}
-        </div>
-        <span className="text-[11px] font-extrabold text-[#6A5A50] bg-[#FAF5EB] px-2.5 py-1 rounded-full border border-[#DECDBB]">
-          4 kỹ năng
-        </span>
-      </div>
-
-      <div className={isMobile ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 lg:grid-cols-4 gap-3'}>
-        {items.map((item) => {
-          const IconComponent = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectItem(item)}
-              className="group text-left rounded-2xl border-2 border-[#382E2B] bg-[#FFFDF9] hover:bg-[#FAF5EB] p-3.5 shadow-[2px_3px_0px_#382E2B] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 flex flex-col justify-between gap-2.5 cursor-pointer"
-            >
-              <div className="flex items-start justify-between gap-2 w-full">
-                <span
-                  className={`w-9 h-9 rounded-xl ${item.iconBoxClass} border-2 border-[#382E2B] flex items-center justify-center shrink-0`}
-                >
-                  <IconComponent className="w-4 h-4" />
-                </span>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${item.badgeClass} whitespace-nowrap`}
-                >
-                  {item.badge}
-                </span>
-              </div>
-              <div>
-                <div className="text-sm font-extrabold text-[#382E2B] leading-tight group-hover:text-[#D95D39] transition-colors">
-                  {item.title}
-                </div>
-                <div className="text-[11px] font-semibold text-[#6E6259] mt-0.5 leading-snug">
-                  {item.subtitle}
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 function DailyQuestsCard({ quests, completedCount, onToggle, onAction, variant = 'desktop' }) {
   const isMobile = variant === 'mobile';
   const progressPct = Math.round((completedCount / quests.length) * 100);
@@ -664,68 +597,6 @@ export function PageDashboard() {
     openModal('addWord');
   };
 
-  const handleOpenBilingual = useCallback(() => {
-    if (typeof window !== 'undefined') {
-      window._bilingualEntryOrigin = 'hub';
-      window._currentPassageId = null;
-      window.dispatchEvent(new CustomEvent('hi:bilingual-open-hub'));
-    }
-    navigateTo('bilingual-reading');
-  }, [navigateTo]);
-
-  const quickHubItems = useMemo(
-    () => [
-      {
-        id: 'studio',
-        title: 'Shadowing & Dictation',
-        subtitle: 'Nghe chép & chấm phát âm AI',
-        badge: 'Mới',
-        icon: Mic,
-        iconBoxClass: 'bg-[#D95D39] text-white',
-        badgeClass: 'bg-[#FCECE7] text-[#B8452A] border-[#E5B49A]',
-      },
-      {
-        id: 'topics',
-        title: 'Kho Chủ Đề',
-        subtitle: 'CAM, IELTS, THPT theo bài học',
-        badge: 'Tủ sách',
-        icon: FolderOpen,
-        iconBoxClass: 'bg-[#4D6B53] text-white',
-        badgeClass: 'bg-[#EAF3EB] text-[#35523B] border-[#A7C4AB]',
-      },
-      {
-        id: 'exercises',
-        title: 'Lộ trình THPT 2026',
-        subtitle: '48 đề thi & 29 chuyên đề 9+',
-        badge: '3 quyển',
-        icon: GraduationCap,
-        iconBoxClass: 'bg-[#2A7BA0] text-white',
-        badgeClass: 'bg-[#EAF4FB] text-[#226493] border-[#9ECBE0]',
-      },
-      {
-        id: 'bilingual',
-        title: 'Đọc Song Ngữ',
-        subtitle: 'Đọc Anh–Việt & điền từ ngữ cảnh',
-        badge: 'IELTS',
-        icon: BookOpenText,
-        iconBoxClass: 'bg-[#ECA43B] text-[#382E2B]',
-        badgeClass: 'bg-[#FEF6E4] text-[#935D0B] border-[#E8C57B]',
-      },
-    ],
-    []
-  );
-
-  const handleSelectQuickHub = useCallback(
-    (item) => {
-      if (item.id === 'bilingual') {
-        handleOpenBilingual();
-      } else {
-        navigateTo(item.id);
-      }
-    },
-    [handleOpenBilingual, navigateTo]
-  );
-
   const userName = profile?.full_name || user?.email?.split('@')[0] || 'bạn học';
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -883,26 +754,47 @@ export function PageDashboard() {
   const targetWords = vocabStandard.target;
   const currentWordsLearned = total || stats.totalWordsLearned || 0;
   const ieltsPercent = Math.min(100, Math.round((currentWordsLearned / targetWords) * 100));
+  const userInitial = (userName || user?.email || 'H').trim().charAt(0).toUpperCase();
 
   return (
     <div
       id="page-dashboard"
-      className="page active min-h-screen text-[#3d352e] font-nunito antialiased bg-[#f7f3eb]"
-      style={{
-        backgroundImage: 'radial-gradient(#dfd5c4 1px, transparent 1px)',
-        backgroundSize: '20px 20px',
-      }}
+      className="page active hi-crayon-paper min-h-screen text-[#2E2925] font-nunito antialiased"
     >
-      {/* MOBILE LAYOUT */}
+      {/* MOBILE LAYOUT — 100% Hand-Illustrated Wax-Crayon on Textured Cream Paper */}
       <div className="block lg:hidden w-full">
-        <div className="w-full max-w-[430px] min-h-screen flex flex-col px-4 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative mx-auto bg-[#FAF5EB] pwa-safe-top">
-          {/* Header Section */}
-          <section className="mt-1 mb-3 flex items-center justify-between">
-            <div className="inline-flex items-center space-x-1.5 bg-[#382E2B] text-[#FFF9F0] py-2 px-3.5 rounded-2xl shadow-sm">
-              <Flame className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="text-sm font-bold tracking-wide">{streak} Ngày giữ lửa</span>
+        <div className="w-full max-w-[430px] min-h-screen flex flex-col px-4 pt-3 pb-[calc(6.2rem+env(safe-area-inset-bottom,0px))] relative mx-auto hi-crayon-paper pwa-safe-top">
+          {/* Header Section: Dark Crayon Streak Pill + Round Slate Crayon Avatar */}
+          <section className="mt-1 mb-2.5 flex items-center justify-between">
+            <div className="hi-crayon-fill hi-crayon-fill-dark hi-crayon-streak-pill relative inline-flex items-center gap-2 py-2 px-4 select-none">
+              <svg
+                aria-hidden="true"
+                className="hi-pencil-svg-ring"
+                viewBox="0 0 200 44"
+                preserveAspectRatio="none"
+              >
+                <rect
+                  x="2"
+                  y="2"
+                  width="196"
+                  height="40"
+                  rx="20"
+                  ry="20"
+                  fill="none"
+                  stroke="#241F1C"
+                  strokeWidth="1.6"
+                  vectorEffect="non-scaling-stroke"
+                  style={{ filter: 'url(#hi-pencil-outline)' }}
+                />
+              </svg>
+              <Flame className="w-[18px] h-[18px] text-[#F4B844] fill-[#F4B844]/85 shrink-0" />
+              <span className="text-[14.5px] font-extrabold tracking-wide text-[#FFFDF7] font-crayon">
+                {streak} Ngày giữ lửa
+              </span>
             </div>
+
             <button
+              type="button"
               aria-label="Tài khoản"
               onClick={() => {
                 if (typeof window !== 'undefined' && window.toggleMobileProfileDropdown) {
@@ -911,7 +803,7 @@ export function PageDashboard() {
                   navigateTo('settings');
                 }
               }}
-              className="w-10 h-10 rounded-2xl border-2 border-[#382E2B] bg-[#FFFBF2] flex items-center justify-center text-[#382E2B] shadow-sm hover:bg-[#FAF5EB] transition-all overflow-hidden"
+              className="hi-crayon-fill hi-crayon-fill-slate hi-crayon-avatar w-11 h-11 flex items-center justify-center transition-transform active:scale-95 overflow-hidden cursor-pointer shrink-0"
             >
               {profile?.avatar_url || user?.user_metadata?.avatar_url ? (
                 <img
@@ -920,31 +812,28 @@ export function PageDashboard() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                  <path
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                <span className="text-lg font-black text-white leading-none font-crayon">
+                  {userInitial}
+                </span>
               )}
             </button>
           </section>
 
-          {/* Mascot Review Hero Card */}
+          {/* Mascot Review Hero (Floating natively on textured sketchbook paper) */}
           <section className="mb-5 text-center flex flex-col items-center justify-center relative select-none">
-            <div className="my-1.5 relative flex justify-center items-center">
+            <div className="my-1 relative flex justify-center items-center">
               <img
                 key={`mobile-mascot-${isAngry ? 'angry' : 'waving'}-${mascotPlaying ? `anim-${mascotPlayKey}` : 'static'}`}
                 src={mascotSrc}
                 onClick={handleMascotClick}
-                className="w-52 h-52 object-contain select-none transition-transform duration-300 hover:scale-105 active:scale-95 filter drop-shadow-sm cursor-pointer"
+                className="w-48 h-48 object-contain mix-blend-multiply select-none transition-transform duration-300 hover:scale-105 active:scale-95 cursor-pointer"
                 title="Chạm vào bé hổ để tương tác!"
                 alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
               />
             </div>
-            <div className="max-w-xs mx-auto space-y-1">
-              <h2 className="text-2xl font-bold text-[#382E2B] tracking-tight">
+
+            <div className="max-w-xs mx-auto space-y-1.5">
+              <h2 className="text-[26px] font-black text-[#2E2925] font-crayon tracking-tight leading-tight">
                 {mascotInteracted
                   ? isAngry
                     ? 'Bé Hổ đang giận dỗi đó!'
@@ -957,45 +846,66 @@ export function PageDashboard() {
                   ? 'Mau ôn tập thôi bạn ơi!'
                   : 'Đến giờ ôn tập rồi bạn ơi!'}
               </h2>
-              <p className="text-sm text-[#6A5A50] font-medium leading-relaxed">
+              <p className="text-[14.5px] text-[#5F554C] font-semibold leading-snug">
                 {mascotInteracted ? (
                   isAngry ? (
                     <>
-                      Mau củng cố <strong className="text-[#DE5D53] font-bold text-base">{wordsDueCount} từ</strong> ngay để bé hổ hết giận nhé!
+                      Mau củng cố <strong className="text-[#D45C38] font-extrabold">{wordsDueCount} từ</strong> ngay để bé hổ hết giận nhé!
                     </>
                   ) : (
                     <>Chúc bạn một ngày học từ vựng thật vui và hiệu quả nhé!</>
                   )
                 ) : heroState === 'countdown' ? (
                   <>
-                    Lần ôn tiếp theo sau: <strong className="text-[#F0783C] font-bold text-base">{countdown?.hours || '00'}g {countdown?.minutes || '00'}p</strong>
+                    Lần ôn tiếp theo sau: <strong className="text-[#D45C38] font-extrabold">{countdown?.hours || '00'}g {countdown?.minutes || '00'}p</strong>
                   </>
                 ) : heroState === 'empty' ? (
                   <>Mở <strong>Kho Chủ Đề</strong> để lưu những từ vựng đầu tiên hoặc luyện <strong>Shadowing</strong> ngay!</>
                 ) : isAngry ? (
                   <>
-                    Có tới <strong className="text-[#DE5D53] font-bold text-base">{wordsDueCount} từ vựng</strong> đang bị dồn lại cần ôn ngay!
+                    Có tới <strong className="text-[#D45C38] font-extrabold">{wordsDueCount} từ vựng</strong> đang bị dồn lại cần ôn ngay!
                   </>
                 ) : (
                   <>
-                    Bạn có <strong className="text-[#F0783C] font-bold text-base">{wordsDueCount} từ vựng</strong> đang chờ được củng cố
+                    Bạn có <strong className="text-[#D45C38] font-extrabold">{wordsDueCount} từ vựng</strong> đang chờ được củng cố
                   </>
                 )}
               </p>
             </div>
-            <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5">
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 w-full">
               {heroState === 'ready' && wordsDueCount > 0 ? (
-                <div className="flex flex-col items-center gap-1.5">
+                <div className="flex flex-col items-center gap-2">
                   <button
                     type="button"
                     onClick={handleStartReview}
-                    className="inline-flex items-center justify-center space-x-2 px-6 py-2.5 bg-[#759864] hover:bg-[#6A8B5A] text-white text-base font-bold rounded-full border-[2.5px] border-[#382E2B] shadow-[2px_3px_0px_#382E2B] transition-transform active:scale-95 cursor-pointer"
+                    className="hi-crayon-fill hi-crayon-fill-green hi-crayon-cta-green relative inline-flex items-center justify-center gap-2.5 px-7 min-h-[54px] text-[16.5px] font-black font-crayon tracking-tight cursor-pointer"
                   >
-                    <Play className="w-4 h-4 fill-white shrink-0" />
+                    <svg
+                      aria-hidden="true"
+                      className="hi-pencil-svg-ring"
+                      viewBox="0 0 300 58"
+                      preserveAspectRatio="none"
+                    >
+                      <rect
+                        x="2.5"
+                        y="2.5"
+                        width="295"
+                        height="53"
+                        rx="26.5"
+                        ry="26.5"
+                        fill="none"
+                        stroke="#2E2925"
+                        strokeWidth="2.1"
+                        vectorEffect="non-scaling-stroke"
+                        style={{ filter: 'url(#hi-pencil-outline)' }}
+                      />
+                    </svg>
+                    <Play className="w-[18px] h-[18px] fill-white stroke-white shrink-0" />
                     <span>Ôn tập ngay ({wordsDueCount} từ)</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" />
+                    <ArrowRight className="w-[18px] h-[18px] stroke-[2.5] shrink-0" />
                   </button>
-                  <span className="text-[11px] font-semibold text-[#786F66]">
+                  <span className="text-xs font-semibold text-[#5F554C]">
                     {wordsDueCount > 15
                       ? `Gợi ý phiên nhanh ~5 phút (15/${wordsDueCount} từ)`
                       : `Mất tầm ~${Math.max(1, Math.round(wordsDueCount * 0.35))} phút`}
@@ -1006,7 +916,7 @@ export function PageDashboard() {
                   <button
                     type="button"
                     onClick={() => navigateTo('topics')}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#759864] hover:bg-[#6A8B5A] text-white text-sm font-bold rounded-full border-[2.5px] border-[#382E2B] shadow-[2px_3px_0px_#382E2B] transition-transform active:scale-95"
+                    className="hi-crayon-fill hi-crayon-fill-green hi-crayon-cta-green inline-flex items-center justify-center gap-2 px-5 min-h-[48px] text-sm font-black font-crayon cursor-pointer"
                   >
                     <FolderOpen className="w-4 h-4 shrink-0" />
                     <span>Học từ mới theo Chủ đề</span>
@@ -1014,9 +924,9 @@ export function PageDashboard() {
                   <button
                     type="button"
                     onClick={() => navigateTo('studio')}
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white hover:bg-[#FAF5EB] text-[#382E2B] text-sm font-bold rounded-full border-[2.5px] border-[#382E2B] shadow-[2px_3px_0px_#382E2B] transition-transform active:scale-95"
+                    className="hi-crayon-btn-cream inline-flex items-center justify-center gap-2 px-4 min-h-[48px] text-sm font-extrabold font-crayon cursor-pointer"
                   >
-                    <Mic className="w-4 h-4 text-[#DE5D53] shrink-0" />
+                    <Mic className="w-4 h-4 text-[#DF653A] shrink-0" />
                     <span>Luyện Shadowing</span>
                   </button>
                 </>
@@ -1024,22 +934,19 @@ export function PageDashboard() {
             </div>
           </section>
 
-          {/* Quick Hub (4 Core Features) */}
-          <QuickHubSection items={quickHubItems} onSelectItem={handleSelectQuickHub} variant="mobile" />
-
-          {/* SRS Analytics Card */}
-          <section className="bg-[#FFFDF9] p-4 border-[2.5px] border-[#382E2B] rounded-[26px] shadow-[3px_4px_0px_#382E2B] relative overflow-hidden mb-4">
-            <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#E3D7C5]">
-              <div className="flex items-center space-x-2">
-                <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" />
-                <h2 className="text-base font-extrabold text-[#382E2B] tracking-tight">
+          {/* SRS Analytics Card — Hand-Drawn Sketchbook Border + 6 Crayon-Shaded Vertical Bars */}
+          <section className="hi-crayon-card p-4 sm:p-5 relative overflow-hidden mb-4">
+            <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#DDD1BC]">
+              <div className="flex items-center gap-2 min-w-0">
+                <RotateCcw className="w-[18px] h-[18px] text-[#58873D] stroke-[2.3] shrink-0" />
+                <h2 className="text-[16px] font-black text-[#2E2925] font-crayon tracking-tight truncate">
                   Phân bổ trí nhớ FSRS-6
                 </h2>
                 <button
                   type="button"
                   onClick={() => openModal('srsExplainer')}
                   aria-label="Tìm hiểu thuật toán FSRS-6"
-                  className="w-5 h-5 rounded-full border border-[#6E6259] text-[#6E6259] hover:bg-[#FAF5EB] hover:text-[#382E2B] text-xs flex items-center justify-center font-bold cursor-pointer transition-colors"
+                  className="w-5 h-5 rounded-full border-[1.8px] border-[#4A413A] text-[#4A413A] hover:bg-[#FAF5E8] hover:text-[#2E2925] text-[11px] flex items-center justify-center font-extrabold cursor-pointer transition-colors shrink-0"
                 >
                   ?
                 </button>
@@ -1047,63 +954,46 @@ export function PageDashboard() {
               <button
                 type="button"
                 onClick={() => navigateTo('vocabulary')}
-                className="text-xs text-[#D95D39] font-extrabold cursor-pointer inline-flex items-center gap-0.5"
+                className="text-[13px] text-[#C85634] hover:text-[#A94224] font-extrabold cursor-pointer inline-flex items-center gap-0.5 shrink-0"
               >
                 <span>Sổ từ</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 stroke-[2.4]" />
               </button>
             </div>
 
-            <div className="pt-3 pb-2 flex items-end justify-between px-1 text-center">
+            <div className="pt-4 pb-2 flex items-end justify-between px-1.5 text-center gap-1">
               {[0, 1, 2, 3, 4, 5].map((lvl) => {
                 const count = memoryLevels[`lv${lvl}`] || 0;
-                let bgClass = '',
-                  borderClass = '',
-                  dims = 'w-4',
-                  opacity = 'opacity-70';
-                if (lvl === 0) {
-                  bgClass = 'bg-[#96A0A8]';
-                  opacity = 'opacity-80';
-                } else if (lvl === 1) {
-                  bgClass = 'bg-[#F0783C]';
-                  borderClass = 'border-2 border-[#382E2B]';
-                  dims = 'w-5';
-                  opacity = '';
-                } else if (lvl === 2) {
-                  bgClass = 'bg-[#ECA43B]';
-                  borderClass = 'border-2 border-[#382E2B]';
-                  dims = 'w-5';
-                  opacity = '';
-                } else if (lvl === 3) {
-                  bgClass = 'bg-[#4CA9D6]';
-                } else if (lvl === 4) {
-                  bgClass = 'bg-[#A682BD]';
-                } else if (lvl === 5) {
-                  bgClass = 'bg-[#6EB882]';
-                }
+                const hasItems = count > 0;
 
                 return (
                   <div
                     key={lvl}
                     onClick={() => handleLevelClick(lvl)}
-                    className="flex flex-col items-center flex-1 cursor-pointer"
+                    className="flex flex-col items-center flex-1 cursor-pointer group"
                   >
-                    <span className="text-sm font-bold text-[#382E2B] tabular-nums">{count}</span>
-                    <div className="h-24 flex items-end justify-center w-full py-1">
-                      <div
-                        className={`${dims} ${bgClass} ${borderClass} rounded-full relative shadow-sm ${opacity} transition-all`}
-                        style={{ height: getBarHeight(count) }}
-                      />
+                    <span className="text-[14.5px] font-black text-[#2E2925] tabular-nums mb-1.5">
+                      {count}
+                    </span>
+                    <div className="h-28 flex items-end justify-center w-full py-0.5">
+                      {hasItems ? (
+                        <div
+                          className={`hi-crayon-fill hi-crayon-bar hi-crayon-bar-${lvl} w-6 group-hover:scale-x-105`}
+                          style={{ height: getBarHeight(count) }}
+                        />
+                      ) : (
+                        <div className="hi-crayon-bar-empty w-5 h-1.5" />
+                      )}
                     </div>
-                    <span className="text-[11px] font-bold text-[#7A6B62] mt-1">Lvl {lvl}</span>
+                    <span className="text-[11px] font-bold text-[#7A6E63] mt-1.5">Lvl {lvl}</span>
                   </div>
                 );
               })}
             </div>
 
-            <div className="mt-2.5 pt-2.5 border-t border-dashed border-[#E3D7C5] flex items-center justify-between text-xs text-[#6E6259]">
-              <span className="font-semibold tabular-nums">Tổng: {total.toLocaleString('vi-VN')} từ</span>
-              <span className="bg-[#FCECE7] text-[#B8452A] border border-[#E5B49A] px-2.5 py-0.5 rounded-full font-extrabold tabular-nums">
+            <div className="mt-2.5 pt-2.5 border-t border-dashed border-[#DDD1BC] flex items-center justify-between text-xs text-[#5F554C]">
+              <span className="font-bold tabular-nums">Tổng: {total.toLocaleString('vi-VN')} từ</span>
+              <span className="hi-crayon-chip-due px-2.5 py-0.5 font-extrabold tabular-nums">
                 Cần ôn: {wordsDueCount} từ
               </span>
             </div>
@@ -1162,7 +1052,7 @@ export function PageDashboard() {
             )}
 
             {mobileSecondaryTab === 'calendar' && (
-              <div className="bg-[#FFFDF9] border-[2.5px] border-[#382E2B] rounded-[26px] shadow-[3px_4px_0px_#382E2B] p-4">
+              <div className="hi-crayon-card p-4">
                 <div className="flex items-center justify-between pb-2 border-b border-dashed border-[#E3D7C5]">
                   <div className="flex items-center space-x-2">
                     <Flame className="w-5 h-5 text-amber-500 shrink-0" />
@@ -1239,7 +1129,7 @@ export function PageDashboard() {
             {mobileSecondaryTab === 'ielts' && (
               <div
                 onClick={handleOpenIELTSModal}
-                className="bg-[#FFFDF9] border-[2.5px] border-[#382E2B] rounded-[26px] shadow-[3px_4px_0px_#382E2B] p-4 text-center cursor-pointer active:scale-[0.99] transition-transform"
+                className="hi-crayon-card p-4 text-center cursor-pointer active:scale-[0.99] transition-transform"
               >
                 <Flag className="w-6 h-6 mx-auto mb-1 text-[#D95D39]" />
                 <h3 className="text-base font-extrabold text-[#382E2B]">
@@ -1288,7 +1178,7 @@ export function PageDashboard() {
           </section>
 
           {/* Exam Hall Card */}
-          <section className="bg-[#FFFDF9] border-[2.5px] border-[#382E2B] rounded-[26px] shadow-[3px_4px_0px_#382E2B] p-4 mb-4">
+          <section className="hi-crayon-card p-4 mb-4">
             <div className="flex items-start space-x-3">
               <GraduationCap className="w-7 h-7 text-[#2A7BA0] shrink-0 mt-0.5" />
               <div className="flex-1">
@@ -1334,16 +1224,16 @@ export function PageDashboard() {
           </footer>
         </div>
 
-        {/* Mobile FAB — Add New Word */}
-        <div className="fixed bottom-[calc(5.65rem+env(safe-area-inset-bottom,0px))] right-4 z-40">
+        {/* Mobile FAB — Hand-Colored Terracotta Crayon Quick Add */}
+        <div className="fixed bottom-[calc(5.85rem+env(safe-area-inset-bottom,0px))] right-4 z-40">
           <button
             type="button"
             onClick={handleOpenAddWord}
             aria-label="Thêm từ mới"
             title="Thêm từ mới"
-            className="w-12 h-12 sm:w-14 sm:h-14 bg-[#D95D39] hover:bg-[#BF4D2C] text-white rounded-full border-[2.5px] border-[#382E2B] shadow-[2px_3px_0px_#382E2B] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+            className="hi-crayon-fill hi-crayon-fill-terracotta w-12 h-12 sm:w-14 sm:h-14 text-white rounded-full border-[2.4px] border-[#2E2925] shadow-[0_4px_12px_rgba(46,41,37,0.2)] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
           >
-            <Plus className="w-6 h-6 stroke-[2.5]" />
+            <Plus className="w-6 h-6 stroke-[2.6]" />
           </button>
         </div>
       </div>
@@ -1393,17 +1283,17 @@ export function PageDashboard() {
                   )}
                 </form>
 
-                <div className="hidden sm:flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-full bg-[#FCECE7] text-[#B8452A] font-extrabold tabular-nums text-xs xl:text-sm border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] whitespace-nowrap shrink-0">
-                  <Flame className="w-4 h-4 text-[#D98A1C] shrink-0 inline" />
-                  <span>{streak} ngày</span>
+                <div className="hi-crayon-fill hi-crayon-fill-dark hi-crayon-streak-pill hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 font-extrabold tabular-nums text-xs xl:text-sm whitespace-nowrap shrink-0">
+                  <Flame className="w-4 h-4 text-[#F4B844] fill-[#F4B844]/85 shrink-0 inline" />
+                  <span>{streak} ngày giữ lửa</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleOpenAddWord}
-                  className="bg-[#D95D39] hover:bg-[#BF4D2C] text-white font-extrabold text-xs xl:text-sm px-3.5 xl:px-4 py-2 rounded-full border-2 border-[#382E2B] shadow-[2px_2.5px_0px_#382E2B] active:translate-y-0.5 transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="hi-crayon-fill hi-crayon-fill-terracotta text-white font-extrabold text-xs xl:text-sm px-4 py-2 rounded-full border-2 border-[#2E2925] shadow-[0_2px_0_rgba(46,41,37,0.2)] active:translate-y-0.5 transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 shrink-0" />
+                  <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
                   <span>Thêm từ mới</span>
                 </button>
 
@@ -1478,7 +1368,7 @@ export function PageDashboard() {
             <div className="dashboard-desktop-grid max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-7 items-start">
               {/* Left column */}
               <div className="dashboard-desktop-column lg:col-span-7 xl:col-span-8 space-y-6">
-                <section className="dashboard-desktop-card dashboard-desktop-hero bg-[#fffdf9] rounded-3xl p-6 lg:p-7 crayon-border shadow-crayon relative overflow-hidden border-2">
+                <section className="dashboard-desktop-card dashboard-desktop-hero hi-crayon-card p-6 lg:p-7 relative overflow-hidden">
                   <div className="relative z-1 flex flex-col md:flex-row items-center gap-5 xl:gap-6 justify-between">
                     <div className="space-y-3.5 flex-1 min-w-0">
                       <h2 className="text-2xl lg:text-3xl font-black text-crayonText font-quicksand leading-tight">
@@ -1551,10 +1441,11 @@ export function PageDashboard() {
                             <button
                               type="button"
                               onClick={handleStartReview}
-                              className="bg-terracotta hover:bg-terracotta-dark text-white text-sm xl:text-base font-black px-5 xl:px-6 py-2.5 xl:py-3 rounded-2xl crayon-border shadow-crayonOrange active:translate-y-1 transition-all flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+                              className="hi-crayon-fill hi-crayon-fill-green hi-crayon-cta-green text-sm xl:text-base font-black font-crayon px-6 py-2.5 xl:py-3 flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
                             >
                               <Play className="w-4 h-4 fill-white shrink-0" />
-                              <span>Ôn tập ngay ({wordsDueCount} từ SRS)</span>
+                              <span>Ôn tập ngay ({wordsDueCount} từ)</span>
+                              <ArrowRight className="w-4 h-4 stroke-[2.5] shrink-0" />
                             </button>
                             <span className="text-xs font-semibold text-softMuted whitespace-nowrap">
                               {wordsDueCount > 15
@@ -1600,85 +1491,66 @@ export function PageDashboard() {
                   </div>
                 </section>
 
-                {/* Quick Hub (4 Core Features) */}
-                <QuickHubSection items={quickHubItems} onSelectItem={handleSelectQuickHub} variant="desktop" />
-
-                {/* SRS Distribution Card (Classic Bar Design) */}
-                <section className="dashboard-desktop-card bg-[#FFFDF9] rounded-3xl p-6 crayon-border shadow-crayonSm space-y-4">
-                  <div className="flex items-center justify-between gap-2">
+                {/* SRS Distribution Card (Hand-Illustrated Crayon Bars) */}
+                <section className="dashboard-desktop-card hi-crayon-card p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-2 pb-3 border-b border-dashed border-[#DDD1BC]">
                     <div>
-                      <h3 className="text-lg font-black text-[#382E2B] font-quicksand flex items-center gap-2">
-                        <RotateCcw className="w-5 h-5 text-[#4D6B53] shrink-0" />
-                        <span>Phân bố trí nhớ FSRS-6</span>
+                      <h3 className="text-lg font-black text-[#2E2925] font-crayon flex items-center gap-2">
+                        <RotateCcw className="w-5 h-5 text-[#58873D] shrink-0" />
+                        <span>Phân bổ trí nhớ FSRS-6</span>
                         <button
                           type="button"
                           onClick={() => openModal('srsExplainer')}
                           aria-label="Tìm hiểu thuật toán FSRS-6"
                           title="Giải thích 6 cấp độ FSRS-6"
-                          className="w-5 h-5 rounded-full border border-[#6E6259] text-[#6E6259] hover:bg-[#FAF5EB] hover:text-[#382E2B] text-xs flex items-center justify-center font-bold cursor-pointer transition-colors"
+                          className="w-5 h-5 rounded-full border-[1.8px] border-[#4A413A] text-[#4A413A] hover:bg-[#FAF5E8] hover:text-[#2E2925] text-xs flex items-center justify-center font-extrabold cursor-pointer transition-colors"
                         >
                           ?
                         </button>
                       </h3>
-                      <p className="text-xs text-[#6E6259]">
+                      <p className="text-xs text-[#5F554C]">
                         Theo dõi mức độ khắc sâu vào trí nhớ dài hạn của bạn
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs font-extrabold tabular-nums bg-[#FAF5EB] text-[#382E2B] px-3 py-1 rounded-full border border-[#E3D7C5] whitespace-nowrap">
+                      <span className="text-xs font-extrabold tabular-nums bg-[#FAF5E8] text-[#2E2925] px-3 py-1 rounded-full border border-[#DDD1BC] whitespace-nowrap">
                         Tổng cộng: {total.toLocaleString('vi-VN')} từ
                       </span>
                       <button
                         type="button"
                         onClick={() => navigateTo('vocabulary')}
-                        className="text-xs font-extrabold text-[#D95D39] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                        className="text-xs font-extrabold text-[#C85634] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
                       >
                         <span>Sổ từ</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                  <div className="grid grid-cols-6 gap-2 sm:gap-3 pt-3">
+                  <div className="grid grid-cols-6 gap-2 sm:gap-3 pt-2">
                     {[0, 1, 2, 3, 4, 5].map((lvl) => {
                       const count = memoryLevels[`lv${lvl}`] || 0;
-                      let bg = '',
-                        border = '';
-                      if (lvl === 0) {
-                        bg = 'bg-gray-200';
-                        border = 'border border-dashed border-gray-400';
-                      } else if (lvl === 1) {
-                        bg = 'bg-terracotta';
-                        border = 'border-2 border-terracotta';
-                      } else if (lvl === 2) {
-                        bg = 'bg-warmAmber';
-                        border = 'border border-warmAmber';
-                      } else if (lvl === 3) {
-                        bg = 'bg-softBlue';
-                        border = 'border border-dashed border-softBlue';
-                      } else if (lvl === 4) {
-                        bg = 'bg-softPurple';
-                        border = 'border border-dashed border-softPurple';
-                      } else if (lvl === 5) {
-                        bg = 'bg-sage';
-                        border = 'border border-dashed border-sage';
-                      }
+                      const hasItems = count > 0;
 
                       return (
                         <div
                           key={lvl}
                           onClick={() => handleLevelClick(lvl)}
-                          className="flex flex-col items-center justify-end h-32 cursor-pointer group"
+                          className="flex flex-col items-center justify-end cursor-pointer group"
                         >
-                          <div
-                            className={`w-full rounded-t-lg ${bg} ${border} transition-all group-hover:opacity-80`}
-                            style={{ height: getBarHeight(count) }}
-                          />
-                          <div className="text-center mt-2">
-                            <span className="block text-sm font-black text-[#382E2B] tabular-nums">
-                              {count}
-                            </span>
-                            <span className="block text-[10px] text-[#6E6259]">Lv {lvl}</span>
+                          <span className="text-sm font-black text-[#2E2925] tabular-nums mb-1.5">
+                            {count}
+                          </span>
+                          <div className="h-32 w-full flex items-end justify-center py-0.5">
+                            {hasItems ? (
+                              <div
+                                className={`hi-crayon-fill hi-crayon-bar hi-crayon-bar-${lvl} w-9 sm:w-10 group-hover:scale-x-105`}
+                                style={{ height: getBarHeight(count) }}
+                              />
+                            ) : (
+                              <div className="hi-crayon-bar-empty w-8 h-2" />
+                            )}
                           </div>
+                          <span className="mt-2 text-xs font-bold text-[#7A6E63]">Lvl {lvl}</span>
                         </div>
                       );
                     })}

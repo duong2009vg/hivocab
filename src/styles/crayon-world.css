@@ -1,0 +1,261 @@
+/* src/styles/crayon-world.css
+ * HiVocab Hand-Illustrated Wax-Crayon & Colored-Pencil on Sketchbook Paper Design System
+ * Engineered to match the warm 200gsm cream drawing paper, organic 2B charcoal pencil outlines,
+ * and diagonal wax-crayon hatching texture across Mobile + Desktop at 60fps.
+ */
+
+:root {
+  --hi-paper-bg: #FAF5E8;
+  --hi-paper-card: #FFFDF6;
+  --hi-paper-soft: #F4EDE0;
+  --hi-pencil-ink: #2E2925;
+  --hi-pencil-muted: #5F554C;
+  --hi-pencil-dash: #DDD1BC;
+
+  /* Hand-colored wax-crayon pigment palette */
+  --hi-wax-dark: #312C27;
+  --hi-wax-green: #6A9A4D;
+  --hi-wax-green-deep: #58873D;
+  --hi-wax-slate: #748997;
+  --hi-wax-terracotta: #DF653A;
+  --hi-wax-terracotta-ink: #C85634;
+  --hi-wax-ochre: #ECB335;
+  --hi-wax-sky: #5BA8E1;
+  --hi-wax-lavender: #AF90C8;
+  --hi-wax-meadow: #73AC54;
+  --hi-wax-crown-purple: #8445D6;
+}
+
+/* ── 1. Warm 200gsm Sketchbook Paper Canvas ──────────────────────────────── */
+.hi-crayon-paper {
+  background-color: var(--hi-paper-bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='%238A7862' fill-opacity='0.055'%3E%3Ccircle cx='14' cy='22' r='1'/%3E%3Ccircle cx='48' cy='11' r='0.8'/%3E%3Ccircle cx='91' cy='34' r='1.1'/%3E%3Ccircle cx='138' cy='19' r='0.9'/%3E%3Ccircle cx='167' cy='46' r='1'/%3E%3Ccircle cx='28' cy='68' r='0.9'/%3E%3Ccircle cx='74' cy='79' r='1.2'/%3E%3Ccircle cx='116' cy='62' r='0.8'/%3E%3Ccircle cx='154' cy='94' r='1.1'/%3E%3Ccircle cx='19' cy='118' r='1'/%3E%3Ccircle cx='63' cy='132' r='0.9'/%3E%3Ccircle cx='105' cy='114' r='1.1'/%3E%3Ccircle cx='142' cy='144' r='0.8'/%3E%3Ccircle cx='171' cy='165' r='1'/%3E%3Ccircle cx='39' cy='164' r='1.1'/%3E%3Ccircle cx='88' cy='168' r='0.9'/%3E%3C/g%3E%3Cg stroke='%239C8970' stroke-opacity='0.04' stroke-width='0.7' fill='none'%3E%3Cpath d='M8 42l7-2M82 14l9 2M146 66l-8 3M34 102l8-1M112 138l10-2M52 156l6 2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* ── 2. Diagonal Colored-Pencil / Wax-Crayon Pigment Texture ─────────────── */
+.hi-crayon-fill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hi-crayon-fill > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Diagonal colored-pencil hatching + paper-tooth wax stipple */
+.hi-crayon-fill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg stroke='%23FFFDF5' stroke-linecap='round'%3E%3Cpath d='M-8 20L32-4' stroke-width='2.2' stroke-opacity='0.18'/%3E%3Cpath d='M-4 38L52 4' stroke-width='1.5' stroke-opacity='0.22'/%3E%3Cpath d='M-6 58L74 10' stroke-width='2.4' stroke-opacity='0.14'/%3E%3Cpath d='M4 74L92 22' stroke-width='1.4' stroke-opacity='0.24'/%3E%3Cpath d='M16 90L102 38' stroke-width='2.1' stroke-opacity='0.16'/%3E%3Cpath d='M36 98L104 56' stroke-width='1.6' stroke-opacity='0.21'/%3E%3Cpath d='M62 100L106 74' stroke-width='2' stroke-opacity='0.17'/%3E%3C/g%3E%3Cg stroke='%232E2925' stroke-linecap='round'%3E%3Cpath d='M-6 29L42 0' stroke-width='1.7' stroke-opacity='0.12'/%3E%3Cpath d='M-2 48L66 7' stroke-width='1.3' stroke-opacity='0.14'/%3E%3Cpath d='M8 65L86 18' stroke-width='2' stroke-opacity='0.11'/%3E%3Cpath d='M22 81L98 35' stroke-width='1.4' stroke-opacity='0.13'/%3E%3Cpath d='M46 92L104 57' stroke-width='1.8' stroke-opacity='0.11'/%3E%3C/g%3E%3Cg fill='%23FAF5E8' fill-opacity='0.3'%3E%3Ccircle cx='12' cy='16' r='0.9'/%3E%3Ccircle cx='38' cy='28' r='1.1'/%3E%3Ccircle cx='66' cy='14' r='0.8'/%3E%3Ccircle cx='82' cy='42' r='1'/%3E%3Ccircle cx='24' cy='54' r='1.1'/%3E%3Ccircle cx='54' cy='62' r='0.9'/%3E%3Ccircle cx='18' cy='82' r='1'/%3E%3Ccircle cx='72' cy='84' r='1.1'/%3E%3Ccircle cx='44' cy='88' r='0.8'/%3E%3Ccircle cx='88' cy='70' r='0.9'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 96px 96px;
+}
+
+/* Soft wax build-up along edges (mimics colored pencil darkening near outline) */
+.hi-crayon-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 2px rgba(46, 41, 37, 0.14),
+    inset 0 1.5px 0 rgba(255, 253, 245, 0.25),
+    inset 0 -2px 4px rgba(46, 41, 37, 0.14);
+}
+
+/* Wax pigment color presets */
+.hi-crayon-fill-dark {
+  background-color: var(--hi-wax-dark);
+}
+.hi-crayon-fill-dark::before {
+  opacity: 0.9;
+}
+
+.hi-crayon-fill-green {
+  background-color: var(--hi-wax-green);
+}
+.hi-crayon-fill-green:hover:not(:disabled) {
+  background-color: var(--hi-wax-green-deep);
+}
+
+.hi-crayon-fill-slate {
+  background-color: var(--hi-wax-slate);
+}
+
+.hi-crayon-fill-terracotta {
+  background-color: var(--hi-wax-terracotta);
+}
+
+.hi-crayon-fill-ochre {
+  background-color: var(--hi-wax-ochre);
+}
+
+.hi-crayon-fill-sky {
+  background-color: var(--hi-wax-sky);
+}
+
+.hi-crayon-fill-lavender {
+  background-color: var(--hi-wax-lavender);
+}
+
+.hi-crayon-fill-meadow {
+  background-color: var(--hi-wax-meadow);
+}
+
+.hi-crayon-fill-muted {
+  background-color: #9AA8B2;
+}
+
+/* ── 3. Hand-Drawn Charcoal Pencil Card & Pill Primitives ────────────────── */
+.hi-crayon-card {
+  position: relative;
+  background-color: var(--hi-paper-card);
+  background-image:
+    radial-gradient(rgba(138, 120, 98, 0.045) 0.85px, transparent 0.95px);
+  background-size: 16px 16px;
+  border: 2.2px solid var(--hi-pencil-ink);
+  border-radius: 26px 28px 27px 25px / 25px 27px 28px 26px;
+  box-shadow:
+    0 0 0 0.6px rgba(46, 41, 37, 0.22),
+    0 4px 16px rgba(46, 41, 37, 0.06);
+}
+
+/* Organic sketchy SVG outline overlay (apply to pointer-events-none svg sibling) */
+.hi-pencil-svg-ring {
+  position: absolute;
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  pointer-events: none;
+  overflow: visible;
+  z-index: 10;
+}
+
+/* Streak dark wax-crayon pill ("🔥 2 Ngày giữ lửa") */
+.hi-crayon-streak-pill {
+  border: 2px solid #25201D;
+  border-radius: 999px;
+  color: #FFFDF7;
+  box-shadow:
+    0 0 0 0.8px rgba(46, 41, 37, 0.35),
+    0 2px 6px rgba(46, 41, 37, 0.14);
+}
+
+/* Hero Green Wax-Crayon CTA Pill ("▶ Ôn tập ngay (195 từ) →") */
+.hi-crayon-cta-green {
+  border: 2.5px solid var(--hi-pencil-ink);
+  border-radius: 999px;
+  color: #FFFFFF;
+  box-shadow:
+    0 0 0 0.9px rgba(46, 41, 37, 0.38),
+    0 3px 0 rgba(46, 41, 37, 0.22),
+    0 6px 16px rgba(74, 116, 52, 0.18);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, box-shadow 150ms ease;
+}
+
+.hi-crayon-cta-green:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 1px rgba(46, 41, 37, 0.42),
+    0 4px 0 rgba(46, 41, 37, 0.24),
+    0 8px 18px rgba(74, 116, 52, 0.22);
+}
+
+.hi-crayon-cta-green:active:not(:disabled) {
+  transform: translateY(1.5px) scale(0.985);
+  box-shadow:
+    0 0 0 0.8px rgba(46, 41, 37, 0.35),
+    0 1px 0 rgba(46, 41, 37, 0.22);
+}
+
+/* Secondary Hand-Drawn Pill Button */
+.hi-crayon-btn-cream {
+  background-color: var(--hi-paper-card);
+  border: 2px solid var(--hi-pencil-ink);
+  border-radius: 999px;
+  color: var(--hi-pencil-ink);
+  box-shadow: 0 2px 0 rgba(46, 41, 37, 0.16);
+  transition: transform 140ms ease, background-color 150ms ease;
+}
+
+.hi-crayon-btn-cream:hover:not(:disabled) {
+  background-color: #F6EFE1;
+  transform: translateY(-1px);
+}
+
+.hi-crayon-btn-cream:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Round Slate-Blue Crayon Avatar Circle ("D") */
+.hi-crayon-avatar {
+  border: 2.2px solid var(--hi-pencil-ink);
+  border-radius: 999px;
+  color: #FFFFFF;
+  box-shadow:
+    0 0 0 0.6px rgba(46, 41, 37, 0.28),
+    0 2px 6px rgba(46, 41, 37, 0.12);
+}
+
+/* ── 4. FSRS-6 Wax-Crayon Vertical Bars ──────────────────────────────────── */
+.hi-crayon-bar {
+  border-radius: 999px;
+  border: 2px solid var(--hi-pencil-ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 253, 245, 0.24);
+  transition: height 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms ease;
+}
+
+.hi-crayon-bar-empty {
+  border-radius: 999px;
+  border: 1.5px solid rgba(46, 41, 37, 0.35);
+  background-color: rgba(180, 168, 152, 0.38);
+}
+
+.hi-crayon-bar-0 { background-color: #9AA8B2; }
+.hi-crayon-bar-1 { background-color: var(--hi-wax-terracotta); }
+.hi-crayon-bar-2 { background-color: var(--hi-wax-ochre); }
+.hi-crayon-bar-3 { background-color: var(--hi-wax-sky); }
+.hi-crayon-bar-4 { background-color: var(--hi-wax-lavender); }
+.hi-crayon-bar-5 { background-color: var(--hi-wax-meadow); }
+
+/* ── 5. Soft Coral & Warm Badge Chips ────────────────────────────────────── */
+.hi-crayon-chip-due {
+  background-color: #FBE6DF;
+  color: #C24D2E;
+  border: 1.6px solid rgba(200, 86, 52, 0.55);
+  border-radius: 999px;
+}
+
+/* ── 6. Floating Curved Bottom Dock Wax-Crayon Polish ────────────────────── */
+.hi-crayon-dock-circle-active {
+  background-color: #5A8D44;
+  border: 2px solid #FFFFFF;
+  box-shadow:
+    0 0 0 1.2px rgba(46, 41, 37, 0.18),
+    0 4px 12px rgba(68, 112, 49, 0.34);
+}
+
+.hi-crayon-dock-plus {
+  background-color: #6B9A4E;
+  border: 3px solid #FFFDF7;
+  box-shadow:
+    0 0 0 1.4px rgba(46, 41, 37, 0.2),
+    0 7px 18px rgba(46, 41, 37, 0.22);
+}
+
+.hi-crayon-dock-plus-open {
+  background-color: #DF653A;
+  border: 3px solid #FFFDF7;
+  box-shadow:
+    0 0 0 1.4px rgba(46, 41, 37, 0.24),
+    0 7px 18px rgba(223, 101, 58, 0.38);
+}
