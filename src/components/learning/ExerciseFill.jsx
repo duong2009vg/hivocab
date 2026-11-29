@@ -266,7 +266,7 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
         />
 
         {/* Action Toolbar: Hint + Clear */}
-        <div className="flex items-center justify-center gap-2.5 flex-wrap mb-3.5">
+        <div className="flex items-center justify-center gap-2.5 flex-wrap mb-4">
           <button
             type="button"
             onClick={handleRevealHint}
@@ -291,32 +291,6 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
           )}
         </div>
 
-        {/* Keyboard Navigation Instructions - Compact Desktop Line */}
-        <div className="hidden sm:flex text-center font-quicksand text-[11px] text-stone-500 font-medium mb-3 items-center justify-center gap-1.5 flex-wrap">
-          <span>Gõ chữ cái</span>
-          <span className="inline-block w-1 h-1 rounded-full bg-stone-300"></span>
-          <span>
-            <kbd className="px-1.5 py-0.2 bg-stone-100 border border-stone-400/70 rounded font-mono text-[10px] text-stone-700 font-semibold">
-              Backspace
-            </kbd>{' '}
-            để lùi
-          </span>
-          <span className="inline-block w-1 h-1 rounded-full bg-stone-300"></span>
-          <span>
-            <kbd className="px-1.5 py-0.2 bg-stone-100 border border-stone-400/70 rounded font-mono text-[10px] text-stone-700 font-semibold">
-              Alt+H
-            </kbd>{' '}
-            gợi ý
-          </span>
-          <span className="inline-block w-1 h-1 rounded-full bg-stone-300"></span>
-          <span>
-            <kbd className="px-1.5 py-0.2 bg-stone-100 border border-stone-400/70 rounded font-mono text-[10px] text-stone-700 font-semibold">
-              Enter
-            </kbd>{' '}
-            kiểm tra
-          </span>
-        </div>
-
         {/* Primary Action Button: Kiểm tra đáp án */}
         <div className="flex justify-center">
           <button
@@ -331,6 +305,31 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
             <span>Kiểm tra đáp án</span>
           </button>
         </div>
+      </div>
+
+      {/* Keyboard Navigation Instructions Below Card - Compact Desktop Line */}
+      <div className="mt-3 hidden sm:flex text-center font-quicksand text-[11px] text-stone-600 font-semibold items-center justify-center gap-2 flex-wrap">
+        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
+          Gõ chữ cái
+        </span>
+        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
+          <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded font-mono text-[10px] text-stone-800 font-bold">
+            Backspace
+          </kbd>
+          để lùi
+        </span>
+        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
+          <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded font-mono text-[10px] text-stone-800 font-bold">
+            Alt+H
+          </kbd>
+          gợi ý
+        </span>
+        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
+          <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded font-mono text-[10px] text-stone-800 font-bold">
+            Enter
+          </kbd>
+          kiểm tra
+        </span>
       </div>
 
       {/* ── Modern Bottom Sheet Result Notification Modal ── */}

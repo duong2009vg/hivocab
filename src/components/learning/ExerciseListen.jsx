@@ -369,7 +369,7 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
         />
 
         {/* ── Unified Action Toolbar (Hint + Meaning + Clear) ── */}
-        <div className="flex items-center justify-center gap-2.5 flex-wrap mb-3.5">
+        <div className="flex items-center justify-center gap-2.5 flex-wrap mb-4">
           <button
             type="button"
             onClick={handleRevealHint}
@@ -408,37 +408,6 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
           )}
         </div>
 
-        {/* Compact 1-Line Keyboard Shortcuts - Desktop Only */}
-        <p className="hidden sm:flex text-[11px] font-semibold text-stone-500 text-center mb-3 items-center flex-wrap justify-center gap-1.5 font-quicksand">
-          <span>
-            <kbd className="px-1.5 py-0.2 bg-stone-100 border border-stone-400 rounded text-[10px] font-mono text-stone-700">
-              Tab
-            </kbd>{' '}
-            nghe chậm 0.8x
-          </span>
-          <span className="text-stone-300">•</span>
-          <span>
-            <kbd className="px-1.5 py-0.2 bg-stone-100 border border-stone-400 rounded text-[10px] font-mono text-stone-700">
-              Ctrl+Space
-            </kbd>{' '}
-            nghe lại
-          </span>
-          <span className="text-stone-300">•</span>
-          <span>
-            <kbd className="px-1.5 py-0.2 bg-stone-100 border border-stone-400 rounded text-[10px] font-mono text-stone-700">
-              Alt+H
-            </kbd>{' '}
-            gợi ý
-          </span>
-          <span className="text-stone-300">•</span>
-          <span>
-            <kbd className="px-1.5 py-0.2 bg-stone-100 border border-stone-400 rounded text-[10px] font-mono text-stone-700">
-              Enter
-            </kbd>{' '}
-            kiểm tra
-          </span>
-        </p>
-
         {/* Primary Action: Check Answer Button */}
         <div className="w-full max-w-sm">
           <button
@@ -454,6 +423,34 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
           </button>
         </div>
       </div>
+
+      {/* Compact 1-Line Keyboard Shortcuts Below Card - Desktop Only */}
+      <p className="mt-3 hidden sm:flex text-[11px] font-semibold text-stone-600 text-center items-center flex-wrap justify-center gap-2 font-quicksand">
+        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
+          <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded text-[10px] font-mono font-bold text-stone-800">
+            Tab
+          </kbd>
+          nghe chậm 0.8x
+        </span>
+        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
+          <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded text-[10px] font-mono font-bold text-stone-800">
+            Ctrl+Space
+          </kbd>
+          nghe lại
+        </span>
+        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
+          <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded text-[10px] font-mono font-bold text-stone-800">
+            Alt+H
+          </kbd>
+          gợi ý
+        </span>
+        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
+          <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded text-[10px] font-mono font-bold text-stone-800">
+            Enter
+          </kbd>
+          kiểm tra
+        </span>
+      </p>
 
       {/* ── Modern Bottom Sheet Result Notification Modal ── */}
       <ExerciseResultModal
