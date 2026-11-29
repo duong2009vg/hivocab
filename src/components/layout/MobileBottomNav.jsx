@@ -1,8 +1,7 @@
 // src/components/layout/MobileBottomNav.jsx
-// Compact icon-only floating capsule dock with a smooth curved center cradle & raised circular
-// "+" Features button in the middle (2 left icons · raised center "+" button · 2 right icons).
+// Crayon One UI Taskbar — minimal icon-only floating pill with raised center "+" button & avatar
 import React, { useState, useEffect, useRef } from 'react';
-import { Crown, Plus } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 
@@ -65,10 +64,6 @@ const MORE_ROUTE_IDS = new Set([
   'dictionary',
 ]);
 
-// Compact sculpted capsule with curved center cradle (400 x 56 coordinate space)
-const DOCK_PATH_400 =
-  'M 28 1 L 144 1 C 163 1 167 38 200 38 C 233 38 237 1 256 1 L 372 1 C 387 1 399 13 399 28 C 399 43 387 55 372 55 L 28 55 C 13 55 1 43 1 28 C 1 13 13 1 28 1 Z';
-
 export function MobileBottomNav() {
   const { user, isPaidPro: isPro, isPremium } = useAuth();
   const { currentRoute, navigateTo } = useRoute();
@@ -123,7 +118,7 @@ export function MobileBottomNav() {
     {
       id: 'topics',
       label: 'Chủ đề',
-      icon: 'category',
+      icon: 'shelves',
       onTouchPrefetch: () => {
         import('../../services/db.js')
           .then(({ getTopics }) => getTopics().catch(() => {}))
@@ -161,16 +156,13 @@ export function MobileBottomNav() {
         aria-current={isActive ? 'page' : undefined}
         onClick={() => navigateTo(tab.id)}
         onTouchStart={tab.onTouchPrefetch}
-        className={`relative z-10 w-[44px] h-[44px] flex items-center justify-center rounded-full transition-all duration-150 active:scale-90 cursor-pointer ${
+        className={`w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
           isActive
-            ? 'bg-[#5a7d4d] text-white ring-1 ring-white/40 shadow-[0_4px_14px_rgba(90,125,77,0.42)]'
-            : 'text-[#554d42] hover:text-[#2a241f] hover:bg-black/[0.04]'
+            ? 'bg-[#3d6130] text-white shadow-[0_2px_0px_#3D352E]'
+            : 'text-[#43493e] hover:text-[#211a14] hover:bg-[#faebe1]'
         }`}
       >
-        <span
-          className="material-symbols-outlined text-[22px] leading-none"
-          style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}
-        >
+        <span className="material-symbols-outlined text-[24px] leading-none">
           {tab.icon}
         </span>
       </button>
@@ -257,112 +249,80 @@ export function MobileBottomNav() {
         </div>
       )}
 
-      {/* Compact Icon-Only Floating Capsule Dock with Curved Center Cradle */}
+      {/* Crayon One UI Floating Pill Taskbar (Icon-Only · Raised Center "+" · Avatar) */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-[calc(0.85rem+env(safe-area-inset-bottom,0px))] left-4 right-4 max-w-[360px] mx-auto z-50 h-[56px] select-none"
+        className="fixed bottom-0 left-0 right-0 w-full z-50 pb-[env(safe-area-inset-bottom,0px)] px-4 pointer-events-none mb-4 select-none"
       >
-        {/* Crisp sculpted cream capsule with smooth curved center cradle */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 400 56"
-          preserveAspectRatio="none"
-          className="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
-          style={{ filter: 'drop-shadow(0 10px 24px rgba(56, 46, 43, 0.16))' }}
-        >
-          <path
-            d={DOCK_PATH_400}
-            fill="rgba(255, 253, 249, 0.96)"
-            stroke="rgba(227, 215, 197, 0.95)"
-            strokeWidth="1.5"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
+        <div className="max-w-xs mx-auto pointer-events-auto bg-white/95 backdrop-blur-xl rounded-full shadow-[0_8px_24px_rgba(61,53,46,0.12)] px-3 py-2 flex items-center justify-between border-none">
+          {/* Slots 1 & 2: Home, Topics (Bookshelf) */}
+          {leftTabs.map((tab) => renderStandardTab(tab))}
 
-        {/* 5-Column Symmetric Icon-Only Layout (2 Left · Raised Center "+" · 2 Right) */}
-        <div className="relative z-10 h-full w-full grid grid-cols-5 items-center px-2">
-          {/* Slots 1 & 2: Home, Topics */}
-          {leftTabs.map((tab) => (
-            <div key={tab.id} className="flex items-center justify-center">
-              {renderStandardTab(tab)}
-            </div>
-          ))}
-
-          {/* Slot 3 (CENTER): Raised Circular "+" Features Trigger nestled in the curved cradle */}
-          <div className="relative h-full flex items-center justify-center">
-            <button
-              type="button"
-              title={isMoreOpen ? 'Đóng menu tính năng' : 'Mở tất cả tính năng học tập'}
-              aria-label={isMoreOpen ? 'Đóng menu tính năng' : 'Mở tất cả tính năng học tập'}
-              aria-expanded={isMoreOpen}
-              onClick={() => setIsMoreOpen((prev) => !prev)}
-              className={`absolute -top-[18px] left-1/2 -translate-x-1/2 w-[52px] h-[52px] rounded-full flex items-center justify-center text-white border-[2.5px] border-white/95 transition-all duration-200 active:scale-90 cursor-pointer ${
-                isMoreOpen
-                  ? 'bg-[#DE5D53] shadow-[0_8px_22px_rgba(222,93,83,0.48)]'
-                  : isMoreRouteActive
-                  ? 'bg-gradient-to-b from-[#698F5B] to-[#46633D] shadow-[0_8px_22px_rgba(70,99,61,0.5)] ring-2 ring-[#F4D06F]/85'
-                  : 'bg-gradient-to-b from-[#698F5B] to-[#4D6B43] hover:from-[#729A63] hover:to-[#537449] shadow-[0_8px_20px_rgba(77,107,67,0.42)]'
+          {/* Slot 3 (CENTER): Raised Circular "+" Features Trigger */}
+          <button
+            type="button"
+            title={isMoreOpen ? 'Đóng menu tính năng' : 'Mở tất cả tính năng học tập'}
+            aria-label={isMoreOpen ? 'Đóng menu tính năng' : 'Mở tất cả tính năng học tập'}
+            aria-expanded={isMoreOpen}
+            onClick={() => setIsMoreOpen((prev) => !prev)}
+            className={`w-12 h-12 rounded-full text-white shadow-[0_3px_0px_#3D352E] flex items-center justify-center hover:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all -mt-3 cursor-pointer ${
+              isMoreOpen
+                ? 'bg-[#DE5D53]'
+                : isMoreRouteActive
+                ? 'bg-[#557a46] ring-2 ring-[#F4D06F]/85'
+                : 'bg-[#557a46]'
+            }`}
+          >
+            <span
+              className={`material-symbols-outlined text-[28px] leading-none transition-transform duration-200 ${
+                isMoreOpen ? 'rotate-45' : 'rotate-0'
               }`}
             >
-              <Plus
-                className={`w-6 h-6 stroke-[2.75] transition-transform duration-200 ${
-                  isMoreOpen ? 'rotate-45' : 'rotate-0'
-                }`}
-              />
-            </button>
-          </div>
+              add
+            </span>
+          </button>
 
           {/* Slot 4: Vocabulary Notebook */}
-          <div className="flex items-center justify-center">
-            {renderStandardTab(vocabTab)}
-          </div>
+          {renderStandardTab(vocabTab)}
 
-          {/* Slot 5: Profile Avatar (icon-only) */}
-          <div className="flex items-center justify-center">
-            <button
-              type="button"
-              title="Hồ sơ cá nhân"
-              aria-label="Hồ sơ cá nhân"
-              aria-current={isProfileActive && !isMoreOpen ? 'page' : undefined}
-              onClick={() => navigateTo('profile')}
-              className={`relative z-10 w-[44px] h-[44px] flex items-center justify-center rounded-full transition-all duration-150 active:scale-90 cursor-pointer ${
-                isProfileActive && !isMoreOpen
-                  ? 'bg-[#5a7d4d] text-white ring-1 ring-white/40 shadow-[0_4px_14px_rgba(90,125,77,0.42)]'
-                  : 'hover:bg-black/[0.04]'
-              }`}
-            >
-              <div
-                className={`relative w-8 h-8 rounded-full overflow-hidden flex items-center justify-center ${
-                  isProfileActive && !isMoreOpen
-                    ? 'border-2 border-white shadow-xs'
-                    : 'bg-[#faf2ec] border-[1.5px] border-[#382E2B]/25 shadow-xs'
-                }`}
+          {/* Slot 5: Profile Avatar */}
+          <button
+            type="button"
+            title="Hồ sơ cá nhân"
+            aria-label="Hồ sơ cá nhân"
+            aria-current={isProfileActive && !isMoreOpen ? 'page' : undefined}
+            onClick={() => navigateTo('profile')}
+            className={`relative w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-95 p-0.5 cursor-pointer ${
+              isProfileActive && !isMoreOpen
+                ? 'ring-2 ring-[#3d6130]'
+                : 'hover:ring-2 hover:ring-[#3d6130]/40'
+            }`}
+          >
+            <div className="w-full h-full rounded-full bg-[#f4e6db] overflow-hidden shadow-[0_1px_0px_#3D352E] flex items-center justify-center">
+              <img
+                alt="Avatar"
+                className="w-full h-full object-cover object-top"
+                src={avatarUrl}
+                onError={(e) => {
+                  e.currentTarget.src = '/mascot/mascot_cozy.png';
+                }}
+              />
+            </div>
+            {isPro && (
+              <span
+                className="profile-pro-badge absolute -top-0.5 -right-0.5 leading-none select-none"
+                title={isPremium ? 'HiVocab PREMIUM' : 'HiVocab PRO'}
               >
-                <img
-                  alt="Avatar"
-                  className="w-full h-full object-cover object-top scale-110"
-                  src={avatarUrl}
-                  onError={(e) => {
-                    e.currentTarget.src = '/mascot/mascot_cozy.png';
-                  }}
+                <Crown
+                  className={`w-3.5 h-3.5 drop-shadow-xs ${
+                    isPremium
+                      ? 'text-[#6B21A8] fill-[#C084FC]'
+                      : 'text-amber-500 fill-amber-400'
+                  }`}
                 />
-              </div>
-              {isPro && (
-                <span
-                  className="profile-pro-badge absolute -top-0.5 right-0 leading-none select-none"
-                  title={isPremium ? 'HiVocab PREMIUM' : 'HiVocab PRO'}
-                >
-                  <Crown
-                    className={`w-3.5 h-3.5 drop-shadow-xs ${
-                      isPremium
-                        ? 'text-[#6B21A8] fill-[#C084FC]'
-                        : 'text-amber-500 fill-amber-400'
-                    }`}
-                  />
-                </span>
-              )}
-            </button>
-          </div>
+              </span>
+            )}
+          </button>
         </div>
       </nav>
     </div>
