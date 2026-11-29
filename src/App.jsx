@@ -1,7 +1,6 @@
 // src/App.jsx
 // Main Application with Centralized Auth, Dynamic Routing & Code Splitting
 import React, { Suspense } from 'react';
-import './styles/crayon-world.css';
 import { lazyWithRetry as lazy } from './utils/lazyWithRetry.js';
 import { AuthProvider, useAuth } from './providers/AuthProvider.jsx';
 import { RouteProvider, useRoute } from './router/RouteContext.jsx';
@@ -192,23 +191,7 @@ function AppRoutes() {
     currentRoute !== 'admin';
 
   return (
-    <div id="app-root" className="desktop-density-compact hi-crayon-paper min-h-screen text-[#2E2925] font-sans antialiased">
-      {/* Global Hidden SVG Pencil-Sketch Outline Filter (referenced by hand-drawn card/pill rims only, keeping text 100% sharp) */}
-      <svg aria-hidden="true" className="fixed w-0 h-0 overflow-hidden pointer-events-none">
-        <defs>
-          <filter id="hi-pencil-outline" x="-4%" y="-6%" width="108%" height="112%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.042" numOctaves="3" seed="7" result="noise" />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale="1.8"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-
+    <div id="app-root" className="desktop-density-compact min-h-screen bg-background text-on-background font-sans antialiased">
       {/* Conditionally render Layout components only when needed */}
       {shouldShowSidebar && <MainSidebar />}
       {(isMainTab || isTopicDetail) && !hideSidebarForStudio && !hideChromeForArena && <MobileProfileDropdown />}

@@ -154,17 +154,17 @@ export function SrsLevelChart({
 
               <div
                 className={`w-full ${
-                  compact ? 'max-w-[30px] h-[56px]' : 'max-w-[38px] h-[94px] sm:h-[110px]'
-                } flex items-end justify-center py-0.5`}
+                  compact ? 'max-w-[34px] h-[52px]' : 'max-w-[44px] h-[88px] sm:h-[104px]'
+                } rounded-xl bg-[#F3ECE0] border border-[#E3D7C5] flex items-end p-1 overflow-hidden`}
               >
-                {count > 0 ? (
-                  <div
-                    className={`hi-crayon-fill hi-crayon-bar hi-crayon-bar-${meta.level} w-6 sm:w-7 group-hover:scale-x-105`}
-                    style={{ height: `${pct}%` }}
-                  />
-                ) : (
-                  <div className="hi-crayon-bar-empty w-5 h-1.5" />
-                )}
+                <div
+                  className={`w-full rounded-lg transition-all duration-300 ease-out ${
+                    count > 0
+                      ? `${meta.fillBg} border-[1.5px] ${meta.fillBorder}`
+                      : 'bg-[#E3D7C5]/70 h-[5px]'
+                  } group-hover:brightness-95`}
+                  style={{ height: count > 0 ? `${pct}%` : '5px' }}
+                />
               </div>
 
               <span
