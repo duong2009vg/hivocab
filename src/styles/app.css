@@ -1093,9 +1093,9 @@
     transform: rotate(var(--lean-deg, 0deg));
     transform-origin: bottom center;
     transition:
-      width 1.75s cubic-bezier(0.45, 0.05, 0.55, 0.95),
-      margin 1.75s cubic-bezier(0.45, 0.05, 0.55, 0.95),
-      transform 1.55s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+      width 1s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+      margin 1s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+      transform 0.9s cubic-bezier(0.45, 0.05, 0.55, 0.95),
       z-index 0s;
     z-index: 1;
   }
@@ -1111,8 +1111,8 @@
     transform-origin: bottom center;
     transform: translateY(0) scaleX(1);
     transition:
-      opacity 0.6s ease 0.65s,
-      transform 1s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.3s;
+      opacity 0.4s ease 0.4s,
+      transform 0.65s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.2s;
   }
 
   .topic-book-open {
@@ -1125,8 +1125,8 @@
     transform-origin: center bottom;
     transform: translateY(6px);
     transition:
-      opacity 0.55s ease 0.75s,
-      transform 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+      opacity 0.36s ease 0.48s,
+      transform 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
 
   .topic-book-spread-canvas {
@@ -1139,22 +1139,22 @@
     transform-origin: right center;
     transform: perspective(1000px) rotateY(46deg);
     background: linear-gradient(90deg, #FFFDF8 0%, #FFFDF8 82%, #EAE0CF 100%);
-    transition: transform 1.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.06s;
+    transition: transform 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.04s;
   }
 
   .topic-book-page-right {
     transform-origin: left center;
     transform: perspective(1000px) rotateY(-46deg);
     background: linear-gradient(90deg, #EAE0CF 0%, #FFFDF8 18%, #FFFDF8 100%);
-    transition: transform 1.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.06s;
+    transition: transform 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.04s;
   }
 
   .topic-book-page-ink {
     opacity: 0;
     transform: translateY(4px);
     transition:
-      opacity 0.35s ease,
-      transform 0.38s ease;
+      opacity 0.24s ease,
+      transform 0.28s ease;
   }
 
   .topic-book-item[data-book-open='true'] {
@@ -1169,43 +1169,31 @@
     transform: translateY(-8px) scaleX(0.38);
     pointer-events: none;
     transition:
-      opacity 0.55s ease 0.06s,
-      transform 0.95s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+      opacity 0.36s ease 0.04s,
+      transform 0.6s cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
   .topic-book-item[data-book-open='true'] .topic-book-open {
     opacity: 1;
     pointer-events: auto;
     transform: translateY(-2px);
     transition:
-      opacity 0.6s ease 0.1s,
-      transform 1.75s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+      opacity 0.42s ease 0.08s,
+      transform 1s cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
   .topic-book-item[data-book-open='true'] .topic-book-page-left {
     transform: perspective(1000px) rotateY(0deg);
-    transition: transform 1.75s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.1s;
+    transition: transform 0.95s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.05s;
   }
   .topic-book-item[data-book-open='true'] .topic-book-page-right {
     transform: perspective(1000px) rotateY(0deg);
-    transition: transform 1.75s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.18s;
+    transition: transform 0.92s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.08s;
   }
   .topic-book-item[data-book-open='true'] .topic-book-page-ink {
     opacity: 1;
     transform: translateY(0);
     transition:
-      opacity 0.65s ease 0.8s,
-      transform 0.65s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.8s;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .topic-book-item,
-    .topic-book-spine,
-    .topic-book-open,
-    .topic-book-page-left,
-    .topic-book-page-right,
-    .topic-book-page-ink {
-      transition-duration: 0.05s !important;
-      transition-delay: 0s !important;
-    }
+      opacity 0.42s ease 0.48s,
+      transform 0.42s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.48s;
   }
 }
 
