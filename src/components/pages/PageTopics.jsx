@@ -566,7 +566,10 @@ function ShelfRowTier({
   const handleBookMouseEnter = useCallback(
     (bookId, bookEl) => {
       cancelOpenIntent();
-      if (!bookId || lastPointerTypeRef.current === 'touch') return;
+      const isTouchOnly =
+        lastPointerTypeRef.current === 'touch' ||
+        (typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches);
+      if (!bookId || isTouchOnly) return;
 
       // Re-entering the already-open book preserves it without closing
       if (hoverBookIdRef.current === bookId) {
@@ -740,10 +743,21 @@ function ShelfRowTier({
                       lastPointerTypeRef.current = e.pointerType || 'mouse';
                     }}
                     onClick={(e) => {
-                      if (lastPointerTypeRef.current === 'touch' && !isTouchOpened) {
+                      const isTouchInteraction =
+                        lastPointerTypeRef.current === 'touch' ||
+                        (typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches);
+                      if (isTouchInteraction) {
                         e.stopPropagation();
+                        cancelOpenIntent();
+                        cancelCloseGrace();
+                        setHoverBookId(null);
+                        if (isTouchOpened) {
+                          onSetOpenTouchBookId(null);
+                          return;
+                        }
                         const prevOpenId = openTouchBookId;
                         onSetOpenTouchBookId(book.id);
+                        prefetchTopicDetail(book.id);
                         ensureBookVisibleOnPart(book.id, e.currentTarget, prevOpenId);
                         return;
                       }
@@ -752,6 +766,10 @@ function ShelfRowTier({
                     onMouseEnter={(e) => handleBookMouseEnter(book.id, e.currentTarget)}
                     onMouseLeave={() => handleBookMouseLeave(book.id)}
                     onFocus={(e) => {
+                      if (lastPointerTypeRef.current === 'touch') return;
+                      try {
+                        if (!e.currentTarget.matches(':focus-visible')) return;
+                      } catch (_) {}
                       cancelCloseGrace();
                       const prevOpenId = hoverBookIdRef.current;
                       setHoverBookId(book.id);
@@ -1521,7 +1539,7 @@ export function PageTopics() {
                   <span>Góc đọc sách cùng Bé Hổ — mở một cuốn để khám phá!</span>
                 </h4>
                 <p className="text-xs text-[#6E6259] font-semibold leading-relaxed">
-                  Độ dày của gáy sách tương ứng với số lượng từ vựng bên trong. Di chuột (hoặc chạm trên điện thoại) để mở sách xem thông tin chi tiết, nhấp lần nữa để vào học.
+                  Độ dày của gáy sách tương ứng với số lượng từ vựng bên trong. Di chuột trên máy tính hoặc chạm trên điện thoại để mở sách xem chi tiết (chạm lại để đóng, bấm Học ngay để bắt đầu).
                 </p>
               </div>
             </div>
