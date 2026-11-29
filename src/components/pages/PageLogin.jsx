@@ -81,17 +81,16 @@ export function PageLogin() {
         setErrorMessage('Mật khẩu xác nhận không khớp.');
         return;
       }
-    }
-
-    if (!consentTerms) {
-      setErrorMessage('Vui lòng đọc và tích chọn đồng ý với Điều khoản dịch vụ để tiếp tục.');
-      return;
-    }
-    if (!consentPrivacy) {
-      setErrorMessage(
-        'Vui lòng tích chọn đồng ý cho phép thu thập và xử lý dữ liệu cá nhân theo Chính sách bảo mật (tuân thủ Nghị định 356/2025/NĐ-CP).'
-      );
-      return;
+      if (!consentTerms) {
+        setErrorMessage('Vui lòng đọc và tích chọn đồng ý với Điều khoản dịch vụ để tiếp tục.');
+        return;
+      }
+      if (!consentPrivacy) {
+        setErrorMessage(
+          'Vui lòng tích chọn đồng ý cho phép thu thập và xử lý dữ liệu cá nhân theo Chính sách bảo mật (tuân thủ Nghị định 356/2025/NĐ-CP).'
+        );
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -173,15 +172,17 @@ export function PageLogin() {
 
   const handleGoogleClick = async () => {
     setErrorMessage('');
-    if (!consentTerms) {
-      setErrorMessage('Vui lòng đọc và tích chọn đồng ý với Điều khoản dịch vụ để tiếp tục.');
-      return;
-    }
-    if (!consentPrivacy) {
-      setErrorMessage(
-        'Vui lòng tích chọn đồng ý cho phép thu thập và xử lý dữ liệu cá nhân theo Chính sách bảo mật (tuân thủ Nghị định 356/2025/NĐ-CP).'
-      );
-      return;
+    if (authMode === 'signup') {
+      if (!consentTerms) {
+        setErrorMessage('Vui lòng đọc và tích chọn đồng ý với Điều khoản dịch vụ để tiếp tục.');
+        return;
+      }
+      if (!consentPrivacy) {
+        setErrorMessage(
+          'Vui lòng tích chọn đồng ý cho phép thu thập và xử lý dữ liệu cá nhân theo Chính sách bảo mật (tuân thủ Nghị định 356/2025/NĐ-CP).'
+        );
+        return;
+      }
     }
     try {
       await signInWithGoogle();
@@ -488,52 +489,54 @@ export function PageLogin() {
                     </div>
                   )}
 
-                  {/* Tách riêng 2 sự đồng ý bắt buộc theo Nghị định 356/2025/NĐ-CP & Luật 91/2025/QH15 (hòa trực tiếp vào nền thẻ) */}
-                  <div className="space-y-2 pt-0.5">
-                    <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#524641] font-medium leading-snug select-none">
-                      <input
-                        type="checkbox"
-                        id="consent-terms"
-                        checked={consentTerms}
-                        onChange={(e) => setConsentTerms(e.target.checked)}
-                        className="auth-consent-checkbox mt-0.5"
-                      />
-                      <span>
-                        Tôi đã đọc và đồng ý với{' '}
-                        <a
-                          href="/terms.html"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#302A24] font-bold underline hover:text-[#DE5D53]"
-                        >
-                          Điều khoản dịch vụ
-                        </a>{' '}
-                        của HiVocab.
-                      </span>
-                    </label>
+                  {/* Tách riêng 2 sự đồng ý bắt buộc theo Nghị định 356/2025/NĐ-CP & Luật 91/2025/QH15 (chỉ hiện ở tab Đăng ký) */}
+                  {authMode === 'signup' && (
+                    <div className="space-y-2 pt-0.5">
+                      <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#524641] font-medium leading-snug select-none">
+                        <input
+                          type="checkbox"
+                          id="consent-terms"
+                          checked={consentTerms}
+                          onChange={(e) => setConsentTerms(e.target.checked)}
+                          className="auth-consent-checkbox mt-0.5"
+                        />
+                        <span>
+                          Tôi đã đọc và đồng ý với{' '}
+                          <a
+                            href="/terms.html"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#302A24] font-bold underline hover:text-[#DE5D53]"
+                          >
+                            Điều khoản dịch vụ
+                          </a>{' '}
+                          của HiVocab.
+                        </span>
+                      </label>
 
-                    <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#524641] font-medium leading-snug select-none">
-                      <input
-                        type="checkbox"
-                        id="consent-privacy"
-                        checked={consentPrivacy}
-                        onChange={(e) => setConsentPrivacy(e.target.checked)}
-                        className="auth-consent-checkbox mt-0.5"
-                      />
-                      <span>
-                        Tôi đồng ý cho phép HiVocab thu thập và xử lý dữ liệu cá nhân theo{' '}
-                        <a
-                          href="/privacy.html"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#302A24] font-bold underline hover:text-[#DE5D53]"
-                        >
-                          Chính sách bảo mật
-                        </a>
-                        .
-                      </span>
-                    </label>
-                  </div>
+                      <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#524641] font-medium leading-snug select-none">
+                        <input
+                          type="checkbox"
+                          id="consent-privacy"
+                          checked={consentPrivacy}
+                          onChange={(e) => setConsentPrivacy(e.target.checked)}
+                          className="auth-consent-checkbox mt-0.5"
+                        />
+                        <span>
+                          Tôi đồng ý cho phép HiVocab thu thập và xử lý dữ liệu cá nhân theo{' '}
+                          <a
+                            href="/privacy.html"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#302A24] font-bold underline hover:text-[#DE5D53]"
+                          >
+                            Chính sách bảo mật
+                          </a>
+                          .
+                        </span>
+                      </label>
+                    </div>
+                  )}
 
                   {/* Error Message */}
                   {errorMessage && !isExistingAccount && (
