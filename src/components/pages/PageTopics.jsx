@@ -584,7 +584,7 @@ function ShelfRowTier({
         setHoverBookId(bookId);
         prefetchTopicDetail(bookId);
         ensureBookVisibleOnPart(bookId, bookEl, prevOpenId);
-      }, 150);
+      }, 120);
     },
     [cancelOpenIntent, cancelCloseGrace, ensureBookVisibleOnPart]
   );
