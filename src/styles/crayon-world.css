@@ -46,7 +46,7 @@
   z-index: 2;
 }
 
-/* Diagonal colored-pencil hatching + paper-tooth wax stipple */
+/* Diagonal colored-pencil hatching + paper-tooth wax stipple (tuned for Retina mobile & desktop) */
 .hi-crayon-fill::before {
   content: '';
   position: absolute;
@@ -54,8 +54,8 @@
   z-index: 1;
   pointer-events: none;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg stroke='%23FFFDF5' stroke-linecap='round'%3E%3Cpath d='M-8 20L32-4' stroke-width='2.2' stroke-opacity='0.18'/%3E%3Cpath d='M-4 38L52 4' stroke-width='1.5' stroke-opacity='0.22'/%3E%3Cpath d='M-6 58L74 10' stroke-width='2.4' stroke-opacity='0.14'/%3E%3Cpath d='M4 74L92 22' stroke-width='1.4' stroke-opacity='0.24'/%3E%3Cpath d='M16 90L102 38' stroke-width='2.1' stroke-opacity='0.16'/%3E%3Cpath d='M36 98L104 56' stroke-width='1.6' stroke-opacity='0.21'/%3E%3Cpath d='M62 100L106 74' stroke-width='2' stroke-opacity='0.17'/%3E%3C/g%3E%3Cg stroke='%232E2925' stroke-linecap='round'%3E%3Cpath d='M-6 29L42 0' stroke-width='1.7' stroke-opacity='0.12'/%3E%3Cpath d='M-2 48L66 7' stroke-width='1.3' stroke-opacity='0.14'/%3E%3Cpath d='M8 65L86 18' stroke-width='2' stroke-opacity='0.11'/%3E%3Cpath d='M22 81L98 35' stroke-width='1.4' stroke-opacity='0.13'/%3E%3Cpath d='M46 92L104 57' stroke-width='1.8' stroke-opacity='0.11'/%3E%3C/g%3E%3Cg fill='%23FAF5E8' fill-opacity='0.3'%3E%3Ccircle cx='12' cy='16' r='0.9'/%3E%3Ccircle cx='38' cy='28' r='1.1'/%3E%3Ccircle cx='66' cy='14' r='0.8'/%3E%3Ccircle cx='82' cy='42' r='1'/%3E%3Ccircle cx='24' cy='54' r='1.1'/%3E%3Ccircle cx='54' cy='62' r='0.9'/%3E%3Ccircle cx='18' cy='82' r='1'/%3E%3Ccircle cx='72' cy='84' r='1.1'/%3E%3Ccircle cx='44' cy='88' r='0.8'/%3E%3Ccircle cx='88' cy='70' r='0.9'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 96px 96px;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg stroke='%23FFFDF5' stroke-linecap='round'%3E%3Cpath d='M-8 18L28-4' stroke-width='2.4' stroke-opacity='0.24'/%3E%3Cpath d='M-4 34L48 2' stroke-width='1.6' stroke-opacity='0.28'/%3E%3Cpath d='M-6 52L68 8' stroke-width='2.6' stroke-opacity='0.18'/%3E%3Cpath d='M4 66L82 18' stroke-width='1.5' stroke-opacity='0.3'/%3E%3Cpath d='M14 80L90 34' stroke-width='2.3' stroke-opacity='0.22'/%3E%3Cpath d='M32 88L92 50' stroke-width='1.7' stroke-opacity='0.26'/%3E%3Cpath d='M54 90L94 66' stroke-width='2.1' stroke-opacity='0.22'/%3E%3C/g%3E%3Cg stroke='%232E2925' stroke-linecap='round'%3E%3Cpath d='M-6 26L38 0' stroke-width='1.8' stroke-opacity='0.16'/%3E%3Cpath d='M-2 43L60 6' stroke-width='1.4' stroke-opacity='0.18'/%3E%3Cpath d='M8 58L78 16' stroke-width='2.1' stroke-opacity='0.14'/%3E%3Cpath d='M20 72L86 32' stroke-width='1.5' stroke-opacity='0.16'/%3E%3Cpath d='M42 82L92 52' stroke-width='1.9' stroke-opacity='0.14'/%3E%3C/g%3E%3Cg fill='%23FAF5E8' fill-opacity='0.36'%3E%3Ccircle cx='11' cy='14' r='1'/%3E%3Ccircle cx='34' cy='25' r='1.1'/%3E%3Ccircle cx='58' cy='12' r='0.9'/%3E%3Ccircle cx='72' cy='38' r='1'/%3E%3Ccircle cx='21' cy='48' r='1.1'/%3E%3Ccircle cx='48' cy='55' r='1'/%3E%3Ccircle cx='16' cy='72' r='1'/%3E%3Ccircle cx='64' cy='74' r='1.1'/%3E%3Ccircle cx='39' cy='78' r='0.9'/%3E%3Ccircle cx='77' cy='62' r='1'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 84px 84px;
 }
 
 /* Soft wax build-up along edges (mimics colored pencil darkening near outline) */

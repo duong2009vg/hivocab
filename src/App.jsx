@@ -1,6 +1,7 @@
 // src/App.jsx
 // Main Application with Centralized Auth, Dynamic Routing & Code Splitting
 import React, { Suspense } from 'react';
+import './styles/crayon-world.css';
 import { lazyWithRetry as lazy } from './utils/lazyWithRetry.js';
 import { AuthProvider, useAuth } from './providers/AuthProvider.jsx';
 import { RouteProvider, useRoute } from './router/RouteContext.jsx';

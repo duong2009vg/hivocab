@@ -2,8 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@import "./crayon-world.css";
-
 :root {
   /* HiVocab Cozy Crayon Study Room — Single Source of Truth */
   --hi-canvas: #FAF5EB;

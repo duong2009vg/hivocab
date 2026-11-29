@@ -766,27 +766,7 @@ export function PageDashboard() {
         <div className="w-full max-w-[430px] min-h-screen flex flex-col px-4 pt-3 pb-[calc(6.2rem+env(safe-area-inset-bottom,0px))] relative mx-auto hi-crayon-paper pwa-safe-top">
           {/* Header Section: Dark Crayon Streak Pill + Round Slate Crayon Avatar */}
           <section className="mt-1 mb-2.5 flex items-center justify-between">
-            <div className="hi-crayon-fill hi-crayon-fill-dark hi-crayon-streak-pill relative inline-flex items-center gap-2 py-2 px-4 select-none">
-              <svg
-                aria-hidden="true"
-                className="hi-pencil-svg-ring"
-                viewBox="0 0 200 44"
-                preserveAspectRatio="none"
-              >
-                <rect
-                  x="2"
-                  y="2"
-                  width="196"
-                  height="40"
-                  rx="20"
-                  ry="20"
-                  fill="none"
-                  stroke="#241F1C"
-                  strokeWidth="1.6"
-                  vectorEffect="non-scaling-stroke"
-                  style={{ filter: 'url(#hi-pencil-outline)' }}
-                />
-              </svg>
+            <div className="hi-crayon-fill hi-crayon-fill-dark hi-crayon-streak-pill relative inline-flex items-center gap-2 py-2 px-4 rounded-full bg-[#312C27] text-[#FFFDF7] select-none">
               <Flame className="w-[18px] h-[18px] text-[#F4B844] fill-[#F4B844]/85 shrink-0" />
               <span className="text-[14.5px] font-extrabold tracking-wide text-[#FFFDF7] font-crayon">
                 {streak} Ngày giữ lửa
@@ -803,7 +783,7 @@ export function PageDashboard() {
                   navigateTo('settings');
                 }
               }}
-              className="hi-crayon-fill hi-crayon-fill-slate hi-crayon-avatar w-11 h-11 flex items-center justify-center transition-transform active:scale-95 overflow-hidden cursor-pointer shrink-0"
+              className="hi-crayon-fill hi-crayon-fill-slate hi-crayon-avatar w-11 h-11 rounded-full bg-[#748997] text-white flex items-center justify-center transition-transform active:scale-95 overflow-hidden cursor-pointer shrink-0"
             >
               {profile?.avatar_url || user?.user_metadata?.avatar_url ? (
                 <img
@@ -879,28 +859,8 @@ export function PageDashboard() {
                   <button
                     type="button"
                     onClick={handleStartReview}
-                    className="hi-crayon-fill hi-crayon-fill-green hi-crayon-cta-green relative inline-flex items-center justify-center gap-2.5 px-7 min-h-[54px] text-[16.5px] font-black font-crayon tracking-tight cursor-pointer"
+                    className="hi-crayon-fill hi-crayon-fill-green hi-crayon-cta-green relative inline-flex items-center justify-center gap-2.5 px-7 min-h-[54px] rounded-full bg-[#6A9A4D] text-white text-[16.5px] font-black font-crayon tracking-tight cursor-pointer"
                   >
-                    <svg
-                      aria-hidden="true"
-                      className="hi-pencil-svg-ring"
-                      viewBox="0 0 300 58"
-                      preserveAspectRatio="none"
-                    >
-                      <rect
-                        x="2.5"
-                        y="2.5"
-                        width="295"
-                        height="53"
-                        rx="26.5"
-                        ry="26.5"
-                        fill="none"
-                        stroke="#2E2925"
-                        strokeWidth="2.1"
-                        vectorEffect="non-scaling-stroke"
-                        style={{ filter: 'url(#hi-pencil-outline)' }}
-                      />
-                    </svg>
                     <Play className="w-[18px] h-[18px] fill-white stroke-white shrink-0" />
                     <span>Ôn tập ngay ({wordsDueCount} từ)</span>
                     <ArrowRight className="w-[18px] h-[18px] stroke-[2.5] shrink-0" />
