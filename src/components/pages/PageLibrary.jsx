@@ -30,6 +30,7 @@ import { useCommunityChat } from '../../hooks/useCommunityChat';
 import { CommunityChatWidget } from '../library/CommunityChatWidget';
 import { useModal } from '../../context/ModalContext';
 import { useRoute } from '../../router/RouteContext';
+import { CrayonCard, CrayonButton, CrayonChip, CrayonInput } from '../ui/crayon/index.jsx';
 
 const TRUSTED_AVATAR_HOST_SUFFIXES = [
   '.googleusercontent.com',
@@ -99,27 +100,28 @@ function renderTopicIcon(icon, className = '') {
 function LoadingSpinner() {
   return (
     <div className="flex flex-col items-center justify-center p-12 gap-3">
-      <div className="w-10 h-10 border-4 border-[#2D2824]/20 border-t-[#E66946] rounded-full animate-spin" />
-      <span className="text-xs sm:text-sm font-bold text-[#68594D]">Đang nạp dữ liệu cộng đồng sáp màu...</span>
+      <div className="w-10 h-10 border-4 border-[#3D352E]/20 border-t-[#DE5D53] rounded-full animate-spin" />
+      <span className="text-xs sm:text-sm font-bold text-[#786F66]">Đang nạp dữ liệu cộng đồng sáp màu...</span>
     </div>
   );
 }
 
 function ErrorState({ error, onRetry }) {
   return (
-    <div className="flex flex-col items-center justify-center p-10 text-center bg-white rounded-3xl border-2 border-[#2D2824] shadow-[3px_3px_0px_#2D2824]">
-      <AlertCircle className="w-10 h-10 text-rose-500 mb-2" />
-      <h3 className="text-base font-black text-[#2D2824] mb-1">Không thể tải dữ liệu thư viện</h3>
-      <p className="text-xs sm:text-sm text-[#68594D] max-w-sm mb-4 font-semibold">{error}</p>
-      <button 
-        type="button"
+    <CrayonCard variant="elevated" padding="lg" className="flex flex-col items-center justify-center p-10 text-center">
+      <AlertCircle className="w-10 h-10 text-[#DE5D53] mb-2" />
+      <h3 className="text-base font-black text-[#3D352E] mb-1">Không thể tải dữ liệu thư viện</h3>
+      <p className="text-xs sm:text-sm text-[#786F66] max-w-sm mb-4 font-semibold">{error}</p>
+      <CrayonButton
+        variant="secondary"
+        size="md"
         onClick={onRetry}
-        className="px-5 py-2.5 rounded-2xl bg-[#E66946] text-white text-xs sm:text-sm font-extrabold shadow-[2px_2px_0px_#2D2824] hover:bg-[#db5d39] transition-all active:translate-x-0.5 active:translate-y-0.5 inline-flex items-center gap-1.5"
+        className="gap-1.5"
       >
         <RotateCcw className="w-4 h-4" />
         <span>Thử lại ngay</span>
-      </button>
-    </div>
+      </CrayonButton>
+    </CrayonCard>
   );
 }
 
@@ -128,22 +130,22 @@ function EmptyState({ tab, onOpenCreate }) {
   const isLiked = tab === 'liked';
 
   return (
-    <div className="flex flex-col items-center justify-center p-12 text-center bg-white rounded-3xl border-2 border-[#2D2824] shadow-[3px_3px_0px_#2D2824]">
+    <CrayonCard variant="elevated" padding="lg" className="flex flex-col items-center justify-center p-12 text-center">
       {isMy ? (
-        <Folder className="w-12 h-12 text-[#E66946] mb-3" />
+        <Folder className="w-12 h-12 text-[#DE5D53] mb-3" />
       ) : isLiked ? (
-        <Heart className="w-12 h-12 text-rose-500 mb-3" />
+        <Heart className="w-12 h-12 text-[#DE5D53] mb-3" />
       ) : (
-        <Search className="w-12 h-12 text-stone-400 mb-3" />
+        <Search className="w-12 h-12 text-[#786F66] mb-3" />
       )}
-      <h3 className="text-lg font-black text-[#2D2824] mb-1">
+      <h3 className="text-lg font-black text-[#3D352E] mb-1">
         {isMy
           ? 'Bạn chưa tạo bộ từ nào'
           : isLiked
             ? 'Chưa có bộ từ yêu thích'
             : 'Chưa có bộ từ công khai phù hợp'}
       </h3>
-      <p className="text-xs sm:text-sm text-[#68594D] max-w-sm mb-5 font-semibold">
+      <p className="text-xs sm:text-sm text-[#786F66] max-w-sm mb-5 font-semibold">
         {isMy
           ? 'Tạo các bộ từ cá nhân của bạn để học tập bằng phương pháp sáp màu và chia sẻ cùng cộng đồng.'
           : isLiked
@@ -151,16 +153,17 @@ function EmptyState({ tab, onOpenCreate }) {
             : 'Hãy thử đổi từ khóa/hashtag hoặc trở thành người tiên phong chia sẻ bộ từ vựng của bạn lên cộng đồng nhé!'}
       </p>
       {(isMy || tab === 'feed') && (
-        <button
-          type="button"
+        <CrayonButton
+          variant="secondary"
+          size="md"
           onClick={onOpenCreate}
-          className="px-5 py-2.5 rounded-2xl bg-[#E66946] text-white text-xs sm:text-sm font-black shadow-[3px_3px_0px_#2D2824] hover:bg-[#db5d39] transition-all active:translate-x-0.5 active:translate-y-0.5 flex items-center gap-2 cursor-pointer"
+          className="gap-2"
         >
           <Plus className="w-4 h-4" />
           <span>{isMy ? 'Tạo bộ từ mới ngay' : 'Tạo & Chia sẻ bộ từ ngay'}</span>
-        </button>
+        </CrayonButton>
       )}
-    </div>
+    </CrayonCard>
   );
 }
 
@@ -173,21 +176,23 @@ function CommentsDrawer({ lib }) {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4">
-      <div className="bg-[#FAF5ED] w-full max-w-xl h-[80vh] sm:h-[600px] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl border-2 border-[#2D2824] overflow-hidden">
-        <div className="flex items-center justify-between p-4 border-b-2 border-dashed border-[#2D2824]/20 sticky top-0 bg-[#FAF5ED]/95 backdrop-blur-md z-10">
+      <div className="bg-[#FAF5EB] w-full max-w-xl h-[80vh] sm:h-[600px] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-[0_6px_0px_#3D352E] border-2 border-[#3D352E] overflow-hidden">
+        <div className="flex items-center justify-between p-4 border-b-2 border-dashed border-[#3D352E]/20 sticky top-0 bg-[#FAF5EB]/95 backdrop-blur-md z-10">
           <div className="flex items-center gap-2">
-            <MessageSquare className="w-5 h-5 text-[#5A7E56]" />
-            <h3 className="font-black text-base sm:text-lg text-[#2D2824] truncate pr-4">
+            <MessageSquare className="w-5 h-5 text-[#557A46]" />
+            <h3 className="font-black text-base sm:text-lg text-[#3D352E] truncate pr-4">
               Bình luận: {lib.activeCommentsTitle || 'Bộ từ vựng'}
             </h3>
           </div>
-          <button 
-            type="button"
+          <CrayonButton
+            variant="outline"
+            size="sm"
             onClick={lib.closeComments}
-            className="w-8 h-8 flex items-center justify-center rounded-xl bg-white border border-[#2D2824] hover:bg-[#FAF5ED] text-[#2D2824] transition-colors shadow-[1.5px_1.5px_0px_#2D2824]"
+            className="w-9 h-9 p-0"
+            aria-label="Đóng bình luận"
           >
             <X className="w-4 h-4" />
-          </button>
+          </CrayonButton>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
@@ -195,48 +200,50 @@ function CommentsDrawer({ lib }) {
             <LoadingSpinner />
           ) : lib.comments.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center opacity-70 p-8">
-              <MessageSquare className="w-10 h-10 text-stone-300 mb-2" />
-              <p className="text-sm font-bold text-[#68594D]">Chưa có bình luận nào.<br/>Hãy là người đầu tiên để lại lời nhắn cùng các bạn học!</p>
+              <MessageSquare className="w-10 h-10 text-[#786F66]/50 mb-2" />
+              <p className="text-sm font-bold text-[#786F66]">Chưa có bình luận nào.<br/>Hãy là người đầu tiên để lại lời nhắn cùng các bạn học!</p>
             </div>
           ) : (
             lib.comments.map(c => (
               <div key={c.id} className="flex gap-3">
-                <div className="w-9 h-9 rounded-full flex items-center justify-center bg-[#E8EFE5] border border-[#2D2824] text-[#5A7E56] font-black text-xs shrink-0 mt-0.5 shadow-sm">
+                <div className="w-9 h-9 rounded-full flex items-center justify-center bg-[#EAF5E4] border-2 border-[#3D352E] text-[#557A46] font-black text-xs shrink-0 mt-0.5 shadow-[0_2px_0px_#3D352E]">
                   {getSafeAvatarUrl(c.author_avatar) ? (
                     <img src={getSafeAvatarUrl(c.author_avatar)} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" />
                   ) : (
                     getInitials(c.author_name)
                   )}
                 </div>
-                <div className="flex flex-col bg-white rounded-2xl p-3 max-w-[85%] border-2 border-[#2D2824]/20 shadow-xs">
+                <div className="flex flex-col bg-white rounded-2xl p-3 max-w-[85%] border-2 border-[#3D352E]/20 shadow-xs">
                   <div className="flex items-baseline gap-2 mb-1">
-                    <span className="font-extrabold text-xs sm:text-sm text-[#2D2824]">{c.author_name || 'Học viên'}</span>
-                    <span className="text-[10px] text-[#68594D]">{formatTimeAgo(c.created_at)}</span>
+                    <span className="font-extrabold text-xs sm:text-sm text-[#3D352E]">{c.author_name || 'Học viên'}</span>
+                    <span className="text-[10px] text-[#786F66]">{formatTimeAgo(c.created_at)}</span>
                   </div>
-                  <p className="text-xs sm:text-sm text-[#2D2824] whitespace-pre-wrap leading-relaxed font-medium">{c.content}</p>
+                  <p className="text-xs sm:text-sm text-[#3D352E] whitespace-pre-wrap leading-relaxed font-medium">{c.content}</p>
                 </div>
               </div>
             ))
           )}
         </div>
 
-        <div className="p-3.5 border-t-2 border-[#2D2824]/20 bg-[#FAF5ED] flex gap-2 items-end">
+        <div className="p-3.5 border-t-2 border-[#3D352E]/15 bg-[#FAF5EB] flex gap-2 items-end">
           <textarea
             value={lib.commentInput}
             onChange={(e) => lib.setCommentInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Viết bình luận... (Ctrl+Enter để gửi nhanh)"
-            className="flex-1 bg-white rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-[#2D2824] placeholder:text-stone-400 outline-none border-2 border-[#2D2824] focus:ring-2 focus:ring-[#5A7E56] resize-none max-h-[120px] min-h-[44px] font-semibold"
+            className="flex-1 bg-white rounded-2xl px-4 py-2.5 text-xs sm:text-sm text-[#3D352E] placeholder:text-[#786F66]/70 outline-none border-2 border-[#3D352E] focus:ring-2 focus:ring-[#557A46] resize-none max-h-[120px] min-h-[44px] font-semibold"
             rows={1}
           />
-          <button
-            type="button"
+          <CrayonButton
+            variant="secondary"
+            size="sm"
             onClick={lib.submitComment}
             disabled={!lib.commentInput.trim() || lib.isSubmittingComment}
-            className="w-11 h-11 rounded-2xl bg-[#E66946] text-white flex items-center justify-center hover:bg-[#db5d39] disabled:opacity-40 transition-all shrink-0 active:scale-95 shadow-[2px_2px_0px_#2D2824] border-2 border-[#2D2824] cursor-pointer"
+            className="w-11 h-11 p-0 shrink-0"
+            aria-label="Gửi bình luận"
           >
             <Send className="w-4 h-4" />
-          </button>
+          </CrayonButton>
         </div>
       </div>
     </div>
@@ -252,10 +259,10 @@ function HashtagPublishModal({ lib }) {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-      <div className="bg-[#FAF5ED] w-full max-w-[440px] rounded-3xl flex flex-col shadow-2xl p-6 border-[2.5px] border-[#2D2824]">
-        <BookOpen className="w-10 h-10 text-[#E66946] mx-auto mb-3" />
-        <h3 className="font-black text-xl text-center text-[#2D2824] mb-1">Công khai bộ từ vựng</h3>
-        <p className="text-center text-[#68594D] text-xs font-semibold mb-4 leading-relaxed">
+      <div className="bg-[#FAF5EB] w-full max-w-[440px] rounded-3xl flex flex-col shadow-[0_6px_0px_#3D352E] p-6 border-2 border-[#3D352E]">
+        <BookOpen className="w-10 h-10 text-[#DE5D53] mx-auto mb-3" />
+        <h3 className="font-black text-xl text-center text-[#3D352E] mb-1">Công khai bộ từ vựng</h3>
+        <p className="text-center text-[#786F66] text-xs font-semibold mb-4 leading-relaxed">
           Thêm mô tả và hashtag để bộ từ của bạn tiếp cận hàng ngàn học viên trên Thư Viện Sáp Màu.
         </p>
 
@@ -263,20 +270,20 @@ function HashtagPublishModal({ lib }) {
           value={lib.publishDescription}
           onChange={(e) => lib.setPublishDescription(e.target.value)}
           placeholder="Mô tả ngắn gọn về bộ từ vựng này..."
-          className="w-full bg-white rounded-2xl p-3.5 text-xs sm:text-sm text-[#2D2824] placeholder:text-stone-400 outline-none border-2 border-[#2D2824] focus:ring-2 focus:ring-[#5A7E56] resize-none h-24 mb-4 font-medium"
+          className="w-full bg-white rounded-2xl p-3.5 text-xs sm:text-sm text-[#3D352E] placeholder:text-[#786F66]/70 outline-none border-2 border-[#3D352E] focus:ring-2 focus:ring-[#557A46] resize-none h-24 mb-4 font-medium"
         />
 
-        <p className="text-xs font-black text-[#2D2824] mb-2">Chọn ít nhất 1 hashtag <span className="text-[#E66946]">*</span></p>
+        <p className="text-xs font-black text-[#3D352E] mb-2">Chọn ít nhất 1 hashtag <span className="text-[#DE5D53]">*</span></p>
         <div className="flex flex-wrap gap-2 mb-6 max-h-[140px] overflow-y-auto pb-2">
           {lib.SUGGESTED_HASHTAGS.map(tag => (
             <button
               key={tag}
               type="button"
               onClick={() => toggleTag(tag)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border-2 border-[#2D2824] shadow-[1.5px_1.5px_0px_#2D2824] ${
+              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer ${
                 lib.selectedTags.includes(tag)
-                  ? 'bg-[#2D2824] text-white'
-                  : 'bg-white text-[#2D2824] hover:bg-[#FEF8EA]'
+                  ? 'bg-[#3D6130] text-white'
+                  : 'bg-white text-[#3D352E] hover:bg-[#FAEBE1]'
               }`}
             >
               #{tag}
@@ -285,22 +292,24 @@ function HashtagPublishModal({ lib }) {
         </div>
 
         <div className="flex gap-3">
-          <button 
-            type="button"
+          <CrayonButton
+            variant="outline"
+            size="md"
             onClick={lib.cancelPublish}
             disabled={lib.isPublishing}
-            className="flex-1 py-2.5 rounded-2xl bg-white border-2 border-[#2D2824] text-[#2D2824] font-black text-xs sm:text-sm hover:bg-[#F5EDE0] transition-colors shadow-[2px_2px_0px_#2D2824]"
+            className="flex-1"
           >
             Hủy
-          </button>
-          <button 
-            type="button"
+          </CrayonButton>
+          <CrayonButton
+            variant="primary"
+            size="md"
             onClick={lib.confirmPublish}
             disabled={lib.isPublishing || lib.selectedTags.length === 0}
-            className="flex-1 py-2.5 rounded-2xl bg-[#5A7E56] border-2 border-[#2D2824] text-white font-black text-xs sm:text-sm hover:bg-[#4B6B46] transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-[2px_2px_0px_#2D2824] active:translate-x-0.5 active:translate-y-0.5"
+            className="flex-1 gap-2"
           >
             {lib.isPublishing ? 'Đang đăng tải...' : 'Đăng tải ngay'}
-          </button>
+          </CrayonButton>
         </div>
       </div>
     </div>
@@ -309,30 +318,32 @@ function HashtagPublishModal({ lib }) {
 
 function LibrarySearchModal({ lib, onClose }) {
   return (
-    <div className="fixed inset-0 z-[60] bg-[#FAF5ED] flex flex-col p-4 sm:hidden">
-      <div className="flex items-center gap-3 pb-3 border-b-2 border-dashed border-[#2D2824]/20">
-        <button 
-          type="button"
+    <div className="fixed inset-0 z-[60] bg-[#FAF5EB] flex flex-col p-4 sm:hidden">
+      <div className="flex items-center gap-3 pb-3 border-b-2 border-dashed border-[#3D352E]/20">
+        <CrayonButton
+          variant="outline"
+          size="sm"
           onClick={onClose}
-          className="w-10 h-10 flex items-center justify-center rounded-2xl bg-white border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] text-[#2D2824] font-bold shrink-0"
+          className="w-10 h-10 p-0 shrink-0"
+          aria-label="Quay lại"
         >
-          <ChevronLeft className="w-5 h-5 text-[#2D2824]" />
-        </button>
+          <ChevronLeft className="w-5 h-5 text-[#3D352E]" />
+        </CrayonButton>
         <div className="flex-1 relative">
-          <input
+          <CrayonInput
             autoFocus
             type="text"
             value={lib.searchQuery}
             onChange={(e) => lib.setSearchQuery(e.target.value)}
             placeholder="Tìm kiếm bộ từ..."
-            className="w-full bg-white rounded-2xl pl-10 pr-10 py-2.5 text-xs sm:text-sm text-[#2D2824] outline-none border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] font-bold"
+            className="pl-10 pr-10 py-2.5 text-xs sm:text-sm shadow-[0_2px_0px_#3D352E]"
           />
-          <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#786F66] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           {lib.searchQuery && (
             <button 
               type="button"
               onClick={() => lib.setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-full bg-stone-200 text-[#2D2824] text-xs font-bold"
+              className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-full bg-[#FAEBE1] text-[#3D352E] text-xs font-bold cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -340,7 +351,7 @@ function LibrarySearchModal({ lib, onClose }) {
         </div>
       </div>
       <div className="pt-4">
-        <p className="text-xs font-black text-[#68594D] uppercase tracking-wider mb-3">Hashtag phổ biến</p>
+        <p className="text-xs font-black text-[#786F66] uppercase tracking-wider mb-3">Hashtag phổ biến</p>
         <div className="flex flex-wrap gap-2">
           {lib.SUGGESTED_HASHTAGS.map(tag => (
             <button
@@ -350,7 +361,7 @@ function LibrarySearchModal({ lib, onClose }) {
                 lib.setSearchQuery(tag);
                 onClose();
               }}
-              className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-[#2D2824] border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] active:scale-95"
+              className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-[#3D352E] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] active:translate-y-0.5 cursor-pointer"
             >
               #{tag}
             </button>
@@ -367,26 +378,28 @@ function ThreadDetailModal({ lib }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-2 sm:p-4">
-      <div className="bg-[#FAF5ED] w-full max-w-3xl h-full sm:h-[88vh] rounded-3xl flex flex-col shadow-2xl overflow-hidden relative border-[2.5px] border-[#2D2824]">
+      <div className="bg-[#FAF5EB] w-full max-w-3xl h-full sm:h-[88vh] rounded-3xl flex flex-col shadow-[0_6px_0px_#3D352E] overflow-hidden relative border-2 border-[#3D352E]">
         
         {/* Header */}
-        <div className="flex items-center justify-between p-4 sm:p-5 border-b-2 border-dashed border-[#2D2824]/20 sticky top-0 bg-[#FAF5ED]/95 backdrop-blur-md z-10">
-          <div className="flex items-center gap-2.5">
-            <BookOpen className="w-6 h-6 text-[#E66946] shrink-0" />
-            <div>
-              <h2 className="font-black text-base sm:text-lg text-[#2D2824] truncate">
+        <div className="flex items-center justify-between p-4 sm:p-5 border-b-2 border-dashed border-[#3D352E]/20 sticky top-0 bg-[#FAF5EB]/95 backdrop-blur-md z-10">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BookOpen className="w-6 h-6 text-[#DE5D53] shrink-0" />
+            <div className="min-w-0">
+              <h2 className="font-black text-base sm:text-lg text-[#3D352E] truncate">
                 {detail.name || 'Chi tiết bộ từ vựng'}
               </h2>
-              <span className="text-[11px] font-bold text-[#68594D]">HiVocab Crayon Picture Book</span>
+              <span className="text-[11px] font-bold text-[#786F66]">HiVocab Crayon Picture Book</span>
             </div>
           </div>
-          <button 
-            type="button"
+          <CrayonButton
+            variant="outline"
+            size="sm"
             onClick={lib.closeDetail}
-            className="w-9 h-9 flex items-center justify-center rounded-2xl bg-white border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] hover:bg-[#FAF5ED] text-[#2D2824] font-bold transition-colors"
+            className="w-10 h-10 p-0 shrink-0"
+            aria-label="Đóng chi tiết"
           >
             <X className="w-4 h-4" />
-          </button>
+          </CrayonButton>
         </div>
 
         {/* Body content */}
@@ -398,8 +411,8 @@ function ThreadDetailModal({ lib }) {
           ) : (
             <>
               {/* Author & Header info */}
-              <div className="flex gap-4 items-start bg-white border-2 border-[#2D2824] rounded-3xl p-5 shadow-[3px_3px_0px_#2D2824]">
-                <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#E8EFE5] border-2 border-[#2D2824] text-[#5A7E56] font-black text-lg shrink-0 shadow-[2px_2px_0px_#2D2824]">
+              <CrayonCard variant="elevated" padding="md" className="flex gap-4 items-start p-5">
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#EAF5E4] border-2 border-[#3D352E] text-[#557A46] font-black text-lg shrink-0 shadow-[0_2px_0px_#3D352E]">
                   {getSafeAvatarUrl(detail.author_avatar) ? (
                     <img src={getSafeAvatarUrl(detail.author_avatar)} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-2xl object-cover" />
                   ) : (
@@ -408,67 +421,67 @@ function ThreadDetailModal({ lib }) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="font-black text-[#2D2824] text-base truncate">{detail.author_name || 'Học viên HiVocab'}</span>
-                    <span className="text-stone-300">•</span>
-                    <span className="text-[#68594D] text-xs font-semibold">{formatTimeAgo(detail.created_at)}</span>
+                    <span className="font-black text-[#3D352E] text-base truncate">{detail.author_name || 'Học viên HiVocab'}</span>
+                    <span className="text-[#786F66]/50">•</span>
+                    <span className="text-[#786F66] text-xs font-semibold">{formatTimeAgo(detail.created_at)}</span>
                   </div>
-                  <h3 className="font-black text-[#2D2824] text-xl sm:text-2xl mb-2 flex items-center gap-2">
+                  <h3 className="font-black text-[#3D352E] text-xl sm:text-2xl mb-2 flex items-center gap-2">
                     {renderTopicIcon(detail.icon, 'text-2xl')}
                     <span>{detail.name}</span>
                   </h3>
                   {detail.description && (
-                    <p className="text-[#68594D] text-xs sm:text-sm whitespace-pre-wrap leading-relaxed mb-3 font-medium">
+                    <p className="text-[#786F66] text-xs sm:text-sm whitespace-pre-wrap leading-relaxed mb-3 font-medium">
                       {detail.description}
                     </p>
                   )}
                   {detail.tags && detail.tags.length > 0 && (
                     <div className="flex flex-wrap gap-2">
                       {detail.tags.map(tag => (
-                        <span key={tag} className="inline-flex items-center text-[#5A7E56] text-xs font-bold px-2.5 py-1 rounded-xl bg-[#E8EFE5] border border-[#5A7E56]">
+                        <CrayonChip key={tag} tone="primary">
                           #{tag}
-                        </span>
+                        </CrayonChip>
                       ))}
                     </div>
                   )}
                 </div>
-              </div>
+              </CrayonCard>
 
               {/* Words list */}
               <div>
-                <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-dashed border-[#2D2824]/20">
-                  <h4 className="font-black text-base text-[#2D2824] flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-[#5A7E56]" />
+                <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-dashed border-[#3D352E]/20">
+                  <h4 className="font-black text-base text-[#3D352E] flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-[#557A46]" />
                     Danh sách từ ({detail.words?.length || 0} từ)
                   </h4>
-                  <span className="text-xs font-bold text-[#68594D] bg-[#FEF8EA] border border-[#2D2824] px-2.5 py-0.5 rounded-full">
+                  <CrayonChip tone="neutral" className="bg-[#FAF5EB]">
                     Kèm phát âm & ví dụ
-                  </span>
+                  </CrayonChip>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {(detail.words || []).map((word, idx) => (
-                    <div key={word.id || idx} className="bg-white rounded-2xl p-4 border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] flex flex-col justify-between hover:-translate-y-0.5 transition-all">
+                    <CrayonCard key={word.id || idx} variant="compact" padding="md" className="p-4 flex flex-col justify-between hover:-translate-y-0.5 transition-all">
                       <div>
                         <div className="flex justify-between items-start mb-1.5 gap-2">
                           <div>
-                            <h5 className="font-black text-base text-[#2D2824]">{word.word}</h5>
-                            <span className="text-[#68594D] text-xs font-mono font-bold">
+                            <h5 className="font-black text-base text-[#3D352E]">{word.word}</h5>
+                            <span className="text-[#786F66] text-xs font-mono font-bold">
                               {word.phonetic ? `/${word.phonetic}/` : ''} {word.pos && `• ${word.pos}`}
                             </span>
                           </div>
                           <button 
                             type="button"
                             onClick={() => lib.playWordAudio(word.word)}
-                            className="w-8 h-8 rounded-xl bg-[#FEF8EA] border border-[#2D2824] text-[#2D2824] flex items-center justify-center hover:bg-amber-100 transition-colors shrink-0 shadow-sm"
+                            className="w-8 h-8 rounded-full bg-[#FAF5EB] border-2 border-[#3D352E] text-[#3D352E] flex items-center justify-center hover:bg-[#FAEBE1] transition-colors shrink-0 shadow-[0_2px_0px_#3D352E] cursor-pointer"
                             title="Nghe phát âm"
                           >
-                            <Volume2 className="w-4 h-4 text-[#2D2824]" />
+                            <Volume2 className="w-4 h-4 text-[#3D352E]" />
                           </button>
                         </div>
-                        <p className="text-[#2D2824] text-xs sm:text-sm font-bold mb-1.5">{word.meaning}</p>
+                        <p className="text-[#3D352E] text-xs sm:text-sm font-bold mb-1.5">{word.meaning}</p>
                         {word.english_meaning && (
                           <div className="flex items-start gap-1.5 text-xs text-[#594B43] font-medium mb-2 leading-relaxed">
-                            <span className="inline-flex items-center px-1.5 py-0.2 rounded bg-[#E8EFE5] border border-[#5A7E56]/40 text-[#4B6B47] font-black text-[10px] shrink-0 mt-0.5">
+                            <span className="inline-flex items-center px-1.5 py-0.2 rounded bg-[#EAF5E4] border border-[#557A46]/40 text-[#3D6130] font-black text-[10px] shrink-0 mt-0.5">
                               EN
                             </span>
                             <span>{word.english_meaning}</span>
@@ -476,11 +489,11 @@ function ThreadDetailModal({ lib }) {
                         )}
                       </div>
                       {word.example_sentence && (
-                        <p className="text-[#68594D] text-xs italic border-l-2 border-[#E66946] pl-2.5 py-0.5 mt-auto bg-[#FAF5ED] rounded-r-lg font-medium">
+                        <p className="text-[#786F66] text-xs italic border-l-2 border-[#DE5D53] pl-2.5 py-0.5 mt-auto bg-[#FAF5EB] rounded-r-lg font-medium">
                           "{word.example_sentence}"
                         </p>
                       )}
-                    </div>
+                    </CrayonCard>
                   ))}
                 </div>
               </div>
@@ -490,44 +503,43 @@ function ThreadDetailModal({ lib }) {
 
         {/* Action bar bottom */}
         {!detail._loading && !lib.detailError && (
-          <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-4 bg-white border-t-2 border-[#2D2824] flex items-center justify-between sm:justify-around gap-1.5 sm:gap-2 z-20">
-            <button 
-              type="button"
+          <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-4 bg-white border-t-2 border-[#3D352E] flex items-center justify-between sm:justify-around gap-1.5 sm:gap-2 z-20">
+            <CrayonButton
+              variant={detail.hasLiked ? 'secondary' : 'outline'}
+              size="sm"
               onClick={() => lib.handleLike(detail.id)}
               aria-label="Thích bộ từ"
-              className={`min-h-[44px] flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-2xl border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] transition-all font-black text-xs sm:text-sm active:translate-y-0.5 ${
-                detail.hasLiked ? 'bg-[#FDEEE9] text-[#E66946]' : 'bg-white text-[#2D2824] hover:bg-[#FAF5ED]'
+              className={`min-h-[44px] px-3 sm:px-4 gap-1.5 ${
+                detail.hasLiked ? 'bg-[#FDEEE9] text-[#DE5D53] hover:bg-[#fbdcd2]' : ''
               }`}
             >
-              <Heart className={`w-4 h-4 shrink-0 ${detail.hasLiked ? 'fill-rose-500 text-rose-500' : 'text-[#2D2824]'}`} />
+              <Heart className={`w-4 h-4 shrink-0 ${detail.hasLiked ? 'fill-[#DE5D53] text-[#DE5D53]' : 'text-[#3D352E]'}`} />
               <span>{detail.like_count || 0}</span>
-            </button>
-            <button
-              type="button"
+            </CrayonButton>
+            <CrayonButton
+              variant="outline"
+              size="sm"
               onClick={() => lib.openComments(detail.id, detail.name)}
               aria-label="Bình luận"
-              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-2xl bg-white border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] text-[#2D2824] hover:bg-[#FAF5ED] transition-all font-black text-xs sm:text-sm active:translate-y-0.5 cursor-pointer"
+              className="min-h-[44px] px-3 sm:px-4 gap-1.5"
             >
-              <MessageSquare className="w-4 h-4 shrink-0 text-[#2D2824]" />
+              <MessageSquare className="w-4 h-4 shrink-0 text-[#3D352E]" />
               <span className="hidden sm:inline">
                 Bình luận{detail.comment_count > 0 ? ` (${detail.comment_count})` : ''}
               </span>
-            </button>
+            </CrayonButton>
             {(() => {
               const isOwner = Boolean(lib.currentUserId && detail.user_id === lib.currentUserId);
               const isCloned = Boolean(lib.clonedMap?.[detail.id]);
               const isCloning = lib.isCloningId === detail.id;
               return (
-                <button
-                  type="button"
+                <CrayonButton
+                  variant={isCloned || isOwner ? 'primaryDark' : 'primary'}
+                  size="md"
                   disabled={isCloning}
                   onClick={() => lib.handleClone(detail)}
                   aria-label="Lưu bộ từ"
-                  className={`min-h-[44px] flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 rounded-2xl border-2 border-[#2D2824] text-white transition-all font-black text-xs sm:text-sm shadow-[3px_3px_0px_#2D2824] active:translate-x-0.5 active:translate-y-0.5 shrink-0 cursor-pointer disabled:opacity-60 ${
-                    isCloned || isOwner
-                      ? 'bg-[#3F6B4E] hover:bg-[#32573E]'
-                      : 'bg-[#5A7E56] hover:bg-[#4B6B46]'
-                  }`}
+                  className="px-4 sm:px-5 gap-1.5 shrink-0"
                 >
                   {isCloned ? (
                     <Check className="w-4 h-4 shrink-0 text-white" />
@@ -550,18 +562,19 @@ function ThreadDetailModal({ lib }) {
                       </>
                     )}
                   </span>
-                </button>
+                </CrayonButton>
               );
             })()}
-            <button 
-              type="button"
+            <CrayonButton
+              variant="outline"
+              size="sm"
               onClick={() => lib.handleShare(detail.id, detail.name)}
               aria-label="Chia sẻ"
-              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-2xl bg-white border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] text-[#2D2824] hover:bg-[#FAF5ED] transition-all font-black text-xs sm:text-sm active:translate-y-0.5"
+              className="min-h-[44px] px-3 sm:px-4 gap-1.5"
             >
-              <Share2 className="w-4 h-4 shrink-0 text-[#2D2824]" />
+              <Share2 className="w-4 h-4 shrink-0 text-[#3D352E]" />
               <span className="hidden sm:inline">Chia sẻ</span>
-            </button>
+            </CrayonButton>
           </div>
         )}
       </div>
@@ -642,7 +655,7 @@ export function PageLibrary() {
   };
 
   return (
-    <div id="page-library" className="page active min-h-screen bg-[#FAF5ED] selection:bg-[#F4BA42] selection:text-[#2D2824]">
+    <div id="page-library" className="page active min-h-screen bg-[#FAF5EB] text-[#3D352E] selection:bg-[#F5B745] selection:text-[#3D352E]">
       
       {/* ─────────────────────────────────────────────────────────────────
           DESKTOP VIEW (lg:flex, offset lg:pl-[var(--sidebar-w)] for sidebar)
@@ -655,19 +668,20 @@ export function PageLibrary() {
             
             {/* Search Box */}
             <div className="relative flex-1 w-full min-w-0">
-              <Search className="w-4 h-4 text-[#68594D] absolute left-4 top-1/2 -translate-y-1/2" />
-              <input 
+              <Search className="w-4 h-4 text-[#786F66] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+              <CrayonInput
                 type="text"
                 value={lib.searchQuery}
                 onChange={(e) => lib.setSearchQuery(e.target.value)}
                 placeholder="Tìm kiếm bộ từ vựng, tác giả, nội dung hoặc chủ đề..."
-                className="w-full pl-11 pr-10 py-2.5 bg-white border-2 border-[#2D2824] rounded-2xl text-sm font-bold placeholder:text-stone-400 focus:outline-none shadow-[2px_2px_0px_#2D2824]"
+                className="pl-11 pr-10 py-2.5 text-sm shadow-[0_2px_0px_#3D352E]"
               />
               {lib.searchQuery && (
                 <button 
                   type="button"
                   onClick={() => lib.setSearchQuery('')}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-xl text-[#68594D] hover:bg-stone-100 transition-all font-bold text-xs"
+                  aria-label="Xóa từ khóa"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#786F66] hover:bg-[#FAEBE1] transition-all font-bold text-xs cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -675,14 +689,14 @@ export function PageLibrary() {
             </div>
 
             {/* Segmented Tab Bar */}
-            <div className="flex items-center gap-1 bg-[#FAF5ED] p-1 rounded-2xl border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] shrink-0">
+            <div className="flex items-center gap-1 bg-[#FAEBE1] p-1 rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] shrink-0">
               <button 
                 type="button"
                 onClick={() => lib.setCurrentTab('feed')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
                   lib.currentTab === 'feed'
-                    ? 'bg-[#2D2824] text-white shadow-xs'
-                    : 'text-[#68594D] hover:text-[#2D2824] hover:bg-white/80'
+                    ? 'bg-[#3D6130] text-white shadow-xs'
+                    : 'text-[#554D42] hover:text-[#3D352E] hover:bg-white/70'
                 }`}
               >
                 <Compass className="w-3.5 h-3.5" />
@@ -691,10 +705,10 @@ export function PageLibrary() {
               <button 
                 type="button"
                 onClick={() => lib.setCurrentTab('my')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
                   lib.currentTab === 'my'
-                    ? 'bg-[#2D2824] text-white shadow-xs'
-                    : 'text-[#68594D] hover:text-[#2D2824] hover:bg-white/80'
+                    ? 'bg-[#3D6130] text-white shadow-xs'
+                    : 'text-[#554D42] hover:text-[#3D352E] hover:bg-white/70'
                 }`}
               >
                 <Folder className="w-3.5 h-3.5" />
@@ -703,10 +717,10 @@ export function PageLibrary() {
               <button 
                 type="button"
                 onClick={() => lib.setCurrentTab('liked')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
                   lib.currentTab === 'liked'
-                    ? 'bg-[#2D2824] text-white shadow-xs'
-                    : 'text-[#68594D] hover:text-[#2D2824] hover:bg-white/80'
+                    ? 'bg-[#3D6130] text-white shadow-xs'
+                    : 'text-[#554D42] hover:text-[#3D352E] hover:bg-white/70'
                 }`}
               >
                 <Heart className="w-3.5 h-3.5" />
@@ -724,14 +738,14 @@ export function PageLibrary() {
                 <select
                   value={lib.sortBy}
                   onChange={(e) => lib.setSortBy(e.target.value)}
-                  className="bg-[#FDEEE9] text-[#E66946] border-2 border-[#2D2824] px-3.5 py-1.5 rounded-full font-black text-xs shadow-[2px_2px_0px_#2D2824] cursor-pointer outline-none hover:bg-orange-100 transition-all"
+                  className="bg-[#FDEEE9] text-[#DE5D53] border-2 border-[#3D352E] px-3.5 py-1.5 rounded-full font-black text-xs shadow-[0_2px_0px_#3D352E] cursor-pointer outline-none hover:bg-orange-100 transition-all"
                 >
                   <option value="popular">Phổ biến nhất</option>
                   <option value="clones">Tải nhiều nhất</option>
                   <option value="newest">Mới nhất</option>
                 </select>
 
-                <span className="text-stone-300">|</span>
+                <span className="text-[#3D352E]/20">|</span>
 
                 {/* Filter tags pills */}
                 {lib.AVAILABLE_TAGS.map(tag => (
@@ -739,10 +753,10 @@ export function PageLibrary() {
                     key={tag.value}
                     type="button"
                     onClick={() => lib.setCurrentTag(tag.value)}
-                    className={`border-2 border-[#2D2824] px-3 py-1 rounded-full shadow-[2px_2px_0px_#2D2824] transition-all whitespace-nowrap active:translate-y-0.5 cursor-pointer ${
+                    className={`border-2 border-[#3D352E] px-3 py-1 rounded-full shadow-[0_2px_0px_#3D352E] transition-all whitespace-nowrap hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer ${
                       lib.currentTag === tag.value
-                        ? 'bg-[#2D2824] text-white font-black'
-                        : 'bg-white hover:bg-[#FAF5ED] text-[#2D2824] font-bold'
+                        ? 'bg-[#3D352E] text-white font-black'
+                        : 'bg-white hover:bg-[#FAF5EB] text-[#3D352E] font-bold'
                     }`}
                   >
                     {tag.label}
@@ -751,8 +765,8 @@ export function PageLibrary() {
               </div>
 
               {/* Total counter */}
-              <div className="text-xs font-extrabold text-[#68594D] flex items-center gap-1.5 whitespace-nowrap shrink-0">
-                <span className="w-2 h-2 rounded-full bg-[#5A7E56] animate-pulse inline-block"></span>
+              <div className="text-xs font-extrabold text-[#786F66] flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                <span className="w-2 h-2 rounded-full bg-[#557A46] animate-pulse inline-block"></span>
                 Hiển thị {lib.topics.length} bộ từ vựng tuyển chọn
               </div>
             </div>
@@ -774,31 +788,31 @@ export function PageLibrary() {
               /* My Topics List with Public/Private Switch */
               <div className="space-y-4">
                 {lib.topics.map(topic => (
-                  <article key={topic.id} className="bg-white border-[2.5px] border-[#2D2824] rounded-3xl p-6 shadow-[3px_3px_0px_#2D2824] hover:-translate-y-0.5 transition-all">
+                  <CrayonCard key={topic.id} as="article" variant="elevated" padding="lg" className="hover:-translate-y-0.5 transition-all">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1.5">
                           {renderTopicIcon(topic.icon, 'text-2xl')}
-                          <h3 className="text-lg font-black text-[#2D2824] truncate">{topic.name}</h3>
+                          <h3 className="text-lg font-black text-[#3D352E] truncate">{topic.name}</h3>
                         </div>
                         {topic.description && (
-                          <p className="text-xs text-[#68594D] font-medium line-clamp-2 mb-2.5">
+                          <p className="text-xs text-[#786F66] font-medium line-clamp-2 mb-2.5">
                             {topic.description}
                           </p>
                         )}
-                        <div className="flex items-center gap-3 text-xs text-[#68594D] font-bold">
+                        <div className="flex items-center gap-3 text-xs text-[#786F66] font-bold">
                           <span className="flex items-center gap-1">
                             <BookOpen className="w-3.5 h-3.5" />
                             {topic.totalWords || 0} từ
                           </span>
                           <span>•</span>
                           <span className="flex items-center gap-1">
-                            <Heart className="w-3.5 h-3.5 text-rose-500" />
+                            <Heart className="w-3.5 h-3.5 text-[#DE5D53]" />
                             {topic.like_count || 0}
                           </span>
                           <span>•</span>
                           <span className="flex items-center gap-1">
-                            <Download className="w-3.5 h-3.5 text-[#5A7E56]" />
+                            <Download className="w-3.5 h-3.5 text-[#557A46]" />
                             {topic.clone_count || 0}
                           </span>
                           <span>•</span>
@@ -810,42 +824,46 @@ export function PageLibrary() {
                         <button 
                           type="button"
                           onClick={() => lib.handlePublicToggle(topic.id, !topic.is_public)}
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-black border-2 border-[#2D2824] shadow-[1.5px_1.5px_0px_#2D2824] transition-all flex items-center gap-1.5 ${
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-black border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] transition-all flex items-center gap-1.5 cursor-pointer ${
                             topic.is_public 
-                              ? 'bg-[#E8EFE5] text-[#5A7E56]' 
-                              : 'bg-stone-100 text-stone-600'
+                              ? 'bg-[#EAF5E4] text-[#557A46]' 
+                              : 'bg-[#FAF5EB] text-[#786F66]'
                           }`}
                         >
                           {topic.is_public ? <Globe className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
                           <span>{topic.is_public ? 'Công khai' : 'Riêng tư'}</span>
                         </button>
 
-                        <button
-                          type="button"
+                        <CrayonButton
+                          variant="primary"
+                          size="sm"
                           onClick={() => lib.openTopicStudy(topic)}
-                          className="px-4 py-2 rounded-2xl bg-[#5A7E56] text-white text-xs font-black border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] hover:bg-[#4B6B46] active:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer"
+                          className="px-4 gap-1.5"
                         >
                           <span>Mở học</span>
                           <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
+                        </CrayonButton>
                       </div>
                     </div>
-                  </article>
+                  </CrayonCard>
                 ))}
               </div>
             ) : (
               /* Feed & Liked Cards Grid */
               <div className="space-y-6">
                 {lib.topics.map(topic => (
-                  <article 
+                  <CrayonCard
                     key={topic.id}
-                    className="bg-white border-[2.5px] border-[#2D2824] rounded-3xl p-6 shadow-[3px_3px_0px_#2D2824] hover:-translate-y-1 transition-all duration-200"
+                    as="article"
+                    variant="elevated"
+                    padding="lg"
+                    className="hover:-translate-y-1 transition-all duration-200"
                   >
                     {/* Author Header */}
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-3">
                         <div className="relative">
-                          <div className="w-12 h-12 rounded-full bg-[#E8EFE5] border-2 border-[#2D2824] flex items-center justify-center font-black text-sm text-[#5A7E56] shadow-[2px_2px_0px_#2D2824]">
+                          <div className="w-12 h-12 rounded-full bg-[#EAF5E4] border-2 border-[#3D352E] flex items-center justify-center font-black text-sm text-[#557A46] shadow-[0_2px_0px_#3D352E]">
                             {getSafeAvatarUrl(topic.author_avatar) ? (
                               <img src={getSafeAvatarUrl(topic.author_avatar)} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" />
                             ) : (
@@ -855,7 +873,7 @@ export function PageLibrary() {
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); lib.handleClone(topic); }}
-                            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#F4BA42] border border-[#2D2824] flex items-center justify-center text-[11px] font-black hover:scale-110 active:scale-95 transition-transform"
+                            className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#F5B745] border-2 border-[#3D352E] text-[#3D352E] flex items-center justify-center text-[11px] font-black hover:scale-110 active:scale-95 transition-transform cursor-pointer"
                             title="Lưu bộ từ về kho cá nhân"
                           >
                             +
@@ -865,15 +883,15 @@ export function PageLibrary() {
                           <div className="flex items-center gap-1.5">
                             <h3 
                               onClick={() => lib.openDetail(topic.id)}
-                              className="font-black text-base text-[#2D2824] hover:underline cursor-pointer"
+                              className="font-black text-base text-[#3D352E] hover:underline cursor-pointer"
                             >
                               {topic.author_name || 'Học viên HiVocab'}
                             </h3>
-                            <span className="bg-amber-100 text-amber-900 text-[10px] font-bold px-1.5 rounded border border-amber-300">
+                            <span className="bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#3D352E]/30">
                               {topic.is_pro ? 'Học viên PRO' : 'Thành viên'}
                             </span>
                           </div>
-                          <p className="text-xs font-semibold text-[#68594D]">
+                          <p className="text-xs font-semibold text-[#786F66]">
                             {formatTimeAgo(topic.created_at)} • Đã kiểm duyệt nội dung
                           </p>
                         </div>
@@ -884,20 +902,20 @@ export function PageLibrary() {
                         <button 
                           type="button"
                           onClick={() => lib.handleShare(topic.id, topic.name)}
-                          className="w-9 h-9 rounded-2xl border-2 border-[#2D2824] bg-white flex items-center justify-center text-[#68594D] hover:bg-[#FAF5ED] shadow-[1.5px_1.5px_0px_#2D2824] active:translate-y-0.5 transition-all"
+                          className="w-9 h-9 rounded-full border-2 border-[#3D352E] bg-white flex items-center justify-center text-[#786F66] hover:bg-[#FAF5EB] shadow-[0_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer"
                           title="Sao chép liên kết chia sẻ"
                         >
-                          <Share2 className="w-4 h-4 text-[#68594D]" />
+                          <Share2 className="w-4 h-4 text-[#786F66]" />
                         </button>
                         <button 
                           type="button"
                           onClick={() => lib.handleLike(topic.id)}
-                          className={`w-9 h-9 rounded-2xl border-2 border-[#2D2824] flex items-center justify-center shadow-[1.5px_1.5px_0px_#2D2824] active:translate-y-0.5 transition-all ${
-                            topic.hasLiked ? 'bg-[#FDEEE9] text-[#E66946]' : 'bg-white text-[#68594D] hover:bg-[#FAF5ED]'
+                          className={`w-9 h-9 rounded-full border-2 border-[#3D352E] flex items-center justify-center shadow-[0_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer ${
+                            topic.hasLiked ? 'bg-[#FDEEE9] text-[#DE5D53]' : 'bg-white text-[#786F66] hover:bg-[#FAF5EB]'
                           }`}
                           title={topic.hasLiked ? 'Bỏ thích' : 'Thích bộ từ'}
                         >
-                          <Heart className={`w-4 h-4 ${topic.hasLiked ? 'fill-rose-500 text-rose-500' : 'text-[#68594D]'}`} />
+                          <Heart className={`w-4 h-4 ${topic.hasLiked ? 'fill-[#DE5D53] text-[#DE5D53]' : 'text-[#786F66]'}`} />
                         </button>
                       </div>
                     </div>
@@ -905,14 +923,14 @@ export function PageLibrary() {
                     {/* Deck Content Title & Description */}
                     <div 
                       onClick={() => lib.openDetail(topic.id)}
-                      className="space-y-2 border-l-4 border-[#E66946] pl-3.5 my-2 cursor-pointer group"
+                      className="space-y-2 border-l-4 border-[#DE5D53] pl-3.5 my-2 cursor-pointer group"
                     >
-                      <h4 className="text-lg font-black text-[#2D2824] group-hover:text-[#E66946] transition-colors leading-tight flex items-center gap-2">
+                      <h4 className="text-lg font-black text-[#3D352E] group-hover:text-[#DE5D53] transition-colors leading-tight flex items-center gap-2">
                         {renderTopicIcon(topic.icon, 'text-xl')}
                         <span className="truncate">{topic.name}</span>
                       </h4>
                       {topic.description && (
-                        <p className="text-xs font-medium text-[#68594D] leading-relaxed line-clamp-3">
+                        <p className="text-xs font-medium text-[#786F66] leading-relaxed line-clamp-3">
                           {topic.description}
                         </p>
                       )}
@@ -920,32 +938,32 @@ export function PageLibrary() {
 
                     {/* Tags Section */}
                     <div className="flex flex-wrap items-center gap-2 pt-3 pb-4">
-                      <span className="bg-[#FAF5ED] border border-[#2D2824] px-3 py-1 rounded-xl text-xs font-black flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-[#68594D]" />
+                      <CrayonChip tone="neutral" className="bg-[#FAF5EB] gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5 text-[#786F66]" />
                         <span>{topic.totalWords || 0} từ vựng</span>
-                      </span>
+                      </CrayonChip>
                       {topic.tags && topic.tags.map(tag => (
-                        <span key={tag} className="bg-stone-100 text-stone-700 px-2.5 py-1 rounded-xl text-xs font-bold border border-stone-200">
+                        <CrayonChip key={tag} tone="neutral" className="bg-[#FAF5EB]/60 text-[#786F66] border-[#3D352E]/20">
                           #{tag}
-                        </span>
+                        </CrayonChip>
                       ))}
                     </div>
 
                     {/* Card Bottom Bar: Metrics & CTA */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t-2 border-dashed border-stone-200">
-                      <div className="flex items-center gap-4 xl:gap-6 text-xs font-black text-[#68594D]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t-2 border-dashed border-[#3D352E]/15">
+                      <div className="flex items-center gap-4 xl:gap-6 text-xs font-black text-[#786F66]">
                         <button 
                           type="button"
                           onClick={() => lib.handleLike(topic.id)}
-                          className="flex items-center gap-1.5 hover:text-[#E66946] transition-colors whitespace-nowrap"
+                          className="flex items-center gap-1.5 hover:text-[#DE5D53] transition-colors whitespace-nowrap cursor-pointer"
                         >
-                          <Heart className={`w-4 h-4 ${topic.hasLiked ? 'fill-rose-500 text-rose-500' : 'text-[#68594D]'}`} />
+                          <Heart className={`w-4 h-4 ${topic.hasLiked ? 'fill-[#DE5D53] text-[#DE5D53]' : 'text-[#786F66]'}`} />
                           <span>{topic.like_count || 0}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => lib.openComments(topic.id, topic.name)}
-                          className="flex items-center gap-1.5 hover:text-[#2D2824] transition-colors whitespace-nowrap cursor-pointer"
+                          className="flex items-center gap-1.5 hover:text-[#3D352E] transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <MessageSquare className="w-4 h-4" />
                           <span>Bình luận{topic.comment_count > 0 ? ` (${topic.comment_count})` : ''}</span>
@@ -956,23 +974,24 @@ export function PageLibrary() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <button 
-                          type="button"
+                        <CrayonButton
+                          variant="primary"
+                          size="sm"
                           onClick={() => lib.openDetail(topic.id)}
-                          className="px-4 py-2 bg-[#5A7E56] text-white font-extrabold text-xs rounded-xl border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] hover:bg-[#4B6B46] active:translate-x-0.5 active:translate-y-0.5 transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                          className="px-4 gap-1.5 whitespace-nowrap shrink-0"
                         >
                           <ArrowRight className="w-3.5 h-3.5" />
                           <span>Mở học ngay</span>
-                        </button>
+                        </CrayonButton>
                       </div>
                     </div>
-                  </article>
+                  </CrayonCard>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Right Column (4 cols) - Community Chat Widget (Reused Cozy Crayon Box) */}
+          {/* Right Column (4 cols) - Community Chat Widget */}
           <aside className="col-span-12 lg:col-span-4 space-y-5">
             <CommunityChatWidget
               chat={chat}
@@ -985,18 +1004,18 @@ export function PageLibrary() {
             />
 
             {/* Real Dynamic Top Contributors Widget */}
-            <div className="bg-white border-[2.5px] border-[#2D2824] rounded-3xl p-5 xl:p-6 shadow-[3px_3px_0px_#2D2824] space-y-3.5">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b-2 border-dashed border-[#2D2824]/20">
+            <CrayonCard variant="elevated" padding="md" className="xl:p-6 space-y-3.5">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b-2 border-dashed border-[#3D352E]/20">
                 <div className="flex items-center gap-2 min-w-0">
                   <Trophy className="w-5 h-5 text-amber-500 shrink-0" />
-                  <h4 className="font-black text-sm xl:text-base text-[#2D2824] font-quicksand truncate">Tác giả đóng góp</h4>
+                  <h4 className="font-black text-sm xl:text-base text-[#3D352E] font-quicksand truncate">Tác giả đóng góp</h4>
                 </div>
-                <span className="text-xs font-bold text-[#E66946] whitespace-nowrap shrink-0">Cộng đồng</span>
+                <span className="text-xs font-bold text-[#DE5D53] whitespace-nowrap shrink-0">Cộng đồng</span>
               </div>
 
               {topAuthors.length === 0 ? (
-                <p className="text-xs font-semibold text-[#68594D] leading-relaxed py-2">
-                  Chưa có bộ từ công khai nào được chia sẻ. Hãy chuyển một bộ từ của bạn sang <strong className="text-[#2D2824]">Công khai</strong> ở tab Bộ từ của tôi để lên bảng xếp hạng nhé!
+                <p className="text-xs font-semibold text-[#786F66] leading-relaxed py-2">
+                  Chưa có bộ từ công khai nào được chia sẻ. Hãy chuyển một bộ từ của bạn sang <strong className="text-[#3D352E]">Công khai</strong> ở tab Bộ từ của tôi để lên bảng xếp hạng nhé!
                 </p>
               ) : (
                 topAuthors.map((author, idx) => (
@@ -1008,30 +1027,30 @@ export function PageLibrary() {
                         }`}
                       />
                       <div className="min-w-0">
-                        <h5 className="text-xs font-black text-[#2D2824] truncate">{author.name}</h5>
-                        <p className="text-[11px] font-medium text-[#68594D] truncate">
+                        <h5 className="text-xs font-black text-[#3D352E] truncate">{author.name}</h5>
+                        <p className="text-[11px] font-medium text-[#786F66] truncate">
                           {author.deckCount} bộ từ • {author.interactions} tương tác
                         </p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-extrabold px-2.5 py-1 bg-[#FAF5ED] border border-[#2D2824] rounded-xl text-[#2D2824] whitespace-nowrap shrink-0">
+                    <CrayonChip tone="neutral" className="bg-[#FAF5EB] whitespace-nowrap shrink-0">
                       {author.isPro ? 'Thành viên PRO' : 'Thành viên'}
-                    </span>
+                    </CrayonChip>
                   </div>
                 ))
               )}
-            </div>
+            </CrayonCard>
 
             {/* Community Guidelines Note */}
-            <div className="bg-[#FEF8EA] border-2 border-[#2D2824] rounded-2xl p-4 shadow-[2px_2px_0px_#2D2824]">
+            <CrayonCard variant="soft" padding="md" className="bg-[#FEF8EA] rounded-2xl shadow-[0_2px_0px_#3D352E]">
               <div className="flex items-start gap-2.5">
                 <Lightbulb className="w-5 h-5 text-amber-500 shrink-0" />
-                <div className="text-xs leading-relaxed text-[#68594D] font-semibold">
-                  <strong className="text-[#2D2824] font-black block mb-0.5">Tiêu chuẩn cộng đồng sáp màu:</strong>
+                <div className="text-xs leading-relaxed text-[#786F66] font-semibold">
+                  <strong className="text-[#3D352E] font-black block mb-0.5">Tiêu chuẩn cộng đồng sáp màu:</strong>
                   Mọi bộ từ vựng được tải lên đều được tự động hỗ trợ phiên âm IPA và đồng bộ giải thuật ngắt quãng thông minh (SRS) giúp cả nhà cùng nhau ghi nhớ lâu dài!
                 </div>
               </div>
-            </div>
+            </CrayonCard>
           </aside>
         </section>
       </div>
@@ -1040,16 +1059,16 @@ export function PageLibrary() {
           MOBILE VIEW (block lg:hidden, max-w-[430px] mx-auto)
           ───────────────────────────────────────────────────────────────── */}
       <div className="block lg:hidden w-full max-w-[430px] mx-auto min-h-screen px-4 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative pwa-safe-top">
-        {/* Storybook Tabs */}
+        {/* Crayon One Segmented Tabs */}
         <div className="my-2">
-          <div className="bg-white rounded-[26px_22px_24px_28px] p-1.5 flex items-center justify-between border-[3px] border-[#2D2824] shadow-[2.5px_3px_0px_rgba(51,48,44,0.9)] gap-1">
+          <div className="bg-[#FAEBE1] rounded-full p-1 flex items-center justify-between border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] gap-1">
             <button 
               type="button"
               onClick={() => lib.setCurrentTab('feed')}
-              className={`flex-1 py-2 px-1 rounded-full flex items-center justify-center gap-1.5 transition-transform active:scale-95 text-xs font-black ${
+              className={`flex-1 py-2 px-1 rounded-full flex items-center justify-center gap-1.5 transition-all text-xs font-extrabold cursor-pointer ${
                 lib.currentTab === 'feed'
-                  ? 'bg-[#2D2824] text-white border-2 border-[#2D2824] shadow-xs'
-                  : 'text-[#68594D]'
+                  ? 'bg-[#3D6130] text-white shadow-xs'
+                  : 'text-[#554D42]'
               }`}
             >
               <Compass className="w-3.5 h-3.5" />
@@ -1058,10 +1077,10 @@ export function PageLibrary() {
             <button 
               type="button"
               onClick={() => lib.setCurrentTab('my')}
-              className={`flex-1 py-2 px-1 rounded-full flex items-center justify-center gap-1.5 transition-transform active:scale-95 text-xs font-black ${
+              className={`flex-1 py-2 px-1 rounded-full flex items-center justify-center gap-1.5 transition-all text-xs font-extrabold cursor-pointer ${
                 lib.currentTab === 'my'
-                  ? 'bg-[#2D2824] text-white border-2 border-[#2D2824] shadow-xs'
-                  : 'text-[#68594D]'
+                  ? 'bg-[#3D6130] text-white shadow-xs'
+                  : 'text-[#554D42]'
               }`}
             >
               <Folder className="w-3.5 h-3.5" />
@@ -1070,10 +1089,10 @@ export function PageLibrary() {
             <button 
               type="button"
               onClick={() => lib.setCurrentTab('liked')}
-              className={`flex-1 py-2 px-1 rounded-full flex items-center justify-center gap-1.5 transition-transform active:scale-95 text-xs font-black ${
+              className={`flex-1 py-2 px-1 rounded-full flex items-center justify-center gap-1.5 transition-all text-xs font-extrabold cursor-pointer ${
                 lib.currentTab === 'liked'
-                  ? 'bg-[#2D2824] text-white border-2 border-[#2D2824] shadow-xs'
-                  : 'text-[#68594D]'
+                  ? 'bg-[#3D6130] text-white shadow-xs'
+                  : 'text-[#554D42]'
               }`}
             >
               <Heart className="w-3.5 h-3.5" />
@@ -1084,20 +1103,21 @@ export function PageLibrary() {
 
         {/* Search Bar on Mobile */}
         <div className="mt-3">
-          <div className="relative flex items-center bg-white rounded-[22px_26px_28px_24px] border-[3px] border-[#2D2824] shadow-[2.5px_3px_0px_rgba(51,48,44,0.9)] px-3.5 py-2.5">
-            <Search className="w-4 h-4 text-stone-400 mr-2.5 shrink-0" />
+          <div className="relative flex items-center bg-white rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] px-4 py-2.5 focus-within:ring-2 focus-within:ring-[#557A46]/30">
+            <Search className="w-4 h-4 text-[#786F66] mr-2.5 shrink-0" />
             <input 
               type="text"
               value={lib.searchQuery}
               onChange={(e) => lib.setSearchQuery(e.target.value)}
               placeholder="Tìm kiếm bộ từ vựng, tác giả..."
-              className="w-full bg-transparent border-0 p-0 text-[#2D2824] placeholder:text-stone-400 focus:ring-0 text-xs font-bold"
+              className="w-full bg-transparent border-0 p-0 text-[#3D352E] placeholder:text-[#786F66]/70 focus:outline-none text-xs font-bold"
             />
             {lib.searchQuery && (
               <button 
                 type="button"
                 onClick={() => lib.setSearchQuery('')}
-                className="text-stone-400 hover:text-[#2D2824] p-1 font-bold text-xs"
+                aria-label="Xóa từ khóa"
+                className="text-[#786F66] hover:text-[#3D352E] p-1 font-bold text-xs cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1111,9 +1131,9 @@ export function PageLibrary() {
             <button 
               type="button"
               onClick={() => lib.setSortBy(lib.sortBy === 'popular' ? 'clones' : lib.sortBy === 'clones' ? 'newest' : 'popular')}
-              className="inline-flex items-center gap-1.5 bg-[#FFDBC9] text-[#70370F] text-xs font-black py-1.5 px-3.5 rounded-full border-2 border-[#2D2824] shadow-[1.5px_2px_0px_rgba(51,48,44,0.85)] whitespace-nowrap active:scale-95 transition-transform"
+              className="inline-flex items-center gap-1.5 bg-[#FDEEE9] text-[#DE5D53] text-xs font-black py-1.5 px-3.5 rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] whitespace-nowrap active:translate-y-0.5 transition-all cursor-pointer"
             >
-              <Flame className="w-3.5 h-3.5 text-[#70370F] shrink-0" />
+              <Flame className="w-3.5 h-3.5 text-[#DE5D53] shrink-0" />
               <span>{lib.sortBy === 'popular' ? 'Phổ biến nhất' : lib.sortBy === 'clones' ? 'Tải nhiều nhất' : 'Mới nhất'}</span>
               <span className="text-[10px]">▼</span>
             </button>
@@ -1123,10 +1143,10 @@ export function PageLibrary() {
                 key={tag.value}
                 type="button"
                 onClick={() => lib.setCurrentTag(tag.value)}
-                className={`inline-flex items-center text-xs font-black py-1.5 px-3.5 rounded-full border-2 border-[#2D2824] shadow-[1.5px_2px_0px_rgba(51,48,44,0.85)] whitespace-nowrap active:scale-95 transition-transform ${
+                className={`inline-flex items-center text-xs font-extrabold py-1.5 px-3.5 rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] whitespace-nowrap active:translate-y-0.5 transition-all cursor-pointer ${
                   lib.currentTag === tag.value
-                    ? 'bg-[#2D2824] text-white'
-                    : 'bg-white text-[#2D2824]'
+                    ? 'bg-[#3D352E] text-white'
+                    : 'bg-white text-[#3D352E]'
                 }`}
               >
                 {tag.label}
@@ -1146,25 +1166,25 @@ export function PageLibrary() {
           ) : lib.currentTab === 'my' ? (
             /* My Topics List on Mobile */
             lib.topics.map(topic => (
-              <article key={topic.id} className="bg-white rounded-[26px_22px_24px_28px] p-4 border-[3px] border-[#2D2824] shadow-[2.5px_3px_0px_rgba(51,48,44,0.9)] relative">
+              <CrayonCard key={topic.id} as="article" variant="elevated" padding="md" className="p-4 relative">
                 <div className="flex items-center gap-2 mb-2">
                   {renderTopicIcon(topic.icon, 'text-xl')}
-                  <h2 className="text-base font-black text-[#2D2824] truncate flex-1">{topic.name}</h2>
+                  <h2 className="text-base font-black text-[#3D352E] truncate flex-1">{topic.name}</h2>
                 </div>
                 {topic.description && (
-                  <p className="text-xs text-[#68594D] font-medium line-clamp-2 mb-3">
+                  <p className="text-xs text-[#786F66] font-medium line-clamp-2 mb-3">
                     {topic.description}
                   </p>
                 )}
-                <div className="flex items-center justify-between pt-2 border-t border-stone-200">
-                  <div className="text-xs font-bold text-[#68594D] flex items-center gap-2">
+                <div className="flex items-center justify-between pt-2.5 border-t-2 border-dashed border-[#3D352E]/10">
+                  <div className="text-xs font-bold text-[#786F66] flex items-center gap-2">
                     <span className="flex items-center gap-1">
                       <BookOpen className="w-3 h-3" />
                       {topic.totalWords || 0} từ
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
-                      <Heart className="w-3 h-3 text-rose-500" />
+                      <Heart className="w-3 h-3 text-[#DE5D53]" />
                       {topic.like_count || 0}
                     </span>
                   </div>
@@ -1172,37 +1192,41 @@ export function PageLibrary() {
                     <button
                       type="button"
                       onClick={() => lib.handlePublicToggle(topic.id, !topic.is_public)}
-                      className="px-2.5 py-1 text-xs font-black rounded-xl border border-[#2D2824] bg-stone-100 flex items-center gap-1"
+                      className={`px-3 py-1.5 text-xs font-black rounded-full border-2 border-[#3D352E] flex items-center gap-1 cursor-pointer ${
+                        topic.is_public ? 'bg-[#EAF5E4] text-[#557A46]' : 'bg-[#FAF5EB] text-[#786F66]'
+                      }`}
                     >
                       {topic.is_public ? <Globe className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
                       <span>{topic.is_public ? 'Công khai' : 'Riêng tư'}</span>
                     </button>
-                    <button
-                      type="button"
+                    <CrayonButton
+                      variant="primary"
+                      size="sm"
                       onClick={() => lib.openTopicStudy(topic)}
-                      className="px-3 py-1 bg-[#5A7E56] text-white text-xs font-black rounded-xl border border-[#2D2824] flex items-center gap-1 cursor-pointer"
+                      className="min-h-[34px] px-3.5 py-1 gap-1"
                     >
                       <span>Mở</span>
                       <ArrowRight className="w-3 h-3" />
-                    </button>
+                    </CrayonButton>
                   </div>
                 </div>
-              </article>
+              </CrayonCard>
             ))
           ) : (
             /* Feed List on Mobile */
-            lib.topics.map((topic, idx) => (
-              <article 
+            lib.topics.map((topic) => (
+              <CrayonCard
                 key={topic.id}
-                className={`bg-white p-4 border-[3px] border-[#2D2824] shadow-[2.5px_3px_0px_rgba(51,48,44,0.9)] relative transition-transform hover:-translate-y-0.5 ${
-                  idx % 2 === 0 ? 'rounded-[26px_22px_24px_28px]' : 'rounded-[22px_26px_28px_24px]'
-                }`}
+                as="article"
+                variant="elevated"
+                padding="md"
+                className="p-4 relative transition-transform hover:-translate-y-0.5"
               >
                 {/* Card Header: Avatar, Name, Time, Share */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="relative">
-                      <div className="w-11 h-11 rounded-full bg-[#CCE8FF] text-[#001E2C] flex items-center justify-center font-black text-sm border-2 border-[#2D2824] shadow-[1.5px_2px_0px_rgba(51,48,44,0.85)]">
+                      <div className="w-11 h-11 rounded-full bg-[#CCE8FF] text-[#3D352E] flex items-center justify-center font-black text-sm border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
                         {getSafeAvatarUrl(topic.author_avatar) ? (
                           <img src={getSafeAvatarUrl(topic.author_avatar)} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" />
                         ) : (
@@ -1212,7 +1236,7 @@ export function PageLibrary() {
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); lib.handleClone(topic); }}
-                        className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#F4BA42] text-[#2D2824] flex items-center justify-center border border-[#2D2824] text-[10px] font-black"
+                        className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#F5B745] text-[#3D352E] flex items-center justify-center border-2 border-[#3D352E] text-[10px] font-black cursor-pointer"
                       >
                         +
                       </button>
@@ -1220,11 +1244,11 @@ export function PageLibrary() {
                     <div>
                       <h2 
                         onClick={() => lib.openDetail(topic.id)}
-                        className="font-black text-sm text-[#2D2824] tracking-tight cursor-pointer hover:underline"
+                        className="font-black text-sm text-[#3D352E] tracking-tight cursor-pointer hover:underline"
                       >
                         {topic.author_name || 'Học viên HiVocab'}
                       </h2>
-                      <p className="text-[11px] font-bold text-[#68594D] flex items-center gap-1">
+                      <p className="text-[11px] font-bold text-[#786F66] flex items-center gap-1">
                         <span>{formatTimeAgo(topic.created_at)}</span>
                       </p>
                     </div>
@@ -1233,7 +1257,7 @@ export function PageLibrary() {
                   <button 
                     type="button"
                     onClick={() => lib.handleShare(topic.id, topic.name)}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#68594D] hover:text-[#2D2824] transition-colors"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#786F66] hover:text-[#3D352E] transition-colors cursor-pointer"
                   >
                     <Share2 className="w-4 h-4" />
                   </button>
@@ -1242,46 +1266,46 @@ export function PageLibrary() {
                 {/* Card Content Body */}
                 <div 
                   onClick={() => lib.openDetail(topic.id)}
-                  className="mt-3 pl-3 border-l-2 border-[#D3CDC4] cursor-pointer"
+                  className="mt-3 pl-3 border-l-3 border-[#DE5D53] cursor-pointer"
                 >
-                  <h3 className="font-black text-sm text-[#2D2824] flex items-center gap-1.5 leading-snug">
+                  <h3 className="font-black text-sm text-[#3D352E] flex items-center gap-1.5 leading-snug">
                     {renderTopicIcon(topic.icon, 'text-base')}
                     <span className="truncate">{topic.name}</span>
                   </h3>
                   {topic.description && (
-                    <p className="text-xs text-[#68594D] font-medium mt-1 leading-relaxed line-clamp-2">
+                    <p className="text-xs text-[#786F66] font-medium mt-1 leading-relaxed line-clamp-2">
                       {topic.description}
                     </p>
                   )}
 
                   {/* Badges & Tags Row */}
                   <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-[#FAF5ED] text-xs font-black text-[#2D2824] rounded-xl border border-[#2D2824]">
-                      <BookOpen className="w-3 h-3 text-[#68594D]" />
+                    <CrayonChip tone="neutral" className="bg-[#FAF5EB] gap-1">
+                      <BookOpen className="w-3 h-3 text-[#786F66]" />
                       <span>{topic.totalWords || 0} từ</span>
-                    </span>
+                    </CrayonChip>
                     {topic.tags && topic.tags.map(tag => (
-                      <span key={tag} className="px-2 py-0.5 bg-stone-100 text-[11px] font-bold text-stone-700 rounded-lg">
+                      <CrayonChip key={tag} tone="neutral" className="bg-[#FAF5EB]/60 text-[#786F66] border-[#3D352E]/20">
                         #{tag}
-                      </span>
+                      </CrayonChip>
                     ))}
                   </div>
                 </div>
 
                 {/* Card Footer Actions */}
-                <div className="flex items-center justify-between pt-2.5 mt-3 border-t border-[#F0EAE2] text-xs font-black text-[#68594D]">
+                <div className="flex items-center justify-between pt-2.5 mt-3 border-t-2 border-dashed border-[#3D352E]/10 text-xs font-black text-[#786F66]">
                   <button 
                     type="button"
                     onClick={() => lib.handleLike(topic.id)}
-                    className="flex items-center gap-1.5 hover:text-[#E66946] transition-colors"
+                    className="flex items-center gap-1.5 hover:text-[#DE5D53] transition-colors cursor-pointer"
                   >
-                    <Heart className={`w-3.5 h-3.5 ${topic.hasLiked ? 'fill-rose-500 text-rose-500' : 'text-[#68594D]'}`} />
+                    <Heart className={`w-3.5 h-3.5 ${topic.hasLiked ? 'fill-[#DE5D53] text-[#DE5D53]' : 'text-[#786F66]'}`} />
                     <span>{topic.like_count || 0}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => lib.openComments(topic.id, topic.name)}
-                    className="flex items-center gap-1.5 hover:text-[#2D2824] transition-colors"
+                    className="flex items-center gap-1.5 hover:text-[#3D352E] transition-colors cursor-pointer"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>Bình luận{topic.comment_count > 0 ? ` (${topic.comment_count})` : ''}</span>
@@ -1289,46 +1313,49 @@ export function PageLibrary() {
                   <button
                     type="button"
                     onClick={() => lib.handleClone(topic)}
-                    className="flex items-center gap-1.5 hover:text-[#5A7E56] transition-colors"
+                    className="flex items-center gap-1.5 hover:text-[#557A46] transition-colors cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>{topic.clone_count || 0} lưu</span>
                   </button>
                 </div>
-              </article>
+              </CrayonCard>
             ))
           )}
 
-          {/* Mobile Community Chat Banner (Reused Cozy Crayon Box) */}
-          <section className="bg-gradient-to-b from-[#E7EFE3] to-[#F1F7EE] rounded-[26px_22px_24px_28px] p-4 border-[3px] border-[#2D2824] shadow-[2.5px_3px_0px_rgba(51,48,44,0.9)] relative overflow-hidden flex items-center justify-between gap-3 mt-1">
+          {/* Mobile Community Chat Banner */}
+          <section className="bg-gradient-to-b from-[#EAF5E4] to-[#F3F8F1] rounded-3xl p-4 border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] relative overflow-hidden flex items-center justify-between gap-3 mt-1">
             <div className="relative z-10 min-w-0 flex-1">
-              <div className="inline-flex items-center gap-1.5 bg-[#4B6540] text-white text-[10px] font-black px-2.5 py-0.5 rounded-full mb-1">
+              <div className="inline-flex items-center gap-1.5 bg-[#3D6130] text-white text-[10px] font-black px-2.5 py-0.5 rounded-full mb-1">
                 <MessageSquare className="w-3 h-3 text-white" />
                 <span>Phòng Chat Cộng Đồng · {chat.onlineCount} online</span>
               </div>
-              <h4 className="text-sm font-black text-[#092104]">Trò chuyện &amp; Hỏi đáp từ vựng</h4>
-              <p className="text-[11px] font-semibold text-[#344D2A] mt-0.5 truncate">
+              <h4 className="text-sm font-black text-[#3D352E]">Trò chuyện &amp; Hỏi đáp từ vựng</h4>
+              <p className="text-[11px] font-semibold text-[#557A46] mt-0.5 truncate">
                 {chat.messages.length > 0
                   ? `${chat.messages[chat.messages.length - 1]?.author_name}: ${chat.messages[chat.messages.length - 1]?.content}`
                   : 'Nhấn Mở Chat để thảo luận cùng mọi người!'}
               </p>
             </div>
             <div className="relative z-10 flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
+              <CrayonButton
+                variant="outline"
+                size="sm"
                 onClick={handleOpenCreate}
-                className="w-10 h-10 rounded-2xl bg-white text-[#2D2824] flex items-center justify-center border-2 border-[#2D2824] shadow-xs active:scale-95 transition-transform cursor-pointer"
+                className="w-10 h-10 p-0 shrink-0"
                 title="Tạo bộ từ mới"
+                aria-label="Tạo bộ từ mới"
               >
                 <Plus className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
+              </CrayonButton>
+              <CrayonButton
+                variant="primary"
+                size="sm"
                 onClick={() => setIsChatModalOpen(true)}
-                className="px-3.5 h-10 rounded-2xl bg-[#5A7E56] text-white text-xs font-black flex items-center justify-center border-2 border-[#2D2824] shadow-[2px_2px_0px_#2D2824] active:scale-95 transition-transform cursor-pointer"
+                className="px-3.5 shrink-0"
               >
                 Mở Chat
-              </button>
+              </CrayonButton>
             </div>
           </section>
         </div>
@@ -1338,11 +1365,11 @@ export function PageLibrary() {
           <button 
             type="button"
             onClick={() => window.openBugReportModal?.({ initialType: 'feedback', feature: 'Thư viện cộng đồng', title: 'Góp ý Thư viện' })}
-            className="w-12 h-12 bg-white text-[#E66946] rounded-full border-[2.5px] border-[#2D2824] flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-[2px_2px_0px_#2D2824] cursor-pointer"
+            className="w-12 h-12 bg-white text-[#DE5D53] rounded-full border-2 border-[#3D352E] flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-[0_3px_0px_#3D352E] cursor-pointer"
             title="Góp ý cho thư viện"
             aria-label="Góp ý cho thư viện"
           >
-            <Flag className="w-5 h-5 text-[#E66946]" />
+            <Flag className="w-5 h-5 text-[#DE5D53]" />
           </button>
         </div>
       </div>

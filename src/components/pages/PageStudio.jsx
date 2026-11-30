@@ -13,6 +13,7 @@ import { supabase } from '../../lib/supabaseClient.js';
 import ShadowingTab from '../studio/ShadowingTab.jsx';
 import DictationTab from '../studio/DictationTab.jsx';
 import IpaLabTab from '../studio/IpaLabTab.jsx';
+import { CrayonCard, CrayonButton } from '../ui/crayon/index.jsx';
 
 export function PageStudio({ onWorkspaceModeChange } = {}) {
   const [activeTab, setActiveTab] = useState('shadowing'); // 'shadowing' | 'dictation' | 'ipa'
@@ -132,7 +133,7 @@ export function PageStudio({ onWorkspaceModeChange } = {}) {
   return (
     <div
       id="page-studio"
-      className="page active min-h-screen text-[#2E2823] bg-[#FFF9F0] font-['Quicksand',sans-serif]"
+      className="page active min-h-screen text-[#3D352E] bg-[#FAF5EB] font-['Quicksand',sans-serif]"
     >
       <div className={`w-full min-w-0 ${isExpandedView ? 'pl-0' : 'lg:pl-[var(--sidebar-w,244px)]'}`}>
         <div
@@ -154,10 +155,10 @@ export function PageStudio({ onWorkspaceModeChange } = {}) {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-1.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl border-2 border-[#3D352E] text-[11px] sm:text-sm font-black transition-all cursor-pointer active:translate-y-0.5 min-w-0 ${
+                    className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-full border-2 text-[11px] sm:text-sm font-extrabold transition-all cursor-pointer min-w-0 ${
                       isActive
-                        ? 'bg-[#4D6B53] text-white shadow-[2.5px_2.5px_0px_#3D352E]'
-                        : 'bg-[#fffcf7] text-[#554D42] hover:bg-white shadow-[1.5px_1.5px_0px_#3D352E]'
+                        ? 'bg-[#3D6130] text-white border-[#3D352E] shadow-[0_2px_0px_#3D352E]'
+                        : 'bg-white text-[#554D42] border-[#3D352E] hover:bg-[#FAF5EB] hover:-translate-y-0.5 active:translate-y-0.5 shadow-[0_2px_0px_#3D352E] active:shadow-[0_1px_0px_#3D352E]'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
@@ -182,33 +183,34 @@ export function PageStudio({ onWorkspaceModeChange } = {}) {
             {/* Right action: Add YouTube button on Shadowing library, or Voice Selector on TTS tabs */}
             {activeTab === 'shadowing' && !shadowingVideoOpen && (
               <div className="flex items-center sm:ml-auto shrink-0">
-                <button
-                  type="button"
+                <CrayonButton
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setShowShadowingAddForm((prev) => !prev)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-[#D96B43] hover:bg-[#C85A3F] text-white text-xs sm:text-sm font-black border-2 border-[#3D352E] shadow-[2.5px_2.5px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer shrink-0"
+                  className="w-full sm:w-auto gap-1.5 px-3.5 sm:px-4 shrink-0"
                 >
                   <Plus className="w-4 h-4 shrink-0" />
                   <span>Thêm video YouTube</span>
-                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-black leading-none">
+                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-white/25 text-[10px] font-black leading-none">
                     {shadowingQuota.unlimited
                       ? `${shadowingQuota.used} · ∞`
                       : shadowingQuota.authenticated
                         ? `${shadowingQuota.used}/${shadowingQuota.limit}`
                         : `Tối đa ${shadowingQuota.limit}`}
                   </span>
-                </button>
+                </CrayonButton>
               </div>
             )}
 
             {activeTab !== 'shadowing' && voicesList.length > 0 && (
               <div className="flex items-center sm:ml-auto shrink-0">
-                <label className="flex items-center gap-1.5 bg-[#fffcf7] border-2 border-[#3D352E] rounded-xl sm:rounded-2xl px-2.5 sm:px-3 py-1.5 shadow-[2px_2px_0px_#3D352E] text-[11px] sm:text-xs font-bold max-w-[210px] sm:max-w-none">
-                  <Volume2 className="w-3.5 h-3.5 text-[#4D6B53] shrink-0" />
+                <label className="flex items-center gap-1.5 bg-white border-2 border-[#3D352E] rounded-full px-3 sm:px-3.5 py-1.5 shadow-[0_2px_0px_#3D352E] text-[11px] sm:text-xs font-bold max-w-[210px] sm:max-w-none">
+                  <Volume2 className="w-3.5 h-3.5 text-[#557A46] shrink-0" />
                   <select
                     value={selectedVoice}
                     onChange={(e) => handleVoiceChange(e.target.value)}
                     aria-label="Chọn giọng đọc Kokoro"
-                    className="bg-transparent font-extrabold text-[#2E2823] focus:outline-none cursor-pointer truncate"
+                    className="bg-transparent font-extrabold text-[#3D352E] focus:outline-none cursor-pointer truncate"
                   >
                     {voicesList.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -224,14 +226,14 @@ export function PageStudio({ onWorkspaceModeChange } = {}) {
 
           {/* Main Content */}
           {loading ? (
-            <div className="bg-[#fffcf7] border-2 border-[#3D352E] rounded-3xl p-10 shadow-[2.5px_2.5px_0px_#3D352E] flex flex-col items-center justify-center gap-3">
-              <Loader2 className="w-7 h-7 animate-spin text-[#4D6B53]" />
+            <CrayonCard variant="elevated" padding="lg" className="p-10 flex flex-col items-center justify-center gap-3">
+              <Loader2 className="w-7 h-7 animate-spin text-[#557A46]" />
               <p className="text-sm font-bold text-[#786F66]">Đang nạp học liệu Shadowing & Dictation…</p>
-            </div>
+            </CrayonCard>
           ) : loadError ? (
-            <div className="bg-[#FDECE8] border-2 border-[#3D352E] rounded-3xl p-6 text-sm font-bold text-[#B53D2A]">
+            <CrayonCard variant="elevated" padding="md" className="bg-[#FDECE8] text-sm font-bold text-[#B53D2A]">
               {loadError}
-            </div>
+            </CrayonCard>
           ) : (
             <>
               {activeTab === 'shadowing' && (

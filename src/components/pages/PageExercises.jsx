@@ -23,6 +23,7 @@ import {
   Layers,
 } from 'lucide-react';
 import RoadmapChuyenDeView from '../exercises/RoadmapChuyenDeView.jsx';
+import { CrayonCard, CrayonButton, CrayonChip, CrayonInput } from '../ui/crayon/index.jsx';
 
 const RESUME_KEY = 'hv_roadmap_open_book';
 
@@ -201,12 +202,12 @@ export function PageExercises() {
   const activeBookMeta = BOOKS.find((b) => b.id === openBook) || null;
 
   const pillBase =
-    'px-3 py-1.5 rounded-full text-xs font-black border-2 border-[#3D352E] whitespace-nowrap transition-all cursor-pointer';
+    'px-3.5 py-1.5 rounded-full text-xs font-extrabold border-2 border-[#3D352E] whitespace-nowrap transition-all cursor-pointer';
 
   return (
     <div
       id="page-exercises"
-      className="page active min-h-screen bg-[#FAF5EB] font-sans antialiased text-[#382E2B] lg:pl-[var(--sidebar-w,244px)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-12"
+      className="page active min-h-screen bg-[#FAF5EB] font-sans antialiased text-[#3D352E] lg:pl-[var(--sidebar-w,244px)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-12"
     >
       <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
         {!activeBookMeta ? (
@@ -216,14 +217,14 @@ export function PageExercises() {
           <div className="space-y-6 animate-fadeIn">
             {/* Top Page Header */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b-2 border-[#3D352E]">
-              <div className="inline-flex items-center gap-2 p-1.5 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]">
-                <span className="text-xs font-black px-2.5 py-1 rounded-xl bg-[#FEF3C7] text-[#302A24]">
+              <CrayonCard variant="compact" padding="none" className="inline-flex items-center gap-2 p-1.5 rounded-2xl shadow-[0_2px_0px_#3D352E]">
+                <CrayonChip tone="neutral" className="bg-[#FEF3C7] text-[#3D352E] border-0">
                   48 Đề thi
-                </span>
-                <span className="text-xs font-black px-2.5 py-1 rounded-xl bg-[#EAF5E4] text-[#557A46]">
+                </CrayonChip>
+                <CrayonChip tone="primary" className="border-0">
                   29 Chuyên đề
-                </span>
-              </div>
+                </CrayonChip>
+              </CrayonCard>
             </div>
 
             {/* 3 COMPACT HARDCOVER BOOKS (Topics Book Cover Format, Left-Aligned) */}
@@ -292,17 +293,17 @@ export function PageExercises() {
             </section>
 
             {/* Helpful mascot tip */}
-            <div className="rounded-3xl bg-[#FFFDF9] border-[3px] border-[#3D352E] shadow-[4px_5px_0px_#3D352E] p-4 sm:p-5 flex items-center gap-3.5">
+            <CrayonCard variant="elevated" padding="md" className="flex items-center gap-3.5 sm:p-5">
               <div className="w-10 h-10 rounded-2xl bg-[#FEF3C7] border-2 border-[#3D352E] flex items-center justify-center shrink-0">
                 <Sparkles className="w-5 h-5 text-[#D97706]" />
               </div>
               <p className="text-xs sm:text-sm font-semibold text-[#786F66] leading-relaxed">
-                <strong className="text-[#302A24]">Gợi ý lộ trình hiệu quả:</strong> Hãy bắt đầu ôn từ{' '}
+                <strong className="text-[#3D352E]">Gợi ý lộ trình hiệu quả:</strong> Hãy bắt đầu ôn từ{' '}
                 <strong className="text-[#B45309]">Quyển 2 (29 Chuyên đề)</strong> để vững chắc lý thuyết và chiến thuật làm bài, sau đó bứt phá thực chiến cùng{' '}
-                <strong className="text-[#2D5A3D]">Quyển 1 (38 Đề trường sở)</strong> và{' '}
+                <strong className="text-[#557A46]">Quyển 1 (38 Đề trường sở)</strong> và{' '}
                 <strong className="text-[#1E3A8A]">Quyển 3 (10 Đề dự đoán 2026)</strong> nhé!
               </p>
-            </div>
+            </CrayonCard>
           </div>
         ) : (
           /* ========================================================================= */
@@ -311,20 +312,21 @@ export function PageExercises() {
           <div key={activeBookMeta.id} className="space-y-5 animate-fadeIn">
             {/* Top Navigation & Back-to-Bookshelf Toolbar */}
             <div
-              className="flex items-center justify-between gap-3 rounded-3xl border-[3.5px] border-[#3D352E] shadow-[4px_5px_0px_#3D352E] px-4 sm:px-6 py-3.5 text-[#FFFDF9]"
+              className="flex items-center justify-between gap-3 rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] px-4 sm:px-6 py-3.5 text-[#FAF5EB]"
               style={{
                 background: `linear-gradient(135deg, ${activeBookMeta.cover}, ${activeBookMeta.coverDark})`,
               }}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <button
-                  type="button"
+                <CrayonButton
+                  variant="outline"
+                  size="sm"
                   onClick={handleCloseBook}
-                  className="min-h-[42px] px-3.5 sm:px-4 rounded-2xl bg-[#FFFDF9] hover:bg-[#FEF3C7] text-[#302A24] border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer active:translate-y-0.5 transition-all"
+                  className="min-h-[42px] px-3.5 sm:px-4 hover:bg-[#FEF3C7] gap-1.5 shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
-                  <span>← Kệ sách</span>
-                </button>
+                  <span>Kệ sách</span>
+                </CrayonButton>
 
                 <div className="min-w-0">
                   <div className="text-[10px] font-black tracking-widest text-[#F4D98A] uppercase">
@@ -336,7 +338,7 @@ export function PageExercises() {
                 </div>
               </div>
 
-              <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-black/25 border border-white/20 text-xs font-black">
+              <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/25 border border-white/20 text-xs font-black">
                 <Layers className="w-3.5 h-3.5" style={{ color: activeBookMeta.accentColor }} />
                 <span style={{ color: activeBookMeta.accentColor }}>{activeBookMeta.stat}</span>
               </div>
@@ -350,10 +352,10 @@ export function PageExercises() {
               /* QUYỂN 1 (38 ĐỀ TRƯỜNG SỞ) HOẶC QUYỂN 3 (10 ĐỀ DỰ ĐOÁN) */
               <div className="space-y-5">
                 {/* Search & Filter Bar */}
-                <div className="rounded-3xl bg-[#FFFDF9] border-[3px] border-[#3D352E] shadow-[4px_5px_0px_#3D352E] p-4 sm:p-6 space-y-4">
+                <CrayonCard variant="elevated" padding="md" className="sm:p-6 space-y-4">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-lg sm:text-xl font-heading font-black text-[#302A24]">
+                      <h3 className="text-lg sm:text-xl font-heading font-black text-[#3D352E]">
                         {openBook === 'book1' ? 'Quyển 1: 38 đề THPT trường, sở' : 'Quyển 3: Bộ 10 đề dự đoán THPT 2026'}
                       </h3>
                       <p className="text-xs sm:text-sm font-semibold text-[#786F66]">
@@ -362,14 +364,14 @@ export function PageExercises() {
                           : 'Bộ 10 đề thi phát triển theo đúng ma trận cấu trúc minh họa mới nhất của Bộ GD&ĐT (40 câu / 50 phút).'}
                       </p>
                     </div>
-                    <div className="px-3 py-1 rounded-2xl bg-[#EAF5E4] text-[#557A46] font-black text-xs border border-[#3D352E] shrink-0">
+                    <CrayonChip tone="primary" className="px-3 py-1 shrink-0">
                       {currentBookExams.length} Đề thi
-                    </div>
+                    </CrayonChip>
                   </div>
 
                   {/* Search Input */}
                   <div className="relative w-full">
-                    <input
+                    <CrayonInput
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
@@ -378,14 +380,15 @@ export function PageExercises() {
                           ? 'Tìm đề thi theo tỉnh, trường (Hà Nội, Sư Phạm, Chuyên Lam Sơn...)'
                           : 'Tìm theo số đề (Đề 01, Đề 02...)'
                       }
-                      className="w-full pl-9 pr-9 py-2.5 text-xs sm:text-sm bg-white rounded-2xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] focus:ring-0 focus:outline-none placeholder:text-[#9C8F85] font-semibold text-[#302A24]"
+                      className="pl-10 pr-10 py-2.5 text-xs sm:text-sm shadow-[0_2px_0px_#3D352E]"
                     />
-                    <Search className="w-4 h-4 text-[#9C8F85] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-[#786F66] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     {searchQuery && (
                       <button
                         type="button"
                         onClick={() => setSearchQuery('')}
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-black text-[#786F66] hover:text-[#302A24]"
+                        aria-label="Xóa từ khóa"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-black text-[#786F66] hover:text-[#3D352E] cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -393,14 +396,14 @@ export function PageExercises() {
                   </div>
 
                   {/* Filter Pills */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1">
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1">
                     <button
                       type="button"
                       onClick={() => setActiveFilter('all')}
                       className={`${pillBase} ${
                         activeFilter === 'all'
-                          ? 'bg-[#3D352E] text-white shadow-[2px_2px_0px_#3D352E]'
-                          : 'bg-white text-[#302A24] hover:bg-[#FAF5EB]'
+                          ? 'bg-[#3D352E] text-white shadow-[0_2px_0px_#3D352E]'
+                          : 'bg-white text-[#3D352E] hover:bg-[#FAF5EB] hover:-translate-y-0.5 active:translate-y-0.5 shadow-[0_2px_0px_#3D352E]'
                       }`}
                     >
                       Tất cả ({currentBookExams.length})
@@ -410,8 +413,8 @@ export function PageExercises() {
                       onClick={() => setActiveFilter('free')}
                       className={`${pillBase} ${
                         activeFilter === 'free'
-                          ? 'bg-[#557A46] text-white shadow-[2px_2px_0px_#3D352E]'
-                          : 'bg-[#EAF5E4] text-[#4F7D4B] hover:bg-[#dcead4]'
+                          ? 'bg-[#557A46] text-white shadow-[0_2px_0px_#3D352E]'
+                          : 'bg-[#EAF5E4] text-[#3D6130] hover:bg-[#dcead4] hover:-translate-y-0.5 active:translate-y-0.5 shadow-[0_2px_0px_#3D352E]'
                       }`}
                     >
                       Miễn phí ({freeCount})
@@ -422,8 +425,8 @@ export function PageExercises() {
                         onClick={() => setActiveFilter('pro')}
                         className={`${pillBase} ${
                           activeFilter === 'pro'
-                            ? 'bg-[#B87C24] text-white shadow-[2px_2px_0px_#3D352E]'
-                            : 'bg-[#FFF6E6] text-[#B87C24] hover:bg-[#fceece]'
+                            ? 'bg-[#B87C24] text-white shadow-[0_2px_0px_#3D352E]'
+                            : 'bg-[#FFF6E6] text-[#B87C24] hover:bg-[#fceece] hover:-translate-y-0.5 active:translate-y-0.5 shadow-[0_2px_0px_#3D352E]'
                         }`}
                       >
                         Gói PRO ({proCount})
@@ -434,36 +437,36 @@ export function PageExercises() {
                       onClick={() => setActiveFilter('completed')}
                       className={`${pillBase} ${
                         activeFilter === 'completed'
-                          ? 'bg-[#557A46] text-white shadow-[2px_2px_0px_#3D352E]'
-                          : 'bg-white text-[#302A24] hover:bg-[#FAF5EB]'
+                          ? 'bg-[#557A46] text-white shadow-[0_2px_0px_#3D352E]'
+                          : 'bg-white text-[#3D352E] hover:bg-[#FAF5EB] hover:-translate-y-0.5 active:translate-y-0.5 shadow-[0_2px_0px_#3D352E]'
                       }`}
                     >
                       Đã làm ({completedCount})
                     </button>
                   </div>
-                </div>
+                </CrayonCard>
 
                 {/* Exam List State */}
                 {loading && (
                   <div className="flex flex-col items-center justify-center py-20 gap-3">
                     <div className="w-10 h-10 border-4 border-[#557A46] border-t-transparent rounded-full animate-spin" />
-                    <p className="text-xs font-bold text-[#7D716A]">Đang tải danh sách đề thi...</p>
+                    <p className="text-xs font-bold text-[#786F66]">Đang tải danh sách đề thi...</p>
                   </div>
                 )}
 
                 {error && !loading && (
-                  <div className="bg-white rounded-3xl border-2 border-[#382E2B] p-6 text-center shadow-[3px_3px_0px_#382E2B]">
-                    <AlertTriangle className="w-8 h-8 text-[#C85A3F] mx-auto mb-2 shrink-0" />
-                    <p className="text-xs font-bold text-[#C85A3F]">{error}</p>
-                  </div>
+                  <CrayonCard variant="elevated" padding="lg" className="text-center">
+                    <AlertTriangle className="w-8 h-8 text-[#DE5D53] mx-auto mb-2 shrink-0" />
+                    <p className="text-xs font-bold text-[#DE5D53]">{error}</p>
+                  </CrayonCard>
                 )}
 
                 {!loading && !error && filteredExams.length === 0 && (
-                  <div className="bg-white rounded-3xl border-2 border-[#382E2B] p-8 text-center shadow-[3px_3px_0px_#382E2B]">
-                    <Search className="w-8 h-8 text-[#9C8F85] mx-auto mb-2 shrink-0" />
-                    <h4 className="text-sm font-black text-[#382E2B]">Không tìm thấy đề thi</h4>
-                    <p className="text-xs text-[#7D716A] mt-1 font-semibold">Thử đổi từ khóa hoặc chọn tab Tất cả nhé!</p>
-                  </div>
+                  <CrayonCard variant="elevated" padding="lg" className="text-center p-8">
+                    <Search className="w-8 h-8 text-[#786F66] mx-auto mb-2 shrink-0" />
+                    <h4 className="text-sm font-black text-[#3D352E]">Không tìm thấy đề thi</h4>
+                    <p className="text-xs text-[#786F66] mt-1 font-semibold">Thử đổi từ khóa hoặc chọn tab Tất cả nhé!</p>
+                  </CrayonCard>
                 )}
 
                 {!loading && !error && (

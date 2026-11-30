@@ -243,7 +243,7 @@ export function PageFeatures() {
           {/* Desktop Navigation Links */}
           <nav
             aria-label="Điều hướng trang"
-            className="hidden md:flex items-center gap-2 bg-white border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] rounded-full px-4 py-1.5"
+            className="hidden md:flex items-center gap-2 bg-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] rounded-full px-4 py-1.5"
           >
             <button
               type="button"
@@ -293,7 +293,7 @@ export function PageFeatures() {
             <button
               type="button"
               onClick={() => navigateTo('dashboard')}
-              className="px-3 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-black rounded-xl sm:rounded-2xl bg-[#DE5D53] hover:bg-[#C84F45] text-white border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3.5 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-black rounded-full bg-[#DE5D53] hover:bg-[#C84F45] text-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
             >
               <span>{isEn ? 'Learn Now' : 'Vào học ngay'}</span>
             </button>
@@ -305,7 +305,7 @@ export function PageFeatures() {
       <main className="flex-1 w-full max-w-[1440px] 2xl:max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-14">
         {/* Header Intro */}
         <div className="text-center mb-12 sm:mb-16 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF3E7] text-[#557A46] text-xs font-black uppercase tracking-wider border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF3E7] text-[#557A46] text-xs font-black uppercase tracking-wider border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
             <Sparkles className="w-3.5 h-3.5" />
             <span>{isEn ? 'Comprehensive Learning Ecosystem' : 'Hệ thống học tập toàn diện'}</span>
           </div>
@@ -328,11 +328,11 @@ export function PageFeatures() {
             return (
               <div
                 key={idx}
-                className="bg-white border-[2.5px] border-[#3D352E] rounded-3xl p-6 sm:p-7 shadow-[4px_5px_0px_#3D352E] hover:-translate-y-1 transition-all flex flex-col justify-between"
+                className="bg-white border-2 border-[#3D352E] rounded-3xl p-6 sm:p-7 shadow-[0_4px_0px_#3D352E] hover:-translate-y-1 transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <div className="w-12 h-12 rounded-2xl bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-2xl bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center">
                       <Icon className={`w-6 h-6 ${item.iconColor}`} />
                     </div>
                     <span
@@ -366,7 +366,7 @@ export function PageFeatures() {
         </div>
 
         {/* Bottom CTA Box */}
-        <div className="mt-14 sm:mt-20 w-full bg-[#FFFDF9] border-[3px] border-[#3D352E] rounded-[32px] p-6 sm:p-10 shadow-[5px_7px_0px_#3D352E] flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+        <div className="mt-14 sm:mt-20 w-full bg-white border-2 border-[#3D352E] rounded-[32px] p-6 sm:p-10 shadow-[0_6px_0px_#3D352E] flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-5">
             <img
               src="/mascot/mascot_celebrating.png"
@@ -396,7 +396,7 @@ export function PageFeatures() {
           <button
             type="button"
             onClick={() => navigateTo('dashboard')}
-            className="w-full md:w-auto px-8 py-4 rounded-2xl bg-[#557A46] hover:bg-[#476739] text-white font-black text-base border-[2.5px] border-[#3D352E] shadow-[4px_5px_0px_#3D352E] active:translate-y-1 active:shadow-none transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0"
+            className="w-full md:w-auto px-8 py-4 rounded-full bg-[#557A46] hover:bg-[#476739] text-white font-black text-base border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0"
           >
             <span>{isEn ? 'Start Learning for Free' : 'Bắt đầu học miễn phí'}</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
@@ -405,7 +405,7 @@ export function PageFeatures() {
       </main>
 
       {/* ── FOOTER ── */}
-      <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FFFDF9]/80 text-[#6E5D53] text-xs py-8 px-4 sm:px-8 text-center">
+      <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FAF5EB]/80 text-[#6E5D53] text-xs py-8 px-4 sm:px-8 text-center">
         <p>
           © 2026 HiVocab (hivocab.site).{' '}
           {isEn ? 'All rights reserved.' : 'Bản quyền tập vẽ sáp màu được bảo lưu.'}

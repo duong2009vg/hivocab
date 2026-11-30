@@ -291,7 +291,7 @@ export function PageLogin() {
               className="inline-flex items-center gap-2 cursor-pointer group"
               title="Về trang chủ HiVocab"
             >
-              <div className="w-8 h-8 rounded-xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] overflow-hidden bg-[#FAF5EB] flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-8 h-8 rounded-xl border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] overflow-hidden bg-[#FAF5EB] flex items-center justify-center group-hover:scale-105 transition-transform">
                 <img
                   src="/logo-hi-cream.png"
                   alt="HiVocab"
@@ -506,7 +506,7 @@ export function PageLogin() {
                             href="/terms.html"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[#302A24] font-bold underline hover:text-[#DE5D53]"
+                            className="text-[#3D352E] font-bold underline hover:text-[#DE5D53]"
                           >
                             Điều khoản dịch vụ
                           </a>{' '}
@@ -528,7 +528,7 @@ export function PageLogin() {
                             href="/privacy.html"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[#302A24] font-bold underline hover:text-[#DE5D53]"
+                            className="text-[#3D352E] font-bold underline hover:text-[#DE5D53]"
                           >
                             Chính sách bảo mật
                           </a>
@@ -663,13 +663,13 @@ export function PageLogin() {
         >
           <div className="relative flex flex-col items-center justify-center gap-4 auth-panel-fade">
             {/* Pop-up chat dễ thương hướng xuống Bé Hổ */}
-            <div className="relative z-20 bg-[#FFFDF9] border-[2.5px] border-[#3D352E] shadow-[4px_4.5px_0px_#F2CF7E] rounded-[24px] px-6 py-3.5 -rotate-1 transition-transform duration-300 hover:rotate-0 hover:-translate-y-0.5">
+            <div className="relative z-20 bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[0_4px_0px_#F2CF7E] rounded-[24px] px-6 py-3.5 -rotate-1 transition-transform duration-300 hover:rotate-0 hover:-translate-y-0.5">
               <p className="font-crayon font-extrabold text-lg xl:text-xl text-[#3D352E] tracking-tight whitespace-nowrap">
                 Học từ vựng cùng mình nhé
               </p>
               <div
                 aria-hidden="true"
-                className="absolute -bottom-[10px] left-1/2 -translate-x-1/2 w-4 h-4 bg-[#FFFDF9] border-r-[2.5px] border-b-[2.5px] border-[#3D352E] rotate-45 rounded-br-[3px]"
+                className="absolute -bottom-[9px] left-1/2 -translate-x-1/2 w-4 h-4 bg-[#FFFDF9] border-r-2 border-b-2 border-[#3D352E] rotate-45 rounded-br-[3px]"
               />
             </div>
 

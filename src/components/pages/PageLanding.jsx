@@ -161,7 +161,7 @@ export function PageLanding() {
           {/* Desktop Navigation Links */}
           <nav
             aria-label="Điều hướng trang giới thiệu"
-            className="hidden md:flex items-center gap-2 bg-white border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] rounded-full px-4 py-1.5"
+            className="hidden md:flex items-center gap-2 bg-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] rounded-full px-4 py-1.5"
           >
             <button
               type="button"
@@ -204,14 +204,14 @@ export function PageLanding() {
             <button
               type="button"
               onClick={() => navigateTo('login')}
-              className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-black rounded-xl sm:rounded-2xl bg-white hover:bg-[#FAF5EB] text-[#3D352E] border-2 border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer whitespace-nowrap"
+              className="px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-black rounded-full bg-white hover:bg-[#FAF5EB] text-[#3D352E] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer whitespace-nowrap"
             >
               {isEn ? 'Log in' : 'Đăng nhập'}
             </button>
             <button
               type="button"
               onClick={() => navigateTo('dashboard')}
-              className="px-3 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-black rounded-xl sm:rounded-2xl bg-[#DE5D53] hover:bg-[#C84F45] text-white border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-black rounded-full bg-[#DE5D53] hover:bg-[#C84F45] text-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
             >
               <span>{isEn ? 'Get Started' : 'Bắt đầu'}</span>
             </button>
@@ -301,7 +301,7 @@ export function PageLanding() {
               className="crayon-hero-pop w-full grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2"
               style={{ '--cr-delay': '150ms' }}
             >
-              <div className="bg-white border-2 border-[#3D352E] rounded-2xl p-3 sm:p-3.5 shadow-[2.5px_3.5px_0px_#3D352E] flex items-center gap-2.5 crayon-card-interactive">
+              <div className="bg-white border-2 border-[#3D352E] rounded-2xl p-3 sm:p-3.5 shadow-[0_4px_0px_#3D352E] flex items-center gap-2.5 crayon-card-interactive">
                 <BookOpen className="w-7 h-7 sm:w-8 sm:h-8 text-[#DE5D53] shrink-0" />
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-1">
@@ -315,7 +315,7 @@ export function PageLanding() {
                 </div>
               </div>
 
-              <div className="bg-white border-2 border-[#3D352E] rounded-2xl p-3 sm:p-3.5 shadow-[2.5px_3.5px_0px_#3D352E] flex items-center gap-2.5 crayon-card-interactive">
+              <div className="bg-white border-2 border-[#3D352E] rounded-2xl p-3 sm:p-3.5 shadow-[0_4px_0px_#3D352E] flex items-center gap-2.5 crayon-card-interactive">
                 <GraduationCap className="w-7 h-7 sm:w-8 sm:h-8 text-[#557A46] shrink-0" />
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-1">
@@ -329,7 +329,7 @@ export function PageLanding() {
                 </div>
               </div>
 
-              <div className="bg-white border-2 border-[#3D352E] rounded-2xl p-3 sm:p-3.5 shadow-[2.5px_3.5px_0px_#3D352E] flex items-center gap-2.5 crayon-card-interactive">
+              <div className="bg-white border-2 border-[#3D352E] rounded-2xl p-3 sm:p-3.5 shadow-[0_4px_0px_#3D352E] flex items-center gap-2.5 crayon-card-interactive">
                 <Mic className="w-7 h-7 sm:w-8 sm:h-8 text-[#2A7BA0] shrink-0" />
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-1">
@@ -352,7 +352,7 @@ export function PageLanding() {
               <button
                 type="button"
                 onClick={() => navigateTo('dashboard')}
-                className="crayon-heading px-7 py-3.5 sm:py-4 rounded-2xl bg-[#557A46] hover:bg-[#476739] text-white font-extrabold text-base sm:text-lg border-[2.5px] border-[#3D352E] shadow-[4px_5px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-1 active:shadow-none transition-all cursor-pointer flex items-center justify-center gap-2.5"
+                className="crayon-heading px-7 py-3.5 sm:py-4 rounded-full bg-[#557A46] hover:bg-[#476739] text-white font-extrabold text-base sm:text-lg border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-1 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center justify-center gap-2.5"
               >
                 <span>{isEn ? 'Enter Study Room' : 'Vào phòng học ngay'}</span>
                 <ArrowRight className="w-5 h-5 shrink-0" />
@@ -361,7 +361,7 @@ export function PageLanding() {
               <button
                 type="button"
                 onClick={scrollToShowcase}
-                className="crayon-heading px-6 py-3.5 sm:py-4 rounded-2xl bg-white hover:bg-[#FFF9EE] text-[#3D352E] font-extrabold text-base sm:text-lg border-2 border-[#3D352E] shadow-[3px_3.5px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-1 active:shadow-none transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="crayon-heading px-6 py-3.5 sm:py-4 rounded-full bg-white hover:bg-[#FAF5EB] text-[#3D352E] font-extrabold text-base sm:text-lg border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-1 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>{isEn ? 'Explore New Features' : 'Xem tính năng mới'}</span>
                 <ChevronDown className="w-5 h-5 shrink-0 text-[#DE5D53]" />
@@ -390,16 +390,16 @@ export function PageLanding() {
             className="crayon-hero-pop lg:col-span-5 flex flex-col items-center justify-center relative w-full"
             style={{ '--cr-delay': '180ms' }}
           >
-            <div className="w-full max-w-[480px] xl:max-w-[520px] bg-white border-[3.5px] border-[#3D352E] rounded-[38px] p-6 sm:p-8 shadow-[7px_9px_0px_#3D352E] relative flex flex-col items-center text-center rotate-1 hover:rotate-0 transition-transform duration-300">
+            <div className="w-full max-w-[480px] xl:max-w-[520px] bg-white border-[3px] border-[#3D352E] rounded-[36px] p-6 sm:p-8 shadow-[0_8px_0px_#3D352E] relative flex flex-col items-center text-center rotate-1 hover:rotate-0 transition-transform duration-300">
               {/* Cúc ghim giấy sáp */}
               <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-[#DE5D53] border-2 border-[#3D352E] flex items-center justify-center shadow-xs">
                 <div className="w-2.5 h-2.5 rounded-full bg-white border border-[#3D352E]" />
               </div>
 
               {/* Bong bóng thoại động theo biểu cảm Bé Hổ */}
-              <div className="relative bg-[#FFF9EE] border-2 border-[#3D352E] px-4 py-3 rounded-2xl shadow-[3px_4px_0px_#3D352E] text-[#3D352E] crayon-heading font-bold text-sm sm:text-base flex items-center gap-2 mb-3 mt-1 transform -rotate-1">
+              <div className="relative bg-[#FAF5EB] border-2 border-[#3D352E] px-4 py-3 rounded-2xl shadow-[0_3px_0px_#3D352E] text-[#3D352E] crayon-heading font-bold text-sm sm:text-base flex items-center gap-2 mb-3 mt-1 transform -rotate-1">
                 <span>“{activeMood.bubble}”</span>
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-[#FFF9EE] border-r-2 border-b-2 border-[#3D352E] transform rotate-45" />
+                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-[#FAF5EB] border-r-2 border-b-2 border-[#3D352E] transform rotate-45" />
               </div>
 
               {/* Ảnh Bé Hổ Churbito */}
@@ -452,7 +452,7 @@ export function PageLanding() {
               <button
                 type="button"
                 onClick={() => navigateTo('dashboard')}
-                className="crayon-heading mt-4 w-full py-3 px-5 bg-[#FAF5EB] hover:bg-[#F2ECE0] text-[#3D352E] text-xs sm:text-sm md:text-base font-extrabold rounded-2xl border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="crayon-heading mt-4 w-full py-3 px-5 bg-[#FAF5EB] hover:bg-[#FAEBE1] text-[#3D352E] text-xs sm:text-sm md:text-base font-extrabold rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>{isEn ? 'Open App & Learn Now' : 'Mở app học ngay'}</span>
                 <BookOpen className="w-4 h-4 shrink-0" />
@@ -460,10 +460,10 @@ export function PageLanding() {
             </div>
 
             {/* Sticker trang trí */}
-            <div className="crayon-float-slow crayon-note hidden sm:flex absolute -bottom-5 -left-4 bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[2px_3px_0px_#3D352E] rounded-2xl px-3.5 py-1.5 text-sm sm:text-base font-bold text-[#DE5D53]">
+            <div className="crayon-float-slow crayon-note hidden sm:flex absolute -bottom-5 -left-4 bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] rounded-full px-4 py-1.5 text-sm sm:text-base font-bold text-[#DE5D53]">
               {isEn ? 'Keep your daily streak!' : 'Giữ lửa mỗi ngày!'}
             </div>
-            <div className="crayon-float-alt crayon-note hidden sm:flex absolute -top-4 -right-3 bg-[#EAF3E7] border-2 border-[#557A46] shadow-[2px_3px_0px_#557A46] rounded-2xl px-3.5 py-1.5 text-sm sm:text-base font-bold text-[#557A46]">
+            <div className="crayon-float-alt crayon-note hidden sm:flex absolute -top-4 -right-3 bg-[#EAF3E7] border-2 border-[#557A46] shadow-[0_3px_0px_#557A46] rounded-full px-4 py-1.5 text-sm sm:text-base font-bold text-[#557A46]">
               {isEn ? '100% Free to Try!' : 'Trải nghiệm miễn phí!'}
             </div>
           </div>
@@ -481,9 +481,9 @@ export function PageLanding() {
         {/* ── SECTION 5: BANNER LỜI MỜI VÀO PHÒNG HỌC CUỐI TRANG ── */}
         <section className="mt-14 sm:mt-20">
           <CrayonPopReveal variant="up">
-            <div className="w-full bg-[#FFFDF9] border-[3px] border-[#3D352E] rounded-[32px] p-6 sm:p-10 shadow-[5px_7px_0px_#3D352E] flex flex-col md:flex-row items-center justify-between gap-6 crayon-card-interactive">
+            <div className="w-full bg-white border-2 border-[#3D352E] rounded-[32px] p-6 sm:p-10 shadow-[0_6px_0px_#3D352E] flex flex-col md:flex-row items-center justify-between gap-6 crayon-card-interactive">
               <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-[#FFF9EE] border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] p-2 shrink-0 flex items-center justify-center">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] p-2 shrink-0 flex items-center justify-center">
                   <img
                     src="/mascot/mascot_celebrating.png"
                     alt="Bé Hổ Churbito ăn mừng"
@@ -512,7 +512,7 @@ export function PageLanding() {
                 <button
                   type="button"
                   onClick={() => navigateTo('dashboard')}
-                  className="crayon-heading w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-[#DE5D53] hover:bg-[#C84F45] text-white font-extrabold text-sm sm:text-base border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer flex items-center justify-center gap-2"
+                  className="crayon-heading w-full sm:w-auto px-6 py-3.5 rounded-full bg-[#DE5D53] hover:bg-[#C84F45] text-white font-extrabold text-sm sm:text-base border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   <span>{isEn ? 'Start Learning with Tiger' : 'Vào học cùng Bé Hổ'}</span>
                   <ArrowRight className="w-4 h-4 shrink-0" />
@@ -520,7 +520,7 @@ export function PageLanding() {
                 <button
                   type="button"
                   onClick={() => navigateTo('login')}
-                  className="crayon-heading w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-white hover:bg-[#FAF5EB] text-[#3D352E] font-extrabold text-sm sm:text-base border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer"
+                  className="crayon-heading w-full sm:w-auto px-6 py-3.5 rounded-full bg-white hover:bg-[#FAF5EB] text-[#3D352E] font-extrabold text-sm sm:text-base border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer"
                 >
                   {isEn ? 'Log in to account' : 'Đăng nhập tài khoản'}
                 </button>
@@ -531,7 +531,7 @@ export function PageLanding() {
       </main>
 
       {/* ── FOOTER: BỨC TRANH BÌA SAU TRANG NHÃ THEO PHONG CÁCH COZY CRAYON ── */}
-      <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FFFDF9]/80 text-[#6E5D53] text-xs sm:text-sm py-10 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
+      <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FAF5EB]/80 text-[#6E5D53] text-xs sm:text-sm py-10 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
         <div className="max-w-[1560px] 2xl:max-w-[1720px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="md:col-span-2 space-y-3 pr-0 md:pr-8">
             <div className="flex items-center gap-2.5">

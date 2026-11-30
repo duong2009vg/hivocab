@@ -4,6 +4,7 @@ import React from 'react';
 import { LogIn, UserPlus, X, Check, ArrowRight } from 'lucide-react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
+import { CrayonButton, CrayonChip } from '../ui/crayon/index.jsx';
 
 export function RequireLoginModal() {
   const { modals, closeModal } = useModal();
@@ -30,44 +31,41 @@ export function RequireLoginModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2D2825]/60 backdrop-blur-xs select-none"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3D352E]/55 backdrop-blur-xs select-none"
       onClick={() => closeModal('requireLogin')}
     >
       <div
-        className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#FBF8F1] rounded-[28px] border-[3px] border-[#3D352E] shadow-[6px_8px_0px_#3D352E] p-6 text-[#302A24] font-comfortaa relative animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-6 text-[#3D352E] font-['Quicksand',sans-serif] relative animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundImage: 'radial-gradient(#D6CEC2 1.2px, transparent 1.2px)',
-          backgroundSize: '18px 18px',
-        }}
       >
         {/* Header Ribbon */}
-        <div className="flex items-center justify-between pb-3 mb-4 border-b-2 border-[#E5DAC6]">
+        <div className="flex items-center justify-between pb-3.5 mb-4 border-b-2 border-[#3D352E]/15">
           <div className="flex items-center gap-2.5">
-            <LogIn className="w-7 h-7 text-[#D96B43] shrink-0" />
+            <LogIn className="w-7 h-7 text-[#DE5D53] shrink-0" />
             <div>
-              <h2 className="text-lg sm:text-xl font-black text-[#302A24] tracking-tight">
+              <h2 className="text-lg sm:text-xl font-black text-[#3D352E] tracking-tight">
                 {title}
               </h2>
-              <span className="inline-block text-[10px] font-bold text-[#8A796F] uppercase tracking-wider">
+              <span className="inline-block text-[10px] font-bold text-[#786F66] uppercase tracking-wider">
                 Chế độ khách trải nghiệm
               </span>
             </div>
           </div>
-          <button
-            type="button"
+          <CrayonButton
+            variant="outline"
+            size="sm"
             onClick={() => closeModal('requireLogin')}
-            className="w-8 h-8 rounded-full bg-white hover:bg-stone-100 border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] flex items-center justify-center text-sm font-black text-[#302A24] transition-transform active:scale-90 cursor-pointer"
+            className="w-9 h-9 p-0 shrink-0"
             aria-label="Đóng"
           >
-            <X className="w-4 h-4 text-[#302A24]" />
-          </button>
+            <X className="w-4 h-4 text-[#3D352E]" />
+          </CrayonButton>
         </div>
 
         {/* Center Mascot & Content */}
         <div className="flex flex-col items-center text-center py-2 px-1">
           <div className="relative mb-3 flex items-center justify-center">
-            <div className="w-24 h-24 rounded-full bg-orange-100/60 border-2 border-dashed border-[#DE5D53]/40 absolute"></div>
+            <div className="w-24 h-24 rounded-full bg-[#FDEEE9] border-2 border-dashed border-[#DE5D53]/40 absolute"></div>
             <img
               src="/mascot/mascot_cozy.png"
               alt="Bé Hổ HiVocab"
@@ -76,27 +74,27 @@ export function RequireLoginModal() {
           </div>
 
           {actionName && (
-            <div className="mb-2 px-3 py-1 rounded-full bg-[#FAF0E6] border border-[#3D352E]/20 text-xs font-bold text-[#C85A3F]">
+            <CrayonChip tone="coral" className="mb-2 px-3 py-1">
               Tính năng: {actionName}
-            </div>
+            </CrayonChip>
           )}
 
-          <p className="text-xs sm:text-sm text-[#5C5046] font-semibold leading-relaxed mb-5">
+          <p className="text-xs sm:text-sm text-[#786F66] font-semibold leading-relaxed mb-5">
             {message}
           </p>
 
           {/* Quick Perks Pill */}
-          <div className="w-full bg-white rounded-2xl border-2 border-[#3D352E] p-3 mb-5 text-left text-xs space-y-1.5 shadow-2xs">
+          <div className="w-full bg-white rounded-2xl border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] p-3.5 mb-5 text-left text-xs space-y-2">
             <div className="flex items-center gap-2 text-[#3D352E] font-bold">
-              <Check className="w-4 h-4 text-[#609966] shrink-0" />
+              <Check className="w-4 h-4 text-[#557A46] shrink-0" />
               <span>Lưu và đồng bộ từ vựng cá nhân vĩnh viễn</span>
             </div>
             <div className="flex items-center gap-2 text-[#3D352E] font-bold">
-              <Check className="w-4 h-4 text-[#609966] shrink-0" />
+              <Check className="w-4 h-4 text-[#557A46] shrink-0" />
               <span>Ghi nhận chu kỳ ngắt quãng SRS &amp; giữ streak học tập</span>
             </div>
             <div className="flex items-center gap-2 text-[#3D352E] font-bold">
-              <Check className="w-4 h-4 text-[#609966] shrink-0" />
+              <Check className="w-4 h-4 text-[#557A46] shrink-0" />
               <span>Dùng AI đặt câu ví dụ và giải thích từ chuyên sâu</span>
             </div>
           </div>
@@ -104,28 +102,30 @@ export function RequireLoginModal() {
 
         {/* Action Buttons */}
         <div className="space-y-2.5">
-          <button
-            type="button"
+          <CrayonButton
+            variant="secondary"
+            size="md"
             onClick={() => handleGoToLogin('login')}
-            className="w-full py-3 px-4 rounded-2xl bg-[#D96B43] hover:bg-[#C85A3F] text-white font-black text-sm border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] active:translate-y-0.5 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full gap-2"
           >
             <span>Đăng nhập ngay</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
-          </button>
+          </CrayonButton>
 
-          <button
-            type="button"
+          <CrayonButton
+            variant="outline"
+            size="md"
             onClick={() => handleGoToLogin('signup')}
-            className="w-full py-2.5 px-4 rounded-2xl bg-[#EAF2E8] hover:bg-[#DDEBD9] text-[#2F5233] font-black text-sm border-2 border-[#3D352E] shadow-[2px_3px_0px_#3D352E] active:translate-y-0.5 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full bg-[#EAF5E4] hover:bg-[#dcead4] text-[#3D6130] gap-2"
           >
             <UserPlus className="w-4 h-4 shrink-0" />
             <span>Tạo tài khoản mới (Miễn phí)</span>
-          </button>
+          </CrayonButton>
 
           <button
             type="button"
             onClick={() => closeModal('requireLogin')}
-            className="w-full py-2 text-center text-xs font-bold text-[#8A796F] hover:text-[#3D352E] transition-colors cursor-pointer"
+            className="w-full py-2 text-center text-xs font-bold text-[#786F66] hover:text-[#3D352E] transition-colors cursor-pointer"
           >
             Để sau, tôi muốn tiếp tục xem thử
           </button>

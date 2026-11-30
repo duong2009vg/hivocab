@@ -13,6 +13,7 @@ import { BilingualGapFillView } from '../bilingual/BilingualGapFillView.jsx';
 import { BilingualVocabTooltip } from '../bilingual/BilingualVocabTooltip.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
 import { CrayonLockOverlay } from '../common/CrayonLockOverlay.jsx';
+import { CrayonCard, CrayonButton } from '../ui/crayon/index.jsx';
 
 function resolveInitialEntry() {
   if (typeof window === 'undefined') {
@@ -344,7 +345,7 @@ export function PageBilingualReading({ onReadingModeChange }) {
   }
 
   return (
-    <div id="page-bilingual-reading" className="page active bg-[#FAF5EB] min-h-screen text-[#382E2B] font-sans antialiased">
+    <div id="page-bilingual-reading" className="page active bg-[#FAF5EB] min-h-screen text-[#3D352E] font-sans antialiased">
       {/* Sticky Header & Toolbar */}
       <BilingualHeader
         passage={passage}
@@ -370,8 +371,8 @@ export function PageBilingualReading({ onReadingModeChange }) {
       <main id="bilingual-reading-body" className="px-4 sm:px-6 lg:px-12 py-6 md:py-8 min-h-[calc(100vh-64px)]">
         {loading && (
           <div className="flex flex-col items-center justify-center py-24 gap-4">
-            <div className="w-12 h-12 border-4 border-[#5a7d4d]/30 border-t-[#5a7d4d] rounded-full animate-spin" />
-            <p className="text-[#766C5F] text-xs sm:text-sm font-bold animate-pulse">
+            <div className="w-12 h-12 border-4 border-[#557A46]/30 border-t-[#557A46] rounded-full animate-spin" />
+            <p className="text-[#786F66] text-xs sm:text-sm font-bold animate-pulse">
               Đang chuẩn bị nội dung bài đọc song ngữ...
             </p>
           </div>
@@ -418,18 +419,19 @@ export function PageBilingualReading({ onReadingModeChange }) {
         )}
 
         {error && !isProLocked && !loading && (
-          <div className="max-w-md mx-auto text-center py-16 px-6 bg-white rounded-3xl border-2 border-[#382E2B] shadow-[3px_4px_0px_#382E2B]">
-            <AlertTriangle className="w-10 h-10 text-[#C85A3F] mx-auto mb-3 shrink-0" />
-            <h3 className="font-heading font-black text-lg text-[#382E2B] mb-2">Không thể tải bài đọc</h3>
-            <p className="text-xs font-semibold text-[#766C5F] mb-6">{error}</p>
-            <button
-              type="button"
+          <CrayonCard variant="elevated" padding="lg" className="max-w-md mx-auto text-center py-12 px-6">
+            <AlertTriangle className="w-10 h-10 text-[#DE5D53] mx-auto mb-3 shrink-0" />
+            <h3 className="font-heading font-black text-lg text-[#3D352E] mb-2">Không thể tải bài đọc</h3>
+            <p className="text-xs font-semibold text-[#786F66] mb-6">{error}</p>
+            <CrayonButton
+              variant="primary"
+              size="md"
               onClick={handleClose}
-              className="px-6 py-2.5 rounded-2xl bg-[#5a7d4d] text-white font-black text-sm border-2 border-[#382E2B] shadow-[2px_3px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer"
+              className="px-6"
             >
               Quay lại
-            </button>
-          </div>
+            </CrayonButton>
+          </CrayonCard>
         )}
 
         {!loading && !error && passage && (
@@ -478,14 +480,15 @@ export function PageBilingualReading({ onReadingModeChange }) {
 
       {/* Floating Exit Button on Mobile */}
       <div className="md:hidden fixed bottom-6 right-4 z-50">
-        <button
-          type="button"
+        <CrayonButton
+          variant="secondary"
+          size="sm"
           onClick={handleClose}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#D36135] text-white border-2 border-[#382E2B] shadow-[2px_3px_0px_#382E2B] active:translate-y-0.5 transition-all text-xs font-black cursor-pointer"
+          className="gap-1.5 px-4 shadow-[0_3px_0px_#3D352E]"
         >
           <X className="w-4 h-4 shrink-0" />
           <span>{entryOrigin === 'hub' ? 'Danh sách bài' : 'Thoát bài đọc'}</span>
-        </button>
+        </CrayonButton>
       </div>
 
       {/* Floating Vocab Popover Tooltip */}

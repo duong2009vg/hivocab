@@ -11,7 +11,7 @@ export function LanguageSwitcher({ className = '', compact = false }) {
       <button
         type="button"
         onClick={() => setLang(isEn ? 'vi' : 'en')}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] hover:bg-[#FAF5EB] active:translate-y-0.5 active:shadow-none transition-all text-xs font-black text-[#3D352E] cursor-pointer ${className}`}
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:bg-[#FAF5EB] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all text-xs font-black text-[#3D352E] cursor-pointer ${className}`}
         title={isEn ? 'Chuyển sang Tiếng Việt' : 'Switch to English'}
       >
         <span className="text-sm">{isEn ? '🇬🇧' : '🇻🇳'}</span>
@@ -22,7 +22,7 @@ export function LanguageSwitcher({ className = '', compact = false }) {
 
   return (
     <div
-      className={`inline-flex items-center bg-white border-2 border-[#3D352E] shadow-[2.5px_2.5px_0px_#3D352E] rounded-full p-0.5 select-none ${className}`}
+      className={`inline-flex items-center bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] rounded-full p-0.5 select-none ${className}`}
       role="group"
       aria-label="Language Selector"
     >

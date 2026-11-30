@@ -123,7 +123,7 @@ export function PageSupport() {
           {/* Desktop Navigation Links */}
           <nav
             aria-label="Điều hướng trang"
-            className="hidden md:flex items-center gap-2 bg-white border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] rounded-full px-4 py-1.5"
+            className="hidden md:flex items-center gap-2 bg-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] rounded-full px-4 py-1.5"
           >
             <button
               type="button"
@@ -172,7 +172,7 @@ export function PageSupport() {
             <button
               type="button"
               onClick={() => navigateTo('dashboard')}
-              className="px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-black rounded-xl sm:rounded-2xl bg-[#DE5D53] hover:bg-[#C84F45] text-white border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-black rounded-full bg-[#DE5D53] hover:bg-[#C84F45] text-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center gap-1.5"
             >
               <span>{isEn ? 'Learn Now' : 'Vào học ngay'}</span>
               
@@ -186,7 +186,7 @@ export function PageSupport() {
         
         {/* Header Intro */}
         <div className="text-center mb-10 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF3E7] text-[#557A46] text-xs font-black uppercase tracking-wider border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF3E7] text-[#557A46] text-xs font-black uppercase tracking-wider border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
             
             <span>{isEn ? 'Support Center & Helpdesk' : 'Trung tâm hỗ trợ & CSKH'}</span>
           </div>
@@ -203,7 +203,7 @@ export function PageSupport() {
         </div>
 
         {/* ── ZALO ADMIN CARD ── */}
-        <div className="bg-white border-[3px] border-[#3D352E] rounded-3xl p-6 sm:p-8 mb-6 shadow-[5px_6px_0px_#3D352E] relative overflow-hidden">
+        <div className="bg-white border-2 border-[#3D352E] rounded-3xl p-6 sm:p-8 mb-6 shadow-[0_5px_0px_#3D352E] relative overflow-hidden">
           <div className="flex items-start justify-between gap-4 mb-4">
             <div className="flex items-center gap-3.5">
               <div className="w-13 h-13 rounded-2xl bg-[#0068FF] text-white flex items-center justify-center font-black text-2xl shadow-xs shrink-0">
@@ -234,9 +234,8 @@ export function PageSupport() {
             <button
               type="button"
               onClick={handleCopyZalo}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F2ECE0] text-[#3D352E] text-xs font-black border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer shrink-0"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#FAF5EB] text-[#3D352E] text-xs font-black border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer shrink-0"
             >
-              <span>{copied ? 'Đã sao chép' : 'Sao chép'}</span>
               <span>{copied ? (isEn ? 'Copied!' : 'Đã chép số!') : (isEn ? 'Copy' : 'Sao chép')}</span>
             </button>
           </div>
@@ -246,14 +245,14 @@ export function PageSupport() {
               href="https://zalo.me/0846407898"
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-2 py-3 px-5 bg-[#0068FF] hover:bg-[#0054cc] text-white font-black text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-2 py-3 px-5 bg-[#0068FF] hover:bg-[#0054cc] text-white font-black text-xs sm:text-sm rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 transition-all cursor-pointer"
             >
               
               <span>{isEn ? 'Open Zalo Chat Now' : 'Nhắn tin Zalo ngay'}</span>
             </a>
             <a
               href="tel:0846407898"
-              className="flex items-center justify-center gap-2 py-3 px-5 bg-white hover:bg-[#FAF5EB] text-[#3D352E] font-black text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer"
+              className="flex items-center justify-center gap-2 py-3 px-5 bg-white hover:bg-[#FAF5EB] text-[#3D352E] font-black text-xs sm:text-sm rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 transition-all cursor-pointer"
             >
               
               <span>{isEn ? 'Call Directly' : 'Gọi trực tiếp'}</span>
@@ -262,7 +261,7 @@ export function PageSupport() {
         </div>
 
         {/* ── WELCOME & 2-MONTH GIFT NOTICE ── */}
-        <div className="bg-[#FFFDF9] border-[2.5px] border-[#3D352E] rounded-2xl p-5 mb-6 shadow-[3px_4px_0px_#3D352E] flex items-start gap-4">
+        <div className="bg-white border-2 border-[#3D352E] rounded-2xl p-5 mb-6 shadow-[0_4px_0px_#3D352E] flex items-start gap-4">
           <div className="w-12 h-12 rounded-xl bg-[#FEF9EE] border-2 border-[#3D352E] flex items-center justify-center text-2xl shrink-0 shadow-2xs">
             
           </div>
@@ -284,7 +283,7 @@ export function PageSupport() {
             href="https://zalo.me/0846407898"
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-white border-2 border-[#3D352E] rounded-2xl p-4 flex items-center gap-3.5 shadow-[2.5px_3px_0px_#3D352E] hover:-translate-y-0.5 transition-all cursor-pointer"
+            className="bg-white border-2 border-[#3D352E] rounded-2xl p-4 flex items-center gap-3.5 shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 transition-all cursor-pointer"
           >
             <div className="w-11 h-11 rounded-xl bg-[#FEEFEA] border-2 border-[#3D352E] flex items-center justify-center text-xl shrink-0">
               
@@ -303,7 +302,7 @@ export function PageSupport() {
             href="https://zalo.me/0846407898"
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-white border-2 border-[#3D352E] rounded-2xl p-4 flex items-center gap-3.5 shadow-[2.5px_3px_0px_#3D352E] hover:-translate-y-0.5 transition-all cursor-pointer"
+            className="bg-white border-2 border-[#3D352E] rounded-2xl p-4 flex items-center gap-3.5 shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 transition-all cursor-pointer"
           >
             <div className="w-11 h-11 rounded-xl bg-[#EAF3E7] border-2 border-[#3D352E] flex items-center justify-center text-xl shrink-0">
               
@@ -322,7 +321,7 @@ export function PageSupport() {
         {/* ── CONTACT FORM ── */}
         <form
           onSubmit={handleSubmit}
-          className="bg-white border-[2.5px] border-[#3D352E] rounded-3xl p-6 sm:p-8 flex flex-col gap-4 shadow-[4px_5px_0px_#3D352E]"
+          className="bg-white border-2 border-[#3D352E] rounded-3xl p-6 sm:p-8 flex flex-col gap-4 shadow-[0_4px_0px_#3D352E]"
         >
           <div>
             <h2 className="font-quicksand font-black text-lg text-[#3D352E]">
@@ -391,7 +390,7 @@ export function PageSupport() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-[#557A46] hover:bg-[#476739] disabled:opacity-60 text-white font-black py-3.5 rounded-2xl border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] active:translate-y-0.5 transition-all flex items-center justify-center gap-2 mt-2 cursor-pointer text-sm"
+            className="w-full bg-[#557A46] hover:bg-[#476739] disabled:opacity-60 text-white font-black py-3.5 rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 transition-all flex items-center justify-center gap-2 mt-2 cursor-pointer text-sm"
           >
             {isSubmitting && (
               <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-1"></span>
@@ -402,7 +401,7 @@ export function PageSupport() {
       </main>
 
       {/* ── FOOTER ── */}
-      <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FFFDF9]/80 text-[#6E5D53] text-xs py-8 px-4 sm:px-8 text-center">
+      <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FAF5EB]/80 text-[#6E5D53] text-xs py-8 px-4 sm:px-8 text-center">
         <p>© 2026 HiVocab (hivocab.site). {isEn ? 'All rights reserved.' : 'Bản quyền tập vẽ sáp màu được bảo lưu.'}</p>
       </footer>
     </div>

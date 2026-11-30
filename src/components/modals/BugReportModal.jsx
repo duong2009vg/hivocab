@@ -6,6 +6,7 @@ import { Sparkles, Bug, AlertTriangle, Pin } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import { getBrowserDiagnosticLogs, getSanitizedCurrentUrl } from '../../utils/browserLogger.js';
+import { CrayonButton, CrayonChip } from '../ui/crayon/index.jsx';
 
 const FEEDBACK_SUBTYPES = [
   { id: 'feature_request', label: 'Gợi ý tính năng mới', desc: 'Ý tưởng bạn muốn HiVocab phát triển' },
@@ -147,14 +148,14 @@ export function BugReportModal() {
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) closeModal('bugReport');
       }}
-      className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-fade-in"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-[#FAF5EB] rounded-[28px] border-3 border-[#3D352E] shadow-[6px_8px_0px_#3D352E] p-5 sm:p-7 text-[#302A24] space-y-4 max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-lg bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-5 sm:p-7 text-[#3D352E] space-y-4 max-h-[92vh] overflow-y-auto font-['Quicksand',sans-serif]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b-2 border-dashed border-[#D9CEBA] pb-3.5">
+        <div className="flex items-center justify-between border-b-2 border-dashed border-[#3D352E]/20 pb-3.5">
           <div className="flex items-center gap-3">
             {activeTab === 'feedback' ? (
               <Sparkles className="w-8 h-8 text-[#B87A00] shrink-0" />
@@ -162,7 +163,7 @@ export function BugReportModal() {
               <Bug className="w-8 h-8 text-[#DE5D53] shrink-0" />
             )}
             <div>
-              <h3 className="text-lg font-black text-[#302A24] font-quicksand leading-tight">
+              <h3 className="text-lg font-black text-[#3D352E] font-quicksand leading-tight">
                 {activeTab === 'feedback' ? 'Góp ý phát triển HiVocab' : 'Báo cáo lỗi & Phản hồi'}
               </h3>
               <p className="text-xs text-[#786F66] font-semibold mt-0.5">
@@ -170,54 +171,56 @@ export function BugReportModal() {
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <CrayonButton
+            variant="outline"
+            size="sm"
             onClick={() => closeModal('bugReport')}
             disabled={isSubmitting}
-            className="w-9 h-9 rounded-xl bg-white border-2 border-[#3D352E] hover:bg-[#EFE7DA] flex items-center justify-center text-[#3D352E] transition-all cursor-pointer shadow-[1.5px_1.5px_0px_#3D352E]"
+            className="w-9 h-9 p-0 shrink-0"
+            aria-label="Đóng"
           >
             <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
+          </CrayonButton>
         </div>
 
         {/* Tab switch between Feedback & Bug Report */}
-        <div className="grid grid-cols-2 gap-2 p-1.5 bg-[#EFE7DA] rounded-2xl border-2 border-[#3D352E]">
+        <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#FAEBE1] rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
           <button
             type="button"
             onClick={() => handleTabChange('feedback')}
-            className={`py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`py-2 px-3 rounded-full text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'feedback'
-                ? 'bg-white text-[#302A24] border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]'
-                : 'text-[#6E5D53] hover:text-[#302A24]'
+                ? 'bg-[#3D6130] text-white shadow-xs'
+                : 'text-[#554D42] hover:text-[#3D352E]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#302A24] shrink-0 inline mr-1" />
+            <Sparkles className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'feedback' ? 'text-white' : 'text-[#554D42]'}`} />
             <span>Góp ý &amp; Đề xuất</span>
           </button>
           <button
             type="button"
             onClick={() => handleTabChange('bug')}
-            className={`py-2 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`py-2 px-3 rounded-full text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === 'bug'
-                ? 'bg-[#DE5D53] text-white border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]'
-                : 'text-[#6E5D53] hover:text-[#302A24]'
+                ? 'bg-[#DE5D53] text-white shadow-xs'
+                : 'text-[#554D42] hover:text-[#3D352E]'
             }`}
           >
-            <AlertTriangle className="w-3.5 h-3.5 text-[#DE5D53] shrink-0 inline mr-1" />
+            <AlertTriangle className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'bug' ? 'text-white' : 'text-[#DE5D53]'}`} />
             <span>Báo cáo sự cố</span>
           </button>
         </div>
 
         {/* Context Chip */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#3D352E] text-xs">
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-white border-2 border-[#3D352E]/20 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-[#DE5D53] font-bold inline-flex items-center gap-1"><Pin className="w-3.5 h-3.5 shrink-0" /> Vị trí:</span>
-            <span className="font-bold text-[#302A24] truncate">{feature}</span>
+            <span className="font-bold text-[#3D352E] truncate">{feature}</span>
           </div>
           {contextData?.word && (
-            <span className="px-2 py-0.5 rounded-lg bg-[#FAF5EB] border border-[#3D352E] text-[11px] font-bold text-[#C85A3F] shrink-0">
+            <CrayonChip tone="coral" className="shrink-0">
               Từ: {contextData.word}
-            </span>
+            </CrayonChip>
           )}
         </div>
 
@@ -225,7 +228,7 @@ export function BugReportModal() {
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {/* Subtype selector */}
           <div>
-            <label className="block text-xs font-black text-[#302A24] uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-black text-[#3D352E] uppercase tracking-wider mb-1.5">
               Phân loại vấn đề:
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -238,11 +241,11 @@ export function BugReportModal() {
                     onClick={() => setSubType(st.id)}
                     className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-center ${
                       isSelected
-                        ? 'bg-white border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] ring-1 ring-[#3D352E]'
-                        : 'bg-[#F5EFE3] border-[#D9CEBA] hover:bg-white text-[#6E5D53]'
+                        ? 'bg-white border-[#3D352E] shadow-[0_3px_0px_#3D352E]'
+                        : 'bg-white/60 border-[#3D352E]/20 hover:bg-white text-[#786F66]'
                     }`}
                   >
-                    <span className={`text-xs font-black ${isSelected ? 'text-[#302A24]' : 'text-[#6E5D53]'}`}>
+                    <span className={`text-xs font-black ${isSelected ? 'text-[#3D352E]' : 'text-[#786F66]'}`}>
                       {st.label}
                     </span>
                     <span className="text-[10px] text-[#786F66] line-clamp-1 mt-0.5">
@@ -256,7 +259,7 @@ export function BugReportModal() {
 
           {/* Email field */}
           <div>
-            <label className="block text-xs font-black text-[#302A24] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-black text-[#3D352E] uppercase tracking-wider mb-1">
               Email nhận phản hồi {user ? '(tự động liên kết tài khoản)' : '(tùy chọn)'}:
             </label>
             <input
@@ -264,13 +267,13 @@ export function BugReportModal() {
               value={userEmail}
               onChange={(e) => setUserEmail(e.target.value)}
               placeholder="nhap.email@example.com để admin liên hệ giải đáp..."
-              className="w-full px-3.5 py-2.5 rounded-xl border-2 border-[#3D352E] bg-white text-xs font-bold text-[#302A24] focus:outline-none focus:ring-2 focus:ring-[#C85A3F] placeholder:text-[#9E8E84]"
+              className="w-full px-3.5 py-2.5 rounded-2xl border-2 border-[#3D352E] bg-white shadow-[0_2px_0px_#3D352E] text-xs font-bold text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#557A46] placeholder:text-[#786F66]/60"
             />
           </div>
 
           {/* Description textarea */}
           <div>
-            <label className="block text-xs font-black text-[#302A24] uppercase tracking-wider mb-1">
+            <label className="block text-xs font-black text-[#3D352E] uppercase tracking-wider mb-1">
               Mô tả chi tiết <span className="text-[#DE5D53]">*</span>:
             </label>
             <textarea
@@ -283,7 +286,7 @@ export function BugReportModal() {
                   ? 'Hãy chia sẻ mong muốn, gợi ý giao diện hoặc tính năng bạn muốn có trên HiVocab...'
                   : 'Hãy mô tả cụ thể lỗi bạn vừa gặp phải, các bước dẫn đến lỗi hoặc đáp án bạn cho là chính xác...'
               }
-              className="w-full p-3 rounded-2xl border-2 border-[#3D352E] bg-white text-xs font-medium text-[#302A24] focus:outline-none focus:ring-2 focus:ring-[#C85A3F] resize-none placeholder:text-[#9E8E84] leading-relaxed"
+              className="w-full p-3 rounded-2xl border-2 border-[#3D352E] bg-white shadow-[0_2px_0px_#3D352E] text-xs font-medium text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#557A46] resize-none placeholder:text-[#786F66]/60 leading-relaxed"
             ></textarea>
           </div>
 
@@ -292,12 +295,12 @@ export function BugReportModal() {
             <button
               type="button"
               onClick={() => setShowDiagnostics((prev) => !prev)}
-              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-[#6E5D53] hover:text-[#302A24] hover:bg-[#FAF5EB] transition-colors cursor-pointer"
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-[#786F66] hover:text-[#3D352E] hover:bg-[#FAF5EB] transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[16px] text-[#557A46]">terminal</span>
                 <span>Tự động đính kèm log trình duyệt &amp; thiết bị ẩn</span>
-                <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-[#EAF3E7] text-[#557A46] border border-[#8DAA68]">
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-[#EAF5E4] text-[#557A46] border border-[#557A46]/40">
                   {diagnostics?.browser || 'Browser'} • {diagnostics?.os || 'OS'}
                 </span>
               </div>
@@ -315,7 +318,7 @@ export function BugReportModal() {
                 <div>Mạng: {diagnostics?.network?.online ? 'Online' : 'Offline'} ({diagnostics?.network?.effectiveType})</div>
                 <div>Lỗi JS gần nhất: {diagnostics?.recentErrors?.length || 0} lỗi</div>
                 {diagnostics?.recentErrors?.length > 0 && (
-                  <pre className="text-[10px] text-[#F4B41A] whitespace-pre-wrap mt-1">
+                  <pre className="text-[10px] text-[#F5B745] whitespace-pre-wrap mt-1">
                     {JSON.stringify(diagnostics.recentErrors, null, 2)}
                   </pre>
                 )}
@@ -324,23 +327,22 @@ export function BugReportModal() {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t-2 border-dashed border-[#D9CEBA]">
-            <button
-              type="button"
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t-2 border-dashed border-[#3D352E]/15">
+            <CrayonButton
+              variant="outline"
+              size="md"
               onClick={() => closeModal('bugReport')}
               disabled={isSubmitting}
-              className="px-4 py-2.5 rounded-xl border-2 border-[#3D352E] bg-white hover:bg-[#EFE7DA] text-xs font-black text-[#302A24] transition-all cursor-pointer"
+              className="px-5"
             >
               Hủy
-            </button>
-            <button
+            </CrayonButton>
+            <CrayonButton
               type="submit"
+              variant={activeTab === 'feedback' ? 'primary' : 'secondary'}
+              size="md"
               disabled={isSubmitting}
-              className={`px-5 py-2.5 rounded-xl border-2 border-[#3D352E] text-white text-xs font-black shadow-[2px_3px_0px_#3D352E] active:translate-y-0.5 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                activeTab === 'feedback'
-                  ? 'bg-[#557A46] hover:bg-[#466638]'
-                  : 'bg-[#DE5D53] hover:bg-[#C84F45]'
-              }`}
+              className="px-5 gap-2"
             >
               {isSubmitting ? (
                 <>
@@ -355,7 +357,7 @@ export function BugReportModal() {
                   <span>{activeTab === 'feedback' ? 'Gửi góp ý' : 'Gửi báo lỗi'}</span>
                 </>
               )}
-            </button>
+            </CrayonButton>
           </div>
         </form>
       </div>

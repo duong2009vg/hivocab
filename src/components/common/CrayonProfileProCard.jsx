@@ -6,6 +6,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { CrayonProBadge } from './CrayonProBadge.jsx';
 import { getPlanDisplayName } from '../../config/plans.js';
 import { Crown, Sparkles, Calendar, Clock, RotateCcw, GraduationCap, ArrowRight } from 'lucide-react';
+import { CrayonButton } from '../ui/crayon/index.jsx';
 
 export function CrayonProfileProCard({ className = '' }) {
   const { user, profile, tier, isPaidPro: isPro, isPremium, refreshProfile } = useAuth();
@@ -24,11 +25,7 @@ export function CrayonProfileProCard({ className = '' }) {
   };
 
   const planId = String(profile?.subscription_plan || '').toLowerCase();
-  const isLifetime =
-    profile?.tier === 'lifetime' ||
-    planId === 'pro_lifetime' ||
-    planId === 'lifetime' ||
-    (isPro && !profile?.subscription_expires_at);
+  const isLifetime = tier === 'lifetime';
 
   const expiresAt = profile?.subscription_expires_at ? new Date(profile.subscription_expires_at) : null;
   const startedAt = profile?.subscription_started_at ? new Date(profile.subscription_started_at) : null;
@@ -55,14 +52,14 @@ export function CrayonProfileProCard({ className = '' }) {
   // ─────────────────────────────────────────────────────────────────────────────
   if (isPro && isLifetime) {
     return (
-      <section className={`bg-gradient-to-r from-[#FAF5EB] via-[#FFFDF9] to-[#F5EEFF] border-[2.5px] border-[#3D352E] shadow-crayon rounded-3xl p-6 relative overflow-hidden select-none ${className}`}>
+      <section className={`bg-gradient-to-r from-[#FAF5EB] via-white to-[#F5EEFF] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] rounded-3xl p-6 relative overflow-hidden select-none ${className}`}>
         <div className="flex flex-col sm:flex-row items-center justify-between gap-5 relative z-10">
           <div className="flex items-center gap-4 text-center sm:text-left">
             <Crown className="w-12 h-12 text-[#6B21A8] shrink-0" />
             <div>
               <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap mb-1">
                 <CrayonProBadge variant="lifetime" size="sm" />
-                <span className="text-[11px] font-black text-[#5A7D4D] bg-[#E3EDE2] px-2.5 py-0.5 rounded-full border border-[#5A7D4D]/40">
+                <span className="text-[11px] font-black text-[#557A46] bg-[#EAF5E4] px-2.5 py-0.5 rounded-full border border-[#557A46]/40">
                   Đang kích hoạt vĩnh viễn
                 </span>
               </div>
@@ -76,7 +73,7 @@ export function CrayonProfileProCard({ className = '' }) {
           </div>
 
           <div className="shrink-0">
-            <span className="px-4 py-2 rounded-2xl bg-[#F3E8FF] border-2 border-[#3D352E] shadow-crayonSm text-xs font-heading font-black text-[#6B21A8] inline-flex items-center gap-1.5">
+            <span className="px-4 py-2 rounded-full bg-[#F3E8FF] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-xs font-heading font-black text-[#6B21A8] inline-flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-[#6B21A8] shrink-0" />
               <span>Đặc quyền Vô Cực</span>
             </span>
@@ -94,7 +91,7 @@ export function CrayonProfileProCard({ className = '' }) {
     const planDisplayName = getPlanDisplayName(planId, tier);
 
     return (
-      <section className={`bg-gradient-to-r ${isPremium ? 'from-[#FBF7FF] via-[#FFFDF9] to-[#F3E8FF]/60' : 'from-[#FFFDF9] via-[#FAF5EB] to-[#FFF8EE]'} border-[2.5px] border-[#3D352E] shadow-crayon rounded-3xl p-6 relative overflow-hidden select-none ${className}`}>
+      <section className={`bg-gradient-to-r ${isPremium ? 'from-[#FBF7FF] via-white to-[#F3E8FF]/60' : 'from-white via-[#FAF5EB] to-[#FFF8EE]'} border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] rounded-3xl p-6 relative overflow-hidden select-none ${className}`}>
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
           
           {/* Cột trái: Tên gói và thời hạn */}
@@ -105,8 +102,8 @@ export function CrayonProfileProCard({ className = '' }) {
                 <CrayonProBadge variant={isPremium ? 'premium' : 'crown'} size="sm" />
                 <span className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${
                   isUrgent
-                    ? 'bg-[#FBECE7] text-[#C85A3F] border-[#C85A3F]/50 animate-pulse'
-                    : 'bg-[#E3EDE2] text-[#4D6B53] border-[#4D6B53]/50'
+                    ? 'bg-[#FDEEE9] text-[#DE5D53] border-[#DE5D53]/50 animate-pulse'
+                    : 'bg-[#EAF5E4] text-[#557A46] border-[#557A46]/50'
                 }`}>
                   {isUrgent ? `Sắp hết hạn (Còn ${daysRemaining} ngày)` : `Đang kích hoạt (Còn ${daysRemaining} ngày)`}
                 </span>
@@ -124,7 +121,7 @@ export function CrayonProfileProCard({ className = '' }) {
                 )}
                 <span className="flex items-center gap-1 text-[#3D352E]">
                   <Clock className="w-3.5 h-3.5 text-[#786F66] shrink-0" />
-                  <span>Hết hạn: <strong className="text-[#C85A3F]">{formatVietnameseDate(expiresAt)}</strong></span>
+                  <span>Hết hạn: <strong className="text-[#DE5D53]">{formatVietnameseDate(expiresAt)}</strong></span>
                 </span>
               </div>
             </div>
@@ -132,23 +129,25 @@ export function CrayonProfileProCard({ className = '' }) {
 
           {/* Cột phải: Các nút Gia hạn / Nâng cấp Premium */}
           <div className="flex flex-col sm:flex-row items-center gap-2.5 shrink-0 w-full md:w-auto">
-            <button
-              type="button"
+            <CrayonButton
+              variant="primary"
+              size="md"
               onClick={() => handleOpenPricing(isPremium ? 'premium_6m' : 'pro_6m')}
-              className="w-full sm:w-auto py-2.5 px-5 bg-[#4D6B53] hover:bg-[#3D5642] text-white font-heading font-black text-xs rounded-2xl border-2 border-[#3D352E] shadow-crayonSm active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full sm:w-auto px-5 gap-1.5 font-heading"
             >
               <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>Gia hạn gói cước</span>
-            </button>
+            </CrayonButton>
             {!isPremium && (
-              <button
-                type="button"
+              <CrayonButton
+                variant="outline"
+                size="md"
                 onClick={() => handleOpenPricing('premium_6m', 'premium')}
-                className="w-full sm:w-auto py-2.5 px-5 bg-[#F3E8FF] hover:bg-[#E9D5FF] text-[#6B21A8] font-heading font-black text-xs rounded-2xl border-2 border-[#3D352E] shadow-crayonSm active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                className="w-full sm:w-auto px-5 bg-[#F3E8FF] hover:bg-[#E9D5FF] text-[#6B21A8] gap-1.5 font-heading"
               >
                 <Crown className="w-3.5 h-3.5 shrink-0" />
                 <span>Lên Premium ∞</span>
-              </button>
+              </CrayonButton>
             )}
           </div>
         </div>
@@ -160,7 +159,7 @@ export function CrayonProfileProCard({ className = '' }) {
   // 3. TRẠNG THÁI: TÀI KHOẢN MIỄN PHÍ (FREE TIER)
   // ─────────────────────────────────────────────────────────────────────────────
   return (
-    <section className={`bg-[#FAF5EB] border-2 border-[#3D352E] shadow-crayon rounded-3xl p-6 relative overflow-hidden select-none ${className}`}>
+    <section className={`bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] rounded-3xl p-6 relative overflow-hidden select-none ${className}`}>
       <div className="flex flex-col sm:flex-row items-center justify-between gap-6 relative z-10">
         
         {/* Nội dung bên trái */}
@@ -168,7 +167,7 @@ export function CrayonProfileProCard({ className = '' }) {
           <GraduationCap className="w-12 h-12 text-[#557A46] shrink-0" />
           <div>
             <div className="flex items-center justify-center sm:justify-start gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#EFE7DA] text-[#3D352E] border border-[#3D352E]">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white text-[#3D352E] border border-[#3D352E]">
                 Tài khoản Miễn Phí (Free Tier)
               </span>
             </div>
@@ -183,14 +182,15 @@ export function CrayonProfileProCard({ className = '' }) {
 
         {/* Nút hành động */}
         <div className="shrink-0 w-full sm:w-auto">
-          <button
-            type="button"
+          <CrayonButton
+            variant="secondary"
+            size="md"
             onClick={() => handleOpenPricing('pro_6m')}
-            className="w-full sm:w-auto py-3 px-6 bg-[#D96C4D] hover:bg-[#C85A3F] text-white font-heading font-black text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-crayon active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 gap-2 font-heading"
           >
             <span>Nâng cấp PRO ngay</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
-          </button>
+          </CrayonButton>
         </div>
       </div>
     </section>

@@ -149,7 +149,7 @@ export function PageReviews() {
           {/* Desktop Navigation Links */}
           <nav
             aria-label="Điều hướng trang"
-            className="hidden md:flex items-center gap-2 bg-white border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] rounded-full px-4 py-1.5"
+            className="hidden md:flex items-center gap-2 bg-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] rounded-full px-4 py-1.5"
           >
             <button
               type="button"
@@ -198,7 +198,7 @@ export function PageReviews() {
             <button
               type="button"
               onClick={() => navigateTo('dashboard')}
-              className="px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-black rounded-xl sm:rounded-2xl bg-[#DE5D53] hover:bg-[#C84F45] text-white border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-black rounded-full bg-[#DE5D53] hover:bg-[#C84F45] text-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center gap-1.5"
             >
               <span>{isEn ? 'Learn Now' : 'Vào học ngay'}</span>
               
@@ -212,7 +212,7 @@ export function PageReviews() {
         
         {/* Header Intro */}
         <div className="text-center mb-10 sm:mb-14 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FEF9EE] text-[#D97706] text-xs font-black uppercase tracking-wider border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FEF9EE] text-[#D97706] text-xs font-black uppercase tracking-wider border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
             
             <span>{isEn ? 'Early Adopter Feedback' : 'Phản hồi trải nghiệm sớm'}</span>
           </div>
@@ -228,7 +228,7 @@ export function PageReviews() {
           </p>
 
           {/* Rating Summary Pill */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-2 bg-white border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] rounded-full mt-2">
+          <div className="inline-flex items-center gap-2.5 px-4 py-2 bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] rounded-full mt-2">
             <div className="flex text-[#F4B41A] text-sm">
               <span className="inline-flex gap-0.5"><Star className="w-4 h-4 fill-[#F5B745] text-[#F5B745]" /><Star className="w-4 h-4 fill-[#F5B745] text-[#F5B745]" /><Star className="w-4 h-4 fill-[#F5B745] text-[#F5B745]" /><Star className="w-4 h-4 fill-[#F5B745] text-[#F5B745]" /><Star className="w-4 h-4 fill-[#F5B745] text-[#F5B745]" /></span>
             </div>
@@ -243,7 +243,7 @@ export function PageReviews() {
           {reviews.map((r, idx) => (
             <div
               key={idx}
-              className="bg-white border-[2.5px] border-[#3D352E] rounded-3xl p-6 shadow-[3.5px_4.5px_0px_#3D352E] flex flex-col justify-between hover:-translate-y-1 transition-all"
+              className="bg-white border-2 border-[#3D352E] rounded-3xl p-6 shadow-[0_4px_0px_#3D352E] flex flex-col justify-between hover:-translate-y-1 transition-all"
             >
               <div>
                 <div className="flex text-[#F4B41A] text-base mb-3.5">
@@ -275,7 +275,7 @@ export function PageReviews() {
         </div>
 
         {/* Bottom CTA Box */}
-        <div className="mt-14 sm:mt-20 w-full bg-[#FFFDF9] border-[3px] border-[#3D352E] rounded-[32px] p-6 sm:p-10 shadow-[5px_7px_0px_#3D352E] flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+        <div className="mt-14 sm:mt-20 w-full bg-white border-2 border-[#3D352E] rounded-[32px] p-6 sm:p-10 shadow-[0_6px_0px_#3D352E] flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <div className="space-y-1.5">
             <h3 className="font-quicksand font-black text-xl sm:text-2xl text-[#3D352E]">
               {isEn ? 'Experience HiVocab for yourself today!' : 'Tự mình trải nghiệm HiVocab ngay hôm nay!'}
@@ -290,7 +290,7 @@ export function PageReviews() {
           <button
             type="button"
             onClick={() => navigateTo('dashboard')}
-            className="w-full md:w-auto px-7 py-3.5 rounded-2xl bg-[#557A46] hover:bg-[#476739] text-white font-black text-sm sm:text-base border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0"
+            className="w-full md:w-auto px-7 py-3.5 rounded-full bg-[#557A46] hover:bg-[#476739] text-white font-black text-sm sm:text-base border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0"
           >
             <span>{isEn ? 'Start Studying Now' : 'Bắt đầu học ngay'}</span>
             
@@ -299,7 +299,7 @@ export function PageReviews() {
       </main>
 
       {/* ── FOOTER ── */}
-      <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FFFDF9]/80 text-[#6E5D53] text-xs py-8 px-4 sm:px-8 text-center">
+      <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FAF5EB]/80 text-[#6E5D53] text-xs py-8 px-4 sm:px-8 text-center">
         <p>© 2026 HiVocab (hivocab.site). {isEn ? 'All rights reserved.' : 'Bản quyền tập vẽ sáp màu được bảo lưu.'}</p>
       </footer>
     </div>

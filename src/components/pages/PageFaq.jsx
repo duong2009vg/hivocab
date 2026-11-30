@@ -117,7 +117,7 @@ export function PageFaq() {
           {/* Desktop Navigation Links */}
           <nav
             aria-label="Điều hướng trang"
-            className="hidden md:flex items-center gap-2 bg-white border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] rounded-full px-4 py-1.5"
+            className="hidden md:flex items-center gap-2 bg-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] rounded-full px-4 py-1.5"
           >
             <button
               type="button"
@@ -166,7 +166,7 @@ export function PageFaq() {
             <button
               type="button"
               onClick={() => navigateTo('dashboard')}
-              className="px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-black rounded-xl sm:rounded-2xl bg-[#DE5D53] hover:bg-[#C84F45] text-white border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-black rounded-full bg-[#DE5D53] hover:bg-[#C84F45] text-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center gap-1.5"
             >
               <span>{isEn ? 'Learn Now' : 'Vào học ngay'}</span>
               
@@ -180,7 +180,7 @@ export function PageFaq() {
         
         {/* Header Intro */}
         <div className="text-center mb-10 sm:mb-14 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF3E7] text-[#557A46] text-xs font-black uppercase tracking-wider border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF3E7] text-[#557A46] text-xs font-black uppercase tracking-wider border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
             
             <span>{isEn ? 'Frequently Asked Questions' : 'Giải đáp thắc mắc'}</span>
           </div>
@@ -203,7 +203,7 @@ export function PageFaq() {
             return (
               <div
                 key={idx}
-                className="bg-white border-[2.5px] border-[#3D352E] rounded-2xl shadow-[3px_4px_0px_#3D352E] overflow-hidden transition-all"
+                className="bg-white border-2 border-[#3D352E] rounded-2xl shadow-[0_4px_0px_#3D352E] overflow-hidden transition-all"
               >
                 <button
                   type="button"
@@ -223,7 +223,7 @@ export function PageFaq() {
                 </button>
 
                 {isOpen && (
-                  <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-[#5C4F46] leading-relaxed border-t-2 border-dashed border-[#DECDBB] bg-[#FFFDF9]">
+                  <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-[#5C4F46] leading-relaxed border-t-2 border-dashed border-[#DECDBB] bg-[#FAF5EB]/50">
                     <p>{f.a}</p>
                   </div>
                 )}
@@ -233,7 +233,7 @@ export function PageFaq() {
         </div>
 
         {/* Contact Support Box */}
-        <div className="mt-12 sm:mt-16 p-6 sm:p-8 rounded-3xl bg-[#FFFDF9] border-[3px] border-[#3D352E] shadow-[4px_5px_0px_#3D352E] flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="mt-12 sm:mt-16 p-6 sm:p-8 rounded-3xl bg-white border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4 text-center md:text-left">
             <div className="w-13 h-13 rounded-2xl bg-[#EAF3E7] border-2 border-[#3D352E] flex items-center justify-center text-2xl shrink-0 shadow-2xs">
               
@@ -254,7 +254,7 @@ export function PageFaq() {
             href="https://zalo.me/0846407898"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[#0068FF] hover:bg-[#0054cc] text-white font-black text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] active:translate-y-0.5 transition-all shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[#0068FF] hover:bg-[#0054cc] text-white font-black text-xs sm:text-sm rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all shrink-0 cursor-pointer"
           >
             
             <span>{isEn ? 'Chat via Zalo: 0846 407 898' : 'Nhắn Zalo: 0846 407 898'}</span>
@@ -263,7 +263,7 @@ export function PageFaq() {
       </main>
 
       {/* ── FOOTER ── */}
-      <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FFFDF9]/80 text-[#6E5D53] text-xs py-8 px-4 sm:px-8 text-center">
+      <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FAF5EB]/80 text-[#6E5D53] text-xs py-8 px-4 sm:px-8 text-center">
         <p>© 2026 HiVocab (hivocab.site). {isEn ? 'All rights reserved.' : 'Bản quyền tập vẽ sáp màu được bảo lưu.'}</p>
       </footer>
     </div>

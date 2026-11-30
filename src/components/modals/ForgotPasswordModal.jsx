@@ -5,6 +5,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import { TURNSTILE_SITE_KEY } from '../../config/runtime.js';
+import { CrayonButton, CrayonInput } from '../ui/crayon/index.jsx';
 
 export function ForgotPasswordModal() {
   const { modals, closeModal } = useModal();
@@ -112,63 +113,67 @@ export function ForgotPasswordModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={(e) => e.target === e.currentTarget && handleClose()}
     >
-      <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-surface rounded-3xl shadow-2xl border border-outline-variant/30 p-6 md:p-8 space-y-5">
-        <div className="flex items-center justify-between">
+      <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] border-2 border-[#3D352E] p-6 md:p-8 space-y-5 text-[#3D352E] font-['Quicksand',sans-serif]">
+        <div className="flex items-center justify-between pb-3 border-b-2 border-[#3D352E]/15">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-[#EAF5E4] text-[#557A46] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center">
               <span className="material-symbols-outlined text-[22px]">lock_reset</span>
             </div>
             <div>
-              <h2 className="text-lg font-bold text-on-surface">Quên mật khẩu</h2>
-              <p className="text-xs text-on-surface-variant">Lấy lại quyền truy cập tài khoản</p>
+              <h2 className="text-lg font-black text-[#3D352E]">Quên mật khẩu</h2>
+              <p className="text-xs font-semibold text-[#786F66]">Lấy lại quyền truy cập tài khoản</p>
             </div>
           </div>
-          <button
-            type="button"
+          <CrayonButton
+            variant="outline"
+            size="sm"
             onClick={handleClose}
-            className="w-9 h-9 flex items-center justify-center rounded-full text-outline hover:bg-surface-container-high transition-colors cursor-pointer"
+            className="w-9 h-9 p-0 shrink-0"
+            aria-label="Đóng"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
-          </button>
+          </CrayonButton>
         </div>
 
         {isSuccess ? (
           <div className="text-center py-4 space-y-3">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-2xl bg-[#EAF5E4] text-[#557A46] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center mx-auto">
               <span className="material-symbols-outlined text-3xl">mark_email_read</span>
             </div>
-            <h3 className="font-bold text-on-surface">Kiểm tra hộp thư của bạn</h3>
-            <p className="text-xs text-on-surface-variant leading-relaxed">
-              Chúng tôi đã gửi một liên kết đặt lại mật khẩu đến <strong>{email}</strong>. Vui lòng kiểm tra cả thư mục Spam/Rác.
+            <h3 className="font-black text-[#3D352E]">Kiểm tra hộp thư của bạn</h3>
+            <p className="text-xs font-semibold text-[#786F66] leading-relaxed">
+              Chúng tôi đã gửi một liên kết đặt lại mật khẩu đến <strong className="text-[#3D352E]">{email}</strong>. Vui lòng kiểm tra cả thư mục Spam/Rác.
             </p>
-            <button
-              type="button"
+            <CrayonButton
+              variant="primary"
+              size="md"
               onClick={handleClose}
-              className="mt-2 px-6 py-2.5 bg-primary text-on-primary rounded-xl font-bold text-xs"
+              className="mt-2 px-6"
             >
               Đã hiểu
-            </button>
+            </CrayonButton>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <p className="text-xs text-on-surface-variant leading-relaxed">
+            <p className="text-xs font-semibold text-[#786F66] leading-relaxed">
               Nhập địa chỉ email tài khoản của bạn. Chúng tôi sẽ gửi hướng dẫn khôi phục mật khẩu.
             </p>
 
             <div>
-              <label className="block text-xs font-bold text-outline uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-black text-[#786F66] uppercase tracking-wider mb-1.5">
                 Email đăng ký
               </label>
-              <input
+              <CrayonInput
                 type="email"
+                pill={false}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full bg-surface-container-low border border-outline-variant/30 focus:border-primary px-4 py-2.5 rounded-xl outline-none text-on-surface text-sm transition-colors"
+                className="rounded-2xl py-2.5 text-sm shadow-[0_2px_0px_#3D352E]"
               />
             </div>
 
@@ -179,24 +184,27 @@ export function ForgotPasswordModal() {
             )}
 
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-error-container text-error text-xs font-semibold flex items-center gap-1.5">
+              <div className="p-3 rounded-2xl bg-[#FDEEE9] border-2 border-[#DE5D53] text-[#DE5D53] text-xs font-bold flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[16px]">error</span>
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            <div className="pt-2 flex items-center justify-end gap-3">
-              <button
-                type="button"
+            <div className="pt-2 flex items-center justify-end gap-3 border-t-2 border-dashed border-[#3D352E]/15">
+              <CrayonButton
+                variant="outline"
+                size="sm"
                 onClick={handleClose}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer"
+                className="px-4"
               >
                 Hủy
-              </button>
-              <button
+              </CrayonButton>
+              <CrayonButton
                 type="submit"
+                variant="primary"
+                size="md"
                 disabled={isSubmitting}
-                className="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs hover:opacity-95 active:scale-95 transition-all shadow-sm cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+                className="px-5 gap-1.5"
               >
                 {isSubmitting ? (
                   <>
@@ -206,7 +214,7 @@ export function ForgotPasswordModal() {
                 ) : (
                   <span>Gửi liên kết</span>
                 )}
-              </button>
+              </CrayonButton>
             </div>
           </form>
         )}

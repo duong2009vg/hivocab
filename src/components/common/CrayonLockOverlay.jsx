@@ -3,6 +3,7 @@
 import React from 'react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { Lock, Check } from 'lucide-react';
+import { CrayonButton } from '../ui/crayon/index.jsx';
 
 export function CrayonLockOverlay({
   title = 'Mở Khóa Toàn Bộ Bài Đọc & Đề Thi',
@@ -42,17 +43,13 @@ export function CrayonLockOverlay({
 
   const lockContentCard = (
     <div
-      className={`relative max-w-md w-full mx-auto bg-[#FAF5EB] border-[3px] border-[#3D352E] rounded-[28px] shadow-[5px_7px_0px_#3D352E] p-6 sm:p-8 text-center select-none z-30 ${className}`}
-      style={{
-        backgroundImage: 'radial-gradient(#E8DFC8 1.2px, transparent 1.2px)',
-        backgroundSize: '24px 24px',
-      }}
+      className={`relative max-w-md w-full mx-auto bg-[#FAF5EB] border-2 border-[#3D352E] rounded-3xl shadow-[0_6px_0px_#3D352E] p-6 sm:p-8 text-center select-none z-30 ${className}`}
     >
       {/* Icon Ổ khóa dạng tách nền */}
-      <Lock className="w-14 h-14 sm:w-16 sm:h-16 text-[#D96C4D] mx-auto mb-3.5 shrink-0" />
+      <Lock className="w-14 h-14 sm:w-16 sm:h-16 text-[#DE5D53] mx-auto mb-3.5 shrink-0" />
 
       {/* Huy hiệu sticker */}
-      <span className="inline-block px-3 py-1 bg-[#FBECE7] text-[#C85A3F] border border-[#C85A3F]/40 rounded-full text-[11px] font-heading font-black uppercase tracking-wider mb-2.5 shadow-[1px_1px_0px_#3D352E]">
+      <span className="inline-block px-3 py-1 bg-[#FDEEE9] text-[#DE5D53] border-2 border-[#DE5D53]/40 rounded-full text-[11px] font-heading font-black uppercase tracking-wider mb-2.5 shadow-[0_2px_0px_#3D352E]">
         {badgeText}
       </span>
 
@@ -67,39 +64,41 @@ export function CrayonLockOverlay({
       </p>
 
       {/* Danh sách micro perks */}
-      <div className="bg-[#FFFDF9] border border-dashed border-[#C4B9AA] rounded-2xl p-3 mb-6 text-left space-y-1.5 text-xs font-bold text-[#3D352E]">
+      <div className="bg-white border-2 border-dashed border-[#3D352E]/25 rounded-2xl p-3.5 mb-6 text-left space-y-1.5 text-xs font-bold text-[#3D352E]">
         <div className="flex items-center gap-2">
-          <Check className="w-4 h-4 text-[#4D6B53] shrink-0" />
+          <Check className="w-4 h-4 text-[#557A46] shrink-0" />
           <span>Đọc song ngữ Anh - Việt đối chiếu từng câu</span>
         </div>
         <div className="flex items-center gap-2">
-          <Check className="w-4 h-4 text-[#4D6B53] shrink-0" />
-          <span>Kho 38+ đề thi THPT bấm giờ & giải chi tiết</span>
+          <Check className="w-4 h-4 text-[#557A46] shrink-0" />
+          <span>Kho 38+ đề thi THPT bấm giờ &amp; giải chi tiết</span>
         </div>
         <div className="flex items-center gap-2">
-          <Check className="w-4 h-4 text-[#4D6B53] shrink-0" />
+          <Check className="w-4 h-4 text-[#557A46] shrink-0" />
           <span>Ghi nhớ dài hạn với thuật toán Spaced Repetition (FSRS-6)</span>
         </div>
       </div>
 
       {/* Nhóm nút bấm hành động */}
       <div className="space-y-2.5">
-        <button
-          type="button"
+        <CrayonButton
+          variant="secondary"
+          size="lg"
           onClick={handleOpenPricing}
-          className="w-full py-3.5 px-6 bg-[#D96C4D] hover:bg-[#C85A3F] text-white font-heading font-black text-sm rounded-2xl border-2 border-[#3D352E] shadow-crayon active:translate-y-1 active:shadow-crayonSm transition-all cursor-pointer flex items-center justify-center gap-2"
+          className="w-full px-6"
         >
           <span>{effectiveCtaText}</span>
-        </button>
+        </CrayonButton>
 
         {onBack && (
-          <button
-            type="button"
+          <CrayonButton
+            variant="outline"
+            size="sm"
             onClick={onBack}
-            className="w-full py-2.5 px-4 bg-white hover:bg-[#FAF5EB] text-[#3D352E] font-heading font-black text-xs rounded-xl border border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer"
+            className="w-full"
           >
             {backText}
-          </button>
+          </CrayonButton>
         )}
       </div>
     </div>

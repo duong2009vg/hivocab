@@ -7,7 +7,14 @@ import { supabase } from '../../lib/supabaseClient.js';
 import { useProfileStats } from '../../hooks/useProfileStats.js';
 import { getMasteryBadge } from '../../utils/masteryBadge.js';
 import { CrayonProfileProCard } from '../common/CrayonProfileProCard.jsx';
-import { User, Sparkles, Flame, PenTool, Lock, AlertTriangle, CheckCircle2, LogOut, ArrowRight, MessageSquare, BookOpen } from 'lucide-react';
+import {
+  getFSRSDesiredRetention,
+  applyFSRSDesiredRetention,
+  syncFSRSDesiredRetentionFromProfile,
+} from '../../services/db.js';
+import { FSRS_INTENSITY_PRESETS, getFSRSIntensityPreset } from '../../utils/fsrs.js';
+import { User, Sparkles, Flame, PenTool, Lock, AlertTriangle, CheckCircle2, LogOut, ArrowRight, MessageSquare, BookOpen, Brain, RefreshCw } from 'lucide-react';
+import { CrayonCard, CrayonButton, CrayonChip, CrayonInput } from '../ui/crayon/index.jsx';
 
 export function PageProfile() {
   const { user, signOut } = useAuth();
@@ -27,6 +34,43 @@ export function PageProfile() {
   const [pwMsg, setPwMsg] = useState({ text: '', isError: false });
   const [isSubmittingPw, setIsSubmittingPw] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  // FSRS-6 SRS Intensity Setting (Easy / Medium / Hard)
+  const [fsrsRetention, setFsrsRetention] = useState(() => getFSRSDesiredRetention());
+  const [isUpdatingFsrs, setIsUpdatingFsrs] = useState(false);
+  const [fsrsSyncInfo, setFsrsSyncInfo] = useState(null);
+  const activeFsrsPreset = getFSRSIntensityPreset(fsrsRetention);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    syncFSRSDesiredRetentionFromProfile().then((synced) => {
+      if (synced) setFsrsRetention(synced);
+    });
+  }, [user?.id]);
+
+  const handleSelectFsrsPreset = async (preset) => {
+    if (isUpdatingFsrs) return;
+    setFsrsRetention(preset.retention);
+    setIsUpdatingFsrs(true);
+    setFsrsSyncInfo(null);
+    try {
+      const res = await applyFSRSDesiredRetention(preset.retention);
+      setFsrsSyncInfo({
+        presetName: preset.name,
+        updatedCount: res.updatedCount,
+        dueNowCount: res.dueNowCount,
+      });
+      const msg =
+        res.updatedCount > 0
+          ? `Đã chuyển sang ${preset.name} và cập nhật lịch cho ${res.updatedCount} từ (${res.dueNowCount} từ đến hạn ôn ngay)!`
+          : `Đã chuyển nhịp độ ôn tập sang ${preset.name}!`;
+      showToast?.(msg, 'success');
+    } catch (err) {
+      showToast?.(err?.message || 'Không thể cập nhật lịch ôn tập lúc này.', 'error');
+    } finally {
+      setIsUpdatingFsrs(false);
+    }
+  };
 
   // Library Layout Setting ('shelf' | 'folders')
   const [libraryLayout, setLibraryLayout] = useState(() => {
@@ -143,7 +187,7 @@ export function PageProfile() {
   };
 
   return (
-    <div id="page-profile" className="page active min-h-screen bg-[#FBF8F1] text-[#302A24] selection:bg-[#C85A3F] selection:text-white">
+    <div id="page-profile" className="page active min-h-screen bg-[#FAF5EB] text-[#3D352E] selection:bg-[#DE5D53] selection:text-white">
       <main className="lg:pl-[var(--sidebar-w,244px)] min-h-screen pt-4 pb-28 lg:pb-12 px-4 sm:px-6 lg:px-8 flex flex-col pwa-safe-top">
         <div className="max-w-4xl mx-auto w-full flex-1 flex flex-col gap-5 fade-in">
           
@@ -151,35 +195,37 @@ export function PageProfile() {
           <header className="space-y-3 pt-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs font-bold">
-                <button
-                  type="button"
+                <CrayonButton
+                  variant="outline"
+                  size="sm"
                   onClick={() => navigateTo('dashboard')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#3D352E] shadow-[2px_2px_0px_#3D352E] text-[#302A24] hover:bg-[#EFE7DA] transition-colors"
+                  className="min-h-[34px] px-3 py-1.5 gap-1.5 hover:bg-[#FAEBE1]"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path d="M10 19l-7-7m0 0l7-7m-7 7h18" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" />
                   </svg>
                   <span>Về trang chủ</span>
-                </button>
+                </CrayonButton>
                 <span className="text-[#786F66]">/</span>
                 <span className="text-[#786F66]">Tài khoản</span>
                 <span className="text-[#786F66]">/</span>
-                <span className="text-[#C85A3F] font-black">Hồ sơ cá nhân</span>
+                <span className="text-[#DE5D53] font-black">Hồ sơ cá nhân</span>
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
+                <CrayonButton
+                  variant="outline"
+                  size="sm"
                   onClick={() => openModal('bugReport', {
                     initialType: 'feedback',
                     feature: 'Hồ sơ cá nhân',
                     title: 'Góp ý phát triển HiVocab',
                   })}
-                  className="px-3.5 py-1.5 text-xs font-bold bg-white text-[#302A24] rounded-xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] hover:bg-[#EFE7DA] active:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[34px] px-3.5 py-1.5 gap-1.5 hover:bg-[#FAEBE1]"
                 >
-                  <MessageSquare className="w-3.5 h-3.5 text-[#302A24] shrink-0" />
+                  <MessageSquare className="w-3.5 h-3.5 text-[#3D352E] shrink-0" />
                   <span>Góp ý</span>
-                </button>
+                </CrayonButton>
               </div>
             </div>
 
@@ -187,12 +233,12 @@ export function PageProfile() {
               <User className="w-10 h-10 text-[#557A46] shrink-0" />
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="text-2xl sm:text-3xl font-bold text-[#302A24] font-heading tracking-tight">
+                  <h1 className="text-2xl sm:text-3xl font-bold text-[#3D352E] font-heading tracking-tight">
                     Hồ sơ học viên
                   </h1>
-                  <span className="px-2.5 py-0.5 text-xs font-semibold text-[#4D6B53] bg-[#E3EDE2] rounded-md border border-[#4D6B53]/40">
+                  <CrayonChip tone="primary" className="rounded-full">
                     BÀN HỌC TẬP
-                  </span>
+                  </CrayonChip>
                 </div>
                 <p className="text-xs text-[#786F66] font-medium mt-0.5">
                   Quản lý thông tin học tập, mật khẩu và an toàn tài khoản HiVocab của bạn.
@@ -202,14 +248,14 @@ export function PageProfile() {
           </header>
 
           {/* Hero Profile Card */}
-          <section className="bg-gradient-to-r from-white via-white to-[#FDF8F3] border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] rounded-3xl p-6 relative overflow-hidden">
+          <CrayonCard as="section" variant="elevated" padding="lg" className="bg-gradient-to-r from-white via-white to-[#FAF5EB] relative overflow-hidden">
             <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#FDE8DF] rounded-full blur-2xl opacity-60 pointer-events-none"></div>
 
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 relative z-10">
               
               {/* Avatar Pill */}
               <div className="relative shrink-0">
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-[#FFE8C2] border-2 border-[#3D352E] shadow-[3px_3px_0px_#3D352E] flex items-center justify-center text-4xl sm:text-5xl font-black">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-[#FFE8C2] border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] flex items-center justify-center text-4xl sm:text-5xl font-black">
                   {user?.user_metadata?.avatar_url ? (
                     <img
                       src={user.user_metadata.avatar_url}
@@ -217,7 +263,7 @@ export function PageProfile() {
                       className="w-full h-full rounded-3xl object-cover"
                     />
                   ) : (
-                    <User className="w-10 h-10 text-[#302A24]" />
+                    <User className="w-10 h-10 text-[#3D352E]" />
                   )}
                 </div>
                 <span className="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white shadow-xs" title="Đang trực tuyến"></span>
@@ -228,7 +274,7 @@ export function PageProfile() {
               <div className="flex-1 text-center sm:text-left space-y-2 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
                   <div>
-                    <h2 className="text-xl sm:text-2xl font-bold text-[#302A24] font-heading truncate">
+                    <h2 className="text-xl sm:text-2xl font-bold text-[#3D352E] font-heading truncate">
                       {fullName || userEmail.split('@')[0] || 'Bạn học HiVocab'}
                     </h2>
                     <p className="text-xs font-semibold text-[#786F66] truncate mt-0.5">
@@ -237,25 +283,25 @@ export function PageProfile() {
                   </div>
 
                   <div className="flex items-center justify-center sm:justify-end gap-2">
-                    <span className="flex items-center gap-1.5 text-xs font-bold text-[#C85A3F] bg-[#FBECE7] px-3 py-1.5 rounded-full border border-[#C85A3F]/40 shadow-xs">
-                      <Flame className="w-3.5 h-3.5 text-[#C85A3F] shrink-0" />
+                    <CrayonChip tone="coral" className="gap-1.5 px-3 py-1.5 shadow-xs">
+                      <Flame className="w-3.5 h-3.5 text-[#DE5D53] shrink-0" />
                       <span>{statsLoading ? '…' : `${streakCount} ngày giữ lửa`}</span>
-                    </span>
-                    <span className="px-2.5 py-1 text-xs font-bold bg-[#EFE7DA] text-[#302A24] rounded-full border border-[#3D352E]">
+                    </CrayonChip>
+                    <CrayonChip tone="neutral" className="bg-[#FAF5EB] px-3 py-1.5">
                       {statsLoading ? 'Đang cập nhật…' : masteryBadge.name}
-                    </span>
+                    </CrayonChip>
                   </div>
                 </div>
 
                 {/* Badges Strip */}
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-2 text-xs font-bold text-[#786F66]">
-                  <span className="bg-[#FAF7F0] border border-[#3D352E] px-3 py-1 rounded-xl flex items-center gap-1.5">
+                  <span className="bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] px-3 py-1 rounded-full flex items-center gap-1.5 text-[#3D352E]">
                     {statsLoading ? '⏳ Đang cập nhật huy hiệu…' : `${masteryBadge.emoji} Huy hiệu: ${masteryBadge.name}`}
                   </span>
                 </div>
               </div>
             </div>
-          </section>
+          </CrayonCard>
  
           {/* Crayon Pro Subscription Card */}
           <CrayonProfileProCard className="mt-6" />
@@ -263,13 +309,121 @@ export function PageProfile() {
           {/* Settings Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
+            {/* Card: FSRS-6 SRS Intensity Setting (Easy / Medium / Hard) — Simple & Instant */}
+            <CrayonCard as="section" variant="elevated" padding="lg" className="flex flex-col justify-between md:col-span-2">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b-2 border-dashed border-[#3D352E]/15">
+                  <div className="flex items-center gap-2.5">
+                    <Brain className="w-5 h-5 text-[#557A46] shrink-0" />
+                    <div>
+                      <h3 className="font-bold text-base text-[#3D352E] font-heading">
+                        Nhịp độ ôn tập (FSRS-6)
+                      </h3>
+                      <p className="text-xs text-[#786F66] mt-0.5 font-medium">
+                        Khi đổi mức, toàn bộ từ vựng của bạn sẽ tự động đổi sang lịch ôn mới ngay lập tức.
+                      </p>
+                    </div>
+                  </div>
+                  <CrayonButton
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openModal('srsExplainer')}
+                    className="min-h-[30px] text-[11px] text-[#557A46] bg-[#EAF5E4] hover:bg-[#dcead4] px-3 py-1"
+                  >
+                    Chi tiết FSRS-6
+                  </CrayonButton>
+                </div>
+
+                {/* Simple Segmented 3-Mode Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {FSRS_INTENSITY_PRESETS.map((preset) => {
+                    const isActive = activeFsrsPreset.id === preset.id;
+                    const theme =
+                      preset.id === 'easy'
+                        ? { iconBg: 'bg-[#557A46]', emoji: '🌿', activeBg: 'bg-[#EAF5E4]' }
+                        : preset.id === 'hard'
+                          ? { iconBg: 'bg-[#DE5D53]', emoji: '🔥', activeBg: 'bg-[#FDEEE9]' }
+                          : { iconBg: 'bg-[#D98A1C]', emoji: '⚡', activeBg: 'bg-[#FEF3C7]' };
+
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        disabled={isUpdatingFsrs}
+                        data-testid={`fsrs-preset-${preset.id}`}
+                        onClick={() => handleSelectFsrsPreset(preset)}
+                        className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 disabled:opacity-65 ${
+                          isActive
+                            ? `${theme.activeBg} border-[#3D352E] shadow-[0_4px_0px_#3D352E] -translate-y-0.5`
+                            : 'bg-[#FAF5EB] hover:bg-white border-[#3D352E]/25 text-[#786F66]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className={`w-9 h-9 rounded-xl ${theme.iconBg} text-white flex items-center justify-center text-base shrink-0 border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]`}
+                            >
+                              {theme.emoji}
+                            </span>
+                            <div>
+                              <div className="font-display font-extrabold text-base text-[#3D352E] leading-tight">
+                                {preset.name}
+                              </div>
+                              <div className="text-[11px] font-bold text-[#786F66]">
+                                {preset.tagline}
+                              </div>
+                            </div>
+                          </div>
+
+                          {isActive && (
+                            <span className="w-6 h-6 rounded-full bg-[#3D352E] text-white flex items-center justify-center shrink-0">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-xs font-semibold text-[#554D42] leading-snug pt-1">
+                          {preset.shortDesc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Clear Active Summary / Live Recalculation Status */}
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#FAF5EB] border-2 border-[#3D352E]/15 text-xs">
+                  <div className="font-semibold text-[#554D42] flex items-center gap-2">
+                    {isUpdatingFsrs ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 text-[#557A46] animate-spin shrink-0" />
+                        <span>Đang cập nhật lịch ôn cho tất cả từ vựng...</span>
+                      </>
+                    ) : fsrsSyncInfo ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#557A46] shrink-0" />
+                        <span>
+                          Đã áp dụng <strong>{fsrsSyncInfo.presetName}</strong> cho{' '}
+                          <strong>{fsrsSyncInfo.updatedCount}</strong> từ ·{' '}
+                          <strong className="text-[#DE5D53]">{fsrsSyncInfo.dueNowCount}</strong> từ cần ôn ngay
+                        </span>
+                      </>
+                    ) : (
+                      <span>
+                        Đang dùng <strong>{activeFsrsPreset.name}</strong>: {activeFsrsPreset.summary}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </CrayonCard>
+
             {/* Card: Library Display Layout Setting */}
-            <section className="bg-white border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] rounded-3xl p-6 flex flex-col justify-between md:col-span-2">
+            <CrayonCard as="section" variant="elevated" padding="lg" className="flex flex-col justify-between md:col-span-2">
               <div>
-                <div className="flex items-center gap-2.5 pb-4 border-b-2 border-dashed border-[#E2D9CC] mb-4">
-                  <BookOpen className="w-5 h-5 text-[#302A24] shrink-0" />
+                <div className="flex items-center gap-2.5 pb-4 border-b-2 border-dashed border-[#3D352E]/15 mb-4">
+                  <BookOpen className="w-5 h-5 text-[#3D352E] shrink-0" />
                   <div>
-                    <h3 className="font-bold text-base text-[#302A24] font-heading">
+                    <h3 className="font-bold text-base text-[#3D352E] font-heading">
                       Giao diện Thư viện & Khóa học
                     </h3>
                     <p className="text-xs text-[#786F66] mt-0.5 font-medium">
@@ -285,16 +439,16 @@ export function PageProfile() {
                     onClick={() => handleSelectLibraryLayout('shelf')}
                     className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-start gap-3.5 ${
                       libraryLayout === 'shelf'
-                        ? 'bg-[#FEF3C7] border-[#3D352E] shadow-[3px_4px_0px_#3D352E] -translate-y-0.5'
-                        : 'bg-[#FAF7F0] hover:bg-white border-[#3D352E]/30 text-[#786F66]'
+                        ? 'bg-[#FEF3C7] border-[#3D352E] shadow-[0_4px_0px_#3D352E] -translate-y-0.5'
+                        : 'bg-[#FAF5EB] hover:bg-white border-[#3D352E]/25 text-[#786F66]'
                     }`}
                   >
-                    <div className="w-11 h-11 rounded-2xl bg-[#557A46] text-white flex items-center justify-center text-xl shrink-0 border-2 border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E]">
+                    <div className="w-11 h-11 rounded-2xl bg-[#557A46] text-white flex items-center justify-center text-xl shrink-0 border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
                       📚
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-display font-extrabold text-sm text-[#302A24]">
+                        <span className="font-display font-extrabold text-sm text-[#3D352E]">
                           Giá Sách Gỗ (Kệ 3D)
                         </span>
                         {libraryLayout === 'shelf' && (
@@ -315,16 +469,16 @@ export function PageProfile() {
                     onClick={() => handleSelectLibraryLayout('folders')}
                     className={`p-4 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-start gap-3.5 ${
                       libraryLayout === 'folders'
-                        ? 'bg-[#FEF3C7] border-[#3D352E] shadow-[3px_4px_0px_#3D352E] -translate-y-0.5'
-                        : 'bg-[#FAF7F0] hover:bg-white border-[#3D352E]/30 text-[#786F66]'
+                        ? 'bg-[#FEF3C7] border-[#3D352E] shadow-[0_4px_0px_#3D352E] -translate-y-0.5'
+                        : 'bg-[#FAF5EB] hover:bg-white border-[#3D352E]/25 text-[#786F66]'
                     }`}
                   >
-                    <div className="w-11 h-11 rounded-2xl bg-[#DE5D53] text-white flex items-center justify-center text-xl shrink-0 border-2 border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E]">
+                    <div className="w-11 h-11 rounded-2xl bg-[#DE5D53] text-white flex items-center justify-center text-xl shrink-0 border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
                       📁
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-display font-extrabold text-sm text-[#302A24]">
+                        <span className="font-display font-extrabold text-sm text-[#3D352E]">
                           Tủ Folder Sáp Màu
                         </span>
                         {libraryLayout === 'folders' && (
@@ -340,34 +494,35 @@ export function PageProfile() {
                   </button>
                 </div>
               </div>
-            </section>
+            </CrayonCard>
             
             {/* Card 1: User Info Form */}
-            <section className="bg-white border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] rounded-3xl p-6 flex flex-col justify-between">
+            <CrayonCard as="section" variant="elevated" padding="lg" className="flex flex-col justify-between">
               <div>
-                <div className="flex items-center gap-2.5 pb-4 border-b-2 border-dashed border-[#E2D9CC] mb-4">
-                  <PenTool className="w-5 h-5 text-[#302A24] shrink-0" />
-                  <h3 className="font-bold text-base text-[#302A24] font-heading">
+                <div className="flex items-center gap-2.5 pb-4 border-b-2 border-dashed border-[#3D352E]/15 mb-4">
+                  <PenTool className="w-5 h-5 text-[#3D352E] shrink-0" />
+                  <h3 className="font-bold text-base text-[#3D352E] font-heading">
                     Thông tin hiển thị
                   </h3>
                 </div>
 
                 <form onSubmit={handleSaveName} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#302A24] mb-1.5">
+                    <label className="block text-xs font-bold text-[#3D352E] mb-1.5">
                       Họ và tên của bạn:
                     </label>
-                    <input
+                    <CrayonInput
                       type="text"
+                      pill={false}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Nhập họ và tên..."
-                      className="w-full px-4 py-2.5 text-xs sm:text-sm bg-white rounded-2xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] focus:outline-none focus:ring-2 focus:ring-[#4D6B53] font-bold text-[#302A24]"
+                      className="rounded-2xl py-2.5 text-xs sm:text-sm shadow-[0_2px_0px_#3D352E]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#302A24] mb-1.5">
+                    <label className="block text-xs font-bold text-[#3D352E] mb-1.5">
                       Địa chỉ Email đăng nhập:
                     </label>
                     <div className="relative">
@@ -375,7 +530,7 @@ export function PageProfile() {
                         type="email"
                         value={userEmail}
                         disabled
-                        className="w-full px-4 py-2.5 text-xs sm:text-sm bg-[#FAF7F0] rounded-2xl border-2 border-[#3D352E]/40 font-bold text-[#786F66] cursor-not-allowed"
+                        className="w-full px-4 py-2.5 text-xs sm:text-sm bg-[#FAF5EB] rounded-2xl border-2 border-[#3D352E]/35 font-bold text-[#786F66] cursor-not-allowed"
                       />
                       <Lock className="w-3.5 h-3.5 text-[#786F66] absolute right-3.5 top-1/2 -translate-y-1/2 shrink-0 pointer-events-none" />
                     </div>
@@ -387,90 +542,96 @@ export function PageProfile() {
                   {nameMsg.text && (
                     <div className={`p-3 rounded-2xl text-xs font-bold flex items-center gap-2 border-2 ${
                       nameMsg.isError
-                        ? 'bg-[#FBECE7] text-[#C85A3F] border-[#C85A3F]'
-                        : 'bg-[#E3EDE2] text-[#4D6B53] border-[#4D6B53]'
+                        ? 'bg-[#FDEEE9] text-[#DE5D53] border-[#DE5D53]'
+                        : 'bg-[#EAF5E4] text-[#557A46] border-[#557A46]'
                     }`}>
-                      {nameMsg.isError ? <AlertTriangle className="w-4 h-4 text-[#C85A3F] shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-[#4D6B53] shrink-0" />}
+                      {nameMsg.isError ? <AlertTriangle className="w-4 h-4 text-[#DE5D53] shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-[#557A46] shrink-0" />}
                       <span>{nameMsg.text}</span>
                     </div>
                   )}
 
-                  <button
+                  <CrayonButton
                     type="submit"
+                    variant="primary"
+                    size="md"
                     disabled={isSavingName}
-                    className="w-full py-2.5 px-4 text-xs sm:text-sm font-heading font-bold text-white bg-[#4D6B53] hover:bg-[#3D5642] rounded-2xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] flex items-center justify-center gap-2 transition-all active:translate-y-0.5 disabled:opacity-50"
+                    className="w-full font-heading"
                   >
                     <span>{isSavingName ? 'Đang lưu...' : 'Lưu họ và tên'}</span>
-                  </button>
+                  </CrayonButton>
                 </form>
               </div>
-            </section>
+            </CrayonCard>
 
             {/* Card 2: Password Form */}
-            <section className="bg-white border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] rounded-3xl p-6 flex flex-col justify-between">
+            <CrayonCard as="section" variant="elevated" padding="lg" className="flex flex-col justify-between">
               <div>
-                <div className="flex items-center gap-2.5 pb-4 border-b-2 border-dashed border-[#E2D9CC] mb-4">
-                  <Lock className="w-5 h-5 text-[#302A24] shrink-0" />
-                  <h3 className="font-bold text-base text-[#302A24] font-heading">
+                <div className="flex items-center gap-2.5 pb-4 border-b-2 border-dashed border-[#3D352E]/15 mb-4">
+                  <Lock className="w-5 h-5 text-[#3D352E] shrink-0" />
+                  <h3 className="font-bold text-base text-[#3D352E] font-heading">
                     Đổi mật khẩu tài khoản
                   </h3>
                 </div>
 
                 <form onSubmit={handleChangePassword} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#302A24] mb-1.5">
+                    <label className="block text-xs font-bold text-[#3D352E] mb-1.5">
                       Mật khẩu mới (tối thiểu 6 ký tự):
                     </label>
-                    <input
+                    <CrayonInput
                       type="password"
+                      pill={false}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-4 py-2.5 text-xs sm:text-sm bg-white rounded-2xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] focus:outline-none focus:ring-2 focus:ring-[#4D6B53] font-bold text-[#302A24]"
+                      className="rounded-2xl py-2.5 text-xs sm:text-sm shadow-[0_2px_0px_#3D352E]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#302A24] mb-1.5">
+                    <label className="block text-xs font-bold text-[#3D352E] mb-1.5">
                       Nhập lại mật khẩu mới:
                     </label>
-                    <input
+                    <CrayonInput
                       type="password"
+                      pill={false}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full px-4 py-2.5 text-xs sm:text-sm bg-white rounded-2xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] focus:outline-none focus:ring-2 focus:ring-[#4D6B53] font-bold text-[#302A24]"
+                      className="rounded-2xl py-2.5 text-xs sm:text-sm shadow-[0_2px_0px_#3D352E]"
                     />
                   </div>
 
                   {pwMsg.text && (
                     <div className={`p-3 rounded-2xl text-xs font-bold flex items-center gap-2 border-2 ${
                       pwMsg.isError
-                        ? 'bg-[#FBECE7] text-[#C85A3F] border-[#C85A3F]'
-                        : 'bg-[#E3EDE2] text-[#4D6B53] border-[#4D6B53]'
+                        ? 'bg-[#FDEEE9] text-[#DE5D53] border-[#DE5D53]'
+                        : 'bg-[#EAF5E4] text-[#557A46] border-[#557A46]'
                     }`}>
-                      {pwMsg.isError ? <AlertTriangle className="w-4 h-4 text-[#C85A3F] shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-[#4D6B53] shrink-0" />}
+                      {pwMsg.isError ? <AlertTriangle className="w-4 h-4 text-[#DE5D53] shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-[#557A46] shrink-0" />}
                       <span>{pwMsg.text}</span>
                     </div>
                   )}
 
-                  <button
+                  <CrayonButton
                     type="submit"
+                    variant="primary"
+                    size="md"
                     disabled={isSubmittingPw}
-                    className="w-full py-2.5 px-4 text-xs sm:text-sm font-heading font-bold text-white bg-[#4D6B53] hover:bg-[#3D5642] rounded-2xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] flex items-center justify-center gap-2 transition-all active:translate-y-0.5 disabled:opacity-50"
+                    className="w-full font-heading"
                   >
                     <span>{isSubmittingPw ? 'Đang cập nhật...' : 'Cập nhật mật khẩu mới'}</span>
-                  </button>
+                  </CrayonButton>
                 </form>
               </div>
-            </section>
+            </CrayonCard>
 
             {/* Card 3: Danger Zone / Log out */}
-            <section className="bg-[#FFF9F7] border-2 border-[#C85A3F] shadow-[3px_4px_0px_#3D352E] rounded-3xl p-6 md:col-span-2 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <CrayonCard as="section" variant="elevated" padding="lg" className="bg-[#FFF9F7] border-[#DE5D53] md:col-span-2 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-3.5 text-center sm:text-left">
-                <LogOut className="w-10 h-10 text-[#C85A3F] shrink-0" />
+                <LogOut className="w-10 h-10 text-[#DE5D53] shrink-0" />
                 <div>
-                  <h4 className="font-bold text-sm sm:text-base text-[#302A24] font-heading">
+                  <h4 className="font-bold text-sm sm:text-base text-[#3D352E] font-heading">
                     Đăng xuất khỏi tài khoản
                   </h4>
                   <p className="text-xs text-[#786F66] mt-0.5 font-medium">
@@ -479,16 +640,17 @@ export function PageProfile() {
                 </div>
               </div>
 
-              <button
-                type="button"
+              <CrayonButton
+                variant="secondary"
+                size="md"
                 onClick={handleLogout}
                 disabled={isLoggingOut}
-                className="w-full sm:w-auto px-6 py-2.5 bg-[#C85A3F] hover:bg-[#B34D34] text-white font-heading font-bold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] transition-all active:translate-y-0.5 flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+                className="w-full sm:w-auto px-6 gap-2 font-heading shrink-0"
               >
                 <span>{isLoggingOut ? 'Đang xử lý...' : 'Đăng xuất tài khoản'}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
-              </button>
-            </section>
+              </CrayonButton>
+            </CrayonCard>
 
           </div>
         </div>

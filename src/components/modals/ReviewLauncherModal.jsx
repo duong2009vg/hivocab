@@ -17,6 +17,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { getWordsDueForReview } from '../../services/db.js';
 import { getWordRetrievability } from '../../utils/fsrs.js';
+import { CrayonButton } from '../ui/crayon/index.jsx';
 
 const PRESET_SIZES = [
   { count: 15, label: 'Ôn nhanh', estPerWordMin: 0.33 },
@@ -191,82 +192,81 @@ export function ReviewLauncherModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D2825]/60 backdrop-blur-xs select-none"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs select-none"
       onClick={handleClose}
     >
       <div
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#FBF8F1] rounded-[26px] border-[3px] border-[#3D352E] shadow-[6px_8px_0px_#3D352E] p-4 sm:p-5 text-[#302A24] font-comfortaa relative"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-4 sm:p-5 text-[#3D352E] font-['Quicksand',sans-serif] relative"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          backgroundImage: 'radial-gradient(#D6CEC2 1.2px, transparent 1.2px)',
-          backgroundSize: '18px 18px',
-        }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b-2 border-[#E5DAC6]">
+        <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-[#3D352E]/15">
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-black text-[#302A24] tracking-tight flex items-center gap-2">
-              <span className="inline-flex w-7 h-7 rounded-xl bg-[#FBECE7] border-2 border-[#3D352E] items-center justify-center shrink-0">
-                <Play className="w-3.5 h-3.5 text-[#D96B43] fill-[#D96B43]" />
+            <h2 className="text-base sm:text-lg font-black text-[#3D352E] tracking-tight flex items-center gap-2">
+              <span className="inline-flex w-7 h-7 rounded-xl bg-[#FDEEE9] border-2 border-[#3D352E] items-center justify-center shrink-0">
+                <Play className="w-3.5 h-3.5 text-[#DE5D53] fill-[#DE5D53]" />
               </span>
               <span>Chọn phiên ôn tập SRS</span>
             </h2>
             <p className="text-[11px] text-[#786F66] font-semibold mt-0.5">
-              Đang có <strong className="text-[#D96B43]">{totalDueDisplay} từ</strong> đến hạn
+              Đang có <strong className="text-[#DE5D53]">{totalDueDisplay} từ</strong> đến hạn
             </p>
           </div>
-          <button
-            type="button"
+          <CrayonButton
+            variant="outline"
+            size="sm"
             onClick={handleClose}
-            className="w-7 h-7 rounded-full bg-white hover:bg-stone-100 border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] flex items-center justify-center text-[#302A24] active:scale-90 transition-transform cursor-pointer shrink-0"
+            className="w-8 h-8 p-0 shrink-0"
             aria-label="Đóng"
           >
-            <X className="w-3.5 h-3.5" />
-          </button>
+            <X className="w-4 h-4" />
+          </CrayonButton>
         </div>
 
         {loading ? (
           <div className="py-10 flex flex-col items-center justify-center gap-2 text-[#786F66]">
-            <Loader2 className="w-6 h-6 animate-spin text-[#D96B43]" />
+            <Loader2 className="w-6 h-6 animate-spin text-[#DE5D53]" />
             <span className="text-xs font-bold">Đang tải danh sách từ...</span>
           </div>
         ) : loadError ? (
-          <div className="p-3.5 rounded-2xl bg-[#FDECE8] border-2 border-[#D96B43]/50 text-xs font-bold text-[#B53D2A]">
+          <div className="p-3.5 rounded-2xl bg-[#FDEEE9] border-2 border-[#DE5D53] text-xs font-bold text-[#DE5D53]">
             {loadError}
           </div>
         ) : dueWords.length === 0 ? (
           <div className="py-6 text-center space-y-2.5">
-            <p className="text-sm font-bold text-[#4D6B53]">Tuyệt vời! Hôm nay bạn không còn từ nào đến hạn ôn.</p>
-            <button
-              type="button"
+            <p className="text-sm font-bold text-[#557A46]">Tuyệt vời! Hôm nay bạn không còn từ nào đến hạn ôn.</p>
+            <CrayonButton
+              variant="outline"
+              size="sm"
               onClick={handleClose}
-              className="px-4 py-1.5 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black cursor-pointer"
+              className="px-5"
             >
               Đóng
-            </button>
+            </CrayonButton>
           </div>
         ) : (
           <div className="space-y-3">
             {/* Backlog > 100 quick-drain tip */}
             {totalDueDisplay > 100 && (
-              <div className="bg-[#FFF4DC] border-2 border-[#3D352E] rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shadow-[2px_2px_0px_#3D352E]">
-                <p className="text-[11px] font-bold text-[#6A5A50] leading-snug">
+              <div className="bg-[#FFF4DC] border-2 border-[#3D352E] rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shadow-[0_2px_0px_#3D352E]">
+                <p className="text-[11px] font-bold text-[#786F66] leading-snug">
                   <span className="font-black text-[#8C5311]">Xả nhanh &gt;100 từ:</span> Flashcard siêu tốc (30 từ)
                 </p>
-                <button
-                  type="button"
+                <CrayonButton
+                  variant="secondary"
+                  size="sm"
                   onClick={handleApplyQuickDrain}
-                  className="px-2.5 py-1 rounded-xl bg-[#D96B43] hover:bg-[#C85A3F] text-white text-[11px] font-black border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] cursor-pointer shrink-0 whitespace-nowrap"
+                  className="min-h-[30px] px-3 py-1 text-[11px] shrink-0 whitespace-nowrap"
                 >
                   Bật ngay
-                </button>
+                </CrayonButton>
               </div>
             )}
 
             {/* 1. Session Size Presets */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black text-[#302A24] uppercase tracking-wide">
+                <span className="text-[11px] font-black text-[#3D352E] uppercase tracking-wide">
                   1. Số lượng từ
                 </span>
                 <span className="text-[11px] font-bold text-[#786F66]">
@@ -287,15 +287,15 @@ export function ReviewLauncherModal() {
                       onClick={() => setSessionLimit(preset.count)}
                       className={`p-2 rounded-2xl border-2 text-left transition-all cursor-pointer ${
                         isSelected
-                          ? 'bg-[#EFF6EE] border-[#4D6B53] shadow-[2px_2px_0px_#3D352E]'
-                          : 'bg-white border-[#3D352E]/80 hover:bg-[#FFFBF3]'
+                          ? 'bg-[#EAF5E4] border-[#557A46] shadow-[0_3px_0px_#3D352E]'
+                          : 'bg-white border-[#3D352E]/80 hover:bg-[#FAF5EB]/50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-black text-[#302A24]">{preset.label}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-[#4D6B53] shrink-0" />}
+                        <span className="text-xs font-black text-[#3D352E]">{preset.label}</span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#557A46] shrink-0" />}
                       </div>
-                      <div className="text-[11px] font-bold text-[#6A5A50] mt-0.5">
+                      <div className="text-[11px] font-bold text-[#786F66] mt-0.5">
                         {countDisplay} từ · ~{mins}p
                       </div>
                     </button>
@@ -306,7 +306,7 @@ export function ReviewLauncherModal() {
 
             {/* 2. Priority & Topic Filter */}
             <div className="space-y-1.5">
-              <span className="text-[11px] font-black text-[#302A24] uppercase tracking-wide block">
+              <span className="text-[11px] font-black text-[#3D352E] uppercase tracking-wide block">
                 2. Ưu tiên &amp; Chủ đề
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -321,10 +321,10 @@ export function ReviewLauncherModal() {
                         setPriorityMode(opt.id);
                         if (opt.id === 'mixed') setShuffleSeed((s) => s + 1);
                       }}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold border-2 cursor-pointer transition-all ${
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold border-2 cursor-pointer transition-all ${
                         active
-                          ? 'bg-[#4D6B53] text-white border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E]'
-                          : 'bg-white text-[#574E45] border-[#3D352E]/70 hover:bg-[#FFFBF3]'
+                          ? 'bg-[#3D6130] text-white border-[#3D352E] shadow-[0_2px_0px_#3D352E]'
+                          : 'bg-white text-[#554D42] border-[#3D352E]/70 hover:bg-[#FAF5EB]'
                       }`}
                     >
                       <Icon className="w-3 h-3 shrink-0" />
@@ -341,8 +341,8 @@ export function ReviewLauncherModal() {
                     onClick={() => setSelectedTopicId('all')}
                     className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                       selectedTopicId === 'all'
-                        ? 'bg-[#F4E3B4] text-[#3D352E] border-[#3D352E]'
-                        : 'bg-white text-[#786F66] border-[#D8CBB8] hover:border-[#3D352E]'
+                        ? 'bg-[#F5B745] text-[#3D352E] border-[#3D352E]'
+                        : 'bg-white text-[#786F66] border-[#3D352E]/25 hover:border-[#3D352E]'
                     }`}
                   >
                     Tất cả ({dueWords.length})
@@ -354,8 +354,8 @@ export function ReviewLauncherModal() {
                       onClick={() => setSelectedTopicId(t.id)}
                       className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                         selectedTopicId === t.id
-                          ? 'bg-[#F4E3B4] text-[#3D352E] border-[#3D352E]'
-                          : 'bg-white text-[#786F66] border-[#D8CBB8] hover:border-[#3D352E]'
+                          ? 'bg-[#F5B745] text-[#3D352E] border-[#3D352E]'
+                          : 'bg-white text-[#786F66] border-[#3D352E]/25 hover:border-[#3D352E]'
                       }`}
                     >
                       {t.name} ({t.count})
@@ -368,7 +368,7 @@ export function ReviewLauncherModal() {
             {/* 3. Practice Mode */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-black text-[#302A24] uppercase tracking-wide">
+                <span className="text-[11px] font-black text-[#3D352E] uppercase tracking-wide">
                   3. Kiểu ôn tập
                 </span>
                 {practiceMode === 0 && (
@@ -377,7 +377,7 @@ export function ReviewLauncherModal() {
                     onClick={() =>
                       setFlashcardDirection((d) => (d === 'en_vi' ? 'vi_en' : 'en_vi'))
                     }
-                    className="px-2 py-0.5 rounded-full bg-[#FFE8C2] text-[#8C5311] text-[10px] font-black border border-[#3D352E] cursor-pointer"
+                    className="px-2.5 py-0.5 rounded-full bg-[#FFE8C2] text-[#8C5311] text-[10px] font-black border border-[#3D352E] cursor-pointer"
                   >
                     Chiều: {flashcardDirection === 'en_vi' ? 'Anh → Việt' : 'Việt → Anh'}
                   </button>
@@ -394,16 +394,16 @@ export function ReviewLauncherModal() {
                       onClick={() => setPracticeMode(m.modeIndex)}
                       className={`px-2.5 py-2 rounded-2xl border-2 text-left transition-all cursor-pointer flex items-center gap-2 ${
                         active
-                          ? 'bg-[#EFF6EE] border-[#4D6B53] shadow-[2px_2px_0px_#3D352E]'
-                          : 'bg-white border-[#3D352E]/80 hover:bg-[#FFFBF3]'
+                          ? 'bg-[#EAF5E4] border-[#557A46] shadow-[0_3px_0px_#3D352E]'
+                          : 'bg-white border-[#3D352E]/80 hover:bg-[#FAF5EB]/50'
                       }`}
                     >
                       <Icon
                         className={`w-3.5 h-3.5 shrink-0 ${
-                          active ? 'text-[#4D6B53]' : 'text-[#D96B43]'
+                          active ? 'text-[#557A46]' : 'text-[#DE5D53]'
                         }`}
                       />
-                      <span className="text-xs font-black text-[#302A24] truncate">{m.title}</span>
+                      <span className="text-xs font-black text-[#3D352E] truncate">{m.title}</span>
                     </button>
                   );
                 })}
@@ -411,25 +411,27 @@ export function ReviewLauncherModal() {
             </div>
 
             {/* Footer CTA */}
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <CrayonButton
+                variant="outline"
+                size="md"
                 onClick={handleClose}
-                className="px-3.5 py-2 rounded-2xl bg-white hover:bg-stone-100 border-2 border-[#3D352E] text-xs font-black text-[#302A24] cursor-pointer"
+                className="px-4"
               >
                 Để sau
-              </button>
-              <button
-                type="button"
+              </CrayonButton>
+              <CrayonButton
+                variant="secondary"
+                size="md"
                 disabled={effectiveCount === 0}
                 onClick={handleStartSession}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-[#D96B43] hover:bg-[#C85A3F] text-white text-xs sm:text-sm font-black border-2 border-[#3D352E] shadow-[2px_3px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
+                className="flex-1 sm:flex-none px-5 gap-2"
               >
                 <Play className="w-3.5 h-3.5 fill-white shrink-0" />
                 <span>
                   Bắt đầu ôn ({effectiveCount} từ · ~{estMinutes}p)
                 </span>
-              </button>
+              </CrayonButton>
             </div>
           </div>
         )}

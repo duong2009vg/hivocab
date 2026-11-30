@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { saveIELTSGoal } from '../../services/db.js';
+import { CrayonButton } from '../ui/crayon/index.jsx';
 
 export const IELTS_BANDS = ['4.0', '4.5', '5.0', '5.5', '6.0', '6.5', '7.0', '7.5', '8.0', '8.5', '9.0'];
 
@@ -152,36 +153,38 @@ export function IeltsGoalModal({ isOpen, onClose, currentGoal, currentWords = 0,
   };
 
   const skillFields = [
-    { id: 'listening', label: 'Nghe (Listening)', icon: <Headphones className="w-4 h-4 text-[#382E2B] inline mr-1" />, val: listening, set: setListening },
-    { id: 'reading', label: 'Đọc (Reading)', icon: <BookOpen className="w-4 h-4 text-[#382E2B] inline mr-1" />, val: reading, set: setReading },
-    { id: 'writing', label: 'Viết (Writing)', icon: <PenTool className="w-4 h-4 text-[#382E2B] inline mr-1" />, val: writing, set: setWriting },
-    { id: 'speaking', label: 'Nói (Speaking)', icon: <Mic className="w-4 h-4 text-[#382E2B] inline mr-1" />, val: speaking, set: setSpeaking },
+    { id: 'listening', label: 'Nghe (Listening)', icon: <Headphones className="w-4 h-4 text-[#557A46] shrink-0" />, val: listening, set: setListening },
+    { id: 'reading', label: 'Đọc (Reading)', icon: <BookOpen className="w-4 h-4 text-[#557A46] shrink-0" />, val: reading, set: setReading },
+    { id: 'writing', label: 'Viết (Writing)', icon: <PenTool className="w-4 h-4 text-[#DE5D53] shrink-0" />, val: writing, set: setWriting },
+    { id: 'speaking', label: 'Nói (Speaking)', icon: <Mic className="w-4 h-4 text-[#DE5D53] shrink-0" />, val: speaking, set: setSpeaking },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-200">
       <div 
-        className="relative w-full max-w-lg bg-[#FFFDF9] rounded-3xl border-[2.5px] border-[#3D352E] shadow-[5px_6px_0px_#3D352E] p-5 sm:p-7 max-h-[92vh] overflow-y-auto select-none"
+        className="relative w-full max-w-lg bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-5 sm:p-7 max-h-[92vh] overflow-y-auto select-none text-[#3D352E] font-['Quicksand',sans-serif]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng modal */}
-        <button
-          type="button"
+        <CrayonButton
+          variant="outline"
+          size="sm"
           onClick={onClose}
-          className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-white border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] text-[#3D352E] font-black hover:bg-[#FAF5EB] active:translate-y-0.5 transition-all flex items-center justify-center text-sm cursor-pointer"
+          className="absolute top-4 right-4 w-9 h-9 p-0"
           title="Đóng"
+          aria-label="Đóng"
         >
           <X className="w-4 h-4" />
-        </button>
+        </CrayonButton>
 
         {/* Header Modal */}
         <div className="flex items-center gap-3 mb-5 pr-8">
-          <Target className="w-10 h-10 text-[#DE5D53] shrink-0" />
+          <Target className="w-9 h-9 text-[#DE5D53] shrink-0" />
           <div>
             <span className="text-[11px] font-black uppercase text-[#DE5D53] tracking-wider block">
               Lộ trình rèn luyện cá nhân
             </span>
-            <h2 className="text-xl sm:text-2xl font-black text-[#302A24] font-quicksand leading-tight">
+            <h2 className="text-xl sm:text-2xl font-black text-[#3D352E] font-quicksand leading-tight">
               Mục Tiêu Band IELTS
             </h2>
           </div>
@@ -189,17 +192,17 @@ export function IeltsGoalModal({ isOpen, onClose, currentGoal, currentWords = 0,
 
         <form onSubmit={handleSave} className="space-y-4 sm:space-y-5">
           {/* Card Overall Band Preview */}
-          <div className="bg-[#FAF5EB] p-4 rounded-2xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] flex items-center justify-between gap-4">
+          <div className="bg-white p-4 rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] flex items-center justify-between gap-4">
             <div className="space-y-1">
               <span className="text-xs font-bold text-[#786F66] uppercase tracking-wider">
                 Ước tính Overall Band
               </span>
-              <p className="text-xs text-[#554A41] font-medium leading-relaxed">
+              <p className="text-xs text-[#786F66] font-medium leading-relaxed">
                 Tự động tính từ trung bình 4 kỹ năng theo quy chế làm tròn chuẩn IELTS.
               </p>
             </div>
             <div className="flex flex-col items-center justify-center shrink-0">
-              <div className="px-4 py-2 bg-[#DE5D53] text-white font-black text-2xl sm:text-3xl rounded-2xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]">
+              <div className="px-4 py-2 bg-[#DE5D53] text-white font-black text-2xl sm:text-3xl rounded-2xl border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
                 {overall}
               </div>
               <span className="text-[10px] font-extrabold text-[#DE5D53] uppercase mt-1">Band Overall</span>
@@ -208,23 +211,23 @@ export function IeltsGoalModal({ isOpen, onClose, currentGoal, currentWords = 0,
 
           {/* Chọn Band 4 Kỹ Năng */}
           <div className="space-y-2.5">
-            <label className="text-xs font-black text-[#302A24] uppercase tracking-wider flex items-center gap-1.5">
+            <label className="text-xs font-black text-[#3D352E] uppercase tracking-wider flex items-center gap-1.5">
               <span className="inline-flex items-center gap-1.5"><Target className="w-4 h-4 text-[#DE5D53] shrink-0" /> Chọn band điểm mục tiêu cho từng kỹ năng:</span>
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {skillFields.map((skill) => (
                 <div 
                   key={skill.id}
-                  className="bg-white p-3 rounded-2xl border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] flex items-center justify-between"
+                  className="bg-white p-3 rounded-2xl border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg">{skill.emoji}</span>
-                    <span className="text-xs font-bold text-[#302A24]">{skill.label}</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    {skill.icon}
+                    <span className="text-xs font-bold text-[#3D352E] truncate">{skill.label}</span>
                   </div>
                   <select
                     value={skill.val}
                     onChange={(e) => skill.set(e.target.value)}
-                    className="px-2.5 py-1.5 bg-[#FAF5EB] text-xs font-black text-[#302A24] rounded-xl border-2 border-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#DE5D53] cursor-pointer"
+                    className="px-2.5 py-1.5 bg-[#FAF5EB] text-xs font-black text-[#3D352E] rounded-xl border-2 border-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#DE5D53] cursor-pointer"
                   >
                     {IELTS_BANDS.map((b) => (
                       <option key={b} value={b}>
@@ -239,11 +242,11 @@ export function IeltsGoalModal({ isOpen, onClose, currentGoal, currentWords = 0,
 
           {/* Card Chuẩn Từ Vựng Cốt Lõi Tương Ứng */}
           <div className="bg-[#FFF8EA] p-4 rounded-2xl border-2 border-[#E5A83B] relative overflow-hidden space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-black text-[#B4741E] uppercase tracking-wider flex items-center gap-1">
-                <span className="inline-flex items-center gap-1.5"><BookOpen className="w-4 h-4 text-[#382E2B] shrink-0" /> Chuẩn từ vựng cốt lõi</span> ({vocabStandard.bandRange})
+                <span className="inline-flex items-center gap-1.5"><BookOpen className="w-4 h-4 text-[#3D352E] shrink-0" /> Chuẩn từ vựng cốt lõi</span> ({vocabStandard.bandRange})
               </span>
-              <span className="text-xs font-black text-[#302A24] bg-white px-2.5 py-0.5 rounded-full border border-[#3D352E]">
+              <span className="text-xs font-black text-[#3D352E] bg-white px-2.5 py-0.5 rounded-full border border-[#3D352E]">
                 {currentWords} / ~{vocabStandard.target.toLocaleString()} từ
               </span>
             </div>
@@ -268,47 +271,50 @@ export function IeltsGoalModal({ isOpen, onClose, currentGoal, currentWords = 0,
           {/* Ngày Thi Dự Kiến & Quyết Tâm */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-black text-[#302A24] uppercase tracking-wider mb-1">
-                <span className="inline-flex items-center gap-1.5"><Calendar className="w-4 h-4 text-[#382E2B] shrink-0" /> Ngày thi dự kiến (nếu có)</span>
+              <label className="block text-xs font-black text-[#3D352E] uppercase tracking-wider mb-1">
+                <span className="inline-flex items-center gap-1.5"><Calendar className="w-4 h-4 text-[#3D352E] shrink-0" /> Ngày thi dự kiến (nếu có)</span>
               </label>
               <input
                 type="date"
                 value={examDate}
                 onChange={(e) => setExamDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white text-xs font-bold text-[#302A24] rounded-xl border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] focus:outline-none focus:ring-2 focus:ring-[#DE5D53]"
+                className="w-full px-3 py-2 bg-white text-xs font-bold text-[#3D352E] rounded-2xl border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] focus:outline-none focus:ring-2 focus:ring-[#DE5D53]"
               />
             </div>
             <div>
-              <label className="block text-xs font-black text-[#302A24] uppercase tracking-wider mb-1">
-                <span className="inline-flex items-center gap-1.5"><MessageSquare className="w-4 h-4 text-[#382E2B] shrink-0" /> Lời nhắc quyết tâm</span>
+              <label className="block text-xs font-black text-[#3D352E] uppercase tracking-wider mb-1">
+                <span className="inline-flex items-center gap-1.5"><MessageSquare className="w-4 h-4 text-[#3D352E] shrink-0" /> Lời nhắc quyết tâm</span>
               </label>
               <input
                 type="text"
                 value={motto}
                 onChange={(e) => setMotto(e.target.value)}
                 placeholder="VD: Quyết tâm 7.0 IELTS năm nay!"
-                className="w-full px-3 py-2 bg-white text-xs font-bold text-[#302A24] rounded-xl border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] focus:outline-none focus:ring-2 focus:ring-[#DE5D53]"
+                className="w-full px-3 py-2 bg-white text-xs font-bold text-[#3D352E] rounded-2xl border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] focus:outline-none focus:ring-2 focus:ring-[#DE5D53]"
               />
             </div>
           </div>
 
           {/* Action Buttons */}
           <div className="pt-2 flex items-center justify-end gap-3">
-            <button
-              type="button"
+            <CrayonButton
+              variant="outline"
+              size="md"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-2xl bg-white border-2 border-[#3D352E] text-xs font-bold text-[#302A24] hover:bg-[#FAF5EB] active:translate-y-0.5 transition-all cursor-pointer"
+              className="px-5"
             >
               Hủy bỏ
-            </button>
-            <button
+            </CrayonButton>
+            <CrayonButton
               type="submit"
+              variant="secondary"
+              size="md"
               disabled={isSaving}
-              className="px-6 py-2.5 rounded-2xl bg-[#DE5D53] hover:bg-[#C84F45] text-white font-black text-xs sm:text-sm border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-none transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-6 gap-2"
             >
               <span>{isSaving ? 'Đang lưu...' : 'Lưu Mục Tiêu'}</span>
-            <ArrowRight className="w-4 h-4 shrink-0" />
-            </button>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </CrayonButton>
           </div>
         </form>
       </div>
