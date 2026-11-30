@@ -311,6 +311,13 @@ const battleResults = await runBattleArenaTests();
 totalTests += battleResults.totalTests;
 passedTests += battleResults.passedTests;
 
+// 9.7 3-Tier Subscription, Admin Separation & Expiry Enforcement Test Suite
+console.log('\n9.7 Running 3-Tier Subscription & Expiry Enforcement Test Suite:');
+const { runSubscriptionTiersTests } = await import('../tests/subscription-tiers.test.js');
+const subResults = await runSubscriptionTiersTests();
+totalTests += subResults.totalTests;
+passedTests += subResults.passedTests;
+
 // Summary
 console.log('\n=======================================================');
 console.log(`📊 INTEGRATION TEST RESULTS: ${passedTests}/${totalTests} PASSED`);

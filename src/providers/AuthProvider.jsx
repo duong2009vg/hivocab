@@ -3,7 +3,7 @@
 // Synchronizes Auth state, Profile, PRO Subscription & Admin Role
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabaseClient.js';
-import { clearTopicCache } from '../services/db.js';
+import { clearTopicCache, clearProCache } from '../services/db.js';
 import {
   resolveEffectiveTier,
   isProOrHigher,
@@ -49,6 +49,7 @@ export function AuthProvider({ children }) {
   const [error, setError] = useState(null);
 
   const fetchProfile = useCallback(async (userId) => {
+    clearProCache();
     if (!userId) {
       setProfile(null);
       return null;

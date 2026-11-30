@@ -185,18 +185,28 @@ export function getPlanForTierAndCycle(tier, cycleId = '6m') {
   return SUBSCRIPTION_PLANS[`${cleanTier}_${cleanCycle}`];
 }
 
-export function resolveEffectiveTier(profile) {
+export function resolveEffectiveTier(profile, now = new Date()) {
   if (!profile) return 'free';
-  if (profile.role === 'admin') return 'premium';
 
-  const rawTier = String(profile.tier || '').toLowerCase();
-  const plan = String(profile.subscription_plan || '').toLowerCase();
+  const rawTier = String(profile.tier || 'free').trim().toLowerCase();
+  const plan = String(profile.subscription_plan || '').trim().toLowerCase();
+  const status = String(profile.subscription_status || '').trim().toLowerCase();
+
+  if (['expired', 'inactive', 'cancelled', 'canceled', 'revoked'].includes(status)) {
+    return 'free';
+  }
+  if (rawTier === 'free') {
+    return 'free';
+  }
+
   const isLifetime = rawTier === 'lifetime' || plan === 'lifetime' || plan === 'pro_lifetime';
   if (isLifetime) return 'lifetime';
 
   const expiresAt = profile.subscription_expires_at ? new Date(profile.subscription_expires_at) : null;
-  const isExpired = expiresAt && !Number.isNaN(expiresAt.getTime()) && expiresAt <= new Date();
-  if (isExpired) return 'free';
+  const nowMs = now instanceof Date ? now.getTime() : Date.now();
+  if (!expiresAt || Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= nowMs) {
+    return 'free';
+  }
 
   if (rawTier === 'premium' || plan.startsWith('premium')) {
     return 'premium';
@@ -205,6 +215,36 @@ export function resolveEffectiveTier(profile) {
     return 'pro';
   }
   return 'free';
+}
+
+export function evaluateSubscriptionState(profile, now = new Date()) {
+  const effectiveTier = resolveEffectiveTier(profile, now);
+  const expiresAt = profile?.subscription_expires_at ? new Date(profile.subscription_expires_at) : null;
+  const validExpires = expiresAt && !Number.isNaN(expiresAt.getTime()) ? expiresAt : null;
+  const nowMs = now instanceof Date ? now.getTime() : Date.now();
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+
+  const isLifetime = effectiveTier === 'lifetime';
+  const isActivePremium = effectiveTier === 'premium' || isLifetime;
+  const isActivePro = effectiveTier === 'pro' || isActivePremium;
+  const isExpired = Boolean(
+    !isActivePro &&
+      (String(profile?.subscription_status || '').toLowerCase() === 'expired' ||
+        (validExpires && validExpires.getTime() <= nowMs))
+  );
+  const isExpiringSoon = Boolean(
+    isActivePro && !isLifetime && validExpires && validExpires.getTime() <= nowMs + sevenDaysMs
+  );
+
+  return {
+    effectiveTier,
+    isActivePro,
+    isActivePremium,
+    isLifetime,
+    isExpired,
+    isExpiringSoon,
+    expiresAt: validExpires,
+  };
 }
 
 export function isProOrHigher(profile) {

@@ -4,6 +4,7 @@
 // Legacy pages (sessionUI, bilingualReading, thptExam) still use window.HiDB.
 
 import { supabase } from '../lib/supabaseClient.js';
+import { isProOrHigher } from '../config/plans.js';
 import {
   FSRS6_DEFAULT_WEIGHTS,
   FSRS_DEFAULT_RETENTION,
@@ -18,6 +19,7 @@ import {
   formatFSRSIntervalLabel,
   normalizeFSRSCard,
   scheduleFSRSReview,
+  recalculateFSRSCardForRetention,
   previewFSRSIntervals,
   getWordRetrievability,
 } from '../utils/fsrs.js';
@@ -179,7 +181,7 @@ export function clearTopicCache(uid = getStoredAuthUid()) {
     localStorage.removeItem(LS_KEY_PREFIX);
   } catch (_) {}
   if (typeof window !== 'undefined') {
-    window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { timestamp: Date.now() } }, '*');
+    window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { timestamp: Date.now() } }, window.location.origin);
   }
 }
 
@@ -249,7 +251,7 @@ async function fetchTopicsFromSupabase() {
     }
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('hi:topics-updated', { detail: topics }));
-      window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { count: topics.length, timestamp: Date.now() } }, '*');
+      window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { count: topics.length, timestamp: Date.now() } }, window.location.origin);
     }
     return topics;
   }
@@ -323,7 +325,7 @@ async function fetchTopicsFromSupabase() {
   }
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('hi:topics-updated', { detail: topics }));
-    window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { count: topics.length, timestamp: Date.now() } }, '*');
+    window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { count: topics.length, timestamp: Date.now() } }, window.location.origin);
   }
 
   return topics;
@@ -449,32 +451,10 @@ export async function isUserPro() {
     try {
       const { data } = await supabase
         .from('profiles')
-        .select('role, tier, subscription_plan, subscription_expires_at')
+        .select('role, tier, subscription_plan, subscription_status, subscription_expires_at')
         .eq('id', user.id)
         .maybeSingle();
-      if (!data) {
-        MEM.isPro = false;
-      } else if (data.role === 'admin') {
-        MEM.isPro = true;
-      } else {
-        const rawTier = String(data.tier || '').toLowerCase();
-        const plan = String(data.subscription_plan || '').toLowerCase();
-        const isPaidTier = (
-          rawTier === 'pro' ||
-          rawTier === 'premium' ||
-          rawTier === 'lifetime' ||
-          plan === 'lifetime' ||
-          plan.startsWith('pro') ||
-          plan.startsWith('premium')
-        );
-        if (!isPaidTier) {
-          MEM.isPro = false;
-        } else if (rawTier === 'lifetime' || plan === 'lifetime' || plan === 'pro_lifetime' || !data.subscription_expires_at) {
-          MEM.isPro = true;
-        } else {
-          MEM.isPro = new Date(data.subscription_expires_at) > new Date();
-        }
-      }
+      MEM.isPro = data ? isProOrHigher(data) : false;
       MEM.isProUid = user.id;
       MEM.isProAt = Date.now();
       return MEM.isPro;
@@ -1452,6 +1432,93 @@ export function setFSRSDesiredRetention(retention) {
   return safeRetention;
 }
 
+export async function syncFSRSDesiredRetentionFromProfile() {
+  const user = await getCurrentUser();
+  if (!user?.id) return getFSRSDesiredRetention();
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('fsrs_desired_retention')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (!error && data?.fsrs_desired_retention) {
+      const val = Number(data.fsrs_desired_retention);
+      if (Number.isFinite(val) && val >= 0.7 && val <= 0.97) {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('hi_fsrs_desired_retention', String(val));
+        }
+        return val;
+      }
+    }
+  } catch (_) {}
+  return getFSRSDesiredRetention();
+}
+
+export async function applyFSRSDesiredRetention(retention) {
+  const safeRetention = setFSRSDesiredRetention(retention);
+  const user = await getCurrentUser();
+  let updatedCount = 0;
+  let dueNowCount = 0;
+
+  if (!user) {
+    try {
+      const nowMs = Date.now();
+      const guestProgress = JSON.parse(localStorage.getItem('hi_guest_word_progress') || '{}');
+      Object.keys(guestProgress).forEach((wId) => {
+        const entry = guestProgress[wId];
+        if (!entry) return;
+        const recalc = recalculateFSRSCardForRetention(entry, safeRetention, { now: nowMs });
+        if (!recalc.nextReviewAt) return;
+        guestProgress[wId] = {
+          ...entry,
+          level: recalc.newLevel,
+          stability: recalc.stability,
+          scheduled_days: recalc.scheduledDays,
+          next_review_at: recalc.nextReviewAt.toISOString(),
+        };
+        updatedCount += 1;
+        if (recalc.nextReviewAt.getTime() <= nowMs) {
+          dueNowCount += 1;
+        }
+      });
+      localStorage.setItem('hi_guest_word_progress', JSON.stringify(guestProgress));
+    } catch (_) {}
+  } else {
+    const { data, error } = await supabase.rpc('recalculate_fsrs_schedule', {
+      p_desired_retention: safeRetention,
+    });
+    if (error) {
+      throwRpcError(error, 'Không thể đồng bộ lịch ôn tập mới');
+    }
+    updatedCount = Number(data?.updatedCount) || 0;
+    dueNowCount = Number(data?.dueNowCount) || 0;
+  }
+
+  clearTopicDetailCache();
+  clearLessonWordsCache();
+  MEM.dashboardStatsAt = 0;
+  MEM.dashboardNextReviewAt = undefined;
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('hivocab:fsrs-retention-changed', {
+        detail: { desiredRetention: safeRetention, updatedCount, dueNowCount },
+      })
+    );
+    window.dispatchEvent(
+      new CustomEvent('hivocab:word-reviewed', {
+        detail: { recalculated: true, desiredRetention: safeRetention, updatedCount, dueNowCount },
+      })
+    );
+  }
+
+  return {
+    desiredRetention: safeRetention,
+    updatedCount,
+    dueNowCount,
+  };
+}
+
 export function getIntervalMs(level) {
   const HOUR = 60 * 60 * 1000;
   const DAY  = 24 * HOUR;
@@ -2321,6 +2388,8 @@ export const db = {
   saveIELTSGoal,
   getFSRSDesiredRetention,
   setFSRSDesiredRetention,
+  syncFSRSDesiredRetentionFromProfile,
+  applyFSRSDesiredRetention,
   getIntervalMs,
   calculateNextReview,
   getIntervalLabel,

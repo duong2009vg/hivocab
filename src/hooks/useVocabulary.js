@@ -116,10 +116,12 @@ export function useVocabulary() {
     window.addEventListener('hivocab:word-added', refreshAfterWordMutation);
     window.addEventListener('hivocab:words-bulk-added', refreshAfterWordMutation);
     window.addEventListener('hivocab:word-reviewed', refreshAfterWordMutation);
+    window.addEventListener('hivocab:fsrs-retention-changed', refreshAfterWordMutation);
     return () => {
       window.removeEventListener('hivocab:word-added', refreshAfterWordMutation);
       window.removeEventListener('hivocab:words-bulk-added', refreshAfterWordMutation);
       window.removeEventListener('hivocab:word-reviewed', refreshAfterWordMutation);
+      window.removeEventListener('hivocab:fsrs-retention-changed', refreshAfterWordMutation);
     };
   }, [fetchWords, fetchSrsStats]);
 

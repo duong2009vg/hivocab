@@ -15,6 +15,7 @@ import {
   stabilityToMemoryLevel,
   migrateSM2ToFSRSState,
   scheduleFSRSReview,
+  recalculateFSRSCardForRetention,
   previewFSRSIntervals,
   getWordRetrievability,
 } from '../src/utils/fsrs.js';
@@ -115,6 +116,77 @@ export async function runFSRSAlgorithmTests() {
   const urgentWord = { level: 2, stability: 3.0, difficulty: 5.5, fsrsState: FSRS_STATE.REVIEW, lastReviewedAt: new Date('2026-11-01T12:00:00Z') };
   const freshWord = { level: 2, stability: 3.0, difficulty: 5.5, fsrsState: FSRS_STATE.REVIEW, lastReviewedAt: new Date('2026-11-17T12:00:00Z') };
   assert(getWordRetrievability(urgentWord, now) < getWordRetrievability(freshWord, now), 'getWordRetrievability ranks overdue word lower R than recently reviewed word');
+
+  // 8. Intensity Presets: Easy (0.82 widest) > Medium (0.90 baseline) > Hard (0.95 -> ~1h first Good & progressive next milestones)
+  const easyFirst = scheduleFSRSReview(0, 'good', { now, desiredRetention: 0.82 });
+  const medFirst = scheduleFSRSReview(0, 'good', { now, desiredRetention: 0.90 });
+  const hardPreview = previewFSRSIntervals(0, { now, desiredRetention: 0.95 });
+  assert(
+    easyFirst.scheduledDays > medFirst.scheduledDays && medFirst.scheduledDays > hardPreview.good.scheduledDays,
+    `Intensity ordering: Easy (${easyFirst.intervalLabel}) > Medium (${medFirst.intervalLabel}) > Hard (${hardPreview.good.intervalLabel})`
+  );
+  assert(
+    Math.abs(hardPreview.good.scheduledDays * 24 - 1.0) < 0.15,
+    `Hard mode first-review Good schedules in ~1 hour (actual: ${(hardPreview.good.scheduledDays * 24).toFixed(2)}h)`
+  );
+  assert(
+    hardPreview.again.scheduledDays < hardPreview.hard.scheduledDays &&
+    hardPreview.hard.scheduledDays < hardPreview.good.scheduledDays &&
+    hardPreview.good.scheduledDays < hardPreview.easy.scheduledDays,
+    `Hard mode 4-rating ordering: Again (${hardPreview.again.intervalLabel}) < Hard (${hardPreview.hard.intervalLabel}) < Good (${hardPreview.good.intervalLabel}) < Easy (${hardPreview.easy.intervalLabel})`
+  );
+  const hardRep2 = scheduleFSRSReview(
+    {
+      level: hardPreview.good.newLevel,
+      stability: hardPreview.good.stability,
+      difficulty: hardPreview.good.difficulty,
+      state: hardPreview.good.state,
+      lastReviewedAt: now,
+    },
+    'good',
+    { now: new Date(now.getTime() + 60 * 60 * 1000), desiredRetention: 0.95 }
+  );
+  assert(
+    hardRep2.scheduledDays > hardPreview.good.scheduledDays * 2,
+    `Hard mode Rep 2 (reviewed after 1h) advances smoothly beyond 1h (actual: ${hardRep2.intervalLabel})`
+  );
+
+  // 9. Immediate Schedule Recalculation for Existing Words When Switching Modes
+  const oldMediumWord = {
+    level: 1,
+    stability: 2.3065,
+    difficulty: 5.0,
+    fsrs_state: FSRS_STATE.REVIEW,
+    review_count: 1,
+    last_reviewed_at: now.toISOString(),
+  };
+  const switchedToHard = recalculateFSRSCardForRetention(oldMediumWord, 0.95, { now });
+  assert(
+    Math.abs(switchedToHard.scheduledDays * 24 - 1.0) < 0.15,
+    `Switching 1-rep Medium word to Hard immediately shrinks nextReviewAt to ~1h (actual: ${(switchedToHard.scheduledDays * 24).toFixed(2)}h)`
+  );
+  const switchedBackToEasy = recalculateFSRSCardForRetention(
+    { ...oldMediumWord, stability: switchedToHard.stability },
+    0.82,
+    { now }
+  );
+  assert(
+    switchedBackToEasy.scheduledDays > 5.0,
+    `Switching 1-rep Hard word back to Easy immediately expands schedule (>5d, actual: ${switchedBackToEasy.intervalLabel})`
+  );
+  const olderMasteredWord = {
+    level: 3,
+    stability: 10.0,
+    difficulty: 4.8,
+    fsrs_state: FSRS_STATE.REVIEW,
+    review_count: 4,
+    last_reviewed_at: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+  };
+  const olderNowHard = recalculateFSRSCardForRetention(olderMasteredWord, 0.95, { now });
+  assert(
+    olderNowHard.nextReviewAt.getTime() <= now.getTime(),
+    `Multi-review word last studied 5d ago with S=10d becomes DUE NOW when switching to Hard (new interval: ${olderNowHard.intervalLabel})`
+  );
 
   return { totalTests, passedTests };
 }

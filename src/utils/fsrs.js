@@ -36,6 +36,75 @@ export const FSRS_MIN_RETENTION = 0.7;
 export const FSRS_MAX_RETENTION = 0.97;
 export const FSRS_DEFAULT_MAX_INTERVAL_DAYS = 365;
 export const FSRS_MIN_STABILITY_DAYS = 0.01; // ~14.4 minutes minimum stability floor
+export const FSRS_HARD_MIN_STABILITY_DAYS = 0.004; // ~5.8 minutes floor for Hard intensity
+export const FSRS_HARD_RETENTION_THRESHOLD = 0.945;
+
+/**
+ * Hard-intensity derived initial stabilities S0(1..4) in days.
+ * Anchored so first-review Good (G=3) at desiredRetention=0.95 schedules in exactly 1 hour (1/24 day),
+ * and the other 3 ratings (Again, Hard, Easy) preserve the exact FSRS-6 ratio w0:w1:w2:w3:
+ *   k = ((1/24) / mult(0.95)) / w2 ≈ 0.044875
+ *   Again ≈ 6 min, Hard ≈ 34 min, Good = 1 hour, Easy ≈ 3.6 hours.
+ */
+export const FSRS6_HARD_INITIAL_STABILITIES = Object.freeze([
+  0.0095, // w0_hard: S0(Again) -> ~6 phút at r=0.95
+  0.0580, // w1_hard: S0(Hard)  -> ~34 phút at r=0.95
+  0.1035, // w2_hard: S0(Good)  -> 1 giờ at r=0.95
+  0.3723, // w3_hard: S0(Easy)  -> ~3.6 giờ at r=0.95
+]);
+
+export const FSRS_HARD_SCALE_RATIO = 0.10349 / 2.3065; // ~0.04487 (anchors Hard Good = 1h at r=0.95)
+
+export const FSRS_INTENSITY_PRESETS = Object.freeze([
+  {
+    id: 'easy',
+    name: 'Easy',
+    tagline: 'Nhẹ nhàng',
+    title: 'Easy · Nhẹ nhàng',
+    badge: 'Nhẹ nhàng',
+    retention: 0.82,
+    shortDesc: 'Giãn lịch dài (~6 ngày nhắc lại), ít bài ôn mỗi ngày.',
+    summary: 'Nhắc lại từ mới sau ~6 ngày',
+    firstIntervals: 'Khó ~3.5 ngày · Tốt ~6 ngày · Dễ ~22 ngày',
+  },
+  {
+    id: 'medium',
+    name: 'Medium',
+    tagline: 'Tiêu chuẩn · Khuyên dùng',
+    title: 'Medium · Tiêu chuẩn',
+    badge: 'Khuyên dùng',
+    retention: 0.90,
+    shortDesc: 'Cân bằng giữa thời gian học và độ nhớ chuẩn FSRS-6.',
+    summary: 'Nhắc lại từ mới sau ~2 ngày',
+    firstIntervals: 'Quên ~5 giờ · Khó ~1 ngày · Tốt ~2 ngày · Dễ ~8 ngày',
+  },
+  {
+    id: 'hard',
+    name: 'Hard',
+    tagline: 'Nước rút · Ôn dày',
+    title: 'Hard · Nước rút',
+    badge: 'Cường độ cao',
+    retention: 0.95,
+    shortDesc: 'Ôn xong nhắc lại ngay sau 1 giờ, phù hợp học gấp.',
+    summary: 'Nhắc lại ngay sau 1 giờ (rồi 4h → 16h → 2 ngày)',
+    firstIntervals: 'Quên 6 phút · Khó 34 phút · Tốt 1 giờ · Dễ 3.6 giờ',
+  },
+]);
+
+export function getFSRSIntensityPreset(desiredRetention = FSRS_DEFAULT_RETENTION) {
+  const r = Number(desiredRetention);
+  if (Number.isFinite(r) && r >= FSRS_HARD_RETENTION_THRESHOLD) {
+    return FSRS_INTENSITY_PRESETS[2]; // hard
+  }
+  if (Number.isFinite(r) && r <= 0.86) {
+    return FSRS_INTENSITY_PRESETS[0]; // easy
+  }
+  return FSRS_INTENSITY_PRESETS[1]; // medium
+}
+
+export function isHardIntensityRetention(desiredRetention = FSRS_DEFAULT_RETENTION) {
+  return Number(desiredRetention) >= FSRS_HARD_RETENTION_THRESHOLD;
+}
 
 /**
  * Standard 4-button FSRS Rating enum
@@ -155,21 +224,25 @@ export function calculateNextIntervalDays(
   weights = FSRS6_DEFAULT_WEIGHTS,
   maxIntervalDays = FSRS_DEFAULT_MAX_INTERVAL_DAYS
 ) {
-  const s = Math.max(FSRS_MIN_STABILITY_DAYS, Number(stability) || FSRS_MIN_STABILITY_DAYS);
   const r = clamp(desiredRetention, FSRS_MIN_RETENTION, FSRS_MAX_RETENTION);
+  const minFloor = isHardIntensityRetention(r) ? FSRS_HARD_MIN_STABILITY_DAYS : FSRS_MIN_STABILITY_DAYS;
+  const s = Math.max(minFloor, Number(stability) || minFloor);
   const w20 = clamp(weights?.[20] ?? FSRS6_DEFAULT_WEIGHTS[20], 0.01, 2.0);
   const factor = getForgettingCurveFactor(weights);
   const maxDays = Math.max(1, Number(maxIntervalDays) || FSRS_DEFAULT_MAX_INTERVAL_DAYS);
 
   const rawInterval = (s / factor) * (Math.pow(r, -1 / w20) - 1);
-  return clamp(rawInterval, FSRS_MIN_STABILITY_DAYS, maxDays);
+  return clamp(rawInterval, minFloor, maxDays);
 }
 
 /**
- * Initial Stability S0(G) = w[G - 1]
+ * Initial Stability S0(G) = w[G - 1] (uses derived 1-hour-anchored S0 in Hard intensity)
  */
-export function calculateInitialStability(grade, weights = FSRS6_DEFAULT_WEIGHTS) {
+export function calculateInitialStability(grade, weights = FSRS6_DEFAULT_WEIGHTS, desiredRetention = FSRS_DEFAULT_RETENTION) {
   const g = normalizeFSRSRating(grade);
+  if (isHardIntensityRetention(desiredRetention) && weights === FSRS6_DEFAULT_WEIGHTS) {
+    return Math.max(FSRS_HARD_MIN_STABILITY_DAYS, FSRS6_HARD_INITIAL_STABILITIES[g - 1]);
+  }
   const s0 = Number(weights?.[g - 1] ?? FSRS6_DEFAULT_WEIGHTS[g - 1]);
   return Math.max(FSRS_MIN_STABILITY_DAYS, s0);
 }
@@ -510,9 +583,12 @@ export function scheduleFSRSReview(cardOrLevel, rating, options = {}) {
   let lapses = card.lapses || 0;
   const reps = (card.reps || 0) + 1;
 
+  const isHardMode = isHardIntensityRetention(desiredRetention);
+  const minFloorDays = isHardMode ? FSRS_HARD_MIN_STABILITY_DAYS : FSRS_MIN_STABILITY_DAYS;
+
   if (isFirstReview) {
     retrievability = 1.0;
-    nextStability = calculateInitialStability(grade, weights);
+    nextStability = calculateInitialStability(grade, weights, desiredRetention);
     nextDifficulty = calculateInitialDifficulty(grade, weights);
     if (grade === FSRS_RATING.AGAIN) {
       nextState = FSRS_STATE.LEARNING;
@@ -533,19 +609,33 @@ export function scheduleFSRSReview(cardOrLevel, rating, options = {}) {
         retrievability,
         weights
       );
+      if (isHardMode) {
+        nextStability = Math.min(nextStability, FSRS6_HARD_INITIAL_STABILITIES[0] * 3);
+      }
       nextState = FSRS_STATE.RELEARNING;
       lapses += 1;
-    } else if (elapsedDays < 1) {
-      nextStability = calculateSameDayStability(card.stability, grade, weights);
-      nextState = FSRS_STATE.REVIEW;
     } else {
-      nextStability = calculateRecallStability(
-        card.difficulty,
+      const expectedIntervalDays = calculateNextIntervalDays(
         card.stability,
-        retrievability,
-        grade,
-        weights
+        desiredRetention,
+        weights,
+        maxIntervalDays
       );
+      const isSameDayEarly =
+        elapsedDays < 1 &&
+        (!isHardMode || card.stability >= 1 || elapsedDays < Math.max(5 / (24 * 60), expectedIntervalDays * 0.5));
+
+      if (isSameDayEarly) {
+        nextStability = calculateSameDayStability(card.stability, grade, weights);
+      } else {
+        nextStability = calculateRecallStability(
+          card.difficulty,
+          card.stability,
+          retrievability,
+          grade,
+          weights
+        );
+      }
       nextState = FSRS_STATE.REVIEW;
     }
   }
@@ -559,11 +649,14 @@ export function scheduleFSRSReview(cardOrLevel, rating, options = {}) {
   );
 
   // Short-term / Lapse scheduling safeguards:
-  // If user pressed Again (G=1), schedule a short same-day relearning review (~15m to 6h based on S)
   if (grade === FSRS_RATING.AGAIN) {
-    scheduledDays = clamp(nextStability, 15 / (24 * 60), 0.5); // 15 mins to 12 hours
-  } else if (isFirstReview && grade === FSRS_RATING.HARD) {
-    scheduledDays = clamp(scheduledDays, 0.25, 1.5); // 6 hours to 1.5 days
+    if (isHardMode) {
+      scheduledDays = clamp(scheduledDays, 5 / (24 * 60), 0.125); // 5 mins to 3 hours in Hard mode
+    } else {
+      scheduledDays = clamp(nextStability, 15 / (24 * 60), 0.5); // 15 mins to 12 hours
+    }
+  } else if (isFirstReview && grade === FSRS_RATING.HARD && !isHardMode && desiredRetention >= 0.88) {
+    scheduledDays = clamp(scheduledDays, 0.25, 1.5); // 6 hours to 1.5 days in Medium mode
   } else {
     // Optional fuzzing (+-2.5%) for multi-day intervals to prevent due-date clumping
     if (options.enableFuzz && scheduledDays >= 4) {
@@ -572,9 +665,10 @@ export function scheduleFSRSReview(cardOrLevel, rating, options = {}) {
     }
   }
 
-  const intervalMs = Math.max(15 * 60 * 1000, Math.round(scheduledDays * DAY_MS));
+  const minIntervalMs = isHardMode ? 5 * 60 * 1000 : 15 * 60 * 1000;
+  const intervalMs = Math.max(minIntervalMs, Math.round(scheduledDays * DAY_MS));
   const nextReviewAt = new Date(nowMs + intervalMs);
-  const newLevel = Math.max(1, stabilityToMemoryLevel(nextStability, nextState));
+  const newLevel = Math.max(1, stabilityToMemoryLevel(Math.max(minFloorDays, nextStability), nextState));
 
   return {
     newLevel,
@@ -603,6 +697,85 @@ export function previewFSRSIntervals(cardOrLevel, options = {}) {
     hard: scheduleFSRSReview(cardOrLevel, FSRS_RATING.HARD, { ...options, enableFuzz: false }),
     good: scheduleFSRSReview(cardOrLevel, FSRS_RATING.GOOD, { ...options, enableFuzz: false }),
     easy: scheduleFSRSReview(cardOrLevel, FSRS_RATING.EASY, { ...options, enableFuzz: false }),
+  };
+}
+
+/**
+ * Recalculate an existing card's scheduled interval and nextReviewAt immediately
+ * when the user switches FSRS intensity mode (Easy / Medium / Hard).
+ */
+export function recalculateFSRSCardForRetention(
+  cardOrProgress,
+  desiredRetention = FSRS_DEFAULT_RETENTION,
+  options = {}
+) {
+  const weights = options.weights || FSRS6_DEFAULT_WEIGHTS;
+  const maxIntervalDays = Math.max(
+    1,
+    Number(options.maxIntervalDays) || FSRS_DEFAULT_MAX_INTERVAL_DAYS
+  );
+  const safeRetention = clamp(desiredRetention, FSRS_MIN_RETENTION, FSRS_MAX_RETENTION);
+  const isHardMode = isHardIntensityRetention(safeRetention);
+  const minFloorDays = isHardMode ? FSRS_HARD_MIN_STABILITY_DAYS : FSRS_MIN_STABILITY_DAYS;
+
+  const card = normalizeFSRSCard(cardOrProgress);
+  const reps = Number(card.reps) || 0;
+  let nextStability = card.stability || 0;
+
+  if (nextStability <= 0 && (Number(card.level) || 0) <= 0) {
+    return {
+      stability: 0,
+      scheduledDays: 0,
+      newLevel: 0,
+      nextReviewAt: null,
+    };
+  }
+
+  if (nextStability <= 0) {
+    nextStability = migrateSM2ToFSRSState(card.level || 1, reps).stability;
+  }
+
+  // Convert single-review words smoothly between Standard S0 and Hard S0 (1-hour Good anchor)
+  if (isHardMode && reps <= 1 && nextStability > 0.4) {
+    nextStability = Math.max(minFloorDays, nextStability * FSRS_HARD_SCALE_RATIO);
+  } else if (!isHardMode && reps <= 1 && nextStability < 0.4 && card.state !== FSRS_STATE.RELEARNING) {
+    nextStability = clamp(nextStability / FSRS_HARD_SCALE_RATIO, minFloorDays, 12);
+  }
+
+  let scheduledDays = calculateNextIntervalDays(
+    nextStability,
+    safeRetention,
+    weights,
+    maxIntervalDays
+  );
+
+  if (card.state === FSRS_STATE.RELEARNING) {
+    scheduledDays = isHardMode
+      ? clamp(scheduledDays, 5 / (24 * 60), 0.125)
+      : clamp(nextStability, 15 / (24 * 60), 0.5);
+  } else if (reps <= 1 && card.state === FSRS_STATE.LEARNING && !isHardMode && safeRetention >= 0.88) {
+    scheduledDays = clamp(scheduledDays, 0.25, 1.5);
+  }
+
+  const anchorRaw =
+    card.lastReviewedAt ||
+    cardOrProgress?.last_reviewed_at ||
+    cardOrProgress?.created_at ||
+    options.now ||
+    Date.now();
+  const anchorMs = new Date(anchorRaw).getTime();
+  const baseMs = Number.isFinite(anchorMs) ? anchorMs : Date.now();
+  const minIntervalMs = isHardMode ? 5 * 60 * 1000 : 15 * 60 * 1000;
+  const intervalMs = Math.max(minIntervalMs, Math.round(scheduledDays * DAY_MS));
+  const nextReviewAt = new Date(baseMs + intervalMs);
+  const newLevel = Math.max(1, stabilityToMemoryLevel(Math.max(minFloorDays, nextStability), card.state));
+
+  return {
+    stability: Math.round(nextStability * 10000) / 10000,
+    scheduledDays: Math.round(scheduledDays * 10000) / 10000,
+    newLevel,
+    nextReviewAt,
+    intervalLabel: formatFSRSIntervalLabel(scheduledDays),
   };
 }
 
@@ -637,9 +810,13 @@ export function getWordRetrievability(word, now = new Date()) {
 
 export default {
   FSRS6_DEFAULT_WEIGHTS,
+  FSRS6_HARD_INITIAL_STABILITIES,
   FSRS_DEFAULT_RETENTION,
+  FSRS_INTENSITY_PRESETS,
   FSRS_RATING,
   FSRS_STATE,
+  getFSRSIntensityPreset,
+  isHardIntensityRetention,
   normalizeFSRSRating,
   ratingToKey,
   calculateRetrievability,
@@ -655,6 +832,7 @@ export default {
   formatFSRSIntervalLabel,
   normalizeFSRSCard,
   scheduleFSRSReview,
+  recalculateFSRSCardForRetention,
   previewFSRSIntervals,
   getWordRetrievability,
 };

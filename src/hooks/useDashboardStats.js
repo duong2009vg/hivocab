@@ -155,7 +155,12 @@ export function useDashboardStats() {
   // Keep dashboard streak and level distribution current after any learning mutation.
   useEffect(() => {
     const refreshStatsAfterMutation = () => fetchStats();
-    const events = ['hivocab:word-added', 'hivocab:words-bulk-added', 'hivocab:word-reviewed'];
+    const events = [
+      'hivocab:word-added',
+      'hivocab:words-bulk-added',
+      'hivocab:word-reviewed',
+      'hivocab:fsrs-retention-changed',
+    ];
     events.forEach((eventName) => window.addEventListener(eventName, refreshStatsAfterMutation));
     return () => {
       events.forEach((eventName) => window.removeEventListener(eventName, refreshStatsAfterMutation));
