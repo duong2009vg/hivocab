@@ -5,6 +5,8 @@
 import { useState, useCallback, useRef } from 'react';
 import { saveExerciseScore } from '../services/exercisesService.js';
 import { recordExamAttempt } from '../services/examHistoryService.js';
+import { awardActivityXp } from '../services/xpService.js';
+import { XP_SOURCES, calculateThptXp, getVietnamDateKey } from '../utils/xpConfig.js';
 
 const BEST_SCORES_KEY = 'thpt_best_scores';
 
@@ -233,6 +235,22 @@ export function useThptSession() {
       try {
         saveExerciseScore(currentExam.id, correctCount, totalQ);
       } catch (_) {}
+    }
+
+    const thptXp = calculateThptXp({
+      isExercise: Boolean(currentExam.is_exercise),
+      correct: correctCount,
+      total: totalQ,
+      answered: Object.keys(currentAnswers).length,
+      score,
+    });
+    if (thptXp > 0) {
+      void awardActivityXp({
+        source: currentExam.is_exercise ? XP_SOURCES.THPT_EXERCISE : XP_SOURCES.THPT_EXAM,
+        amount: thptXp,
+        sourceRef: `${currentExam.id}:${getVietnamDateKey()}`,
+        meta: { examId: currentExam.id, score, correct: correctCount, total: totalQ },
+      });
     }
     try {
       localStorage.setItem('thpt_progress_' + currentExam.id, JSON.stringify({

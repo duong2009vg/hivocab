@@ -45,6 +45,8 @@ import {
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
+import { awardActivityXp } from '../../services/xpService.js';
+import { XP_SOURCES, calculateStudioScoreXp, getVietnamDateKey } from '../../utils/xpConfig.js';
 import StudioVoiceRecorder from './StudioVoiceRecorder.jsx';
 import ChannelVideoRow from './ChannelVideoRow.jsx';
 
@@ -1251,8 +1253,30 @@ export function ShadowingTab({
                       externalSamplePlaying={samplePlaying}
                       onOpenSetup={onOpenSetup}
                       onScored={(data) => {
-                        const updated = saveShadowingCueScore(selectedClip.id, activeCueIdx, Math.round(data.score));
+                        const rounded = Math.round(data.score);
+                        const updated = saveShadowingCueScore(selectedClip.id, activeCueIdx, rounded);
                         setProgress({ ...updated });
+                        const cueXp = calculateStudioScoreXp('shadowing', rounded);
+                        const todayKey = getVietnamDateKey();
+                        if (cueXp > 0) {
+                          void awardActivityXp({
+                            source: XP_SOURCES.STUDIO_SHADOWING,
+                            amount: cueXp,
+                            sourceRef: `${selectedClip.id}:cue:${activeCueIdx}:${todayKey}`,
+                            meta: { clipId: selectedClip.id, cueIdx: activeCueIdx, score: rounded },
+                          });
+                        }
+                        const clipMap = updated.shadowingChecked?.[selectedClip.id] || {};
+                        const passedCount = Object.values(clipMap).filter((v) => Number(v) >= 60).length;
+                        const totalCues = Array.isArray(cues) ? cues.length : 0;
+                        if (totalCues >= 3 && passedCount >= Math.ceil(totalCues * 0.7)) {
+                          void awardActivityXp({
+                            source: XP_SOURCES.STUDIO_SHADOWING,
+                            amount: 40,
+                            sourceRef: `${selectedClip.id}:complete:${todayKey}`,
+                            meta: { clipId: selectedClip.id, passedCount, totalCues },
+                          });
+                        }
                       }}
                     />
                   ) : null
@@ -1281,6 +1305,15 @@ export function ShadowingTab({
                           onClick={() => {
                             const rep = compareShadowingWords(activeCue.text, activeDictValue);
                             setDictChecked((prev) => ({ ...prev, [activeCueIdx]: rep }));
+                            const dictXp = calculateStudioScoreXp('dictation', rep.score);
+                            if (dictXp > 0 && selectedClip?.id) {
+                              void awardActivityXp({
+                                source: XP_SOURCES.STUDIO_DICTATION,
+                                amount: dictXp,
+                                sourceRef: `shdict:${selectedClip.id}:${activeCueIdx}:${getVietnamDateKey()}`,
+                                meta: { clipId: selectedClip.id, cueIdx: activeCueIdx, score: rep.score },
+                              });
+                            }
                           }}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#4D6B53] text-white text-xs font-black border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] cursor-pointer min-h-[34px]"
                         >

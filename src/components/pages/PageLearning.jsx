@@ -41,6 +41,7 @@ export function PageLearning() {
     isComplete,
     progress,
     session,
+    lastXpResult,
     flashcardMode,
     setFlashcardMode,
     startSession,
@@ -480,6 +481,7 @@ export function PageLearning() {
             completedWords={session.completed}
             allWords={session.allWords}
             sessionStartTime={session.startTime}
+            xpResult={lastXpResult}
             onGoHome={goHome}
             onReviewFailedWords={handleReviewFailedWords}
             onPracticeAgain={handlePracticeAgain}

@@ -88,6 +88,9 @@ export function PageBilingualReading({ onReadingModeChange }) {
     prevGapItem,
     setCurrentGapIndex,
     switchPassage,
+    readingCompletedToday,
+    claimingReadingXp,
+    completeReading,
   } = useBilingualReading(selectedPassageId, { skipAutoResolve: true });
 
   // Notify App.jsx whether reader full-width focus mode is active (hides desktop sidebar & mobile bottom nav)
@@ -437,27 +440,58 @@ export function PageBilingualReading({ onReadingModeChange }) {
         {!loading && !error && passage && (
           <>
             {activeTab === 'reading' && (
-              <BilingualReadingView
-                passage={passage}
-                words={words}
-                enParas={enParas}
-                viParas={viParas}
-                totalParas={totalParas}
-                viewMode={viewMode}
-                fontSize={fontSize}
-                vocabRegex={vocabRegex}
-                vocabMap={vocabMap}
-                showHighlights={showHighlights}
-                showVocabSidebar={showVocabSidebar}
-                onToggleVocabSidebar={toggleVocabSidebar}
-                curtainMode={curtainMode}
-                revealedParas={revealedParas}
-                selectedVocabWord={selectedVocabWord}
-                onToggleCurtain={toggleParaCurtain}
-                onRevealAll={revealAllParas}
-                onHideAll={hideAllParas}
-                onWordClick={openVocabTooltip}
-              />
+              <>
+                <BilingualReadingView
+                  passage={passage}
+                  words={words}
+                  enParas={enParas}
+                  viParas={viParas}
+                  totalParas={totalParas}
+                  viewMode={viewMode}
+                  fontSize={fontSize}
+                  vocabRegex={vocabRegex}
+                  vocabMap={vocabMap}
+                  showHighlights={showHighlights}
+                  showVocabSidebar={showVocabSidebar}
+                  onToggleVocabSidebar={toggleVocabSidebar}
+                  curtainMode={curtainMode}
+                  revealedParas={revealedParas}
+                  selectedVocabWord={selectedVocabWord}
+                  onToggleCurtain={toggleParaCurtain}
+                  onRevealAll={revealAllParas}
+                  onHideAll={hideAllParas}
+                  onWordClick={openVocabTooltip}
+                />
+                <div className="max-w-4xl mx-auto mt-6 mb-10 px-4 py-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="text-center sm:text-left">
+                    <div className="text-sm font-black text-[#382E2B]">
+                      {readingCompletedToday
+                        ? 'Bạn đã hoàn thành bài đọc này hôm nay!'
+                        : 'Đọc xong bài song ngữ này?'}
+                    </div>
+                    <div className="text-xs font-semibold text-[#6E6259]">
+                      {readingCompletedToday
+                        ? 'Đã cộng +30 EXP vào bảng xếp hạng học tập.'
+                        : 'Xác nhận hoàn thành để tích lũy +30 EXP vào Bảng xếp hạng.'}
+                    </div>
+                  </div>
+                  <CrayonButton
+                    variant={readingCompletedToday ? 'secondary' : 'primary'}
+                    size="md"
+                    disabled={readingCompletedToday || claimingReadingXp}
+                    onClick={completeReading}
+                    className="shrink-0"
+                  >
+                    <span>
+                      {readingCompletedToday
+                        ? '✓ Đã nhận +30 EXP'
+                        : claimingReadingXp
+                          ? 'Đang cộng EXP...'
+                          : 'Hoàn thành bài đọc (+30 EXP)'}
+                    </span>
+                  </CrayonButton>
+                </div>
+              </>
             )}
 
             {activeTab === 'gap-fill' && (

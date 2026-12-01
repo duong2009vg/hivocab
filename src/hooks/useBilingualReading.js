@@ -3,6 +3,8 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getPassage, getWordsInPassage, checkProAccess } from '../services/db.js';
+import { awardActivityXp } from '../services/xpService.js';
+import { XP_SOURCES, calculateBilingualGapFillXp, getVietnamDateKey } from '../utils/xpConfig.js';
 import { playSound, speakWord } from '../utils/bilingualSoundUtils.js';
 
 // In-memory cache across component mounts (instant 0ms switching)
@@ -54,6 +56,56 @@ export function useBilingualReading(initialPassageId = null, options = {}) {
   const [gapItems, setGapItems] = useState([]);
   const [currentGapIndex, setCurrentGapIndex] = useState(0);
   const completeSoundPlayedRef = useRef(false);
+
+  // Reading completion EXP tracking
+  const readingStartedAtRef = useRef(Date.now());
+  const [readingCompletedToday, setReadingCompletedToday] = useState(false);
+  const [claimingReadingXp, setClaimingReadingXp] = useState(false);
+
+  useEffect(() => {
+    readingStartedAtRef.current = Date.now();
+    if (!passageId) {
+      setReadingCompletedToday(false);
+      return;
+    }
+    try {
+      const key = `hi_bilingual_read_xp_${passageId}_${getVietnamDateKey()}`;
+      setReadingCompletedToday(localStorage.getItem(key) === '1');
+    } catch {
+      setReadingCompletedToday(false);
+    }
+  }, [passageId]);
+
+  const completeReading = useCallback(async () => {
+    if (!passageId || readingCompletedToday || claimingReadingXp) return { awarded: 0 };
+    const elapsedSec = Math.floor((Date.now() - readingStartedAtRef.current) / 1000);
+    if (elapsedSec < 30) {
+      const waitSec = 30 - elapsedSec;
+      if (typeof window !== 'undefined' && typeof window.showHiToast === 'function') {
+        window.showHiToast(`Hãy đọc kỹ bài thêm ${waitSec} giây nữa để nhận +30 EXP nhé!`, 'info');
+      }
+      return { awarded: 0, tooFast: true, waitSec };
+    }
+    setClaimingReadingXp(true);
+    try {
+      const todayKey = getVietnamDateKey();
+      const res = await awardActivityXp({
+        source: XP_SOURCES.BILINGUAL_READING,
+        amount: 30,
+        sourceRef: `${passageId}:${todayKey}`,
+        meta: { passageId, title: passage?.title || '' },
+      });
+      setReadingCompletedToday(true);
+      try {
+        localStorage.setItem(`hi_bilingual_read_xp_${passageId}_${todayKey}`, '1');
+      } catch {
+        /* ignore storage errors */
+      }
+      return res;
+    } finally {
+      setClaimingReadingXp(false);
+    }
+  }, [passageId, passage?.title, readingCompletedToday, claimingReadingXp]);
 
   // Sync external initialPassageId updates (e.g. selecting/exiting passage from Hub)
   useEffect(() => {
@@ -487,6 +539,15 @@ export function useBilingualReading(initialPassageId = null, options = {}) {
         if (remaining.length === 0 && !completeSoundPlayedRef.current) {
           completeSoundPlayedRef.current = true;
           playSound('complete');
+          const gapXp = calculateBilingualGapFillXp(gapItems.length, gapItems.length);
+          if (gapXp > 0 && passageId) {
+            void awardActivityXp({
+              source: XP_SOURCES.BILINGUAL_GAPFILL,
+              amount: gapXp,
+              sourceRef: `${passageId}:${getVietnamDateKey()}`,
+              meta: { passageId, totalGaps: gapItems.length },
+            });
+          }
         } else {
           // Auto advance after 700ms
           setTimeout(() => {
@@ -620,6 +681,10 @@ export function useBilingualReading(initialPassageId = null, options = {}) {
     nextGapItem,
     prevGapItem,
     switchPassage,
+    // Reading completion EXP
+    readingCompletedToday,
+    claimingReadingXp,
+    completeReading,
   };
 }
 

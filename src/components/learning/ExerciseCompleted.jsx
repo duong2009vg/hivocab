@@ -6,6 +6,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Trophy, RotateCcw, ArrowLeft, Home, Zap, Clock, Target, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
+import { calculateVocabSessionXp, getRankTierInfo } from '../../utils/xpConfig.js';
 
 function ratingLabel(w) {
   if (w.skipped) return { text: 'Bỏ qua', cls: 'bg-stone-100 text-stone-700 border border-stone-300' };
@@ -56,6 +57,7 @@ export default function ExerciseCompleted({
   completedWords = [],
   allWords = [],
   sessionStartTime = null,
+  xpResult = null,
   onGoHome,
   onReviewFailedWords,
   onPracticeAgain,
@@ -94,10 +96,18 @@ export default function ExerciseCompleted({
 
   const accuracyPct = totalCompleted > 0 ? Math.round((firstAttemptCorrectCount / totalCompleted) * 100) : 100;
 
-  // XP calculation (+5 XP per word mastered + bonus for high accuracy)
+  // Unified XP calculation matching backend award_xp
   const xpEarned = useMemo(() => {
-    return totalCompleted * 5 + Math.round((accuracyPct / 100) * 10);
-  }, [totalCompleted, accuracyPct]);
+    if (xpResult && Number.isFinite(Number(xpResult.awarded)) && xpResult.awarded > 0) {
+      return Number(xpResult.awarded);
+    }
+    return calculateVocabSessionXp(totalCompleted, accuracyPct);
+  }, [xpResult, totalCompleted, accuracyPct]);
+
+  const rankInfo = useMemo(() => {
+    if (!xpResult || !Number.isFinite(Number(xpResult.totalXp))) return null;
+    return getRankTierInfo(xpResult.totalXp);
+  }, [xpResult]);
 
   // Mastery Breakdown counts
   const easyCount = useMemo(() => completedWords.filter((w) => w.rating === 'easy').length, [completedWords]);
@@ -170,6 +180,42 @@ export default function ExerciseCompleted({
             <span className="text-lg sm:text-2xl font-black text-[#D97706] font-mono">+{xpEarned} XP</span>
           </div>
         </div>
+
+        {/* ── Live Rank Tier Progress Bar (synced from award_xp) ── */}
+        {rankInfo && (
+          <div className="w-full mb-4 px-3.5 py-2.5 rounded-2xl bg-[#FAF5EB] border-2 border-[#3D352E] text-left space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+              <span className="inline-flex items-center gap-1.5 text-[#382E2B]">
+                <span>{rankInfo.current.emoji}</span>
+                <span>Hạng {rankInfo.current.name}</span>
+                {xpResult?.leveledUp && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#DE5D53] text-white text-[10px] font-black animate-pulse">
+                    THĂNG HẠNG!
+                  </span>
+                )}
+              </span>
+              <span className="font-mono text-[#D97706] tabular-nums">
+                {rankInfo.totalXp.toLocaleString('vi-VN')} EXP
+              </span>
+            </div>
+            <div className="w-full h-2.5 bg-[#EBDDCB] rounded-full p-0.5 border border-[#3D352E] overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-700"
+                style={{ width: `${rankInfo.progressPct}%`, backgroundColor: rankInfo.current.barColor }}
+              />
+            </div>
+            <div className="text-[11px] font-semibold text-[#6E6259] flex items-center justify-between">
+              {rankInfo.next ? (
+                <>
+                  <span>Còn +{rankInfo.xpToNextTier.toLocaleString('vi-VN')} EXP lên {rankInfo.next.emoji} {rankInfo.next.name}</span>
+                  <span className="font-bold tabular-nums">{rankInfo.progressPct}%</span>
+                </>
+              ) : (
+                <span>Bạn đã chạm đỉnh Huyền Thoại!</span>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* ── Mastery Breakdown Pills ── */}
         <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap mb-4 text-xs font-bold">

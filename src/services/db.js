@@ -1308,6 +1308,20 @@ export async function addWord(topicIdOrObj, options = {}) {
   clearTopicCache();
   MEM.topicsAt = 0;
 
+  if (data?.id) {
+    import('./xpService.js')
+      .then(({ awardActivityXp }) =>
+        awardActivityXp({
+          source: 'vocab_save',
+          amount: 3,
+          sourceRef: data.id,
+          meta: { word: data.word },
+          silentToast: true,
+        })
+      )
+      .catch(() => {});
+  }
+
   return data;
 }
 

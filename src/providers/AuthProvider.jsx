@@ -57,7 +57,7 @@ export function AuthProvider({ children }) {
     try {
       const { data, error: err } = await supabase
         .from('profiles')
-        .select('id, email, full_name, role, tier, subscription_plan, subscription_status, subscription_started_at, subscription_expires_at, fsrs_desired_retention, created_at')
+        .select('id, email, full_name, role, tier, subscription_plan, subscription_status, subscription_started_at, subscription_expires_at, fsrs_desired_retention, total_xp, rank_tier, created_at')
         .eq('id', userId)
         .maybeSingle();
 
@@ -97,6 +97,27 @@ export function AuthProvider({ children }) {
     }
     return null;
   }, [user?.id, fetchProfile]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const handleXpAwarded = (e) => {
+      const detail = e?.detail;
+      if (!detail || detail.guest) return;
+      if (Number.isFinite(Number(detail.totalXp))) {
+        setProfile((prev) =>
+          prev
+            ? {
+                ...prev,
+                total_xp: Number(detail.totalXp),
+                rank_tier: detail.rankTier || prev.rank_tier,
+              }
+            : prev
+        );
+      }
+    };
+    window.addEventListener('hivocab:xp-awarded', handleXpAwarded);
+    return () => window.removeEventListener('hivocab:xp-awarded', handleXpAwarded);
+  }, []);
 
   useEffect(() => {
     // 1. Get current session immediately from localStorage (synchronous in practice)

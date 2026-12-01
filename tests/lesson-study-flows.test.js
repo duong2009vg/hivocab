@@ -843,6 +843,7 @@ export async function runLessonStudyFlowsTests() {
     );
 
     assert(
+      exerciseCompletedContent.includes('calculateVocabSessionXp(totalCompleted, accuracyPct)') ||
       exerciseCompletedContent.includes('totalCompleted * 5 + Math.round((accuracyPct / 100) * 10)'),
       'T1.12.2: Production ExerciseCompleted.jsx calculates XP earned (+5 per word + accuracy bonus)'
     );

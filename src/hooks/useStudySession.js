@@ -5,6 +5,8 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient.js';
 import { reviewWord, logStudySession } from '../services/db.js';
+import { awardActivityXp } from '../services/xpService.js';
+import { XP_SOURCES, calculateVocabSessionXp } from '../utils/xpConfig.js';
 import {
   generateMCQQuestion,
   MCQ_SUBTYPES,
@@ -243,9 +245,11 @@ function createQueueItem(word, allowedType = null, allWords = [], flashcardMode 
 
 export function useStudySession() {
   const [session, setSession] = useState(createInitialState);
+  const [lastXpResult, setLastXpResult] = useState(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const sessionLoggedRef = useRef(false);
+  const sessionIdRef = useRef(null);
   const pendingSavesRef = useRef(new Set());
   const savedWordsCountRef = useRef(0);
   const lastSyncErrorToastAtRef = useRef(0);
@@ -323,6 +327,27 @@ export function useStudySession() {
         });
       }
 
+      const completedList = sessionRef.current?.completed || [];
+      const totalDone = completedList.length || count;
+      const firstTryCorrect = completedList.filter(
+        (w) => w.rating === 'easy' || (w.rating === 'good' && (!w.attempts || w.attempts <= 1))
+      ).length;
+      const accuracyPct = totalDone > 0 ? Math.round((firstTryCorrect / totalDone) * 100) : 100;
+      const xpAmount = calculateVocabSessionXp(totalDone, accuracyPct);
+
+      if (xpAmount > 0 && !cancelled) {
+        const xpRes = await awardActivityXp({
+          source: XP_SOURCES.VOCAB_SESSION,
+          amount: xpAmount,
+          sourceRef: sessionIdRef.current || `vocab_${Date.now()}`,
+          meta: { words: totalDone, accuracyPct },
+          silentToast: true,
+        });
+        if (!cancelled) {
+          setLastXpResult(xpRes);
+        }
+      }
+
       if (!cancelled && typeof window !== 'undefined') {
         window.dispatchEvent(
           new CustomEvent('hivocab:study-session-completed', {
@@ -344,6 +369,8 @@ export function useStudySession() {
   // ── startSession ────────────────────────────────────────────────────────────
   const startSession = useCallback((words, allowedType = null, flashcardMode = null) => {
     sessionLoggedRef.current = false;
+    sessionIdRef.current = `vocab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    setLastXpResult(null);
     pendingSavesRef.current.clear();
     savedWordsCountRef.current = 0;
     if (!words || words.length === 0) return;
@@ -756,6 +783,7 @@ export function useStudySession() {
   return {
     // State
     session,
+    lastXpResult,
     flashcardMode: session.flashcardMode,
     currentItem,
     isComplete,

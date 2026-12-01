@@ -3,6 +3,8 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Volume2, Sparkles } from 'lucide-react';
 import { playStudioTts, prewarmStudioBackend } from '../../services/studioService.js';
 import { useAuth } from '../../providers/AuthProvider.jsx';
+import { awardActivityXp } from '../../services/xpService.js';
+import { XP_SOURCES, calculateStudioScoreXp } from '../../utils/xpConfig.js';
 import StudioVoiceRecorder from './StudioVoiceRecorder.jsx';
 
 export function IpaLabTab({ phonemeData, minimalPairsData, voice, onOpenSetup }) {
@@ -84,6 +86,16 @@ export function IpaLabTab({ phonemeData, minimalPairsData, voice, onOpenSetup })
           voice={voice}
           compact
           onOpenSetup={onOpenSetup}
+          onScored={(data) => {
+            const ipaXp = calculateStudioScoreXp('ipa', Math.round(data?.score || 0));
+            if (ipaXp > 0) {
+              void awardActivityXp({
+                source: XP_SOURCES.STUDIO_IPA,
+                amount: ipaXp,
+                meta: { mode: 'sandbox', score: Math.round(data?.score || 0) },
+              });
+            }
+          }}
         />
       </div>
 
@@ -213,6 +225,16 @@ export function IpaLabTab({ phonemeData, minimalPairsData, voice, onOpenSetup })
                 voice={voice}
                 compact
                 onOpenSetup={onOpenSetup}
+                onScored={(data) => {
+                  const ipaXp = calculateStudioScoreXp('ipa', Math.round(data?.score || 0));
+                  if (ipaXp > 0) {
+                    void awardActivityXp({
+                      source: XP_SOURCES.STUDIO_IPA,
+                      amount: ipaXp,
+                      meta: { mode: 'ipa_sound', soundId: activeSound?.id, score: Math.round(data?.score || 0) },
+                    });
+                  }
+                }}
               />
             </div>
           )}

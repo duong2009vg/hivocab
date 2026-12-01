@@ -33,7 +33,10 @@ import { useRoute } from '../../router/RouteContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
 import { getWordsDueForReview } from '../../services/db.js';
+import { awardActivityXp } from '../../services/xpService.js';
+import { XP_SOURCES, getRankTierInfo, getVietnamDateKey } from '../../utils/xpConfig.js';
 import { IeltsGoalModal, getIeltsVocabStandard } from '../modals/IeltsGoalModal.jsx';
+import { LeaderboardCard } from '../dashboard/LeaderboardCard.jsx';
 import {
   CrayonCard,
   CrayonButton,
@@ -799,6 +802,26 @@ export function PageDashboard() {
   }, [todayStudyCount, questState, total, wordsDueCount]);
 
   const completedQuestsCount = dailyQuests.filter((q) => q.done).length;
+  const myRankInfo = useMemo(() => getRankTierInfo(profile?.total_xp || 0), [profile?.total_xp]);
+
+  // Award +30 EXP once per day when user completes all 3/3 Daily Quests
+  useEffect(() => {
+    if (!user?.id || dailyQuests.length === 0 || completedQuestsCount < dailyQuests.length) return;
+    const vnToday = getVietnamDateKey();
+    const storageKey = `hi_daily_quests_xp_${vnToday}`;
+    try {
+      if (localStorage.getItem(storageKey) === '1') return;
+      localStorage.setItem(storageKey, '1');
+    } catch {
+      /* ignore */
+    }
+    void awardActivityXp({
+      source: XP_SOURCES.DAILY_QUEST,
+      amount: 30,
+      sourceRef: `daily_3_quests:${vnToday}`,
+      meta: { completedQuestsCount },
+    });
+  }, [user?.id, completedQuestsCount, dailyQuests.length]);
 
   const updateQuestFlag = useCallback(
     (key, value) => {
@@ -900,10 +923,18 @@ export function PageDashboard() {
       <div className="block lg:hidden w-full">
         <div className="w-full max-w-[430px] min-h-screen flex flex-col px-5 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] relative mx-auto bg-[#FAF5EB] pwa-safe-top">
           {/* Header Section */}
-          <section className="mt-1 mb-3 flex items-center justify-between">
-            <div className="inline-flex items-center space-x-1.5 bg-[#3D352E] text-white py-2 px-4 rounded-full shadow-[0_2px_0px_#211A14]">
-              <Flame className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="text-sm font-bold tracking-wide">{streak} Ngày giữ lửa</span>
+          <section className="mt-1 mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div className="inline-flex items-center space-x-1.5 bg-[#3D352E] text-white py-2 px-3.5 rounded-full shadow-[0_2px_0px_#211A14] shrink-0">
+                <Flame className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="text-xs sm:text-sm font-bold tracking-wide">{streak} ngày</span>
+              </div>
+              {user && (
+                <div className="inline-flex items-center gap-1 bg-[#FEF6E0] text-[#9A5B06] py-1.5 px-3 rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-xs font-extrabold tabular-nums truncate">
+                  <span>{myRankInfo.current.emoji}</span>
+                  <span>{myRankInfo.totalXp.toLocaleString('vi-VN')} EXP</span>
+                </div>
+              )}
             </div>
             <button
               aria-label="Tài khoản"
@@ -1107,6 +1138,12 @@ export function PageDashboard() {
             onToggle={handleToggleQuest}
             onAction={handleQuestAction}
             variant="mobile"
+          />
+
+          {/* EXP Leaderboard Card (Mobile) */}
+          <LeaderboardCard
+            variant="mobile"
+            onRequireLogin={() => navigateTo('login')}
           />
 
           {/* Compact Tabbed Secondary Panel (Lịch học | Từ hôm nay | Mục tiêu IELTS) */}
@@ -1372,6 +1409,16 @@ export function PageDashboard() {
                   <Flame className="w-4 h-4 text-[#DE5D53] shrink-0 inline" />
                   <span>{streak} ngày</span>
                 </div>
+
+                {user && (
+                  <div
+                    title={`Hạng ${myRankInfo.current.name} · ${myRankInfo.totalXp.toLocaleString('vi-VN')} EXP`}
+                    className="hidden xl:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FEF6E0] text-[#9A5B06] font-extrabold tabular-nums text-xs xl:text-sm border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] whitespace-nowrap shrink-0"
+                  >
+                    <span>{myRankInfo.current.emoji}</span>
+                    <span>{myRankInfo.totalXp.toLocaleString('vi-VN')} EXP</span>
+                  </div>
+                )}
 
                 <CrayonButton
                   variant="secondary"
@@ -1652,6 +1699,12 @@ export function PageDashboard() {
                     })}
                   </div>
                 </CrayonCard>
+
+                {/* EXP Leaderboard Card (Desktop) */}
+                <LeaderboardCard
+                  variant="desktop"
+                  onRequireLogin={() => navigateTo('login')}
+                />
 
                 {/* THPT Exam Roadmap Card */}
                 <section className="dashboard-desktop-card bg-gradient-to-r from-[#eef4ee] to-[#f7eee4] rounded-3xl p-6 crayon-border relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-5">

@@ -271,7 +271,11 @@ assert(exerciseResultModalContent.includes('M5 13l4 4L19 7') && exerciseResultMo
 const exerciseCompletedPath = path.resolve(rootDir, 'src/components/learning/ExerciseCompleted.jsx');
 const exerciseCompletedContent = fs.readFileSync(exerciseCompletedPath, 'utf8');
 assert(exerciseCompletedContent.includes('Math.round((firstAttemptCorrectCount / totalCompleted) * 100)'), 'ExerciseCompleted.jsx: Implements genuine accuracy percentage calculation');
-assert(exerciseCompletedContent.includes('totalCompleted * 5 + Math.round((accuracyPct / 100) * 10)'), 'ExerciseCompleted.jsx: Implements genuine XP earned bonus formula');
+assert(
+  exerciseCompletedContent.includes('calculateVocabSessionXp(totalCompleted, accuracyPct)') ||
+  exerciseCompletedContent.includes('totalCompleted * 5 + Math.round((accuracyPct / 100) * 10)'),
+  'ExerciseCompleted.jsx: Implements genuine XP earned bonus formula'
+);
 assert(exerciseCompletedContent.includes('function ratingLabel(w)'), 'ExerciseCompleted.jsx: Implements word mastery breakdown rating labels');
 assert(exerciseCompletedContent.includes('onReviewFailedWords'), 'ExerciseCompleted.jsx: Binds onReviewFailedWords ("Học lại từ sai")');
 assert(exerciseCompletedContent.includes('onPracticeAgain') && exerciseCompletedContent.includes('onBackToLesson') && exerciseCompletedContent.includes('onGoHome'), 'ExerciseCompleted.jsx: Binds navigation callbacks (onPracticeAgain, onBackToLesson, onGoHome)');
@@ -317,6 +321,13 @@ const { runSubscriptionTiersTests } = await import('../tests/subscription-tiers.
 const subResults = await runSubscriptionTiersTests();
 totalTests += subResults.totalTests;
 passedTests += subResults.passedTests;
+
+// 9.8 App-wide EXP & 7-Tier Ranking Test Suite
+console.log('\n9.8 Running App-wide EXP & 7-Tier Ranking Test Suite:');
+const { runXpRankingTests } = await import('../tests/xp-ranking.test.js');
+const xpResults = await runXpRankingTests();
+totalTests += xpResults.totalTests;
+passedTests += xpResults.passedTests;
 
 // Summary
 console.log('\n=======================================================');

@@ -27,6 +27,8 @@ import {
   prewarmStudioBackend,
 } from '../../services/studioService.js';
 import { useAuth } from '../../providers/AuthProvider.jsx';
+import { awardActivityXp } from '../../services/xpService.js';
+import { XP_SOURCES, calculateStudioScoreXp, getVietnamDateKey } from '../../utils/xpConfig.js';
 import StudioVoiceRecorder from './StudioVoiceRecorder.jsx';
 
 export function DictationTab({ catalog, voice, onOpenSetup }) {
@@ -130,6 +132,27 @@ export function DictationTab({ catalog, voice, onOpenSetup }) {
       const key = getSentenceProgressKey(activeLesson, sentenceIndex);
       const updated = saveDictationScore(activeLesson.id, key, res.score);
       setProgress(updated);
+      const lineXp = calculateStudioScoreXp('dictation', res.score);
+      const todayKey = getVietnamDateKey();
+      if (lineXp > 0) {
+        void awardActivityXp({
+          source: XP_SOURCES.STUDIO_DICTATION,
+          amount: lineXp,
+          sourceRef: `${activeLesson.id}:${key}:${todayKey}`,
+          meta: { lessonId: activeLesson.id, key, score: res.score },
+        });
+      }
+      const lessonScores = updated.dictation?.[activeLesson.id] || {};
+      const doneCnt = Object.values(lessonScores).filter((v) => Number(v) >= 80).length;
+      const totalLines = Array.isArray(activeLesson.lines) ? activeLesson.lines.length : 0;
+      if (totalLines > 0 && doneCnt >= totalLines) {
+        void awardActivityXp({
+          source: XP_SOURCES.STUDIO_DICTATION,
+          amount: 35,
+          sourceRef: `${activeLesson.id}:complete:${todayKey}`,
+          meta: { lessonId: activeLesson.id, totalLines },
+        });
+      }
     }
   };
 
@@ -460,8 +483,18 @@ export function DictationTab({ catalog, voice, onOpenSetup }) {
                 voice={voice}
                 onOpenSetup={onOpenSetup}
                 onScored={(data) => {
+                  const rounded = Math.round(data.score);
                   const key = `${activeLesson.id}:${getSentenceProgressKey(activeLesson, sentenceIndex)}`;
-                  savePronunciationScore(key, Math.round(data.score));
+                  savePronunciationScore(key, rounded);
+                  const speakXp = calculateStudioScoreXp('shadowing', rounded);
+                  if (speakXp > 0) {
+                    void awardActivityXp({
+                      source: XP_SOURCES.STUDIO_SHADOWING,
+                      amount: speakXp,
+                      sourceRef: `dictspeak:${key}:${getVietnamDateKey()}`,
+                      meta: { lessonId: activeLesson.id, score: rounded },
+                    });
+                  }
                 }}
               />
             </div>
