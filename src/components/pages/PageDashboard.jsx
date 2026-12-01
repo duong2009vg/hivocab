@@ -6,14 +6,12 @@ import {
   Target,
   Flag,
   BookOpen,
-  BookOpenText,
   ArrowRight,
   ArrowUpRight,
   Search,
   Plus,
   Bell,
   Play,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -32,7 +30,8 @@ import { useDashboardStats } from '../../hooks/useDashboardStats.js';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
-import { getWordsDueForReview } from '../../services/db.js';
+import { getWordsDueForReview, getFSRSDesiredRetention } from '../../services/db.js';
+import { getFSRSLevelIntervals } from '../../utils/fsrs.js';
 import { awardActivityXp } from '../../services/xpService.js';
 import { XP_SOURCES, getRankTierInfo, getVietnamDateKey } from '../../utils/xpConfig.js';
 import { IeltsGoalModal, getIeltsVocabStandard } from '../modals/IeltsGoalModal.jsx';
@@ -44,6 +43,15 @@ import {
   CrayonTabs,
   CrayonInput,
 } from '../ui/crayon/index.jsx';
+
+const LEVEL_BAR_FILLS = {
+  0: 'bg-[#8fa4b8]',
+  1: 'bg-[#ea7349]',
+  2: 'bg-[#e5a13c]',
+  3: 'bg-[#5b8fb9]',
+  4: 'bg-[#8f7fb2]',
+  5: 'bg-[#6e9b6a]',
+};
 
 const DAILY_WORDS_POOL = [
   {
@@ -330,72 +338,6 @@ function DailyWordCard({
   );
 }
 
-function QuickHubSection({ items, onSelectItem, variant = 'desktop' }) {
-  const isMobile = variant === 'mobile';
-
-  return (
-    <section
-      className={
-        isMobile
-          ? 'mb-4'
-          : 'dashboard-desktop-card bg-white rounded-3xl p-5 lg:p-6 crayon-border shadow-crayonSm space-y-3.5'
-      }
-    >
-      <div className="flex items-center justify-between mb-2.5 lg:mb-0">
-        <div>
-          <h3 className="text-base lg:text-lg font-black text-crayonText font-quicksand flex items-center gap-2">
-            <Sparkles className="w-4 h-4 lg:w-5 lg:h-5 text-terracotta shrink-0" />
-            <span>Học nhanh hôm nay</span>
-          </h3>
-          {!isMobile && (
-            <p className="text-xs text-softMuted">
-              Truy cập ngay 4 không gian rèn luyện trọng tâm của HiVocab
-            </p>
-          )}
-        </div>
-        <span className="text-[11px] font-extrabold text-[#6A5A50] bg-[#FAF5EB] px-2.5 py-1 rounded-full border border-[#DECDBB]">
-          4 kỹ năng
-        </span>
-      </div>
-
-      <div className={isMobile ? 'grid grid-cols-2 gap-2.5' : 'grid grid-cols-2 lg:grid-cols-4 gap-3'}>
-        {items.map((item) => {
-          const IconComponent = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectItem(item)}
-              className="group text-left rounded-2xl border-2 border-[#382E2B] bg-[#FFFDF9] hover:bg-[#FAF5EB] p-3.5 shadow-[2px_3px_0px_#382E2B] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 flex flex-col justify-between gap-2.5 cursor-pointer"
-            >
-              <div className="flex items-start justify-between gap-2 w-full">
-                <span
-                  className={`w-9 h-9 rounded-xl ${item.iconBoxClass} border-2 border-[#382E2B] flex items-center justify-center shrink-0`}
-                >
-                  <IconComponent className="w-4 h-4" />
-                </span>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${item.badgeClass} whitespace-nowrap`}
-                >
-                  {item.badge}
-                </span>
-              </div>
-              <div>
-                <div className="text-sm font-extrabold text-[#382E2B] leading-tight group-hover:text-[#D95D39] transition-colors">
-                  {item.title}
-                </div>
-                <div className="text-[11px] font-semibold text-[#6E6259] mt-0.5 leading-snug">
-                  {item.subtitle}
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 function DailyQuestsCard({ quests, completedCount, onToggle, onAction, variant = 'desktop' }) {
   const isMobile = variant === 'mobile';
   const progressPct = Math.round((completedCount / quests.length) * 100);
@@ -511,7 +453,19 @@ export function PageDashboard() {
   const [isBellOpen, setIsBellOpen] = useState(false);
   const [bellSeen, setBellSeen] = useState(false);
   const [mobileSecondaryTab, setMobileSecondaryTab] = useState('calendar');
+  const [desiredRetention, setDesiredRetention] = useState(() => getFSRSDesiredRetention());
   const bellRef = useRef(null);
+
+  useEffect(() => {
+    const syncRetention = () => setDesiredRetention(getFSRSDesiredRetention());
+    window.addEventListener('hivocab:fsrs-retention-changed', syncRetention);
+    return () => window.removeEventListener('hivocab:fsrs-retention-changed', syncRetention);
+  }, []);
+
+  const LEVEL_INTERVALS = useMemo(
+    () => getFSRSLevelIntervals(desiredRetention),
+    [desiredRetention]
+  );
 
   const todayKey = useMemo(() => getLocalDateKey(), []);
   const [questState, setQuestState] = useState(() => readDailyQuests(todayKey));
@@ -618,8 +572,8 @@ export function PageDashboard() {
   );
 
   const getBarHeight = (count) => {
-    if (!count || count === 0) return '6px';
-    return `${Math.max(14, Math.round((count / maxLevelCount) * 100))}%`;
+    if (!count || count === 0) return '8px';
+    return `${Math.min(100, Math.max(16, Math.round((count / maxLevelCount) * 100)))}%`;
   };
 
   const handleLevelClick = (lvl) => {
@@ -673,68 +627,6 @@ export function PageDashboard() {
     }
     openModal('addWord');
   };
-
-  const handleOpenBilingual = useCallback(() => {
-    if (typeof window !== 'undefined') {
-      window._bilingualEntryOrigin = 'hub';
-      window._currentPassageId = null;
-      window.dispatchEvent(new CustomEvent('hi:bilingual-open-hub'));
-    }
-    navigateTo('bilingual-reading');
-  }, [navigateTo]);
-
-  const quickHubItems = useMemo(
-    () => [
-      {
-        id: 'studio',
-        title: 'Shadowing & Dictation',
-        subtitle: 'Nghe chép & chấm phát âm AI',
-        badge: 'Mới',
-        icon: Mic,
-        iconBoxClass: 'bg-[#D95D39] text-white',
-        badgeClass: 'bg-[#FCECE7] text-[#B8452A] border-[#E5B49A]',
-      },
-      {
-        id: 'topics',
-        title: 'Kho Chủ Đề',
-        subtitle: 'CAM, IELTS, THPT theo bài học',
-        badge: 'Tủ sách',
-        icon: FolderOpen,
-        iconBoxClass: 'bg-[#4D6B53] text-white',
-        badgeClass: 'bg-[#EAF3EB] text-[#35523B] border-[#A7C4AB]',
-      },
-      {
-        id: 'exercises',
-        title: 'Lộ trình THPT 2026',
-        subtitle: '48 đề thi & 29 chuyên đề 9+',
-        badge: '3 quyển',
-        icon: GraduationCap,
-        iconBoxClass: 'bg-[#2A7BA0] text-white',
-        badgeClass: 'bg-[#EAF4FB] text-[#226493] border-[#9ECBE0]',
-      },
-      {
-        id: 'bilingual',
-        title: 'Đọc Song Ngữ',
-        subtitle: 'Đọc Anh–Việt & điền từ ngữ cảnh',
-        badge: 'IELTS',
-        icon: BookOpenText,
-        iconBoxClass: 'bg-[#ECA43B] text-[#382E2B]',
-        badgeClass: 'bg-[#FEF6E4] text-[#935D0B] border-[#E8C57B]',
-      },
-    ],
-    []
-  );
-
-  const handleSelectQuickHub = useCallback(
-    (item) => {
-      if (item.id === 'bilingual') {
-        handleOpenBilingual();
-      } else {
-        navigateTo(item.id);
-      }
-    },
-    [handleOpenBilingual, navigateTo]
-  );
 
   const userName = profile?.full_name || user?.email?.split('@')[0] || 'bạn học';
   const greeting = useMemo(() => {
@@ -1046,9 +938,6 @@ export function PageDashboard() {
             </div>
           </section>
 
-          {/* Quick Hub (4 Core Features) */}
-          <QuickHubSection items={quickHubItems} onSelectItem={handleSelectQuickHub} variant="mobile" />
-
           {/* SRS Analytics Card — Crayon One Card */}
           <CrayonCard as="section" className="relative overflow-hidden mb-4">
             <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#E3D7C5]">
@@ -1347,7 +1236,10 @@ export function PageDashboard() {
         </div>
 
         {/* Mobile FAB — Add New Word (Crayon One Coral) */}
-        <div className="fixed bottom-[calc(5.65rem+env(safe-area-inset-bottom,0px))] right-4 z-40">
+        <div
+          style={{ bottom: 'calc(var(--mobile-nav-bottom, 14px) + 74px)' }}
+          className="fixed right-4 z-40"
+        >
           <button
             type="button"
             onClick={handleOpenAddWord}
@@ -1615,84 +1507,83 @@ export function PageDashboard() {
                   </div>
                 </CrayonCard>
 
-                {/* Quick Hub (4 Core Features) */}
-                <QuickHubSection items={quickHubItems} onSelectItem={handleSelectQuickHub} variant="desktop" />
-
-                {/* SRS Distribution Card (Classic Bar Design) */}
-                <CrayonCard as="section" padding="lg" className="dashboard-desktop-card space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-lg font-black text-[#382E2B] font-quicksand flex items-center gap-2">
-                        <RotateCcw className="w-5 h-5 text-[#4D6B53] shrink-0" />
-                        <span>Phân bố trí nhớ FSRS-6</span>
-                        <button
-                          type="button"
-                          onClick={() => openModal('srsExplainer')}
-                          aria-label="Tìm hiểu thuật toán FSRS-6"
-                          title="Giải thích 6 cấp độ FSRS-6"
-                          className="w-5 h-5 rounded-full border border-[#6E6259] text-[#6E6259] hover:bg-[#FAF5EB] hover:text-[#382E2B] text-xs flex items-center justify-center font-bold cursor-pointer transition-colors"
-                        >
-                          ?
-                        </button>
-                      </h3>
-                      <p className="text-xs text-[#6E6259]">
-                        Theo dõi mức độ khắc sâu vào trí nhớ dài hạn của bạn
-                      </p>
+                {/* SRS Distribution Card — Synced with PageVocabulary FSRS-6 Bar Design */}
+                <CrayonCard as="section" padding="lg" className="dashboard-desktop-card">
+                  <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-dashed border-[#E3D7C5] gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <RotateCcw className="w-5 h-5 text-[#5b8fb9] shrink-0" />
+                      <div className="min-w-0">
+                        <h3 className="text-base font-black text-[#382E2B] truncate">
+                          Tổng quan phân bổ trí nhớ FSRS-6
+                        </h3>
+                        <p className="text-xs text-[#6E6259] font-semibold truncate">
+                          Nhấn vào từng cột để xem nhanh từ vựng theo cấp độ ghi nhớ
+                        </p>
+                      </div>
                     </div>
+
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs font-extrabold tabular-nums bg-[#FAF5EB] text-[#382E2B] px-3 py-1 rounded-full border border-[#E3D7C5] whitespace-nowrap">
-                        Tổng cộng: {total.toLocaleString('vi-VN')} từ
+                      <span className="text-xs font-extrabold tabular-nums bg-[#FAF5EB] text-[#382E2B] px-2.5 py-1 rounded-full border border-[#E3D7C5] whitespace-nowrap">
+                        Tổng: {total.toLocaleString('vi-VN')} từ
                       </span>
                       <button
                         type="button"
                         onClick={() => navigateTo('vocabulary')}
-                        className="text-xs font-extrabold text-[#D95D39] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+                        className="text-xs font-extrabold text-[#D95D39] hover:underline inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
                       >
                         <span>Sổ từ</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
+                      <button
+                        type="button"
+                        onClick={refresh}
+                        className="p-1.5 rounded-lg text-[#6E6259] hover:bg-[#FAF5EB] hover:text-[#382E2B] transition-colors cursor-pointer"
+                        title="Làm mới dữ liệu"
+                        aria-label="Làm mới dữ liệu"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openModal('srsExplainer')}
+                        className="w-6 h-6 rounded-full border border-[#6E6259] text-[#6E6259] hover:bg-[#FAF5EB] hover:text-[#382E2B] text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
+                        title="Giải thích thuật toán FSRS-6"
+                        aria-label="Giải thích thuật toán FSRS-6"
+                      >
+                        ?
+                      </button>
                     </div>
                   </div>
-                  <div className="grid grid-cols-6 gap-2 sm:gap-3 pt-3">
+
+                  {/* 6 Classic Crayon Bars Grid (Synced with PageVocabulary) */}
+                  <div className="grid grid-cols-6 gap-3 items-end pt-1 text-center select-none">
                     {[0, 1, 2, 3, 4, 5].map((lvl) => {
                       const count = memoryLevels[`lv${lvl}`] || 0;
-                      let bg = '',
-                        border = '';
-                      if (lvl === 0) {
-                        bg = 'bg-gray-200';
-                        border = 'border border-dashed border-gray-400';
-                      } else if (lvl === 1) {
-                        bg = 'bg-terracotta';
-                        border = 'border-2 border-terracotta';
-                      } else if (lvl === 2) {
-                        bg = 'bg-warmAmber';
-                        border = 'border border-warmAmber';
-                      } else if (lvl === 3) {
-                        bg = 'bg-softBlue';
-                        border = 'border border-dashed border-softBlue';
-                      } else if (lvl === 4) {
-                        bg = 'bg-softPurple';
-                        border = 'border border-dashed border-softPurple';
-                      } else if (lvl === 5) {
-                        bg = 'bg-sage';
-                        border = 'border border-dashed border-sage';
-                      }
+                      const barFill = LEVEL_BAR_FILLS[lvl] || LEVEL_BAR_FILLS[0];
 
                       return (
                         <div
                           key={lvl}
                           onClick={() => handleLevelClick(lvl)}
-                          className="flex flex-col items-center justify-end h-32 cursor-pointer group"
+                          className="group flex flex-col items-center gap-1.5 cursor-pointer transition-transform hover:scale-102 active:scale-95"
+                          title={`Xem từ vựng cấp độ ${lvl}`}
                         >
-                          <div
-                            className={`w-full rounded-t-lg ${bg} ${border} transition-all group-hover:opacity-80`}
-                            style={{ height: getBarHeight(count) }}
-                          />
-                          <div className="text-center mt-2">
-                            <span className="block text-sm font-black text-[#382E2B] tabular-nums">
-                              {count}
+                          <span className="text-sm font-black tabular-nums text-[#6E6259] group-hover:text-[#D95D39] transition-colors">
+                            {count}
+                          </span>
+                          <div className="w-full max-w-[54px] h-24 rounded-2xl border-2 p-1.5 flex flex-col justify-end bg-[#F5EDE2] border-dashed border-[#D8C8B4] group-hover:bg-[#FCECE7] group-hover:border-[#382E2B] group-hover:border-solid group-hover:shadow-[2px_2px_0px_#382E2B] transition-all">
+                            <div
+                              className={`w-full rounded-xl transition-all duration-300 ${barFill}`}
+                              style={{ height: getBarHeight(count) }}
+                            />
+                          </div>
+                          <div className="text-xs font-black text-[#382E2B]">
+                            <span className="block group-hover:text-[#D95D39] transition-colors">
+                              Lvl {lvl}
                             </span>
-                            <span className="block text-[10px] text-[#6E6259]">Lv {lvl}</span>
+                            <span className="text-[10px] text-[#6E6259] font-semibold">
+                              {LEVEL_INTERVALS[lvl]}
+                            </span>
                           </div>
                         </div>
                       );

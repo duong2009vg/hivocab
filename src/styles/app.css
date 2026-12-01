@@ -741,7 +741,19 @@
     50% { transform: translateY(-4px) rotate(1deg); }
   }
 
-  /* ─── PWA & Mobile Safe Area Top Helpers ─── */
+  /* ─── PWA & Mobile Safe Area Helpers ─── */
+  :root {
+    --mobile-nav-bottom: 14px;
+  }
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    :root {
+      /* In iOS/Android Add-to-Home-Screen standalone mode, safe-area-inset-bottom
+         is 34px on FaceID iPhones and 16-24px on Android gesture nav. Subtracting
+         20px keeps the floating pill tight above the home bar instead of floating
+         way too high. */
+      --mobile-nav-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 20px));
+    }
+  }
   .pwa-safe-top {
     padding-top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px)) !important;
   }

@@ -68,6 +68,15 @@ export function MobileBottomNav() {
   const { user, isPaidPro: isPro, isPremium } = useAuth();
   const { currentRoute, navigateTo } = useRoute();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isNavHidden, setIsNavHidden] = useState(false);
+  const [isStandalonePwa, setIsStandalonePwa] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return Boolean(
+      window.matchMedia?.('(display-mode: standalone)')?.matches ||
+        window.matchMedia?.('(display-mode: fullscreen)')?.matches ||
+        window.navigator?.standalone === true
+    );
+  });
   const containerRef = useRef(null);
 
   const activeTab =
@@ -81,10 +90,92 @@ export function MobileBottomNav() {
 
   const isMoreRouteActive = MORE_ROUTE_IDS.has(activeTab);
 
-  // Close More popover on route change, outside tap, or Escape
+  // Track display-mode changes for iOS / Android PWA standalone
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(display-mode: standalone)');
+    const syncStandalone = () => {
+      setIsStandalonePwa(Boolean(mq.matches || window.navigator?.standalone === true));
+    };
+    syncStandalone();
+    mq.addEventListener?.('change', syncStandalone);
+    return () => mq.removeEventListener?.('change', syncStandalone);
+  }, []);
+
+  // Close More popover & reveal taskbar on route change
   useEffect(() => {
     setIsMoreOpen(false);
+    setIsNavHidden(false);
   }, [currentRoute]);
+
+  // Always show taskbar while the "+" More popover is open
+  useEffect(() => {
+    if (isMoreOpen) {
+      setIsNavHidden(false);
+    }
+  }, [isMoreOpen]);
+
+  // Smart scroll-aware taskbar: swipe UP (scroll down) -> hide; swipe DOWN (scroll up) -> show
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    let lastY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+    let accumDelta = 0;
+    let ticking = false;
+
+    const updateNavVisibility = () => {
+      ticking = false;
+      const currentY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+      const docHeight = document.documentElement.scrollHeight || 0;
+      const viewportHeight = window.innerHeight || 0;
+
+      // Always keep visible near top of page
+      if (currentY <= 24) {
+        accumDelta = 0;
+        setIsNavHidden(false);
+        lastY = currentY;
+        return;
+      }
+
+      // Avoid iOS rubber-band bounce flicker at very bottom
+      if (docHeight > viewportHeight + 40 && currentY + viewportHeight >= docHeight - 12) {
+        lastY = currentY;
+        return;
+      }
+
+      const delta = currentY - lastY;
+      lastY = currentY;
+      if (Math.abs(delta) < 1) return;
+
+      // Reset accumulator on direction reversal
+      if ((delta > 0 && accumDelta < 0) || (delta < 0 && accumDelta > 0)) {
+        accumDelta = 0;
+      }
+      accumDelta += delta;
+
+      // Finger swipes UP (scrolling down into content) -> hide
+      if (accumDelta >= 14 && currentY > 56) {
+        setIsNavHidden(true);
+        accumDelta = 0;
+      } else if (accumDelta <= -10) {
+        // Finger swipes DOWN (scrolling back up) -> show
+        setIsNavHidden(false);
+        accumDelta = 0;
+      }
+    };
+
+    const handleScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateNavVisibility);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isMoreOpen) return undefined;
@@ -169,6 +260,11 @@ export function MobileBottomNav() {
     );
   };
 
+  const navHidden = isNavHidden && !isMoreOpen;
+  const navBottomOffset = isStandalonePwa
+    ? 'max(8px, calc(env(safe-area-inset-bottom, 0px) - 20px))'
+    : 'var(--mobile-nav-bottom, 14px)';
+
   return (
     <div ref={containerRef} id="mobile-bottom-nav" className="lg:hidden">
       {/* Subtle Backdrop Scrim when More popover is open */}
@@ -185,7 +281,8 @@ export function MobileBottomNav() {
         <div
           role="dialog"
           aria-label="Khám phá thêm tính năng"
-          className="fixed bottom-[calc(5.4rem+env(safe-area-inset-bottom,0px))] left-3 right-3 max-w-[400px] mx-auto z-50 p-3.5 rounded-3xl bg-white/95 backdrop-blur-xl border-[1.5px] border-[#3D352E] shadow-[0_8px_24px_rgba(61,53,46,0.12)] select-none"
+          style={{ bottom: `calc(${navBottomOffset} + 74px)` }}
+          className="fixed left-3 right-3 max-w-[400px] mx-auto z-50 p-3.5 rounded-3xl bg-white/95 backdrop-blur-xl border-[1.5px] border-[#3D352E] shadow-[0_8px_24px_rgba(61,53,46,0.12)] select-none"
         >
           <div className="flex items-center justify-between px-1.5 pb-2 mb-2 border-b border-[#FAF5EB]">
             <span className="text-xs font-extrabold text-[#211A14] tracking-tight">
@@ -252,9 +349,17 @@ export function MobileBottomNav() {
       {/* Crayon One UI Floating Pill Taskbar (Icon-Only · Raised Center "+" · Avatar) */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-0 left-0 right-0 w-full z-50 pb-[env(safe-area-inset-bottom,0px)] px-4 pointer-events-none mb-4 select-none"
+        aria-hidden={navHidden || undefined}
+        style={{ bottom: navBottomOffset }}
+        className={`fixed left-0 right-0 w-full z-50 px-4 pointer-events-none select-none transition-all duration-300 ease-out will-change-transform ${
+          navHidden ? 'translate-y-[calc(100%+2.5rem)] opacity-0' : 'translate-y-0 opacity-100'
+        }`}
       >
-        <div className="max-w-xs mx-auto pointer-events-auto bg-white/95 backdrop-blur-xl rounded-full shadow-[0_8px_24px_rgba(61,53,46,0.12)] px-3 py-2 flex items-center justify-between border-none">
+        <div
+          className={`max-w-xs mx-auto bg-white/95 backdrop-blur-xl rounded-full shadow-[0_8px_24px_rgba(61,53,46,0.12)] px-3 py-2 flex items-center justify-between border-none ${
+            navHidden ? 'pointer-events-none' : 'pointer-events-auto'
+          }`}
+        >
           {/* Slots 1 & 2: Home, Topics (Bookshelf) */}
           {leftTabs.map((tab) => renderStandardTab(tab))}
 
