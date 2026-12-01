@@ -339,7 +339,11 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
         word={d.answer}
         phonetic={d.phonetic}
         pos={wordPos}
-        meaning={d.meaning || item?.word?.meaning || d.meaningHint}
+        meaning={
+          item?.word?.meaning ||
+          d.meaning ||
+          (d.meaningHint ? d.meaningHint.replace(/^Điền từ tiếng Anh có nghĩa:\s*"|"$/g, '') : '')
+        }
         exampleSentence={item?.word?.example_sentence || item?.word?.exampleSentence || ''}
         notes={item?.word?.notes || d.notes}
         userAnswer={userTypedDisplay}

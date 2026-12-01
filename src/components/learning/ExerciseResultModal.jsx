@@ -54,6 +54,37 @@ export default function ExerciseResultModal({
     [word]
   );
 
+  // Play example sentence audio
+  const handlePlayExample = useCallback(
+    (e) => {
+      if (e) e.stopPropagation();
+      const text = exampleSentence || word || '';
+      if (!text) return;
+      if (typeof window !== 'undefined' && window.HiAudio?.playWord) {
+        window.HiAudio.playWord(text, 0.9);
+      } else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+          setTimeout(() => {
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US';
+            u.rate = 0.9;
+            window._activeUtterance = u;
+            u.onend = () => {
+              if (window._activeUtterance === u) window._activeUtterance = null;
+            };
+            u.onerror = () => {
+              if (window._activeUtterance === u) window._activeUtterance = null;
+            };
+            window.speechSynthesis.speak(u);
+          }, 30);
+        } catch (_) {}
+      }
+    },
+    [exampleSentence, word]
+  );
+
   // Reset countdown and state when opened, sequencing audio after chime (850ms)
   useEffect(() => {
     if (isOpen) {
@@ -109,6 +140,7 @@ export default function ExerciseResultModal({
   if (!isOpen) return null;
 
   const cleanPos = pos ? String(pos).replace(/[()]/g, '').trim() : '';
+  const cleanPhonetic = phonetic ? String(phonetic).trim().replace(/^\/+|\/+$/g, '') : '';
 
   return (
     <>
@@ -190,9 +222,9 @@ export default function ExerciseResultModal({
               </div>
 
               {/* Phonetic transcription */}
-              {phonetic && (
+              {cleanPhonetic && (
                 <div className="text-white/90 text-xs sm:text-sm font-mono tracking-wider -mt-0.5">
-                  /{phonetic}/
+                  /{cleanPhonetic}/
                 </div>
               )}
             </div>
@@ -221,7 +253,7 @@ export default function ExerciseResultModal({
             <div className="text-white/95 text-xs sm:text-sm leading-relaxed pl-1 sm:pl-2 flex items-start gap-1.5">
               <button
                 type="button"
-                onClick={handlePlayAudio}
+                onClick={handlePlayExample}
                 className="hover:scale-110 active:scale-95 transition-transform shrink-0 mt-0.5 cursor-pointer text-white"
                 title="Nghe câu ví dụ"
               >

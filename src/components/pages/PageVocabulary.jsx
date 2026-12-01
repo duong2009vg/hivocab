@@ -18,16 +18,9 @@ import { useVocabulary } from '../../hooks/useVocabulary.js';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
+import { getFSRSDesiredRetention } from '../../services/db.js';
+import { getFSRSLevelIntervals } from '../../utils/fsrs.js';
 import { CrayonCard, CrayonButton, CrayonInput } from '../ui/crayon/index.jsx';
-
-const LEVEL_INTERVALS = {
-  0: 'Mới thêm',
-  1: '< 2.5 ngày',
-  2: '2.5–6 ngày',
-  3: '6–15 ngày',
-  4: '15–30 ngày',
-  5: '≥ 30 ngày',
-};
 
 const LEVEL_COLORS = {
   0: { bg: 'bg-[#f5ede2]', text: 'text-[#7a7267]', border: 'border-[#d8c8b4]', fill: 'bg-[#8fa4b8]', badgeBg: 'bg-gray-100 text-gray-700' },
@@ -114,8 +107,20 @@ export function PageVocabulary() {
   const [selectedWordId, setSelectedWordId] = useState(null);
   const [showSrsStrip, setShowSrsStrip] = useState(true);
   const [isMobileAddMenuOpen, setIsMobileAddMenuOpen] = useState(false);
+  const [desiredRetention, setDesiredRetention] = useState(() => getFSRSDesiredRetention());
   const desktopSearchRef = useRef(null);
   const mobileAddMenuRef = useRef(null);
+
+  useEffect(() => {
+    const syncRetention = () => setDesiredRetention(getFSRSDesiredRetention());
+    window.addEventListener('hivocab:fsrs-retention-changed', syncRetention);
+    return () => window.removeEventListener('hivocab:fsrs-retention-changed', syncRetention);
+  }, []);
+
+  const LEVEL_INTERVALS = useMemo(
+    () => getFSRSLevelIntervals(desiredRetention),
+    [desiredRetention]
+  );
 
   useEffect(() => {
     if (!isMobileAddMenuOpen) return undefined;

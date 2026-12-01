@@ -57,7 +57,7 @@ export function AuthProvider({ children }) {
     try {
       const { data, error: err } = await supabase
         .from('profiles')
-        .select('id, email, full_name, role, tier, subscription_plan, subscription_status, subscription_started_at, subscription_expires_at, created_at')
+        .select('id, email, full_name, role, tier, subscription_plan, subscription_status, subscription_started_at, subscription_expires_at, fsrs_desired_retention, created_at')
         .eq('id', userId)
         .maybeSingle();
 
@@ -66,6 +66,24 @@ export function AuthProvider({ children }) {
         return null;
       }
       setProfile(data);
+      if (data?.fsrs_desired_retention !== null && data?.fsrs_desired_retention !== undefined) {
+        const syncedRetention = Number(data.fsrs_desired_retention);
+        if (Number.isFinite(syncedRetention) && syncedRetention >= 0.7 && syncedRetention <= 0.97) {
+          try {
+            const prev = typeof localStorage !== 'undefined' ? localStorage.getItem('hi_fsrs_desired_retention') : null;
+            if (typeof localStorage !== 'undefined') {
+              localStorage.setItem('hi_fsrs_desired_retention', String(syncedRetention));
+            }
+            if (typeof window !== 'undefined' && prev !== String(syncedRetention)) {
+              window.dispatchEvent(
+                new CustomEvent('hivocab:fsrs-retention-changed', {
+                  detail: { desiredRetention: syncedRetention, fromProfileSync: true },
+                })
+              );
+            }
+          } catch (_) {}
+        }
+      }
       return data;
     } catch (e) {
       console.warn('[AuthProvider] fetchProfile exception:', e);

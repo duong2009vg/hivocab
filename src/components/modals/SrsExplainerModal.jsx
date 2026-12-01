@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { getFSRSDesiredRetention } from '../../services/db.js';
-import { getFSRSIntensityPreset } from '../../utils/fsrs.js';
+import { getFSRSIntensityPreset, getFSRSLevelIntervals } from '../../utils/fsrs.js';
 import { CrayonButton } from '../ui/crayon/index.jsx';
 
 export function SrsExplainerModal() {
@@ -22,6 +22,7 @@ export function SrsExplainerModal() {
   if (!isOpen) return null;
 
   const activePreset = getFSRSIntensityPreset(desiredRetention);
+  const levelIntervals = getFSRSLevelIntervals(desiredRetention);
 
   const handleGoToSettings = () => {
     closeModal('srsExplainer');
@@ -102,7 +103,9 @@ export function SrsExplainerModal() {
 
           {/* 6 Memory Level Mapping */}
           <div className="flex flex-col gap-2 mt-1">
-            <div className="text-xs font-black text-[#3D352E]">Ánh xạ Độ bền trí nhớ (S) sang 6 cấp độ hiển thị:</div>
+            <div className="text-xs font-black text-[#3D352E]">
+              Lịch ôn theo 6 cấp độ ở chế độ {activePreset.name}:
+            </div>
 
             <div className="flex items-start gap-3 p-2.5 rounded-2xl bg-white border-2 border-[#3D352E]/15">
               <span className="w-3.5 h-3.5 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: '#94a3b8' }}></span>
@@ -116,7 +119,7 @@ export function SrsExplainerModal() {
               <span className="w-3.5 h-3.5 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: '#f97316' }}></span>
               <div className="flex-1 flex items-center justify-between gap-2">
                 <span className="font-bold text-[#3D352E] text-xs">Lvl 1 · Vừa tiếp xúc / Cần ôn lại</span>
-                <span className="text-[11px] font-bold text-amber-600">S &lt; 2.5 ngày</span>
+                <span className="text-[11px] font-bold text-amber-600">{levelIntervals[1]} (S &lt; 2.5d)</span>
               </div>
             </div>
 
@@ -124,7 +127,7 @@ export function SrsExplainerModal() {
               <span className="w-3.5 h-3.5 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: '#f59e0b' }}></span>
               <div className="flex-1 flex items-center justify-between gap-2">
                 <span className="font-bold text-[#3D352E] text-xs">Lvl 2 · Bắt đầu quen</span>
-                <span className="text-[11px] font-bold text-amber-600">S: 2.5 – 6 ngày</span>
+                <span className="text-[11px] font-bold text-amber-600">{levelIntervals[2]}</span>
               </div>
             </div>
 
@@ -132,7 +135,7 @@ export function SrsExplainerModal() {
               <span className="w-3.5 h-3.5 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: '#0ea5e9' }}></span>
               <div className="flex-1 flex items-center justify-between gap-2">
                 <span className="font-bold text-[#3D352E] text-xs">Lvl 3 · Đang củng cố</span>
-                <span className="text-[11px] font-bold text-sky-600">S: 6 – 15 ngày</span>
+                <span className="text-[11px] font-bold text-sky-600">{levelIntervals[3]}</span>
               </div>
             </div>
 
@@ -140,7 +143,7 @@ export function SrsExplainerModal() {
               <span className="w-3.5 h-3.5 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: '#a855f7' }}></span>
               <div className="flex-1 flex items-center justify-between gap-2">
                 <span className="font-bold text-[#3D352E] text-xs">Lvl 4 · Ghi nhớ tốt</span>
-                <span className="text-[11px] font-bold text-purple-600">S: 15 – 30 ngày</span>
+                <span className="text-[11px] font-bold text-purple-600">{levelIntervals[4]}</span>
               </div>
             </div>
 
@@ -148,7 +151,7 @@ export function SrsExplainerModal() {
               <span className="w-3.5 h-3.5 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: '#10b981' }}></span>
               <div className="flex-1 flex items-center justify-between gap-2">
                 <span className="font-bold text-[#3D352E] text-xs">Lvl 5 · Trí nhớ sâu (Mastered)</span>
-                <span className="text-[11px] font-bold text-[#557A46]">S ≥ 30 ngày (tới 1 năm)</span>
+                <span className="text-[11px] font-bold text-[#557A46]">{levelIntervals[5]}</span>
               </div>
             </div>
           </div>

@@ -971,7 +971,7 @@ export function PageDashboard() {
                   )
                 ) : heroState === 'countdown' ? (
                   <>
-                    Lần ôn tiếp theo sau: <strong className="text-[#F0783C] font-bold text-base">{countdown?.hours || '00'}g {countdown?.minutes || '00'}p</strong>
+                    Lần ôn tiếp theo sau: <strong className="text-[#F0783C] font-bold text-base">{countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}</strong>
                   </>
                 ) : heroState === 'empty' ? (
                   <>Mở <strong>Kho Chủ Đề</strong> để lưu những từ vựng đầu tiên hoặc luyện <strong>Shadowing</strong> ngay!</>
@@ -1467,7 +1467,7 @@ export function PageDashboard() {
                             Đã ôn xong hôm nay!
                             <br />
                             <span className="text-sage">
-                              Quay lại sau {countdown?.hours || '00'}g {countdown?.minutes || '00'}p.
+                              Quay lại sau {countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}.
                             </span>
                           </>
                         ) : heroState === 'empty' ? (

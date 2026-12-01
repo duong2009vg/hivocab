@@ -107,6 +107,42 @@ export function isHardIntensityRetention(desiredRetention = FSRS_DEFAULT_RETENTI
 }
 
 /**
+ * Return human-readable Vietnamese review interval ranges per UI memory level (0..5)
+ * matching the user's active FSRS-6 intensity preset (Easy / Medium / Hard).
+ */
+export function getFSRSLevelIntervals(desiredRetention = FSRS_DEFAULT_RETENTION) {
+  const preset = getFSRSIntensityPreset(desiredRetention);
+  if (preset.id === 'hard') {
+    return {
+      0: 'Mới',
+      1: '6p – 24g',
+      2: '1 – 2.4 ngày',
+      3: '2.4 – 6 ngày',
+      4: '6 – 12 ngày',
+      5: '≥ 12 ngày',
+    };
+  }
+  if (preset.id === 'easy') {
+    return {
+      0: 'Mới',
+      1: '< 6.7 ngày',
+      2: '6.7 – 16 ngày',
+      3: '16 – 40 ngày',
+      4: '40 – 80 ngày',
+      5: '≥ 80 ngày',
+    };
+  }
+  return {
+    0: 'Mới',
+    1: '< 2.5 ngày',
+    2: '2.5 – 6 ngày',
+    3: '6 – 15 ngày',
+    4: '15 – 30 ngày',
+    5: '≥ 30 ngày',
+  };
+}
+
+/**
  * Standard 4-button FSRS Rating enum
  */
 export const FSRS_RATING = Object.freeze({
@@ -622,8 +658,8 @@ export function scheduleFSRSReview(cardOrLevel, rating, options = {}) {
         maxIntervalDays
       );
       const isSameDayEarly =
-        elapsedDays < 1 &&
-        (!isHardMode || card.stability >= 1 || elapsedDays < Math.max(5 / (24 * 60), expectedIntervalDays * 0.5));
+        elapsedDays < Math.max((isHardMode ? 5 : 15) / (24 * 60), expectedIntervalDays * 0.5) &&
+        (isHardMode || elapsedDays < 1);
 
       if (isSameDayEarly) {
         nextStability = calculateSameDayStability(card.stability, grade, weights);
@@ -635,6 +671,15 @@ export function scheduleFSRSReview(cardOrLevel, rating, options = {}) {
           grade,
           weights
         );
+        if (isHardMode) {
+          const hardCap =
+            card.stability < 0.5
+              ? (grade === FSRS_RATING.HARD ? 2.0 : grade === FSRS_RATING.GOOD ? 4.0 : 5.5)
+              : card.stability < 2.5
+                ? (grade === FSRS_RATING.HARD ? 1.8 : grade === FSRS_RATING.GOOD ? 3.0 : 4.0)
+                : (grade === FSRS_RATING.HARD ? 1.6 : grade === FSRS_RATING.GOOD ? 2.5 : 3.2);
+          nextStability = Math.min(nextStability, card.stability * hardCap);
+        }
       }
       nextState = FSRS_STATE.REVIEW;
     }
@@ -735,9 +780,14 @@ export function recalculateFSRSCardForRetention(
     nextStability = migrateSM2ToFSRSState(card.level || 1, reps).stability;
   }
 
-  // Convert single-review words smoothly between Standard S0 and Hard S0 (1-hour Good anchor)
+  // Convert single-review words smoothly between Standard S0 and Hard S0 (1-hour Good anchor),
+  // and gently cap inflated 2-3 rep cards when switching into Hard mode.
   if (isHardMode && reps <= 1 && nextStability > 0.4) {
     nextStability = Math.max(minFloorDays, nextStability * FSRS_HARD_SCALE_RATIO);
+  } else if (isHardMode && reps === 2 && nextStability > 2.5) {
+    nextStability = 2.5;
+  } else if (isHardMode && reps === 3 && nextStability > 6.0) {
+    nextStability = 6.0;
   } else if (!isHardMode && reps <= 1 && nextStability < 0.4 && card.state !== FSRS_STATE.RELEARNING) {
     nextStability = clamp(nextStability / FSRS_HARD_SCALE_RATIO, minFloorDays, 12);
   }
@@ -817,6 +867,7 @@ export default {
   FSRS_STATE,
   getFSRSIntensityPreset,
   isHardIntensityRetention,
+  getFSRSLevelIntervals,
   normalizeFSRSRating,
   ratingToKey,
   calculateRetrievability,

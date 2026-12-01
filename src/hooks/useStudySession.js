@@ -557,10 +557,7 @@ export function useStudySession() {
         result = { correct: false, correctAnswer, skipped: false, wordCompleted: false, failCount: currentFailCount };
       }
     } else {
-      const rating =
-        attempts === 1
-          ? (isActiveProduction ? 'easy' : 'good')
-          : 'hard';
+      const rating = attempts === 1 ? 'good' : 'hard';
       persistWordReview(wordId, rating);
       result = { correct: true, correctAnswer, skipped: false, wordCompleted: true, rating };
     }
@@ -688,7 +685,7 @@ export function useStudySession() {
       // ── Case 3: Correct Answer ───────────────────────────────────────────
       const rating =
         result.rating ||
-        (attempts === 1 ? (isActiveProduction ? 'easy' : 'good') : 'hard');
+        (attempts === 1 ? 'good' : 'hard');
       return {
         ...prev,
         queue: prev.queue.map((q, i) => i === prev.queueIndex ? updatedItem : q),

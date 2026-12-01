@@ -459,7 +459,11 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
         word={d.answer}
         phonetic={d.phonetic}
         pos={item?.word?.pos || d.pos}
-        meaning={d.meaning || d.meaningHint}
+        meaning={
+          item?.word?.meaning ||
+          d.meaning ||
+          (d.meaningHint ? d.meaningHint.replace(/^Điền từ tiếng Anh có nghĩa:\s*"|"$/g, '') : '')
+        }
         exampleSentence={item?.word?.example_sentence || item?.word?.exampleSentence || d.sentence}
         notes={item?.word?.notes || d.notes}
         userAnswer={userTypedDisplay}

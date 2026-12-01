@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   getDashboardStats as apiGetDashboardStats,
   getNextReviewTime as apiGetNextReviewTime,
+  invalidateDashboardStatsCache,
   getMonthlyStudySessions as apiGetMonthlyStudySessions,
   getIELTSGoal as apiGetIELTSGoal,
 } from '../services/db.js';
@@ -19,7 +20,13 @@ export function useDashboardStats() {
   });
 
   const [heroState, setHeroState] = useState('ready'); // 'ready' | 'countdown' | 'empty'
-  const [countdown, setCountdown] = useState({ hours: '00', minutes: '00', seconds: '00', label: '' });
+  const [countdown, setCountdown] = useState({
+    hours: '00',
+    minutes: '00',
+    seconds: '00',
+    displayText: '',
+    label: '',
+  });
   const [nextReviewTime, setNextReviewTime] = useState(null);
 
   // Flame calendar state
@@ -44,6 +51,9 @@ export function useDashboardStats() {
   const [error, setError] = useState(null);
 
   const countdownIntervalRef = useRef(null);
+  const countdownRefreshTimeoutRef = useRef(null);
+  const lastTriggeredTargetRef = useRef(0);
+  const clockOffsetMsRef = useRef(0);
   const hintTimeoutRef = useRef(null);
 
   // 1. Fetch Main Stats
@@ -54,6 +64,13 @@ export function useDashboardStats() {
     try {
       const rawStats = await apiGetDashboardStats();
       if (rawStats) {
+        if (rawStats.serverNow) {
+          const serverMs = new Date(rawStats.serverNow).getTime();
+          if (Number.isFinite(serverMs)) {
+            clockOffsetMsRef.current = serverMs - Date.now();
+          }
+        }
+
         const mem = rawStats.memoryLevels || DEFAULT_LEVELS;
         const total =
           (mem.lv0 || 0) +
@@ -75,14 +92,22 @@ export function useDashboardStats() {
         // Determine Hero State
         if (total === 0) {
           setHeroState('empty');
+          setNextReviewTime(null);
         } else if (due > 0) {
           setHeroState('ready');
+          setNextReviewTime(null);
         } else {
           setHeroState('countdown');
-          try {
-            const nextT = await apiGetNextReviewTime();
-            setNextReviewTime(nextT ? new Date(nextT) : null);
-          } catch (_) {}
+          let nextDate = null;
+          if (rawStats.nextReviewAt !== undefined) {
+            nextDate = rawStats.nextReviewAt ? new Date(rawStats.nextReviewAt) : null;
+          } else {
+            try {
+              const nextT = await apiGetNextReviewTime();
+              nextDate = nextT ? new Date(nextT) : null;
+            } catch (_) {}
+          }
+          setNextReviewTime(nextDate && !Number.isNaN(nextDate.getTime()) ? nextDate : null);
         }
       }
     } catch (err) {
@@ -167,42 +192,81 @@ export function useDashboardStats() {
     };
   }, [fetchStats]);
 
-  // Countdown Timer Logic
+  // Countdown Timer Logic (synchronized with Postgres server clock; re-fetches real due count at 0)
   useEffect(() => {
-    if (heroState !== 'countdown' || !nextReviewTime) {
-      clearInterval(countdownIntervalRef.current);
-      return;
+    clearInterval(countdownIntervalRef.current);
+    clearTimeout(countdownRefreshTimeoutRef.current);
+
+    if (heroState !== 'countdown') {
+      return undefined;
     }
 
+    if (!nextReviewTime) {
+      setCountdown({
+        hours: '00',
+        minutes: '00',
+        seconds: '00',
+        displayText: 'chưa có lịch mới',
+        label: '',
+      });
+      return undefined;
+    }
+
+    const target = new Date(nextReviewTime);
+    const targetMs = target.getTime();
+    if (!Number.isFinite(targetMs)) return undefined;
+
     const updateTimer = () => {
-      const now = new Date();
-      const target = new Date(nextReviewTime);
-      const diff = target - now;
+      const nowServerMs = Date.now() + clockOffsetMsRef.current;
+      const diff = targetMs - nowServerMs;
 
       if (diff <= 0) {
         clearInterval(countdownIntervalRef.current);
-        setHeroState('ready');
-        setStats((prev) => ({ ...prev, wordsDueCount: 1 }));
+        setCountdown({
+          hours: '00',
+          minutes: '00',
+          seconds: '00',
+          displayText: 'đang cập nhật...',
+          label: '',
+        });
+        if (lastTriggeredTargetRef.current !== targetMs) {
+          lastTriggeredTargetRef.current = targetMs;
+          countdownRefreshTimeoutRef.current = setTimeout(() => {
+            invalidateDashboardStatsCache();
+            fetchStats();
+          }, 800);
+        }
         return;
       }
 
-      const totalSec = Math.floor(diff / 1000);
+      const totalSec = Math.ceil(diff / 1000);
       const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
       const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
       const s = String(totalSec % 60).padStart(2, '0');
+
+      const displayText =
+        totalSec >= 3600
+          ? `${h}g ${m}p`
+          : totalSec >= 60
+            ? `${m}p ${s}s`
+            : `${totalSec} giây`;
 
       setCountdown({
         hours: h,
         minutes: m,
         seconds: s,
+        displayText,
         label: `Lần ôn tiếp theo lúc ${target.getHours()}:${String(target.getMinutes()).padStart(2, '0')}`,
       });
     };
 
     updateTimer();
     countdownIntervalRef.current = setInterval(updateTimer, 1000);
-    return () => clearInterval(countdownIntervalRef.current);
-  }, [heroState, nextReviewTime]);
+    return () => {
+      clearInterval(countdownIntervalRef.current);
+      clearTimeout(countdownRefreshTimeoutRef.current);
+    };
+  }, [heroState, nextReviewTime, fetchStats]);
 
   // Calendar Navigation
   const prevMonth = useCallback(() => {

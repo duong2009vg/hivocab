@@ -207,11 +207,30 @@ export default function ExerciseMCQ({ item, onSubmit, onNext, onReport, sessionI
     onNext?.();
   }, [onNext, stopAllAudio]);
 
-  const chosenOption = selectedIdx !== null ? d.options?.[selectedIdx]?.text : '';
-  const correctOption =
-    result?.correctIndex !== undefined && result.correctIndex >= 0
-      ? d.options?.[result.correctIndex]?.text
-      : '';
+  const chosenOptObj = selectedIdx !== null ? d.options?.[selectedIdx] : null;
+  const chosenOption = chosenOptObj
+    ? subtype === 'word_to_audio' && chosenOptObj.audioWord
+      ? `${chosenOptObj.text} (${chosenOptObj.audioWord})`
+      : chosenOptObj.text || ''
+    : '';
+  const resolvedPhonetic = String(d.phonetic || item?.word?.phonetic || d.targetWord?.phonetic || '')
+    .trim()
+    .replace(/^\/+|\/+$/g, '');
+  const resolvedMeaning =
+    item?.word?.meaning ||
+    d.targetWord?.meaning ||
+    d.meaning ||
+    d.prompt?.meaning ||
+    d.prompt?.meaningHint ||
+    (subtype === 'meaning_to_word' ? d.prompt?.text : '') ||
+    '';
+  const resolvedExampleSentence =
+    item?.word?.example_sentence ||
+    item?.word?.exampleSentence ||
+    d.targetWord?.example_sentence ||
+    d.targetWord?.exampleSentence ||
+    (subtype === 'sentence_cloze' ? '' : d.sentence) ||
+    '';
 
   return (
     <div className="w-full flex flex-col items-center justify-center select-none font-comfortaa my-auto px-2">
@@ -350,9 +369,9 @@ export default function ExerciseMCQ({ item, onSubmit, onNext, onReport, sessionI
                   "{d.word || targetWordText}"
                 </h1>
               </div>
-              {(d.phonetic || d.pos) && (
+              {(resolvedPhonetic || d.pos) && (
                 <p className="text-stone-500 font-crayon text-xs sm:text-sm mt-0.5 tracking-wider">
-                  {d.phonetic ? `/${d.phonetic}/` : ''} {d.pos ? `• ${d.pos}` : ''}
+                  {resolvedPhonetic ? `/${resolvedPhonetic}/` : ''} {d.pos ? `• ${d.pos}` : ''}
                 </p>
               )}
               {d.prompt?.meaning && (
@@ -559,14 +578,10 @@ export default function ExerciseMCQ({ item, onSubmit, onNext, onReport, sessionI
         isOpen={showResultModal}
         isCorrect={!!result?.correct}
         word={targetWordText || d.word}
-        phonetic={d.phonetic}
+        phonetic={resolvedPhonetic}
         pos={item?.word?.pos || d.pos}
-        meaning={
-          subtype === 'word_to_audio'
-            ? (d.prompt?.meaning || item?.word?.meaning || d.meaning)
-            : (correctOption || d.meaning)
-        }
-        exampleSentence={item?.word?.example_sentence || item?.word?.exampleSentence || d.sentence}
+        meaning={resolvedMeaning}
+        exampleSentence={resolvedExampleSentence}
         notes={item?.word?.notes || d.notes}
         userAnswer={chosenOption}
         onContinue={handleModalContinue}

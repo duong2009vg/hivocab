@@ -188,6 +188,53 @@ export async function runFSRSAlgorithmTests() {
     `Multi-review word last studied 5d ago with S=10d becomes DUE NOW when switching to Hard (new interval: ${olderNowHard.intervalLabel})`
   );
 
+  // 10. Hard-mode overnight anti-explosion & on-time S>=1.0 progression
+  const hardOvernightRep2 = scheduleFSRSReview(
+    {
+      level: hardPreview.good.newLevel,
+      stability: hardPreview.good.stability,
+      difficulty: hardPreview.good.difficulty,
+      state: hardPreview.good.state,
+      lastReviewedAt: now,
+    },
+    'good',
+    { now: new Date(now.getTime() + 8 * 60 * 60 * 1000), desiredRetention: 0.95 }
+  );
+  assert(
+    hardOvernightRep2.scheduledDays <= 0.25,
+    `Hard mode Rep 2 reviewed after 8h overnight stays bounded <= 6h instead of exploding (actual: ${hardOvernightRep2.intervalLabel})`
+  );
+
+  const hardOnTimeS15 = scheduleFSRSReview(
+    {
+      level: 1,
+      stability: 1.5,
+      difficulty: 5.0,
+      state: FSRS_STATE.REVIEW,
+      lastReviewedAt: now,
+    },
+    'good',
+    { now: new Date(now.getTime() + 15 * 60 * 60 * 1000), desiredRetention: 0.95 }
+  );
+  assert(
+    hardOnTimeS15.stability >= 3.0,
+    `Hard mode card with S=1.5 reviewed on-time at 15h advances normally (S=${hardOnTimeS15.stability}, next=${hardOnTimeS15.intervalLabel})`
+  );
+
+  const inflatedRep3Word = {
+    level: 4,
+    stability: 26.7,
+    difficulty: 4.5,
+    fsrs_state: FSRS_STATE.REVIEW,
+    review_count: 3,
+    last_reviewed_at: now.toISOString(),
+  };
+  const compressedRep3Hard = recalculateFSRSCardForRetention(inflatedRep3Word, 0.95, { now });
+  assert(
+    compressedRep3Hard.stability <= 6.0 && compressedRep3Hard.scheduledDays <= 2.5,
+    `Switching inflated 3-rep card (S=26.7d) to Hard compresses to <= 2.5d (actual: ${compressedRep3Hard.intervalLabel})`
+  );
+
   return { totalTests, passedTests };
 }
 

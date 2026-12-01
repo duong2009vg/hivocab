@@ -2021,44 +2021,67 @@ export async function getAccountProgressStats() {
   };
 }
 
+export function invalidateDashboardStatsCache() {
+  MEM.dashboardStatsAt = 0;
+  MEM.dashboardNextReviewAt = undefined;
+}
+
 export async function getWordsDueForReview(limit = 50) {
   const user = await getCurrentUser();
   if (!user) return [];
 
-  const now = new Date().toISOString();
+  let dueWords = null;
 
-  const { data: dueWords, error } = await supabase
-    .from('word_progress')
-    .select(`
-      level,
-      next_review_at,
-      last_reviewed_at,
-      review_count,
-      stability,
-      difficulty,
-      fsrs_state,
-      lapses,
-      words!inner (
-        id,
-        topic_id,
-        word,
-        pos,
-        phonetic,
-        meaning,
-        english_meaning,
-        example_sentence,
-        image_url,
-        topics ( id, name, icon )
-      )
-    `)
-    .eq('user_id', user.id)
-    .lte('next_review_at', now)
-    .order('next_review_at', { ascending: true })
-    .limit(limit);
+  // Prefer server-clock RPC so due list matches get_dashboard_stats() 1:1 with zero client clock skew
+  try {
+    const { data: rpcRows, error: rpcErr } = await supabase.rpc('get_words_due_for_review', {
+      p_limit: limit,
+    });
+    if (!rpcErr && Array.isArray(rpcRows)) {
+      dueWords = rpcRows;
+    } else if (rpcErr && !isMissingRpcError(rpcErr)) {
+      console.warn('[db.getWordsDueForReview] RPC error:', rpcErr);
+    }
+  } catch (e) {
+    console.warn('[db.getWordsDueForReview] RPC exception:', e);
+  }
 
-  if (error) {
-    console.warn('[db.getWordsDueForReview] query error:', error);
-    return [];
+  if (!dueWords) {
+    const now = new Date().toISOString();
+    const { data, error } = await supabase
+      .from('word_progress')
+      .select(`
+        level,
+        next_review_at,
+        last_reviewed_at,
+        review_count,
+        stability,
+        difficulty,
+        fsrs_state,
+        lapses,
+        words!inner (
+          id,
+          topic_id,
+          word,
+          pos,
+          phonetic,
+          meaning,
+          english_meaning,
+          example_sentence,
+          image_url,
+          topics ( id, name, icon )
+        )
+      `)
+      .eq('user_id', user.id)
+      .or(`next_review_at.is.null,next_review_at.lte.${now}`)
+      .order('next_review_at', { ascending: true })
+      .limit(limit);
+
+    if (error) {
+      console.warn('[db.getWordsDueForReview] query error:', error);
+      return [];
+    }
+    dueWords = data;
   }
 
   return (dueWords || [])
@@ -2138,6 +2161,7 @@ export async function getDashboardStats() {
 
     const memoryLevels = { lv0: 0, lv1: 0, lv2: 0, lv3: 0, lv4: 0, lv5: 0 };
     let wordsDueCount = 0;
+    let earliestFutureMs = Infinity;
     try {
       const guestProgress = JSON.parse(localStorage.getItem('hi_guest_word_progress') || '{}');
       const now = new Date();
@@ -2146,8 +2170,15 @@ export async function getDashboardStats() {
         if (lv >= 0 && lv <= 5) {
           memoryLevels[`lv${lv}`] = (memoryLevels[`lv${lv}`] || 0) + 1;
         }
-        if (p?.next_review_at && new Date(p.next_review_at) <= now) {
-          wordsDueCount++;
+        if (p?.next_review_at) {
+          const t = new Date(p.next_review_at).getTime();
+          if (Number.isFinite(t)) {
+            if (t <= now.getTime()) {
+              wordsDueCount++;
+            } else if (t < earliestFutureMs) {
+              earliestFutureMs = t;
+            }
+          }
         }
       });
     } catch (_) {}
@@ -2156,6 +2187,8 @@ export async function getDashboardStats() {
       wordsDueCount,
       streak: guestStreak,
       memoryLevels,
+      nextReviewAt: Number.isFinite(earliestFutureMs) ? new Date(earliestFutureMs).toISOString() : null,
+      serverNow: new Date().toISOString(),
     };
   }
 
@@ -2171,6 +2204,8 @@ export async function getDashboardStats() {
       return {
         wordsDueCount: Number(data.wordsDueCount) || 0,
         streak,
+        nextReviewAt: data.nextReviewAt || null,
+        serverNow: data.serverNow || null,
         memoryLevels: {
           lv0: Number(mem.lv0) || 0,
           lv1: Number(mem.lv1) || 0,
@@ -2249,11 +2284,28 @@ export async function getDashboardStats() {
 
 export async function getNextReviewTime() {
   const user = await getCurrentUser();
-  if (!user) return null;
+  if (!user) {
+    try {
+      const guestProgress = JSON.parse(localStorage.getItem('hi_guest_word_progress') || '{}');
+      const nowMs = Date.now();
+      let earliest = Infinity;
+      Object.values(guestProgress).forEach((p) => {
+        if (!p?.next_review_at) return;
+        const t = new Date(p.next_review_at).getTime();
+        if (Number.isFinite(t) && t > nowMs && t < earliest) {
+          earliest = t;
+        }
+      });
+      return Number.isFinite(earliest) ? new Date(earliest) : null;
+    } catch (_) {
+      return null;
+    }
+  }
   if (
     MEM.dashboardStatsUid === user.id &&
     Date.now() - MEM.dashboardStatsAt < 15000 &&
-    MEM.dashboardNextReviewAt !== undefined
+    MEM.dashboardNextReviewAt !== undefined &&
+    (MEM.dashboardNextReviewAt === null || MEM.dashboardNextReviewAt.getTime() > Date.now())
   ) {
     return MEM.dashboardNextReviewAt;
   }
@@ -2382,6 +2434,7 @@ export const db = {
   getAccountProgressStats,
   getWordsDueForReview,
   getDashboardStats,
+  invalidateDashboardStatsCache,
   getNextReviewTime,
   getMonthlyStudySessions,
   getIELTSGoal,

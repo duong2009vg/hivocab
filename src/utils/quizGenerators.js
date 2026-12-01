@@ -282,6 +282,7 @@ export function generateMeaningToWordQuestion(targetWord, allWords = []) {
     wordId: targetWord.id || targetWord.wordId,
     targetWord,
     word: safeWord,
+    meaning: safeMeaning,
     phonetic: safePhonetic,
     pos: safePos,
     question: 'Chọn từ tiếng Anh phù hợp với nghĩa',
@@ -300,9 +301,11 @@ export function generateMeaningToWordQuestion(targetWord, allWords = []) {
 export function generateAudioToWordQuestion(targetWord, allWords = []) {
   if (!targetWord) return null;
   const rawWord = String(targetWord.word || '').trim();
+  const rawMeaning = String(targetWord.meaning || '').trim();
   const rawDef = String(targetWord.definition || '').trim();
 
   const safeWord = rawWord || rawDef || '[Từ trống]';
+  const safeMeaning = rawMeaning || rawDef || '';
   const safePhonetic = String(targetWord.phonetic || '').trim();
   const safePos = String(targetWord.pos || '').trim();
 
@@ -319,6 +322,7 @@ export function generateAudioToWordQuestion(targetWord, allWords = []) {
     wordId: targetWord.id || targetWord.wordId,
     targetWord,
     word: '???', // Masked to prevent visual hint
+    meaning: safeMeaning,
     phonetic: safePhonetic,
     pos: safePos,
     question: 'Nghe phát âm và chọn đáp án chính xác',
@@ -374,6 +378,7 @@ export function generateWordToAudioQuestion(targetWord, allWords = []) {
     wordId: targetWord.id || targetWord.wordId,
     targetWord,
     word: safeWord,
+    meaning: safeMeaning,
     phonetic: safePhonetic,
     pos: safePos,
     question: 'Nghe các lựa chọn và tìm phát âm đúng của từ:',
@@ -426,6 +431,7 @@ export function generateSentenceClozeQuestion(targetWord, allWords = []) {
     wordId: targetWord.id || targetWord.wordId,
     targetWord,
     word: safeWord,
+    meaning: safeMeaning,
     phonetic: safePhonetic,
     pos: safePos,
     sentence: clozeResult.sentence,
