@@ -36,6 +36,26 @@ function formatResetCountdown(resetIso) {
   return `Còn ${totalHours} giờ`;
 }
 
+function StreakBadge({ streak, compact = false }) {
+  const days = Math.max(0, Number(streak ?? 0));
+  const isActive = days > 0;
+  return (
+    <span
+      title={`Chuỗi học liên tiếp ${days} ngày`}
+      className={`inline-flex items-center gap-0.5 rounded-full border font-extrabold tabular-nums shrink-0 ${
+        compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[10px] sm:text-[11px]'
+      } ${
+        isActive
+          ? 'bg-[#FFF3E0] border-[#F6B76B] text-[#C2410C]'
+          : 'bg-[#F4EFE6] border-[#E2D9C8] text-[#8E8176]'
+      }`}
+    >
+      <Flame className={`${compact ? 'w-2.5 h-2.5' : 'w-3 h-3'} ${isActive ? 'fill-[#F97316] text-[#EA580C]' : 'text-[#A09386]'}`} />
+      <span>{compact ? `${days}d` : `${days} ngày`}</span>
+    </span>
+  );
+}
+
 function PodiumSlot({ entry, place, compact = false }) {
   if (!entry) return <div className="flex-1" />;
   const tier = getRankTierById(entry.rankTier);
@@ -86,8 +106,11 @@ function PodiumSlot({ entry, place, compact = false }) {
         <span className="truncate max-w-[68px]">{tier.name}</span>
       </span>
 
-      <div className="mt-1.5 text-xs sm:text-sm font-black text-[#D95D39] tabular-nums">
-        {Number(entry.periodXp || 0).toLocaleString('vi-VN')} <span className="text-[10px] font-bold text-[#7A6B62]">EXP</span>
+      <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1 tabular-nums">
+        <div className="text-xs sm:text-sm font-black text-[#D95D39]">
+          {Number(entry.periodXp || 0).toLocaleString('vi-VN')} <span className="text-[10px] font-bold text-[#7A6B62]">EXP</span>
+        </div>
+        <StreakBadge streak={entry.streak} compact />
       </div>
     </div>
   );
@@ -275,21 +298,18 @@ export function LeaderboardCard({ variant = 'desktop', onRequireLogin }) {
                           <span>
                             {tier.emoji} {tier.name}
                           </span>
-                          {entry.activeDays > 0 && (
-                            <span className="inline-flex items-center gap-0.5 text-[#D97706]">
-                              <Flame className="w-2.5 h-2.5" />
-                              {entry.activeDays}d
-                            </span>
-                          )}
                         </div>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0 tabular-nums">
-                      <div className="text-xs sm:text-sm font-black text-[#D95D39]">
-                        {Number(entry.periodXp || 0).toLocaleString('vi-VN')}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <StreakBadge streak={entry.streak} />
+                      <div className="text-right tabular-nums min-w-[46px]">
+                        <div className="text-xs sm:text-sm font-black text-[#D95D39]">
+                          {Number(entry.periodXp || 0).toLocaleString('vi-VN')}
+                        </div>
+                        <div className="text-[9px] font-bold text-[#8E8176] uppercase">EXP</div>
                       </div>
-                      <div className="text-[9px] font-bold text-[#8E8176] uppercase">EXP</div>
                     </div>
                   </div>
                 );
@@ -323,7 +343,7 @@ export function LeaderboardCard({ variant = 'desktop', onRequireLogin }) {
       <div className="pt-3 border-t-2 border-dashed border-[#E3D7C5]">
         {user ? (
           <div className="rounded-2xl bg-[#FAF5EB] border-2 border-[#382E2B] p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="px-2 py-0.5 rounded-lg bg-[#382E2B] text-white text-xs font-black tabular-nums shrink-0">
                   {myRank?.rank ? `#${myRank.rank}` : 'Chưa xếp hạng'}
@@ -333,10 +353,13 @@ export function LeaderboardCard({ variant = 'desktop', onRequireLogin }) {
                   <span>{myTierInfo.current.name}</span>
                 </span>
               </div>
-              <span className="text-xs font-black text-[#D95D39] tabular-nums shrink-0">
-                {Number(myRank?.periodXp ?? 0).toLocaleString('vi-VN')} EXP
-                {period !== 'all_time' ? ` · Tổng ${myTierInfo.totalXp.toLocaleString('vi-VN')}` : ''}
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <StreakBadge streak={myRank?.streak} />
+                <span className="text-xs font-black text-[#D95D39] tabular-nums">
+                  {Number(myRank?.periodXp ?? 0).toLocaleString('vi-VN')} EXP
+                  {period !== 'all_time' ? ` · Tổng ${myTierInfo.totalXp.toLocaleString('vi-VN')}` : ''}
+                </span>
+              </div>
             </div>
 
             {/* Tier Progress Bar */}
