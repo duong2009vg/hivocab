@@ -329,6 +329,32 @@ const xpResults = await runXpRankingTests();
 totalTests += xpResults.totalTests;
 passedTests += xpResults.passedTests;
 
+// 9.9 Stale-Chunk Recovery & ErrorBoundary Reload Safeguards
+console.log('\n9.9 Running Chunk Recovery & ErrorBoundary Reload Safeguard Tests:');
+const { isChunkLoadError, buildCacheBustedUrl } = await import('../src/utils/chunkRecovery.js');
+assert(
+  isChunkLoadError(new Error('ChunkLoadError: Loaded module is missing default export')) &&
+  isChunkLoadError(new Error('Failed to fetch dynamically imported module: https://hivocab.site/assets/x.js')) &&
+  isChunkLoadError(new Error('Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/html"')) &&
+  !isChunkLoadError(new Error('Cannot read properties of null (reading foo)')),
+  'chunkRecovery.isChunkLoadError accurately distinguishes stale-chunk/MIME errors from runtime bugs'
+);
+const bustedUrl = buildCacheBustedUrl('https://hivocab.site/app#learning', 123456);
+assert(
+  bustedUrl === 'https://hivocab.site/app?_cb=123456#learning',
+  'chunkRecovery.buildCacheBustedUrl appends _cb while preserving /app path and #learning hash'
+);
+const mainJsxContent = fs.readFileSync(path.resolve(rootDir, 'src/main.jsx'), 'utf8');
+assert(
+  mainJsxContent.includes('if (startedReload)') && mainJsxContent.includes('event.preventDefault()'),
+  'main.jsx only calls event.preventDefault() on vite:preloadError when reload actually starts'
+);
+const errorBoundaryContent = fs.readFileSync(path.resolve(rootDir, 'src/components/common/ErrorBoundary.jsx'), 'utf8');
+assert(
+  errorBoundaryContent.includes('forceHardReload') && errorBoundaryContent.includes('isResetting'),
+  'ErrorBoundary.jsx performs cache-busted forceHardReload with visible isResetting lock instead of soft reload'
+);
+
 // Summary
 console.log('\n=======================================================');
 console.log(`📊 INTEGRATION TEST RESULTS: ${passedTests}/${totalTests} PASSED`);

@@ -1,5 +1,5 @@
 // HiVocab Service Worker — PWA Cache Engine
-const CACHE_NAME = 'hivocab-shell-v43';
+const CACHE_NAME = 'hivocab-shell-v44';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
@@ -33,8 +33,15 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event?.data?.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (event.request.cache === 'only-if-cached' && event.request.mode !== 'same-origin') return;
 
   let url;
   try {
@@ -88,7 +95,7 @@ self.addEventListener('fetch', (event) => {
       },
     );
 
-    // 1. Navigation requests (HTML documents): LUÔN ưu tiên mạng (Network-First)
+    // 1. Navigation requests (HTML documents): LUÔN ưu tiên mạng với cache: 'no-store'
     // để trình duyệt luôn nhận file index.html mới nhất, tránh tình trạng chunk hash bị lệch sau khi deploy
     if (isNavigationRequest) {
       const fallbackToShell = (networkResponse) => caches.match(event.request)
@@ -96,10 +103,10 @@ self.addEventListener('fetch', (event) => {
         .then((shell) => shell || networkResponse || offlineResponse());
 
       event.respondWith(
-        fetch(event.request)
+        fetch(event.request.url, { cache: 'no-store', credentials: 'same-origin' })
           .then((networkResponse) => {
             const cacheControl = networkResponse?.headers?.get('Cache-Control') || '';
-            const hasSensitiveParams = Boolean(url.search) || url.pathname === '/admin' || url.pathname.startsWith('/admin/');
+            const hasSensitiveParams = Boolean(url.search) || url.pathname === '/app' || url.pathname === '/login' || url.pathname === '/admin' || url.pathname.startsWith('/admin/');
             if (
               networkResponse &&
               networkResponse.status >= 200 &&
@@ -124,11 +131,17 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
-    // 2. Static non-HTML assets (CSS, SVG, fonts): Stale-While-Revalidate
+    // 2. Static non-HTML assets (CSS, SVG, fonts): Stale-While-Revalidate (never cache HTML fallback as asset)
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
         const fetchPromise = fetch(event.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
+          const ct = networkResponse?.headers?.get('Content-Type') || '';
+          if (
+            networkResponse &&
+            networkResponse.status === 200 &&
+            networkResponse.type !== 'opaque' &&
+            !ct.toLowerCase().includes('text/html')
+          ) {
             const responseClone = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
               return cache.put(event.request, responseClone);

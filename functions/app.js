@@ -5,7 +5,7 @@ export async function onRequest(context) {
   url.pathname = '/';
   const res = await context.env.ASSETS.fetch(url);
   const headers = new Headers(res.headers);
-  applyHtmlSecurityHeaders(headers, { noStore: false });
+  applyHtmlSecurityHeaders(headers, { noStore: true });
   return new Response(res.body, {
     status: 200,
     headers,

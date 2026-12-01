@@ -2,29 +2,22 @@
 // Catches unhandled runtime rendering errors and displays a user-friendly UI instead of blank screen
 import React from 'react';
 import { getSanitizedCurrentUrl } from '../../utils/browserLogger.js';
+import { isChunkLoadError, forceHardReload, tryAutoChunkReload } from '../../utils/chunkRecovery.js';
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null, errorInfo: null, isChunkMismatch: false };
+    this.state = { hasError: false, error: null, errorInfo: null, isChunkMismatch: false, isResetting: false };
   }
 
   static getDerivedStateFromError(error) {
-    const msg = String(error?.message || '');
-    const isChunkMismatch = (
-      msg.includes('dynamically imported module') ||
-      msg.includes('Loading chunk') ||
-      msg.includes('ChunkLoadError') ||
-      msg.includes('MIME type') ||
-      msg.includes("reading 'default'") ||
-      error?.name === 'ChunkLoadError'
-    );
-    return { hasError: true, error, isChunkMismatch };
+    const isChunkMismatch = isChunkLoadError(error);
+    return { hasError: true, error, isChunkMismatch, isResetting: false };
   }
 
   componentDidUpdate(prevProps) {
     if (this.state.hasError && this.props.resetKey !== undefined && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ hasError: false, error: null, errorInfo: null, isChunkMismatch: false });
+      this.setState({ hasError: false, error: null, errorInfo: null, isChunkMismatch: false, isResetting: false });
     }
   }
 
@@ -32,25 +25,11 @@ export class ErrorBoundary extends React.Component {
     console.error('[ErrorBoundary caught error]:', error, errorInfo);
     this.setState({ errorInfo });
 
-    const msg = String(error?.message || '');
-    const isChunkMismatch = (
-      msg.includes('dynamically imported module') ||
-      msg.includes('Loading chunk') ||
-      msg.includes('ChunkLoadError') ||
-      msg.includes('MIME type') ||
-      msg.includes("reading 'default'") ||
-      error?.name === 'ChunkLoadError'
-    );
+    const isChunkMismatch = isChunkLoadError(error);
 
     if (isChunkMismatch) {
-      const retryKey = 'hi_chunk_autoreload_ts';
-      const lastRetry = sessionStorage.getItem(retryKey);
-      const now = Date.now();
-      // Tự động xóa cache và reload 1 lần khi phát hiện lệch chunk do deploy mới
-      if (!lastRetry || (now - parseInt(lastRetry, 10)) > 20000) {
-        sessionStorage.setItem(retryKey, String(now));
-        this.clearCachesAndReload();
-      }
+      // Tự động gỡ cache/SW và hard-reload 1 lần khi phát hiện lệch chunk do deploy mới
+      tryAutoChunkReload('hi_chunk_autoreload_ts', 20000);
     } else {
       // Ghi nhận log lỗi runtime vào bảng system_error_logs để Admin theo dõi
       try {
@@ -70,36 +49,27 @@ export class ErrorBoundary extends React.Component {
     }
   }
 
-  clearCachesAndReload = async () => {
-    try {
-      if ('caches' in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
-      }
-      if ('serviceWorker' in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        for (const reg of regs) {
-          await reg.update().catch(() => {});
-        }
-      }
-    } catch (_) {}
-    window.location.reload();
+  clearCachesAndReload = (targetHref = null) => {
+    this.setState({ isResetting: true });
+    void forceHardReload(targetHref, { clearThrottles: true });
   };
 
   handleReload = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null, isChunkMismatch: false });
-    if (this.props.onReset) {
+    if (this.state.isResetting) return;
+    if (!this.state.isChunkMismatch && this.props.onReset) {
+      this.setState({ hasError: false, error: null, errorInfo: null, isChunkMismatch: false, isResetting: false });
       this.props.onReset();
-    } else {
-      this.clearCachesAndReload();
+      return;
     }
+    this.clearCachesAndReload(null);
   };
 
   handleGoHome = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null, isChunkMismatch: false });
+    if (this.state.isResetting) return;
     if (typeof window !== 'undefined') {
-      window.location.hash = '';
-      this.clearCachesAndReload();
+      const origin = window.location?.origin || '';
+      const path = (window.location?.pathname || '').startsWith('/app') ? '/app' : '/';
+      this.clearCachesAndReload(`${origin}${path}`);
     }
   };
 
@@ -109,7 +79,7 @@ export class ErrorBoundary extends React.Component {
         return this.props.fallback;
       }
 
-      const { isChunkMismatch } = this.state;
+      const { isChunkMismatch, isResetting } = this.state;
 
       return (
         <div className="w-full min-h-[70vh] flex flex-col items-center justify-center p-6 text-center bg-[#FAF5EB] text-[#3D352E]">
@@ -132,17 +102,19 @@ export class ErrorBoundary extends React.Component {
             <div className="flex flex-wrap items-center justify-center gap-3 w-full">
               <button
                 type="button"
+                disabled={isResetting}
                 onClick={this.handleReload}
-                className="px-5 py-2.5 bg-[#557A46] hover:bg-[#476739] text-white rounded-full font-extrabold text-sm border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] flex items-center gap-2 transition-all cursor-pointer"
+                className="px-5 py-2.5 bg-[#557A46] hover:bg-[#476739] disabled:opacity-65 text-white rounded-full font-extrabold text-sm border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] flex items-center gap-2 transition-all cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[18px]">refresh</span>
-                <span>{isChunkMismatch ? 'Cập nhật ứng dụng' : 'Tải lại trang'}</span>
+                <span className={`material-symbols-outlined text-[18px] ${isResetting ? 'animate-spin' : ''}`}>refresh</span>
+                <span>{isResetting ? 'Đang cập nhật...' : isChunkMismatch ? 'Cập nhật ứng dụng' : 'Tải lại trang'}</span>
               </button>
 
               <button
                 type="button"
+                disabled={isResetting}
                 onClick={this.handleGoHome}
-                className="px-5 py-2.5 bg-white hover:bg-[#FAF5EB] text-[#3D352E] rounded-full font-extrabold text-sm border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] flex items-center gap-2 transition-all cursor-pointer"
+                className="px-5 py-2.5 bg-white hover:bg-[#FAF5EB] disabled:opacity-65 text-[#3D352E] rounded-full font-extrabold text-sm border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] flex items-center gap-2 transition-all cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]">home</span>
                 <span>Về trang chủ</span>

@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import { stripCacheBustParam, tryAutoChunkReload } from './utils/chunkRecovery.js';
 
 // HiVocab currently ships with a light-only design. Keep this decision local to
 // the document root instead of mutating user preferences or observing every DOM
@@ -12,26 +13,14 @@ if (typeof document !== 'undefined') {
 
 // Tự động tải lại trang khi có bản build mới làm lỗi dynamic import chunk (Vite standard)
 if (typeof window !== 'undefined') {
+  stripCacheBustParam();
+
   window.addEventListener('vite:preloadError', (event) => {
-    event.preventDefault();
-    const retryKey = 'hi_vite_preload_reload';
-    const lastRetry = sessionStorage.getItem(retryKey);
-    const now = Date.now();
-    if (!lastRetry || (now - parseInt(lastRetry, 10)) > 20000) {
-      sessionStorage.setItem(retryKey, String(now));
-      if ('caches' in window) {
-        caches.keys()
-          .then((keys) => Promise.all(
-            keys
-              .filter((key) => key.startsWith('hivocab-'))
-              .map((key) => caches.delete(key))
-          ))
-          .finally(() => {
-          window.location.reload();
-          });
-      } else {
-        window.location.reload();
-      }
+    // Only prevent default error throw when we are actually performing a recovery reload;
+    // when within cooldown, let the error reject cleanly so ErrorBoundary shows the manual update button.
+    const startedReload = tryAutoChunkReload('hi_vite_preload_reload', 20000);
+    if (startedReload) {
+      event.preventDefault();
     }
   });
 }
