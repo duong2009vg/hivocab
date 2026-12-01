@@ -31,6 +31,58 @@ const LEVEL_COLORS = {
   5: { bg: 'bg-[#eaf4e8]', text: 'text-[#6e9b6a]', border: 'border-[#6e9b6a]', fill: 'bg-[#6e9b6a]', badgeBg: 'bg-[#eaf4e8] text-[#4f7d4b] border border-[#6e9b6a]/40' },
 };
 
+function formatReviewCountdown(word, nowMs) {
+  const raw = word?.nextReviewAt || word?.next_review_at;
+  if (!raw) {
+    const hasLevel = (word?.level || 0) > 0;
+    return {
+      label: hasLevel ? 'Đến hạn ôn' : 'Chưa ôn',
+      isDue: hasLevel,
+      title: hasLevel ? 'Đã đến hạn ôn tập' : 'Chưa lên lịch ôn tập',
+    };
+  }
+  const targetMs = new Date(raw).getTime();
+  if (Number.isNaN(targetMs)) {
+    return { label: 'Đến hạn ôn', isDue: true, title: 'Đã đến hạn ôn tập' };
+  }
+  const formattedTarget = new Date(targetMs).toLocaleString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+  });
+  const diffMs = targetMs - nowMs;
+  if (diffMs <= 0) {
+    return {
+      label: 'Đến hạn ôn',
+      isDue: true,
+      title: `Đã đến hạn từ ${formattedTarget}`,
+    };
+  }
+  const totalSec = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+
+  let label;
+  if (days > 0) {
+    label = `${days}n ${pad(hours)}g ${pad(mins)}p`;
+  } else if (hours > 0) {
+    label = `${hours}g ${pad(mins)}p ${pad(secs)}s`;
+  } else if (mins > 0) {
+    label = `${mins}p ${pad(secs)}s`;
+  } else {
+    label = `${secs}s`;
+  }
+  return {
+    label,
+    isDue: false,
+    title: `Ôn tập tiếp theo lúc ${formattedTarget}`,
+  };
+}
+
 export function PageVocabulary() {
   const { openModal } = useModal();
   const { navigateTo } = useRoute();
@@ -108,8 +160,16 @@ export function PageVocabulary() {
   const [showSrsStrip, setShowSrsStrip] = useState(true);
   const [isMobileAddMenuOpen, setIsMobileAddMenuOpen] = useState(false);
   const [desiredRetention, setDesiredRetention] = useState(() => getFSRSDesiredRetention());
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const desktopSearchRef = useRef(null);
   const mobileAddMenuRef = useRef(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const syncRetention = () => setDesiredRetention(getFSRSDesiredRetention());
@@ -570,7 +630,7 @@ export function PageVocabulary() {
               const itemNum = startIndex + index + 1;
               const lvl = w.level || 0;
               const lvlTheme = LEVEL_COLORS[lvl] || LEVEL_COLORS[0];
-              const intervalText = LEVEL_INTERVALS[lvl] || '1h';
+              const countdown = formatReviewCountdown(w, nowMs);
 
               return (
                 <CrayonCard
@@ -592,8 +652,11 @@ export function PageVocabulary() {
                           {w.phonetic}
                         </span>
                       )}
-                      <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${lvlTheme.badgeBg}`}>
-                        {intervalText}
+                      <span
+                        title={countdown.title}
+                        className={`px-2 py-0.5 text-[10px] font-bold rounded-full tabular-nums ${lvlTheme.badgeBg}`}
+                      >
+                        {countdown.label}
                       </span>
                     </div>
 
@@ -709,10 +772,6 @@ export function PageVocabulary() {
               <CrayonButton variant="outline" size="sm" onClick={handleOpenBulkAdd}>
                 <Layers className="w-3.5 h-3.5" />
                 <span>Thêm hàng loạt</span>
-              </CrayonButton>
-              <CrayonButton variant="primary" size="sm" onClick={handleStartReview} className="tabular-nums">
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Ôn tập ({srsStats.due || 0})</span>
               </CrayonButton>
               <CrayonButton variant="secondary" size="sm" onClick={handleOpenAddWord}>
                 <Plus className="w-3.5 h-3.5" />
@@ -1021,7 +1080,7 @@ export function PageVocabulary() {
                   const isSelected = selectedWord?.id === w.id;
                   const lvl = w.level || 0;
                   const lvlTheme = LEVEL_COLORS[lvl] || LEVEL_COLORS[0];
-                  const intervalText = LEVEL_INTERVALS[lvl] || '1h';
+                  const countdown = formatReviewCountdown(w, nowMs);
 
                   return (
                     <article
@@ -1073,8 +1132,11 @@ export function PageVocabulary() {
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className={`px-2.5 py-1 rounded-xl text-xs font-black flex items-center gap-1 ${lvlTheme.badgeBg}`}>
-                            <Clock className="w-3 h-3" /> {intervalText}
+                          <span
+                            title={countdown.title}
+                            className={`px-2.5 py-1 rounded-xl text-xs font-black flex items-center gap-1 tabular-nums ${lvlTheme.badgeBg}`}
+                          >
+                            <Clock className="w-3 h-3 shrink-0" /> {countdown.label}
                           </span>
                           <button
                             onClick={(e) => {
