@@ -198,15 +198,30 @@ async function fetchTopicsFromSupabase() {
   // 1. Try RPC get_topic_summaries with 2.0s timeout (server-side aggregation)
   let rpcData = null;
   let rpcError = null;
+  let ownedTopicIds = new Set();
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 2000);
     try {
-      const rpcRes = await supabase
-        .rpc('get_topic_summaries')
-        .abortSignal(controller.signal);
+      const ownedPromise = uid
+        ? supabase
+            .from('topics')
+            .select('id')
+            .eq('user_id', uid)
+            .abortSignal(controller.signal)
+            .then((res) => res?.data || [])
+            .catch(() => [])
+        : Promise.resolve([]);
+
+      const [rpcRes, ownedRows] = await Promise.all([
+        supabase.rpc('get_topic_summaries').abortSignal(controller.signal),
+        ownedPromise,
+      ]);
       rpcData = rpcRes.data;
       rpcError = rpcRes.error;
+      if (Array.isArray(ownedRows) && ownedRows.length > 0) {
+        ownedTopicIds = new Set(ownedRows.map((row) => String(row.id)));
+      }
     } finally {
       clearTimeout(timeoutId);
     }
@@ -219,6 +234,7 @@ async function fetchTopicsFromSupabase() {
       const total = Number(t.total_words ?? t.totalWords ?? 0);
       const reviewed = Number(t.reviewed_words ?? t.reviewedWords ?? 0);
       const progress = total > 0 ? Math.round((reviewed / total) * 100) : Number(t.progress ?? 0);
+      const resolvedUserId = t.user_id || (uid && ownedTopicIds.has(String(t.id)) ? uid : null);
       return {
         id: t.id,
         name: t.name,
@@ -226,7 +242,7 @@ async function fetchTopicsFromSupabase() {
         category: t.category || 'general',
         is_pro: Boolean(t.is_pro),
         description: t.description || null,
-        user_id: t.user_id || null,
+        user_id: resolvedUserId,
         totalWords: total,
         progress: Math.min(100, Math.max(0, progress)),
         created_at: t.created_at || null,
@@ -570,8 +586,9 @@ export async function renameTopic(topicId, newName) {
   if (error) throw error;
 
   clearTopicCache();
+  clearTopicDetailCache(topicId);
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('hi:topics-updated'));
+    window.dispatchEvent(new CustomEvent('hi:topics-updated', { detail: { topicId, name: trimmed } }));
   }
   return data;
 }

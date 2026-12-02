@@ -11,6 +11,7 @@ import {
   X,
   ArrowLeft,
   Trash2,
+  Pencil,
   Crown,
   BookOpen,
 } from 'lucide-react';
@@ -322,6 +323,7 @@ function OpenBookSpread({
   isTouchOpened,
   onCloseTouchBook,
   onOpenBook,
+  onRenameTopic,
   onDeleteTopic,
 }) {
   const contextText = getTopicContextLabel(book, shelf);
@@ -385,9 +387,25 @@ function OpenBookSpread({
               </div>
 
               <div className="my-auto py-1 space-y-1.5">
-                <h4 className="font-display font-extrabold text-[11px] sm:text-[12px] leading-[1.28] text-[#3D352E] line-clamp-3">
-                  {book.title}
-                </h4>
+                <div className="flex items-start gap-1">
+                  <h4 className="font-display font-extrabold text-[11px] sm:text-[12px] leading-[1.28] text-[#3D352E] line-clamp-3 flex-1 min-w-0">
+                    {book.title}
+                  </h4>
+                  {book.isCustom && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRenameTopic(book);
+                      }}
+                      title={`Đổi tên "${book.title}"`}
+                      aria-label={`Đổi tên ${book.title}`}
+                      className="w-5 h-5 rounded-md bg-[#FAF5EB] hover:bg-[#EFE5D5] text-[#6E6259] hover:text-[#3D352E] border border-[#3D352E]/60 transition-colors flex items-center justify-center shrink-0 cursor-pointer mt-0.5"
+                    >
+                      <Pencil className="w-2.5 h-2.5" />
+                    </button>
+                  )}
+                </div>
                 <div className="w-7 h-[1.5px] rounded-full bg-[#D7C3A8]" />
                 <p className="text-[9.5px] sm:text-[10px] font-semibold text-[#6E6259] leading-[1.35] line-clamp-3">
                   {contextText}
@@ -505,6 +523,7 @@ function ShelfRowTier({
   onOpenBook,
   onAddBookToShelf,
   onDeleteFolder,
+  onRenameTopic,
   onDeleteTopic,
 }) {
   const scrollRef = useRef(null);
@@ -861,6 +880,7 @@ function ShelfRowTier({
                         isTouchOpened={isTouchOpened}
                         onCloseTouchBook={() => onSetOpenTouchBookId(null)}
                         onOpenBook={onOpenBook}
+                        onRenameTopic={onRenameTopic}
                         onDeleteTopic={onDeleteTopic}
                       />
                     </div>
@@ -906,6 +926,7 @@ export function PageTopics() {
     searchQuery,
     setSearchQuery,
     openTopic,
+    handleRenameTopic,
     handleDeleteTopic,
     handleDeleteFolder,
   } = useTopics();
@@ -913,6 +934,44 @@ export function PageTopics() {
   const { openModal } = useModal();
   const { user, isPro: isAuthPro } = useAuth();
   const effectiveIsPro = Boolean(isUserPro || isAuthPro);
+
+  const [renamingBook, setRenamingBook] = useState(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [isSubmittingRename, setIsSubmittingRename] = useState(false);
+
+  const openRenameDialog = useCallback((book) => {
+    if (!book?.id) return;
+    setRenamingBook(book);
+    setRenameDraft(book.title || '');
+  }, []);
+
+  const closeRenameDialog = useCallback(() => {
+    if (isSubmittingRename) return;
+    setRenamingBook(null);
+    setRenameDraft('');
+  }, [isSubmittingRename]);
+
+  const submitRenameDialog = useCallback(async (e) => {
+    if (e) e.preventDefault();
+    if (!renamingBook?.id || isSubmittingRename) return;
+    const trimmed = renameDraft.trim();
+    if (!trimmed) return;
+    if (trimmed === String(renamingBook.title || '').trim()) {
+      setRenamingBook(null);
+      setRenameDraft('');
+      return;
+    }
+    setIsSubmittingRename(true);
+    try {
+      const ok = await handleRenameTopic(renamingBook.id, trimmed);
+      if (ok) {
+        setRenamingBook(null);
+        setRenameDraft('');
+      }
+    } finally {
+      setIsSubmittingRename(false);
+    }
+  }, [renamingBook, renameDraft, isSubmittingRename, handleRenameTopic]);
 
   const [libraryLayout, setLibraryLayout] = useState(() => {
     try {
@@ -1455,6 +1514,7 @@ export function PageTopics() {
                 onOpenBook={handleOpenBook}
                 onAddBookToShelf={(shelfId) => handleOpenCreateTopic(shelfId)}
                 onDeleteFolder={handleDeleteFolder}
+                onRenameTopic={openRenameDialog}
                 onDeleteTopic={handleDeleteTopic}
               />
             ))}
@@ -1546,6 +1606,81 @@ export function PageTopics() {
           </div>
         </section>
       </main>
+
+      {renamingBook && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3D352E]/45 backdrop-blur-[2px]"
+          onClick={closeRenameDialog}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rename-topic-dialog-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[4px_5px_0px_#3D352E] p-5 sm:p-6"
+          >
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h3
+                id="rename-topic-dialog-title"
+                className="font-display font-extrabold text-base sm:text-lg text-[#3D352E] flex items-center gap-2"
+              >
+                <Pencil className="w-4 h-4 text-[#557A46] shrink-0" />
+                <span>Đổi tên chủ đề</span>
+              </h3>
+              <button
+                type="button"
+                onClick={closeRenameDialog}
+                disabled={isSubmittingRename}
+                aria-label="Đóng"
+                className="w-8 h-8 rounded-full bg-[#FAF5EB] hover:bg-[#EFE5D5] text-[#3D352E] border border-[#3D352E] flex items-center justify-center cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={submitRenameDialog} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="rename-topic-input"
+                  className="block text-xs font-bold text-[#6E6259] mb-1.5"
+                >
+                  Tên chủ đề mới
+                </label>
+                <input
+                  id="rename-topic-input"
+                  type="text"
+                  value={renameDraft}
+                  onChange={(e) => setRenameDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') closeRenameDialog();
+                  }}
+                  maxLength={120}
+                  autoFocus
+                  disabled={isSubmittingRename}
+                  placeholder="Nhập tên chủ đề..."
+                  className="w-full px-3.5 py-2.5 text-sm font-bold text-[#3D352E] bg-white border-2 border-[#3D352E] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#557A46]"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={closeRenameDialog}
+                  disabled={isSubmittingRename}
+                  className="px-4 py-2 rounded-full bg-[#FAF5EB] hover:bg-[#EFE5D5] text-[#3D352E] text-xs font-extrabold border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer disabled:opacity-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingRename || !renameDraft.trim()}
+                  className="px-5 py-2 rounded-full bg-[#557A46] hover:bg-[#496A3B] text-white text-xs font-extrabold border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer disabled:opacity-50"
+                >
+                  {isSubmittingRename ? 'Đang lưu...' : 'Lưu tên mới'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

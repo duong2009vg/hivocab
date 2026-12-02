@@ -1,6 +1,6 @@
 // src/components/pages/PageTopicDetail.jsx
 // 100% Exact match to "frontend fix" (code.html, DESIGN.md, screen.png)
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { 
   BookOpen, 
   Lock, 
@@ -19,7 +19,9 @@ import {
   Briefcase, 
   Landmark, 
   Compass, 
-  Share2 
+  Share2,
+  Pencil,
+  X
 } from 'lucide-react';
 import { useTopicDetail } from '../../hooks/useTopicDetail.js';
 import { useRoute } from '../../router/RouteContext.jsx';
@@ -40,6 +42,7 @@ export function PageTopicDetail() {
     isOwner,
     hasExplicitMergedLesson,
     isUpdatingLessons,
+    isRenamingTopic,
     isCambridge,
     camHierarchy,
     camStats,
@@ -51,12 +54,41 @@ export function PageTopicDetail() {
     openPassage,
     openLesson,
     toggleSplitLessons,
+    renameCurrentTopic,
     startPractice,
     startReading,
   } = useTopicDetail();
 
   const { navigateTo } = useRoute();
   const { openModal } = useModal();
+
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [draftTitle, setDraftTitle] = useState('');
+
+  useEffect(() => {
+    setIsEditingTitle(false);
+    setDraftTitle('');
+  }, [topicId]);
+
+  const startEditingTitle = () => {
+    if (!isOwner || isRenamingTopic) return;
+    setDraftTitle(topicName || '');
+    setIsEditingTitle(true);
+  };
+
+  const cancelEditingTitle = () => {
+    if (isRenamingTopic) return;
+    setIsEditingTitle(false);
+    setDraftTitle('');
+  };
+
+  const submitEditingTitle = async (e) => {
+    if (e) e.preventDefault();
+    const ok = await renameCurrentTopic(draftTitle);
+    if (ok) {
+      setIsEditingTitle(false);
+    }
+  };
 
   const effectiveIsPro = Boolean(isAuthPro || isUserPro);
   const handleOpenProModal = (passage) => {
@@ -286,7 +318,60 @@ export function PageTopicDetail() {
                 </span>
               )}
             </div>
-            <h1 className="text-2xl font-bold text-[#3D352E] tracking-tight font-['Comfortaa',sans-serif]">{topicName}</h1>
+            {isOwner && isEditingTitle ? (
+              <form onSubmit={submitEditingTitle} className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={draftTitle}
+                  onChange={(e) => setDraftTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') cancelEditingTitle();
+                  }}
+                  maxLength={120}
+                  autoFocus
+                  disabled={isRenamingTopic}
+                  aria-label="Tên chủ đề mới"
+                  placeholder="Nhập tên chủ đề..."
+                  className="flex-1 min-w-0 px-3 py-1.5 text-base font-bold text-[#3D352E] bg-[#FFFDF9] border-2 border-[#3D352E] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4D6B53] font-['Comfortaa',sans-serif]"
+                />
+                <button
+                  type="submit"
+                  disabled={isRenamingTopic || !draftTitle.trim()}
+                  title="Lưu tên mới"
+                  aria-label="Lưu tên mới"
+                  className="w-9 h-9 rounded-xl bg-[#4D6B53] hover:bg-[#3D5642] text-white border border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] flex items-center justify-center shrink-0 disabled:opacity-50 cursor-pointer"
+                >
+                  <Check className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={cancelEditingTitle}
+                  disabled={isRenamingTopic}
+                  title="Hủy"
+                  aria-label="Hủy đổi tên"
+                  className="w-9 h-9 rounded-xl bg-white hover:bg-[#EFE7DA] text-[#786F66] border border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] flex items-center justify-center shrink-0 disabled:opacity-50 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </form>
+            ) : (
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-bold text-[#3D352E] tracking-tight font-['Comfortaa',sans-serif] min-w-0 break-words">
+                  {topicName}
+                </h1>
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={startEditingTitle}
+                    title="Đổi tên chủ đề"
+                    aria-label="Đổi tên chủ đề"
+                    className="w-7 h-7 rounded-lg bg-[#FFFDF9] hover:bg-[#EFE7DA] text-[#786F66] hover:text-[#3D352E] border border-[#3D352E]/60 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
             <div className="mt-3 p-3 rounded-xl bg-[#FFFDF9] border border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E]">
               <div className="flex justify-between items-center text-xs font-bold mb-1">
                 <span>Tổng tiến độ ghi nhớ khóa</span>
@@ -669,12 +754,61 @@ export function PageTopicDetail() {
                   )}
                 </div>
                 <div>
-                  <h2 className="text-2xl xl:text-3xl font-['Comfortaa',sans-serif] font-bold text-[#3D352E] tracking-tight flex flex-wrap items-center gap-2.5">
-                    <span>{topicName}</span>
-                    <span className="text-xs xl:text-sm font-sans px-2.5 py-0.5 bg-[#FFF2DE] text-amber-900 border border-[#3D352E] rounded-lg font-bold whitespace-nowrap">
-                      {totalWords} từ vựng
-                    </span>
-                  </h2>
+                  {isOwner && isEditingTitle ? (
+                    <form onSubmit={submitEditingTitle} className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={draftTitle}
+                        onChange={(e) => setDraftTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') cancelEditingTitle();
+                        }}
+                        maxLength={120}
+                        autoFocus
+                        disabled={isRenamingTopic}
+                        aria-label="Tên chủ đề mới"
+                        placeholder="Nhập tên chủ đề..."
+                        className="w-full sm:w-80 xl:w-96 px-3.5 py-1.5 text-lg xl:text-xl font-['Comfortaa',sans-serif] font-bold text-[#3D352E] bg-[#FFFDF9] border-2 border-[#3D352E] rounded-xl shadow-[2px_2px_0px_#3D352E] focus:outline-none focus:ring-2 focus:ring-[#4D6B53]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isRenamingTopic || !draftTitle.trim()}
+                        title="Lưu tên mới"
+                        aria-label="Lưu tên mới"
+                        className="w-9 h-9 rounded-xl bg-[#4D6B53] hover:bg-[#3D5642] text-white border border-[#3D352E] shadow-[2px_2px_0px_#3D352E] flex items-center justify-center shrink-0 disabled:opacity-50 cursor-pointer"
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelEditingTitle}
+                        disabled={isRenamingTopic}
+                        title="Hủy"
+                        aria-label="Hủy đổi tên"
+                        className="w-9 h-9 rounded-xl bg-white hover:bg-[#EFE7DA] text-[#786F66] border border-[#3D352E] shadow-[2px_2px_0px_#3D352E] flex items-center justify-center shrink-0 disabled:opacity-50 cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </form>
+                  ) : (
+                    <h2 className="text-2xl xl:text-3xl font-['Comfortaa',sans-serif] font-bold text-[#3D352E] tracking-tight flex flex-wrap items-center gap-2.5">
+                      <span>{topicName}</span>
+                      {isOwner && (
+                        <button
+                          type="button"
+                          onClick={startEditingTitle}
+                          title="Đổi tên chủ đề"
+                          aria-label="Đổi tên chủ đề"
+                          className="w-7 h-7 rounded-lg bg-[#FFFDF9] hover:bg-[#EFE7DA] text-[#786F66] hover:text-[#3D352E] border border-[#3D352E]/60 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <span className="text-xs xl:text-sm font-sans px-2.5 py-0.5 bg-[#FFF2DE] text-amber-900 border border-[#3D352E] rounded-lg font-bold whitespace-nowrap">
+                        {totalWords} từ vựng
+                      </span>
+                    </h2>
+                  )}
                 </div>
               </div>
 

@@ -7,6 +7,7 @@ import {
   checkProAccess,
   getCachedTopics,
   reorganizeTopicLessons,
+  renameTopic,
 } from '../services/db.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { useRoute } from '../router/RouteContext.jsx';
@@ -39,6 +40,7 @@ export function useTopicDetail() {
   const [isOwner, setIsOwner] = useState(false);
   const [hasExplicitMergedLesson, setHasExplicitMergedLesson] = useState(false);
   const [isUpdatingLessons, setIsUpdatingLessons] = useState(false);
+  const [isRenamingTopic, setIsRenamingTopic] = useState(false);
 
   const { navigateTo } = useRoute();
 
@@ -388,6 +390,51 @@ export function useTopicDetail() {
     }
   }, [topicId, topicName, isUpdatingLessons, loadTopicData]);
 
+  const renameCurrentTopic = useCallback(async (nextName) => {
+    const trimmed = String(nextName || '').trim();
+    if (!topicId || isRenamingTopic) return false;
+    if (!trimmed) {
+      if (typeof window !== 'undefined' && typeof window.showHiToast === 'function') {
+        window.showHiToast('Tên chủ đề không được để trống.', 'error');
+      }
+      return false;
+    }
+    if (trimmed === String(topicName || '').trim()) {
+      return true;
+    }
+
+    setIsRenamingTopic(true);
+    try {
+      await renameTopic(topicId, trimmed);
+      setTopicName(trimmed);
+      if (typeof window !== 'undefined') {
+        window._currentTopicName = trimmed;
+        try {
+          const saved = JSON.parse(sessionStorage.getItem('hi_current_lesson_state') || '{}');
+          if (saved && (!saved.topicId || String(saved.topicId) === String(topicId))) {
+            sessionStorage.setItem('hi_current_lesson_state', JSON.stringify({
+              ...saved,
+              topicId,
+              topicName: trimmed,
+            }));
+          }
+        } catch (_) {}
+        if (typeof window.showHiToast === 'function') {
+          window.showHiToast('Đã đổi tên chủ đề thành công.', 'success');
+        }
+      }
+      return true;
+    } catch (err) {
+      console.error('[useTopicDetail] renameCurrentTopic error:', err);
+      if (typeof window !== 'undefined' && typeof window.showHiToast === 'function') {
+        window.showHiToast(err?.message || 'Không thể đổi tên chủ đề.', 'error');
+      }
+      return false;
+    } finally {
+      setIsRenamingTopic(false);
+    }
+  }, [topicId, topicName, isRenamingTopic]);
+
   return {
     topicId,
     topicName,
@@ -398,6 +445,7 @@ export function useTopicDetail() {
     isOwner,
     hasExplicitMergedLesson,
     isUpdatingLessons,
+    isRenamingTopic,
     isCambridge,
     camHierarchy,
     camStats,
@@ -410,6 +458,7 @@ export function useTopicDetail() {
     openUnlinkedWords,
     openLesson,
     toggleSplitLessons,
+    renameCurrentTopic,
     startPractice,
     startReading,
     refresh: loadTopicData,

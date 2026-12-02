@@ -1,7 +1,7 @@
 // src/hooks/useTopics.js
 // Reactive Hook for Topics & Folders management in pure React
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { getTopics, getCachedTopics, deleteTopic as apiDeleteTopic, deleteFolderCascade, isUserPro as checkPro } from '../services/topicsService.js';
+import { getTopics, getCachedTopics, deleteTopic as apiDeleteTopic, renameTopic as apiRenameTopic, deleteFolderCascade, isUserPro as checkPro } from '../services/topicsService.js';
 import { useRoute } from '../router/RouteContext.jsx';
 
 export const DEFAULT_TOPIC_CATEGORIES = [
@@ -234,6 +234,38 @@ export function useTopics() {
     navigateTo('topic-detail');
   }, [topics, navigateTo]);
 
+  const handleRenameTopic = useCallback(async (topicId, newName) => {
+    const trimmed = String(newName || '').trim();
+    if (!topicId) return false;
+    if (!trimmed) {
+      if (typeof window !== 'undefined' && typeof window.showHiToast === 'function') {
+        window.showHiToast('Tên chủ đề không được để trống.', 'error');
+      }
+      return false;
+    }
+    try {
+      await apiRenameTopic(topicId, trimmed);
+      setTopics((prev) => {
+        const next = prev.map((t) => (String(t.id) === String(topicId) ? { ...t, name: trimmed } : t));
+        next.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true, sensitivity: 'base' }));
+        if (typeof window !== 'undefined') {
+          window._allTopics = next;
+        }
+        return next;
+      });
+      if (typeof window !== 'undefined' && typeof window.showHiToast === 'function') {
+        window.showHiToast('Đã đổi tên chủ đề thành công.', 'success');
+      }
+      return true;
+    } catch (err) {
+      console.error('[useTopics] Error renaming topic:', err);
+      if (typeof window !== 'undefined' && typeof window.showHiToast === 'function') {
+        window.showHiToast(err?.message || 'Không thể đổi tên chủ đề.', 'error');
+      }
+      return false;
+    }
+  }, []);
+
   const handleDeleteTopic = useCallback(async (topicId, topicName) => {
     if (!window.confirm(`Bạn có chắc chắn muốn xóa chủ đề "${topicName || 'này'}" không? Hành động này không thể hoàn tác.`)) {
       return;
@@ -245,7 +277,7 @@ export function useTopics() {
         if (typeof window !== 'undefined') {
           window._allTopics = next;
           window.dispatchEvent(new CustomEvent('hi:topics-updated', { detail: next }));
-          window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { deletedTopicId: topicId, timestamp: Date.now() } }, '*');
+          window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { deletedTopicId: topicId, timestamp: Date.now() } }, window.location.origin);
         }
         return next;
       });
@@ -323,7 +355,7 @@ export function useTopics() {
       // 6. Trigger update & toast
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('hi:topics-updated', { detail: nextTopics }));
-        window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { deletedFolder: name, timestamp: Date.now() } }, '*');
+        window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { deletedFolder: name, timestamp: Date.now() } }, window.location.origin);
         if (typeof window.showHiToast === 'function') {
           window.showHiToast(`Đã xóa thư mục "${name}" thành công!`, 'success');
         }
@@ -347,6 +379,7 @@ export function useTopics() {
     searchQuery,
     setSearchQuery,
     openTopic,
+    handleRenameTopic,
     handleDeleteTopic,
     handleDeleteFolder,
     refresh: () => fetchTopics(true),
