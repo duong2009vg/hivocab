@@ -38,6 +38,7 @@ export function PageTopicDetail() {
     error,
     isUserPro,
     isOwner,
+    hasExplicitMergedLesson,
     isUpdatingLessons,
     isCambridge,
     camHierarchy,
@@ -121,8 +122,8 @@ export function PageTopicDetail() {
   }, [totalWords, learnedCount]);
 
   // Owner-only 2-way toggle: merge existing multi-lessons into 1, or split back by 50 words/lesson
-  const canToggleLessonSplit = !isCambridge && isOwner && (lessons.length > 1 || totalWords > 50);
-  const isLessonSplitOn = lessons.length > 1;
+  const canToggleLessonSplit = !isCambridge && isOwner && totalWords > 0;
+  const isLessonSplitOn = lessons.length > 1 || (totalWords <= 50 && !hasExplicitMergedLesson);
 
   // Only topics in CAM and IELTS Actual Tests are IELTS Reading topics
   const isIeltsReadingTopic = useMemo(() => {

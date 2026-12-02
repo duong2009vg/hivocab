@@ -37,6 +37,7 @@ export function useTopicDetail() {
   const [error, setError] = useState(null);
   const [isUserPro, setIsUserPro] = useState(() => (typeof window !== 'undefined' ? Boolean(window._isUserPro) : false));
   const [isOwner, setIsOwner] = useState(false);
+  const [hasExplicitMergedLesson, setHasExplicitMergedLesson] = useState(false);
   const [isUpdatingLessons, setIsUpdatingLessons] = useState(false);
 
   const { navigateTo } = useRoute();
@@ -102,24 +103,45 @@ export function useTopicDetail() {
         window._isUserPro = proStatus;
       }
 
-      // Check whether the signed-in user owns this topic (enables merge/split lesson toggle)
+      // Check whether the signed-in user owns this topic (enables merge/split lesson toggle).
+      // NOTE: get_topic_summaries RPC omits user_id (cachedTopic.user_id is null), so always
+      // verify directly against public.topics when cachedTopic.user_id is falsy.
       try {
         const { data: authData } = await supabase.auth.getUser();
         const uid = authData?.user?.id || null;
         if (!uid) {
           setIsOwner(false);
-        } else if (cachedTopic && 'user_id' in cachedTopic) {
-          setIsOwner(Boolean(cachedTopic.user_id) && String(cachedTopic.user_id) === String(uid));
+          setHasExplicitMergedLesson(false);
         } else {
-          const { data: ownerRow } = await supabase
-            .from('topics')
-            .select('user_id')
-            .eq('id', topicId)
-            .maybeSingle();
-          setIsOwner(Boolean(ownerRow?.user_id) && String(ownerRow.user_id) === String(uid));
+          let ownerId = cachedTopic?.user_id || null;
+          if (!ownerId) {
+            const { data: ownerRow } = await supabase
+              .from('topics')
+              .select('user_id')
+              .eq('id', topicId)
+              .maybeSingle();
+            ownerId = ownerRow?.user_id || null;
+          }
+          const owned = Boolean(ownerId) && String(ownerId) === String(uid);
+          setIsOwner(owned);
+
+          if (owned && !bundle?.isCambridge) {
+            const { data: sampleWords } = await supabase
+              .from('words')
+              .select('lesson_order, lesson_name')
+              .eq('topic_id', topicId)
+              .limit(1);
+            const sample = sampleWords?.[0] || null;
+            setHasExplicitMergedLesson(
+              Boolean(sample && sample.lesson_name && sample.lesson_order !== null && sample.lesson_order !== undefined)
+            );
+          } else {
+            setHasExplicitMergedLesson(false);
+          }
         }
       } catch (_) {
         setIsOwner(false);
+        setHasExplicitMergedLesson(false);
       }
 
       if (bundle?.isCambridge && bundle?.camHierarchy?.tests?.length > 0) {
@@ -374,6 +396,7 @@ export function useTopicDetail() {
     error,
     isUserPro,
     isOwner,
+    hasExplicitMergedLesson,
     isUpdatingLessons,
     isCambridge,
     camHierarchy,
