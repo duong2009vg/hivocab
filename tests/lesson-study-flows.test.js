@@ -54,6 +54,13 @@ globalThis.sessionStorage = {
 // Import Production Modules
 const { normalizeAnswer } = await import('../src/hooks/useStudySession.js');
 const { calculateNextReview, getIntervalLabel, logStudySession, reviewWord, getDashboardStats } = await import('../src/services/db.js');
+const {
+  buildLessonSessionKey,
+  markLessonWordCompleted,
+  clearLessonResumeCheckpoint,
+  selectLessonWordsToStudy,
+  buildBulkWordsPayload,
+} = await import('../src/utils/lessonProgress.js');
 
 // ─── Study Session State Machine Simulator ────────────────────────────────────
 // Mirrors the exact state machine of src/hooks/useStudySession.js
@@ -1290,6 +1297,76 @@ export async function runLessonStudyFlowsTests() {
       resumedEngine.nextQuestion();
     }
     assert(resumedEngine.isComplete, 'Scenario 5.4: Resumed session finishes all remaining questions cleanly');
+  }
+
+  // Scenario 6: Midway Lesson Resume (50 words -> stop at 25 -> resume only 25) & Bulk Split Toggle
+  console.log('\n  [Scenario 6] Midway Lesson Resume & Bulk Split-Lesson Toggle:');
+  {
+    mockLocalStorage = {};
+    const fiftyWords = Array.from({ length: 50 }, (_, i) => ({
+      id: `w-${i + 1}`,
+      word: `word${i + 1}`,
+      meaning: `nghĩa ${i + 1}`,
+      level: i < 25 ? 1 : 0,
+      reviewCount: i < 25 ? 1 : 0,
+    }));
+    const key = buildLessonSessionKey({ topicId: 'topic-50', lessonIndex: 0, modeIndex: 0 });
+    const sel = selectLessonWordsToStudy(fiftyWords, { lessonKey: key });
+    assert(
+      sel.isResume === true && sel.remainingCount === 25 && sel.skippedCount === 25 && sel.wordsToStudy[0].id === 'w-26',
+      'Scenario 6.1: Lesson with 25/50 learned words resumes ONLY the 25 remaining unlearned words'
+    );
+
+    const forceSel = selectLessonWordsToStudy(fiftyWords, { lessonKey: key, forceAll: true });
+    assert(
+      forceSel.isResume === false && forceSel.remainingCount === 50,
+      'Scenario 6.2: forceAll=true allows full 50-word re-practice when explicitly requested'
+    );
+
+    // Local checkpoint resume when re-practicing an already-learned lesson and exiting halfway
+    const allLearned = fiftyWords.map((w) => ({ ...w, level: 2, reviewCount: 3 }));
+    for (let i = 0; i < 25; i++) {
+      markLessonWordCompleted(key, allLearned[i].id);
+    }
+    const midReviewSel = selectLessonWordsToStudy(allLearned, { lessonKey: key });
+    assert(
+      midReviewSel.isResume === true && midReviewSel.remainingCount === 25 && midReviewSel.wordsToStudy[0].id === 'w-26',
+      'Scenario 6.3: Exiting midway through full re-practice resumes only the remaining 25 words via checkpoint'
+    );
+    clearLessonResumeCheckpoint(key);
+    const afterClear = selectLessonWordsToStudy(allLearned, { lessonKey: key });
+    assert(
+      afterClear.isResume === false && afterClear.remainingCount === 50,
+      'Scenario 6.4: Clearing checkpoint after completion restores full lesson'
+    );
+
+    // Bulk add split-lesson toggle ON vs OFF for 120 words
+    const bulk120 = Array.from({ length: 120 }, (_, i) => ({
+      word: `term_${i + 1}`,
+      meaning: `nghĩa ${i + 1}`,
+    }));
+    const splitPayload = buildBulkWordsPayload(bulk120, {
+      topicId: 'topic-bulk',
+      splitIntoLessons: true,
+      existingRows: [],
+    });
+    const splitOrders = new Set(splitPayload.map((r) => r.lesson_order));
+    assert(
+      splitPayload.length === 120 && splitOrders.size === 3 && splitPayload[0].lesson_name === 'Lesson 1' && splitPayload[50].lesson_name === 'Lesson 2' && splitPayload[100].lesson_name === 'Lesson 3',
+      'Scenario 6.5: Bulk toggle ON splits 120 words into 3 lessons (50 + 50 + 20)'
+    );
+
+    const unsplitPayload = buildBulkWordsPayload(bulk120, {
+      topicId: 'topic-bulk',
+      splitIntoLessons: false,
+      existingRows: [],
+      fallbackLessonName: 'My Deck',
+    });
+    const unsplitOrders = new Set(unsplitPayload.map((r) => r.lesson_order));
+    assert(
+      unsplitPayload.length === 120 && unsplitOrders.size === 1 && unsplitPayload[0].lesson_order === 0 && unsplitPayload[119].lesson_name === 'My Deck',
+      'Scenario 6.6: Bulk toggle OFF keeps all 120 words inside 1 single lesson'
+    );
   }
 
   // Summary

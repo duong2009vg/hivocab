@@ -7,6 +7,10 @@ import { useStudySession } from '../../hooks/useStudySession.js';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
 import { getWordsInLesson, getWordsInPassage, getWordsDueForReview } from '../../services/db.js';
+import {
+  buildLessonSessionKey,
+  selectLessonWordsToStudy,
+} from '../../utils/lessonProgress.js';
 import { Compass, Home, Sparkles, AlertTriangle } from 'lucide-react';
 import ExerciseFlashcard  from '../learning/ExerciseFlashcard.jsx';
 import ExerciseMCQ        from '../learning/ExerciseMCQ.jsx';
@@ -132,10 +136,16 @@ export function PageLearning() {
         window._flashcardMode = mode;
       }
 
-      // 4. Resolve words
+      // 4. Resolve words, distractor pool & resumeKey
       let words = typeof window !== 'undefined'
         ? (window._currentLessonWords || window._currentSessionWords || [])
         : [];
+      let distractorPool = typeof window !== 'undefined'
+        ? (window._currentLessonDistractorPool || savedConfig?.distractorPool || null)
+        : (savedConfig?.distractorPool || null);
+      let resumeKey = typeof window !== 'undefined'
+        ? (window._currentLessonResumeKey ?? savedConfig?.resumeKey ?? null)
+        : (savedConfig?.resumeKey ?? null);
 
       // Restore words from sessionStorage if window globals were erased by reload
       if ((!words || words.length === 0) && savedConfig?.words && savedConfig.words.length > 0) {
@@ -168,9 +178,17 @@ export function PageLearning() {
 
         try {
           if (passageId) {
-            words = await getWordsInPassage(passageId);
+            const fullPassageWords = await getWordsInPassage(passageId);
+            resumeKey = buildLessonSessionKey({ topicId, passageId, lessonIndex: lessonIdx, modeIndex });
+            const sel = selectLessonWordsToStudy(fullPassageWords, { lessonKey: resumeKey });
+            words = sel.wordsToStudy;
+            distractorPool = fullPassageWords;
           } else if (topicId) {
-            words = await getWordsInLesson(topicId, lessonIdx);
+            const fullLessonWords = await getWordsInLesson(topicId, lessonIdx);
+            resumeKey = buildLessonSessionKey({ topicId, passageId: null, lessonIndex: lessonIdx, modeIndex });
+            const sel = selectLessonWordsToStudy(fullLessonWords, { lessonKey: resumeKey });
+            words = sel.wordsToStudy;
+            distractorPool = fullLessonWords;
           } else {
             // General SRS review session
             words = await getWordsDueForReview(50);
@@ -189,6 +207,8 @@ export function PageLearning() {
               allowedType,
               flashcardMode: mode,
               words,
+              distractorPool: distractorPool || words,
+              resumeKey: resumeKey || null,
               topicId: typeof window !== 'undefined' ? window._currentTopicId : (savedConfig?.topicId || null),
               passageId: typeof window !== 'undefined' ? window._currentPassageId : (savedConfig?.passageId || null),
               lessonIndex: typeof window !== 'undefined' ? (window._currentLessonIndex ?? 0) : (savedConfig?.lessonIndex ?? 0),
@@ -197,7 +217,10 @@ export function PageLearning() {
           );
         } catch (_) {}
 
-        startSession(words, allowedType, mode);
+        startSession(words, allowedType, mode, {
+          distractorPool: distractorPool || words,
+          resumeKey: resumeKey || null,
+        });
         setIsLoadingWords(false);
       } else {
         setIsLoadingWords(false);
@@ -238,8 +261,8 @@ export function PageLearning() {
   }, [currentItem, session?.queueIndex, openModal]);
 
   // ── Go home ─────────────────────────────────────────────────────────────────
-  const goHome = useCallback(() => {
-    endSession();
+  const goHome = useCallback(async () => {
+    await endSession();
     try {
       sessionStorage.removeItem('hivocab_study_session_config');
     } catch (_) {}
@@ -247,12 +270,12 @@ export function PageLearning() {
   }, [endSession, navigateTo]);
 
   // ── Back (to lesson detail or dashboard) with exit confirmation guard ──────
-  const handleClose = useCallback(() => {
+  const handleClose = useCallback(async () => {
     if (!isComplete && session.isActive) {
       setShowExitConfirm(true);
       return;
     }
-    endSession();
+    await endSession();
     try {
       sessionStorage.removeItem('hivocab_study_session_config');
     } catch (_) {}
@@ -260,9 +283,9 @@ export function PageLearning() {
     navigateTo(hasLessonContext ? 'lesson-detail' : 'dashboard');
   }, [isComplete, session.isActive, endSession, navigateTo]);
 
-  const confirmExit = useCallback(() => {
+  const confirmExit = useCallback(async () => {
     setShowExitConfirm(false);
-    endSession();
+    await endSession();
     try {
       sessionStorage.removeItem('hivocab_study_session_config');
     } catch (_) {}
@@ -276,26 +299,34 @@ export function PageLearning() {
 
   const handlePracticeAgain = useCallback(() => {
     setHangmanStreak(0);
-    if (session.allWords && session.allWords.length > 0) {
-      startSession(session.allWords, session.allowedType, flashcardMode);
+    const fullList = session.distractorPool?.length ? session.distractorPool : session.allWords;
+    if (fullList && fullList.length > 0) {
+      startSession(fullList, session.allowedType, flashcardMode, {
+        distractorPool: fullList,
+        resumeKey: session.resumeKey,
+      });
     } else {
       goHome();
     }
-  }, [session.allWords, session.allowedType, flashcardMode, startSession, goHome]);
+  }, [session.distractorPool, session.allWords, session.allowedType, session.resumeKey, flashcardMode, startSession, goHome]);
 
   const handleReviewFailedWords = useCallback(
     (failedWords) => {
       if (failedWords && failedWords.length > 0) {
-        startSession(failedWords, session.allowedType, flashcardMode);
+        const pool = session.distractorPool?.length ? session.distractorPool : session.allWords;
+        startSession(failedWords, session.allowedType, flashcardMode, {
+          distractorPool: pool,
+          resumeKey: null,
+        });
       } else {
         handlePracticeAgain();
       }
     },
-    [session.allowedType, flashcardMode, startSession, handlePracticeAgain]
+    [session.distractorPool, session.allWords, session.allowedType, flashcardMode, startSession, handlePracticeAgain]
   );
 
-  const handleBackToLesson = useCallback(() => {
-    endSession();
+  const handleBackToLesson = useCallback(async () => {
+    await endSession();
     try {
       sessionStorage.removeItem('hivocab_study_session_config');
     } catch (_) {}
@@ -590,7 +621,9 @@ export function PageLearning() {
               Dừng bài học tại đây?
             </h3>
             <p className="text-xs sm:text-sm text-stone-600 mb-5 leading-relaxed font-quicksand font-semibold">
-              Tiến độ của buổi học này sẽ chưa được lưu trọn vẹn. Bạn có chắc chắn muốn thoát về không?
+              {progress.completed > 0
+                ? `Đã lưu tiến độ ${progress.completed}/${totalNum} từ bạn vừa học. Lần sau quay lại, bạn chỉ cần học tiếp các từ còn lại!`
+                : 'Bạn chưa hoàn thành từ nào trong lượt này. Bạn có chắc chắn muốn quay lại không?'}
             </p>
             <div className="flex gap-2.5">
               <button

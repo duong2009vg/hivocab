@@ -37,6 +37,8 @@ export function PageTopicDetail() {
     loading,
     error,
     isUserPro,
+    isOwner,
+    isUpdatingLessons,
     isCambridge,
     camHierarchy,
     camStats,
@@ -47,6 +49,7 @@ export function PageTopicDetail() {
     nonCamTotalWords,
     openPassage,
     openLesson,
+    toggleSplitLessons,
     startPractice,
     startReading,
   } = useTopicDetail();
@@ -116,6 +119,10 @@ export function PageTopicDetail() {
   const dueOrLearningCount = useMemo(() => {
     return Math.max(0, totalWords - learnedCount);
   }, [totalWords, learnedCount]);
+
+  // Owner-only 2-way toggle: merge existing multi-lessons into 1, or split back by 50 words/lesson
+  const canToggleLessonSplit = !isCambridge && isOwner && (lessons.length > 1 || totalWords > 50);
+  const isLessonSplitOn = lessons.length > 1;
 
   // Only topics in CAM and IELTS Actual Tests are IELTS Reading topics
   const isIeltsReadingTopic = useMemo(() => {
@@ -342,6 +349,39 @@ export function PageTopicDetail() {
             </section>
           )}
 
+          {/* Owner-only Mobile Toggle: Chia lesson / Gộp thành 1 lesson */}
+          {canToggleLessonSplit && (
+            <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[2px_3px_0px_#3D352E]">
+              <div className="min-w-0">
+                <div className="text-xs font-black text-[#302A24]">Chia lesson</div>
+                <p className="text-[11px] font-semibold text-[#786F66]">
+                  {isUpdatingLessons
+                    ? 'Đang cập nhật bố cục...'
+                    : isLessonSplitOn
+                    ? `Đang chia ${lessons.length} lesson · gạt tắt để gộp thành 1`
+                    : `Đang gộp toàn bộ ${totalWords} từ · gạt bật để chia 50 từ/lesson`}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isLessonSplitOn}
+                aria-label="Chia lesson"
+                disabled={isUpdatingLessons}
+                onClick={() => toggleSplitLessons(!isLessonSplitOn)}
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-[#3D352E] transition-colors cursor-pointer disabled:opacity-60 ${
+                  isLessonSplitOn ? 'bg-[#557A46]' : 'bg-[#E5DCD0]'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 rounded-full bg-white border-2 border-[#3D352E] shadow-xs transition-transform ${
+                    isLessonSplitOn ? 'translate-x-5' : 'translate-x-0.5'
+                  }`}
+                />
+              </button>
+            </div>
+          )}
+
           {/* Passages List */}
           <div className="flex flex-col gap-4">
             {isCambridge ? (
@@ -440,7 +480,10 @@ export function PageTopicDetail() {
               lessons.map((lesson, lIdx) => {
                 const lWords = lesson.totalWords || lesson.wordsCount || 0;
                 const lProg = lesson.progress || 0;
-                const lMastered = typeof lesson.masteredCount === 'number' ? lesson.masteredCount : Math.round((lProg * lWords) / 100);
+                const lLearned = typeof lesson.learnedWords === 'number'
+                  ? lesson.learnedWords
+                  : (typeof lesson.masteredCount === 'number' ? lesson.masteredCount : Math.round((lProg * lWords) / 100));
+                const lRemaining = Math.max(0, lWords - lLearned);
 
                 return (
                   <article
@@ -453,7 +496,7 @@ export function PageTopicDetail() {
                           Lesson {lIdx + 1}
                         </span>
                         <span className="px-2 py-0.5 text-xs font-bold rounded-full border bg-[#E0F2E9] text-emerald-800 border-emerald-400">
-                          {lProg}% hoàn thành
+                          {lProg}% ghi nhớ
                         </span>
                       </div>
                       <h3
@@ -473,7 +516,7 @@ export function PageTopicDetail() {
                           <span>{lWords} từ vựng</span>
                         </span>
                         <span className="text-[11px] text-[#786F66]">
-                          Đã thuộc: <strong className="text-[#4D6B53]">{lMastered}/{lWords}</strong>
+                          Đã học: <strong className="text-[#4D6B53]">{lLearned}/{lWords}</strong>
                         </span>
                       </div>
                     </div>
@@ -483,7 +526,7 @@ export function PageTopicDetail() {
                         className="w-full py-2.5 px-4 text-xs font-bold text-white bg-[#4D6B53] hover:bg-[#3D5642] rounded-xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer"
                       >
                         <BookOpen className="w-4 h-4 shrink-0" />
-                        <span>Học bài ngay</span>
+                        <span>{lLearned > 0 && lRemaining > 0 ? `Học tiếp (còn ${lRemaining} từ)` : 'Học bài ngay'}</span>
                       </button>
                     </div>
                   </article>
@@ -734,6 +777,37 @@ export function PageTopicDetail() {
                 Tip: Click vào thẻ để đọc bài song ngữ và tra từ bấm chọn trực tiếp
               </span>
             )}
+            {canToggleLessonSplit && (
+              <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]">
+                <div className="text-right">
+                  <div className="text-xs font-black text-[#302A24] leading-tight">Chia lesson</div>
+                  <div className="text-[11px] font-semibold text-[#786F66] leading-tight">
+                    {isUpdatingLessons
+                      ? 'Đang cập nhật...'
+                      : isLessonSplitOn
+                      ? `${lessons.length} lesson · gạt tắt để gộp làm 1`
+                      : `Gộp ${totalWords} từ vào 1 lesson`}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isLessonSplitOn}
+                  aria-label="Chia lesson"
+                  disabled={isUpdatingLessons}
+                  onClick={() => toggleSplitLessons(!isLessonSplitOn)}
+                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-[#3D352E] transition-colors cursor-pointer disabled:opacity-60 ${
+                    isLessonSplitOn ? 'bg-[#557A46]' : 'bg-[#E5DCD0]'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 rounded-full bg-white border-2 border-[#3D352E] shadow-xs transition-transform ${
+                      isLessonSplitOn ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* 3-Column Passage Cards Grid */}
@@ -842,7 +916,10 @@ export function PageTopicDetail() {
               lessons.map((lesson, lIdx) => {
                 const lWords = lesson.totalWords || lesson.wordsCount || 0;
                 const lProg = lesson.progress || 0;
-                const lLearned = typeof lesson.masteredCount === 'number' ? lesson.masteredCount : Math.round((lProg * lWords) / 100);
+                const lLearned = typeof lesson.learnedWords === 'number'
+                  ? lesson.learnedWords
+                  : (typeof lesson.masteredCount === 'number' ? lesson.masteredCount : Math.round((lProg * lWords) / 100));
+                const lRemaining = Math.max(0, lWords - lLearned);
 
                 return (
                   <article
@@ -855,7 +932,7 @@ export function PageTopicDetail() {
                           Lesson {lIdx + 1}
                         </span>
                         <span className="px-2.5 py-0.5 text-xs font-bold text-emerald-800 bg-[#E0F2E9] rounded-full border border-emerald-400">
-                          {lProg}% hoàn thành
+                          {lProg}% ghi nhớ
                         </span>
                       </div>
 
@@ -875,7 +952,7 @@ export function PageTopicDetail() {
                           <BookOpen className="w-3.5 h-3.5 text-[#3D352E] shrink-0" />
                           <span>{lWords} từ vựng</span>
                         </span>
-                        <span className="text-[#786F66]">Đã thuộc: <strong className="text-[#4D6B53]">{lLearned}/{lWords}</strong></span>
+                        <span className="text-[#786F66]">Đã học: <strong className="text-[#4D6B53]">{lLearned}/{lWords}</strong></span>
                       </div>
                     </div>
 
@@ -885,7 +962,7 @@ export function PageTopicDetail() {
                         className="w-full py-2.5 px-4 text-xs font-['Comfortaa',sans-serif] font-bold text-white bg-[#4D6B53] hover:bg-[#3D5642] rounded-xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] flex items-center justify-center gap-2 transition-all cursor-pointer"
                       >
                         <BookOpen className="w-4 h-4 shrink-0" />
-                        <span>Học bài ngay</span>
+                        <span>{lLearned > 0 && lRemaining > 0 ? `Học tiếp (còn ${lRemaining} từ)` : 'Học bài ngay'}</span>
                       </button>
                     </div>
                   </article>

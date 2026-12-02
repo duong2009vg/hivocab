@@ -11,6 +11,12 @@ import {
 } from '../services/db.js';
 import { playWordAudio } from '../services/sound.js';
 import { useRoute } from '../router/RouteContext.jsx';
+import {
+  isWordLearned,
+  buildLessonSessionKey,
+  selectLessonWordsToStudy,
+  clearLessonResumeCheckpoint,
+} from '../utils/lessonProgress.js';
 
 export const SRS_LEVEL_CONFIG = [
   { label: 'Mới', color: 'bg-surface-container text-outline' },
@@ -123,7 +129,16 @@ export function useLessonDetail() {
     };
   }, [loadWords, topicId]);
 
-  // Overall Progress
+  // Overall Progress (FSRS-6 weighted mastery % + learned count)
+  const learnedCount = useMemo(() => {
+    if (!words || words.length === 0) return 0;
+    return words.filter((w) => isWordLearned(w)).length;
+  }, [words]);
+
+  const remainingUnlearnedCount = useMemo(() => {
+    return Math.max(0, (words?.length || 0) - learnedCount);
+  }, [words, learnedCount]);
+
   const progressPercent = useMemo(() => {
     if (!words || words.length === 0) return 0;
     const totalLevel = words.reduce((sum, w) => sum + (w.level || 0), 0);
@@ -175,8 +190,9 @@ export function useLessonDetail() {
     playWordAudio(wordText);
   }, []);
 
-  const startPractice = useCallback((modeIndex, flashcardMode) => {
+  const startPractice = useCallback((modeIndex, flashcardMode, options = {}) => {
     if (typeof window === 'undefined') return;
+    const forceAll = Boolean(options?.forceAll);
 
     const MODE_TYPE_MAP = {
       0: 'flashcard',
@@ -199,9 +215,23 @@ export function useLessonDetail() {
       ? effectiveFlashcardMode
       : 'en_vi';
 
-    // Pass current words & mode to PageLearning via window globals
+    // Pass only remaining unfinished words (if resuming midway) + full lesson distractorPool
     if (words && words.length > 0) {
-      window._currentLessonWords = words;
+      const lessonKey = buildLessonSessionKey({
+        topicId,
+        passageId,
+        lessonIndex: lessonIndex ?? 0,
+        modeIndex: modeIndex ?? null,
+      });
+      if (forceAll && lessonKey) {
+        clearLessonResumeCheckpoint(lessonKey);
+      }
+      const selection = selectLessonWordsToStudy(words, { lessonKey, forceAll });
+      const targetWords = selection.wordsToStudy.length > 0 ? selection.wordsToStudy : words;
+
+      window._currentLessonWords = targetWords;
+      window._currentLessonDistractorPool = words;
+      window._currentLessonResumeKey = lessonKey;
       window._practiceMode = modeIndex ?? null;
       window._flashcardMode = effectiveFlashcardMode;
       window._currentTopicId = topicId;
@@ -216,7 +246,11 @@ export function useLessonDetail() {
           modeIndex: modeIndex ?? null,
           allowedType: modeIndex !== null && modeIndex !== undefined ? (MODE_TYPE_MAP[modeIndex] || null) : null,
           flashcardMode: effectiveFlashcardMode,
-          words,
+          words: targetWords,
+          distractorPool: words,
+          resumeKey: lessonKey,
+          lessonTotalCount: words.length,
+          resumedFromCount: selection.skippedCount,
           topicId: topicId || null,
           topicName: topicName || null,
           passageId: passageId || null,
@@ -262,6 +296,8 @@ export function useLessonDetail() {
     error,
     isUserPro,
     progressPercent,
+    learnedCount,
+    remainingUnlearnedCount,
     searchQuery,
     setSearchQuery,
     statusFilter,

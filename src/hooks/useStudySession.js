@@ -8,6 +8,10 @@ import { reviewWord, logStudySession } from '../services/db.js';
 import { awardActivityXp } from '../services/xpService.js';
 import { XP_SOURCES, calculateVocabSessionXp } from '../utils/xpConfig.js';
 import {
+  markLessonWordCompleted,
+  clearLessonResumeCheckpoint,
+} from '../utils/lessonProgress.js';
+import {
   generateMCQQuestion,
   MCQ_SUBTYPES,
   MCQ_TYPES,
@@ -213,12 +217,14 @@ function generateExerciseData(word, type, allWords = [], flashcardMode = 'en_vi'
 function createInitialState() {
   return {
     allWords: [],
+    distractorPool: [],
     queue: [],
     queueIndex: 0,
     completed: [],
     isActive: false,
     allowedType: null,
     flashcardMode: 'en_vi',
+    resumeKey: null,
   };
 }
 
@@ -348,6 +354,10 @@ export function useStudySession() {
         }
       }
 
+      if (!cancelled && sessionRef.current?.resumeKey) {
+        clearLessonResumeCheckpoint(sessionRef.current.resumeKey);
+      }
+
       if (!cancelled && typeof window !== 'undefined') {
         window.dispatchEvent(
           new CustomEvent('hivocab:study-session-completed', {
@@ -367,26 +377,34 @@ export function useStudySession() {
   }, [isComplete, session.completed.length, session.allWords.length]);
 
   // ── startSession ────────────────────────────────────────────────────────────
-  const startSession = useCallback((words, allowedType = null, flashcardMode = null) => {
+  const startSession = useCallback((words, allowedType = null, flashcardMode = null, options = {}) => {
     sessionLoggedRef.current = false;
     sessionIdRef.current = `vocab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     setLastXpResult(null);
     pendingSavesRef.current.clear();
     savedWordsCountRef.current = 0;
     if (!words || words.length === 0) return;
-    const validWords = words
-      .filter(w => w && (w.word || w.meaning))
-      .map(w => ({
-        ...w,
-        id: w.id || w.wordId,
-        wordId: w.wordId || w.id,
-        word: String(w.word || '').trim(),
-        meaning: String(w.meaning || '').trim(),
-        phonetic: String(w.phonetic || '').trim(),
-        pos: String(w.pos || '').trim(),
-      }));
 
+    const normalizeList = (rawList) =>
+      (Array.isArray(rawList) ? rawList : [])
+        .filter(w => w && (w.word || w.meaning))
+        .map(w => ({
+          ...w,
+          id: w.id || w.wordId,
+          wordId: w.wordId || w.id,
+          word: String(w.word || '').trim(),
+          meaning: String(w.meaning || '').trim(),
+          phonetic: String(w.phonetic || '').trim(),
+          pos: String(w.pos || '').trim(),
+        }));
+
+    const validWords = normalizeList(words);
     if (validWords.length === 0) return;
+
+    const poolSource = Array.isArray(options?.distractorPool) && options.distractorPool.length >= validWords.length
+      ? normalizeList(options.distractorPool)
+      : validWords;
+    const resumeKey = options?.resumeKey || null;
 
     let mode = flashcardMode;
     if (!mode && typeof window !== 'undefined') {
@@ -402,16 +420,18 @@ export function useStudySession() {
       ? generateInterleavedMCQTypes(shuffled.length)
       : [];
     const queue = shuffled.map((w, idx) =>
-      createQueueItem(w, allowedType, validWords, mode, mcqSchedule[idx] || null)
+      createQueueItem(w, allowedType, poolSource, mode, mcqSchedule[idx] || null)
     );
     setSession({
       allWords: validWords,
+      distractorPool: poolSource,
       queue,
       queueIndex: 0,
       completed: [],
       isActive: true,
       allowedType,
       flashcardMode: mode,
+      resumeKey,
     });
   }, []);
 
@@ -435,6 +455,9 @@ export function useStudySession() {
     if (!isLapse) {
       const effectiveRating = (curItem.failCount || 0) > 0 ? 'hard' : normalizedRating;
       persistWordReview(wordId, effectiveRating);
+      if (cur.resumeKey) {
+        markLessonWordCompleted(cur.resumeKey, wordId);
+      }
       setSession((prev) => {
         if (!prev.isActive || prev.queueIndex >= prev.queue.length) return prev;
         const item = prev.queue[prev.queueIndex];
@@ -457,6 +480,9 @@ export function useStudySession() {
       });
     } else if (nextFailCount >= 3) {
       persistWordReview(wordId, 'again');
+      if (cur.resumeKey) {
+        markLessonWordCompleted(cur.resumeKey, wordId);
+      }
       setSession((prev) => {
         if (!prev.isActive || prev.queueIndex >= prev.queue.length) return prev;
         const item = prev.queue[prev.queueIndex];
@@ -484,12 +510,13 @@ export function useStudySession() {
         const item = prev.queue[prev.queueIndex];
         if (!item || item.exerciseType !== 'flashcard') return prev;
         const nextType = prev.allowedType || pickNextType(item.usedTypes);
+        const pool = prev.distractorPool?.length ? prev.distractorPool : prev.allWords;
         const newItem = {
           ...item,
           attempts: item.attempts + 1,
           failCount: (item.failCount || 0) + 1,
           exerciseType: nextType,
-          exerciseData: generateExerciseData(item.word, nextType, prev.allWords, prev.flashcardMode),
+          exerciseData: generateExerciseData(item.word, nextType, pool, prev.flashcardMode),
           usedTypes: item.usedTypes.includes(nextType) ? item.usedTypes : [...item.usedTypes, nextType],
         };
         return {
@@ -564,6 +591,9 @@ export function useStudySession() {
 
       if (isWordCompleted) {
         persistWordReview(wordId, effectiveRating);
+        if (sessionRef.current?.resumeKey) {
+          markLessonWordCompleted(sessionRef.current.resumeKey, wordId);
+        }
       }
 
       result = {
@@ -579,6 +609,9 @@ export function useStudySession() {
       const currentFailCount = (item.failCount || 0) + 1;
       if (currentFailCount >= 3) {
         persistWordReview(wordId, 'again');
+        if (sessionRef.current?.resumeKey) {
+          markLessonWordCompleted(sessionRef.current.resumeKey, wordId);
+        }
         result = { correct: false, correctAnswer, skipped: true, wordCompleted: true, failCount: currentFailCount, rating: 'again' };
       } else {
         result = { correct: false, correctAnswer, skipped: false, wordCompleted: false, failCount: currentFailCount };
@@ -586,6 +619,9 @@ export function useStudySession() {
     } else {
       const rating = attempts === 1 ? 'good' : 'hard';
       persistWordReview(wordId, rating);
+      if (sessionRef.current?.resumeKey) {
+        markLessonWordCompleted(sessionRef.current.resumeKey, wordId);
+      }
       result = { correct: true, correctAnswer, skipped: false, wordCompleted: true, rating };
     }
 
@@ -648,12 +684,13 @@ export function useStudySession() {
             nextMcqSubtype = rotateMCQType(currentSubtype, usedMcqTypes);
             usedMcqTypes = [...usedMcqTypes, nextMcqSubtype];
           }
+          const pool = prev.distractorPool?.length ? prev.distractorPool : prev.allWords;
           const requeuedItem = {
             ...updatedItem,
             exerciseType: nextType,
             mcqType: nextMcqSubtype,
             usedMcqTypes,
-            exerciseData: generateExerciseData(updatedItem.word, nextType, prev.allWords, prev.flashcardMode, nextMcqSubtype),
+            exerciseData: generateExerciseData(updatedItem.word, nextType, pool, prev.flashcardMode, nextMcqSubtype),
             usedTypes: updatedItem.usedTypes.includes(nextType) ? updatedItem.usedTypes : [...updatedItem.usedTypes, nextType],
           };
           return {
@@ -693,12 +730,13 @@ export function useStudySession() {
           nextMcqSubtype = rotateMCQType(currentSubtype, usedMcqTypes);
           usedMcqTypes = [...usedMcqTypes, nextMcqSubtype];
         }
+        const pool = prev.distractorPool?.length ? prev.distractorPool : prev.allWords;
         const requeuedItem = {
           ...updatedItem,
           exerciseType: nextType,
           mcqType: nextMcqSubtype,
           usedMcqTypes,
-          exerciseData: generateExerciseData(updatedItem.word, nextType, prev.allWords, prev.flashcardMode, nextMcqSubtype),
+          exerciseData: generateExerciseData(updatedItem.word, nextType, pool, prev.flashcardMode, nextMcqSubtype),
           usedTypes: updatedItem.usedTypes.includes(nextType) ? updatedItem.usedTypes : [...updatedItem.usedTypes, nextType],
         };
 
@@ -772,8 +810,11 @@ export function useStudySession() {
   }, []);
 
   // ── endSession ──────────────────────────────────────────────────────────────
-  const endSession = useCallback(() => {
+  const endSession = useCallback(async () => {
     setSession(prev => ({ ...prev, isActive: false }));
+    if (pendingSavesRef.current.size > 0) {
+      await Promise.allSettled(Array.from(pendingSavesRef.current));
+    }
     if (typeof window !== 'undefined') {
       window.HiSound?.playComplete?.();
       window.dispatchEvent(new CustomEvent('hivocab:study-session-completed'));

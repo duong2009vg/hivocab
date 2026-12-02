@@ -22,7 +22,16 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import { clearTopicCache } from '../../services/topicsService.js';
-import { checkFreeWordQuota, FREE_WORD_LIMIT } from '../../services/db.js';
+import {
+  checkFreeWordQuota,
+  FREE_WORD_LIMIT,
+  clearTopicDetailCache,
+  clearLessonWordsCache,
+} from '../../services/db.js';
+import {
+  BULK_LESSON_CHUNK_SIZE,
+  buildBulkWordsPayload,
+} from '../../utils/lessonProgress.js';
 import { CrayonButton } from '../ui/crayon/index.jsx';
 
 // Mẫu Prompt chuẩn hóa để người dùng sao chép gửi cho ChatGPT / Gemini / Claude
@@ -293,6 +302,7 @@ export function BulkAddWordModal() {
   const [parsedWords, setParsedWords] = useState([]);
   const [topicId, setTopicId] = useState('');
   const [lessonName, setLessonName] = useState('');
+  const [splitIntoLessons, setSplitIntoLessons] = useState(true);
   const [topicsList, setTopicsList] = useState([]);
 
   // Trạng thái
@@ -352,6 +362,7 @@ export function BulkAddWordModal() {
     setRawText('');
     setParsedWords([]);
     setLessonName('');
+    setSplitIntoLessons(true);
     setErrorMessage('');
     setIsSubmitting(false);
     setIsDragging(false);
@@ -565,17 +576,19 @@ export function BulkAddWordModal() {
         return;
       }
 
-      const wordsPayload = validWords.map((item, idx) => ({
-        topic_id: topicId,
-        word: item.word.trim(),
-        phonetic: item.phonetic?.trim() || null,
-        pos: item.pos?.trim() || null,
-        meaning: item.meaning.trim(),
-        english_meaning: item.english_meaning?.trim() || null,
-        example_sentence: item.example_sentence?.trim() || null,
-        lesson_name: lessonName.trim() || null,
-        word_order: idx + 1,
-      }));
+      const { data: existingRows } = await supabase
+        .from('words')
+        .select('lesson_order, lesson_name, word_order')
+        .eq('topic_id', topicId);
+
+      const selectedTopic = topicsList.find((t) => String(t.id) === String(topicId));
+      const wordsPayload = buildBulkWordsPayload(validWords, {
+        topicId,
+        lessonName,
+        splitIntoLessons,
+        existingRows: existingRows || [],
+        fallbackLessonName: selectedTopic?.name || '',
+      });
 
       const { error: insertErr } = await supabase
         .from('words')
@@ -594,7 +607,12 @@ export function BulkAddWordModal() {
       }
 
       clearTopicCache();
-      success(`Đã nạp thành công ${validWords.length} từ vựng vào chủ đề!`);
+      clearTopicDetailCache(topicId);
+      clearLessonWordsCache(topicId);
+      const lessonSummary = splitIntoLessons
+        ? `${Math.ceil(validWords.length / BULK_LESSON_CHUNK_SIZE)} lesson`
+        : '1 lesson duy nhất';
+      success(`Đã nạp thành công ${validWords.length} từ vựng (${lessonSummary}) vào chủ đề!`);
       handleClose();
 
       if (typeof window !== 'undefined') {
@@ -1062,6 +1080,36 @@ export function BulkAddWordModal() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+
+              {/* Nút gạt Chia lesson / Không chia */}
+              <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-white border-2 border-[#3D352E]/15">
+                <div className="min-w-0">
+                  <div className="text-xs font-black text-[#3D352E]">
+                    Chia lesson
+                  </div>
+                  <p className="text-[11px] font-semibold text-[#786F66]">
+                    {splitIntoLessons
+                      ? `Bật: chia mỗi ${BULK_LESSON_CHUNK_SIZE} từ / lesson (${Math.max(1, Math.ceil(validCount / BULK_LESSON_CHUNK_SIZE))} lesson)`
+                      : `Tắt: giữ toàn bộ ${validCount} từ trong 1 lesson`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={splitIntoLessons}
+                  aria-label="Chia lesson"
+                  onClick={() => setSplitIntoLessons((prev) => !prev)}
+                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-[#3D352E] transition-colors cursor-pointer ${
+                    splitIntoLessons ? 'bg-[#557A46]' : 'bg-[#E5DCD0]'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 rounded-full bg-white border-2 border-[#3D352E] shadow-xs transition-transform ${
+                      splitIntoLessons ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
               </div>
 
               {/* Thông báo lỗi nếu có */}

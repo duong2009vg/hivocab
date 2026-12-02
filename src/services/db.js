@@ -986,6 +986,53 @@ export function prefetchTopicDetail(topicId) {
   getTopicDetailBundle(topicId).catch(() => {});
 }
 
+/**
+ * Reorganizes a user-owned topic's words between:
+ * - splitIntoLessons = false: merges all words into 1 single lesson (lesson_order = 0)
+ * - splitIntoLessons = true: resets lesson_order/lesson_name to NULL so RPC auto-splits 50 words/lesson
+ * Preserves 100% of word_progress (FSRS-6) because words.id rows are never recreated.
+ */
+export async function reorganizeTopicLessons(topicId, { splitIntoLessons = true, mergedLessonName = '' } = {}) {
+  if (!topicId) throw new Error('Thiếu mã chủ đề.');
+  const user = await getCurrentUser();
+  if (!user) throw new Error('Vui lòng đăng nhập để thay đổi bố cục bài học.');
+
+  const { data: topicRow, error: topicErr } = await supabase
+    .from('topics')
+    .select('id, name, user_id')
+    .eq('id', topicId)
+    .maybeSingle();
+
+  if (topicErr) throw topicErr;
+  if (!topicRow || String(topicRow.user_id || '') !== String(user.id)) {
+    throw new Error('Chỉ có thể thay đổi cách chia lesson cho chủ đề cá nhân do bạn tạo.');
+  }
+
+  const updatePayload = splitIntoLessons
+    ? { lesson_order: null, lesson_name: null }
+    : {
+        lesson_order: 0,
+        lesson_name: String(mergedLessonName || topicRow.name || 'Lesson 1').trim() || 'Lesson 1',
+        word_order: null,
+      };
+
+  const { error: updateErr } = await supabase
+    .from('words')
+    .update(updatePayload)
+    .eq('topic_id', topicId);
+
+  if (updateErr) throw updateErr;
+
+  clearTopicDetailCache(topicId);
+  clearLessonWordsCache(topicId);
+
+  return {
+    ok: true,
+    topicId,
+    splitIntoLessons: Boolean(splitIntoLessons),
+  };
+}
+
 function mapWordRowsWithProgress(rows) {
   const now = Date.now();
   return (rows || []).map((row) => {

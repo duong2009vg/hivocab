@@ -31,6 +31,8 @@ export function PageLessonDetail() {
     loading,
     error,
     progressPercent,
+    learnedCount,
+    remainingUnlearnedCount,
     searchQuery,
     setSearchQuery,
     statusFilter,
@@ -64,7 +66,9 @@ export function PageLessonDetail() {
     openModal('addWord', { topicId, passageId: isPassage ? passageId : null });
   };
 
-  const handleOpenFlashcard = () => {
+  const isMidwayResume = learnedCount > 0 && remainingUnlearnedCount > 0;
+
+  const handleOpenFlashcard = (options = {}) => {
     if (!user) {
       openModal('requireLogin', {
         title: 'Đăng nhập để học Flashcard',
@@ -75,7 +79,7 @@ export function PageLessonDetail() {
     }
     openModal('flashcardMode', {
       onSelect: (mode) => {
-        startPractice(0, mode);
+        startPractice(0, mode, options);
       },
     });
   };
@@ -193,8 +197,11 @@ export function PageLessonDetail() {
           {/* Progress Bar */}
           <div className="mt-3 pt-2.5 border-t border-dashed border-[#e8e1db]">
             <div className="flex justify-between items-center mb-1 text-xs">
-              <span className="text-[#43483f]">Tiến độ ghi nhớ</span>
-              <span className="font-bold text-[#1e1b17]">{progressPercent}%</span>
+              <span className="text-[#43483f]">
+                Đã học <strong className="text-[#1e1b17]">{learnedCount}/{words.length}</strong> từ
+                {isMidwayResume ? <span className="text-[#D36135] font-bold"> · còn {remainingUnlearnedCount}</span> : null}
+              </span>
+              <span className="font-bold text-[#1e1b17]">Ghi nhớ {progressPercent}%</span>
             </div>
             <div className="w-full h-3 bg-[#f4ede6] rounded-full p-0.5 border border-[#3d352e]/30 overflow-hidden">
               <div
@@ -213,7 +220,7 @@ export function PageLessonDetail() {
           </div>
           <div className="grid grid-cols-4 gap-1.5 sm:gap-2 mb-2.5">
             <button
-              onClick={handleOpenFlashcard}
+              onClick={() => handleOpenFlashcard()}
               className="bg-white rounded-2xl p-2 min-h-[76px] flex flex-col items-center justify-center gap-1.5 border-2 border-[#3d352e] shadow-[2px_2px_0px_#3d352e] active:scale-95 transition-all text-center cursor-pointer hover:bg-[#fff2ec]"
             >
               <Zap className="w-6 h-6 text-[#E87248] shrink-0" />
@@ -455,7 +462,7 @@ export function PageLessonDetail() {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-row md:flex-col lg:flex-row items-center gap-3 shrink-0">
+            <div className="flex flex-row md:flex-col lg:flex-row items-center gap-3 shrink-0 flex-wrap">
               <button
                 onClick={handleAddWord}
                 className="px-4 py-2.5 bg-[#322e2b] hover:bg-black text-white font-bold text-sm rounded-[16px] border-2 border-[#322e2b] shadow-[2px_2px_0px_#322e2b] flex items-center gap-2 cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
@@ -464,12 +471,27 @@ export function PageLessonDetail() {
                 <span>Thêm từ vào bài</span>
               </button>
               <button
-                onClick={handleOpenFlashcard}
+                onClick={() => handleOpenFlashcard()}
                 className="px-5 py-2.5 bg-[#799b6e] hover:bg-[#688a5d] text-white font-bold text-sm rounded-[16px] border-2 border-[#322e2b] shadow-[3px_4px_0px_#322e2b] flex items-center gap-2 cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
               >
                 <ArrowRight className="w-4 h-4 shrink-0" />
-                <span>Bắt đầu học ngay</span>
+                <span>
+                  {isMidwayResume
+                    ? `Tiếp tục học (còn ${remainingUnlearnedCount} từ)`
+                    : learnedCount === words.length && words.length > 0
+                    ? `Ôn lại bài (${words.length} từ)`
+                    : 'Bắt đầu học ngay'}
+                </span>
               </button>
+              {isMidwayResume && (
+                <button
+                  onClick={() => handleOpenFlashcard({ forceAll: true })}
+                  className="px-3.5 py-2.5 bg-white hover:bg-[#f4ede4] text-[#322e2b] font-bold text-xs rounded-[16px] border-2 border-[#322e2b] shadow-[2px_2px_0px_#322e2b] cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+                  title="Học lại toàn bộ từ trong bài học này"
+                >
+                  Học lại cả {words.length} từ
+                </button>
+              )}
             </div>
           </div>
 
@@ -477,10 +499,14 @@ export function PageLessonDetail() {
           <div className="mt-6 pt-5 border-t border-dashed border-[#dcd4c7]">
             <div className="flex items-center justify-between text-xs font-bold mb-2">
               <span className="text-[#322e2b] flex items-center gap-1.5">
-                <BarChart2 className="w-4 h-4 text-[#5F7C66] shrink-0" /> Tiến độ ghi nhớ bài học
+                <BarChart2 className="w-4 h-4 text-[#5F7C66] shrink-0" /> Tiến độ bài học
+                <span className="font-semibold text-[#78726b]">
+                  · Đã học {learnedCount}/{words.length} từ
+                  {masteredCount > 0 ? ` · Thuộc sâu ${masteredCount}` : ''}
+                </span>
               </span>
               <span className="text-[#322e2b] font-bold">
-                {progressPercent}% <span className="font-normal text-[#78726b]">({masteredCount} / {words.length} từ)</span>
+                Ghi nhớ {progressPercent}%
               </span>
             </div>
             <div className="w-full h-4 bg-[#f4ede4] rounded-full border-2 border-[#322e2b] p-0.5 overflow-hidden">
@@ -506,7 +532,7 @@ export function PageLessonDetail() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
             {/* Flashcard */}
             <button
-              onClick={handleOpenFlashcard}
+              onClick={() => handleOpenFlashcard()}
               className="group p-4 bg-white hover:bg-[#fff2ec] rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] text-left transition-all cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]"
             >
               <div className="flex items-center justify-between mb-3">

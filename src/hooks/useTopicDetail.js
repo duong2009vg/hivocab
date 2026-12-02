@@ -1,7 +1,14 @@
 // src/hooks/useTopicDetail.js
 // Reactive Hook for Topic Detail & Lessons/Passages Management in pure React
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { getTopicDetailBundle, clearTopicDetailCache, checkProAccess, getCachedTopics } from '../services/db.js';
+import {
+  getTopicDetailBundle,
+  clearTopicDetailCache,
+  checkProAccess,
+  getCachedTopics,
+  reorganizeTopicLessons,
+} from '../services/db.js';
+import { supabase } from '../lib/supabaseClient.js';
 import { useRoute } from '../router/RouteContext.jsx';
 
 export function useTopicDetail() {
@@ -29,6 +36,8 @@ export function useTopicDetail() {
   });
   const [error, setError] = useState(null);
   const [isUserPro, setIsUserPro] = useState(() => (typeof window !== 'undefined' ? Boolean(window._isUserPro) : false));
+  const [isOwner, setIsOwner] = useState(false);
+  const [isUpdatingLessons, setIsUpdatingLessons] = useState(false);
 
   const { navigateTo } = useRoute();
 
@@ -91,6 +100,26 @@ export function useTopicDetail() {
       setIsUserPro(proStatus);
       if (typeof window !== 'undefined') {
         window._isUserPro = proStatus;
+      }
+
+      // Check whether the signed-in user owns this topic (enables merge/split lesson toggle)
+      try {
+        const { data: authData } = await supabase.auth.getUser();
+        const uid = authData?.user?.id || null;
+        if (!uid) {
+          setIsOwner(false);
+        } else if (cachedTopic && 'user_id' in cachedTopic) {
+          setIsOwner(Boolean(cachedTopic.user_id) && String(cachedTopic.user_id) === String(uid));
+        } else {
+          const { data: ownerRow } = await supabase
+            .from('topics')
+            .select('user_id')
+            .eq('id', topicId)
+            .maybeSingle();
+          setIsOwner(Boolean(ownerRow?.user_id) && String(ownerRow.user_id) === String(uid));
+        }
+      } catch (_) {
+        setIsOwner(false);
       }
 
       if (bundle?.isCambridge && bundle?.camHierarchy?.tests?.length > 0) {
@@ -310,6 +339,33 @@ export function useTopicDetail() {
   }, [navigateTo]);
 
 
+  const toggleSplitLessons = useCallback(async (nextSplit) => {
+    if (!topicId || isUpdatingLessons) return;
+    setIsUpdatingLessons(true);
+    try {
+      await reorganizeTopicLessons(topicId, {
+        splitIntoLessons: Boolean(nextSplit),
+        mergedLessonName: topicName || 'Lesson 1',
+      });
+      await loadTopicData(true);
+      if (typeof window !== 'undefined' && typeof window.showHiToast === 'function') {
+        window.showHiToast(
+          nextSplit
+            ? 'Đã chia lại từ vựng thành các lesson (50 từ / lesson).'
+            : 'Đã gộp toàn bộ từ vựng vào 1 lesson duy nhất (giữ nguyên tiến độ học).',
+          'success'
+        );
+      }
+    } catch (err) {
+      console.error('[useTopicDetail] toggleSplitLessons error:', err);
+      if (typeof window !== 'undefined' && typeof window.showHiToast === 'function') {
+        window.showHiToast(err?.message || 'Không thể thay đổi cách chia lesson.', 'error');
+      }
+    } finally {
+      setIsUpdatingLessons(false);
+    }
+  }, [topicId, topicName, isUpdatingLessons, loadTopicData]);
+
   return {
     topicId,
     topicName,
@@ -317,6 +373,8 @@ export function useTopicDetail() {
     loading,
     error,
     isUserPro,
+    isOwner,
+    isUpdatingLessons,
     isCambridge,
     camHierarchy,
     camStats,
@@ -328,6 +386,7 @@ export function useTopicDetail() {
     openPassage,
     openUnlinkedWords,
     openLesson,
+    toggleSplitLessons,
     startPractice,
     startReading,
     refresh: loadTopicData,
