@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Hi Vocabulary Clipper",
-  "version": "0.1.0",
-  "description": "Tra nhanh từ đang bôi đen và thêm vào Hi - Master Vocabulary.",
+  "version": "0.2.3",
+  "description": "Tra từ & dịch câu siêu tốc (<0.5s), đồng bộ từ vựng vào Hi - Master Vocabulary.",
   "permissions": ["tabs", "scripting", "activeTab", "storage"],
   "host_permissions": [
     "https://hivocab.site/*",
@@ -18,7 +18,8 @@
       "matches": ["<all_urls>"],
       "js": ["content.js"],
       "css": ["content.css"],
-      "run_at": "document_idle"
+      "run_at": "document_idle",
+      "all_frames": true
     }
   ],
   "action": {
@@ -27,7 +28,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["logo-mark.svg"],
+      "resources": ["logo-mark.svg", "mascot.webp", "content.css"],
       "matches": ["<all_urls>"]
     }
   ]

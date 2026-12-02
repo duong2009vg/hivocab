@@ -79,6 +79,30 @@ export async function onRequestPost(context) {
     }
 
     try {
+        // Chỉ cho phép lưu từ vào topic do chính user hiện tại tạo/sở hữu (cấm lưu vào bộ từ gốc của app)
+        const topicCheckRes = await fetch(
+            `${supabaseUrl}/rest/v1/topics?id=eq.${encodeURIComponent(cleanTopicId)}&select=id,user_id&limit=1`,
+            {
+                headers: {
+                    'Authorization': `Bearer ${auth.token}`,
+                    'apikey': supabaseAnonKey,
+                    'Content-Type': 'application/json',
+                    'Cache-Control': 'no-store',
+                },
+            }
+        );
+        const topicRows = topicCheckRes.ok ? await topicCheckRes.json().catch(() => null) : null;
+        const targetTopic = Array.isArray(topicRows) ? topicRows[0] : null;
+        if (!targetTopic || targetTopic.user_id !== auth.user.id) {
+            return new Response(JSON.stringify({
+                ok: false,
+                error: 'Không thể lưu vào thư mục gốc của app. Vui lòng chọn thư mục/chủ đề do bạn tạo.'
+            }), {
+                status: 403,
+                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            });
+        }
+
         const insertPayload = {
             topic_id:         cleanTopicId,
             word:             cleanWord,

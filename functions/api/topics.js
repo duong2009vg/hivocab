@@ -1,5 +1,5 @@
 // functions/api/topics.js
-// Cloudflare Pages Function — trả về danh sách topics của user
+// Cloudflare Pages Function — chỉ trả về danh sách topics do chính user tạo (không trả bộ từ gốc của app)
 import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
 import { getCorsHeaders, requireSupabaseUser } from '../_security.js';
 
@@ -27,17 +27,18 @@ export async function onRequestGet(context) {
 
     const supabaseUrl = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
     const supabaseAnonKey = String(env.SUPABASE_ANON_KEY || '').trim();
+    const uid = encodeURIComponent(auth.user.id);
 
     try {
         const topicsRes = await fetch(
-            `${supabaseUrl}/rest/v1/topics?select=id,name,icon,category,created_at&order=created_at.asc`,
+            `${supabaseUrl}/rest/v1/topics?select=id,name,icon,category,user_id,created_at&user_id=eq.${uid}&order=created_at.asc`,
             {
                 headers: {
                     'Authorization': `Bearer ${auth.token}`,
                     'apikey': supabaseAnonKey,
                     'Content-Type': 'application/json',
+                    'Cache-Control': 'no-store',
                 },
-                cache: 'no-store',
             }
         );
 
@@ -58,14 +59,17 @@ export async function onRequestGet(context) {
         }
 
         const topics = await topicsRes.json();
+        const ownTopics = (Array.isArray(topics) ? topics : []).filter(t => t && t.user_id === auth.user.id);
 
         return new Response(JSON.stringify({
             ok: true,
-            topics: (topics || []).map(t => ({
+            mineOnly: true,
+            topics: ownTopics.map(t => ({
                 id:       t.id,
                 name:     t.name,
                 icon:     t.icon || 'folder',
-                category: t.category || 'General English',
+                category: t.category || 'Từ vựng của tôi',
+                user_id:  t.user_id,
             })),
         }), {
             status: 200,
