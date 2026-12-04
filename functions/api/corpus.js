@@ -2,7 +2,8 @@
 // Cloudflare Pages Function: GET /api/corpus?name=...
 // Protected, rate-limited, per-exercise paginated API replacing unauthenticated public/data/*.json dumps.
 import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
-import { getCorsHeaders, isAllowedOrigin, verifySupabaseUserIfPresent } from '../_security.js';
+import { getCorsHeaders, isAllowedOrigin, requireSupabaseUser, verifySupabaseUserIfPresent } from '../_security.js';
+import { isProOrHigher } from './_tier.js';
 import chuyenDeExercises from '../_data/hivocab_29_chuyen_de_exercises.js';
 import chuyenDeTheories from '../_data/hivocab_29_chuyen_de_ly_thuyet.js';
 import chuyenDeQuestions from '../_data/hivocab_29_chuyen_de_questions.js';
@@ -107,8 +108,25 @@ export async function onRequestGet(context) {
     case 'studio-shadowing-index': {
       const supabaseUrl = String(env?.SUPABASE_URL || '').trim().replace(/\/+$/, '');
       const supabaseAnonKey = String(env?.SUPABASE_ANON_KEY || '').trim();
+      const edgeCache = typeof caches !== 'undefined' ? caches.default : null;
+      const edgeCacheKey = new Request('https://hivocab.internal/edge-cache/studio-shadowing-index-v2');
       let dbClips = null;
-      if (supabaseUrl && supabaseAnonKey) {
+
+      if (edgeCache) {
+        try {
+          const cached = await edgeCache.match(edgeCacheKey);
+          if (cached) {
+            const cachedJson = await cached.json().catch(() => null);
+            if (Array.isArray(cachedJson) && cachedJson.length > 0) {
+              dbClips = cachedJson;
+            }
+          }
+        } catch {
+          // Ignore edge cache read errors
+        }
+      }
+
+      if (!dbClips && supabaseUrl && supabaseAnonKey) {
         try {
           const selectCols =
             'id,youtube_video_id,title,channel_name,author,genre,level,tags,start_seconds,end_seconds,cue_count,caption_status,translation_status,sort_order,is_pro,created_at';
@@ -130,6 +148,18 @@ export async function onRequestGet(context) {
                 provider: 'youtube',
                 cues: [], // Lazy-loaded via ?name=studio-shadowing-cues
               }));
+              if (edgeCache) {
+                const toCache = new Response(JSON.stringify(dbClips), {
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Cache-Control': 'public, max-age=300',
+                  },
+                });
+                const putPromise = edgeCache.put(edgeCacheKey, toCache).catch(() => {});
+                if (typeof context.waitUntil === 'function') {
+                  context.waitUntil(putPromise);
+                }
+              }
             }
           }
         } catch {
@@ -204,6 +234,39 @@ export async function onRequestGet(context) {
           status: 404,
           headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
         });
+      }
+
+      if (foundClip.is_pro) {
+        const auth = await requireSupabaseUser(request, env, corsHeaders);
+        if (!auth.ok) return auth.response;
+
+        let callerIsPro = false;
+        if (supabaseUrl && supabaseAnonKey) {
+          try {
+            const profRes = await fetch(
+              `${supabaseUrl}/rest/v1/profiles?select=tier,subscription_plan,subscription_status,subscription_expires_at&id=eq.${encodeURIComponent(auth.user.id)}&limit=1`,
+              {
+                headers: {
+                  apikey: supabaseAnonKey,
+                  Authorization: `Bearer ${auth.token}`,
+                },
+              }
+            );
+            if (profRes.ok) {
+              const profRows = await profRes.json().catch(() => []);
+              callerIsPro = isProOrHigher(Array.isArray(profRows) ? profRows[0] : null);
+            }
+          } catch {
+            callerIsPro = false;
+          }
+        }
+        if (!callerIsPro) {
+          return new Response(JSON.stringify({ ok: false, error: 'Video này yêu cầu gói HiVocab PRO.' }), {
+            status: 403,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+          });
+        }
+        cacheControl = 'private, no-store';
       }
 
       payload = foundClip;

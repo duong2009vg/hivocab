@@ -257,7 +257,13 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let cancelled = false;
 
-    async function loadSystemGating() {
+    let lastLoadedAt = 0;
+    const GATING_REFRESH_MS = 5 * 60 * 1000;
+
+    async function loadSystemGating(force = false) {
+      const now = Date.now();
+      if (!force && now - lastLoadedAt < GATING_REFRESH_MS) return;
+      lastLoadedAt = now;
       try {
         const { data, error } = await supabase
           .from('system_settings')
@@ -277,29 +283,19 @@ export function AuthProvider({ children }) {
       }
     }
 
-    loadSystemGating();
+    loadSystemGating(true);
 
-    // Lắng nghe realtime cập nhật cài đặt hệ thống từ Admin
-    const channel = supabase
-      .channel('system_settings_realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'system_settings' },
-        (payload) => {
-          if (payload.new?.key === 'content_gating_mode') {
-            const nextMode = payload.new.value === 'free' ? 'free' : 'pro';
-            setGlobalGatingMode(nextMode);
-            try {
-              sessionStorage.setItem('hivocab_gating_mode', nextMode);
-            } catch (_) {}
-          }
-        }
-      )
-      .subscribe();
+    // Làm mới khi người dùng quay lại tab (tối đa 5 phút/lần) thay vì mở kênh WebSocket Realtime cố định trên mọi tab
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadSystemGating(false);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       cancelled = true;
-      supabase.removeChannel(channel);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 
