@@ -1,19 +1,27 @@
 // Shared game rules, deck generators, damage/score formulas, and ELO math
 // Used by both BattleRoomDO (authoritative server) and Solo Arcade mode.
 
-export const START_HP = 180;
-export const VS_INTRO_MS = 2500;
+export const START_HP = 450;
+export const VS_INTRO_MS = 4800;
 export const AUTO_CLEANUP_MS = 5 * 60 * 1000;
 export const BOT_FALLBACK_WAIT_MS = 8000;
 export const FAST_CLASH_REVEAL_MS = 320;
 export const MISS_REVEAL_MS = 550;
 export const COUNTER_WINDOW_MS = 4500;
+export const ULTI_DAMAGE = 45;
+export const ULTI_MANA_GAIN = 22;
+export const STAGE_IDS = ['muyecun', 'pubu', 'jingyantin', 'liuhunjie', 'desert', 'louding'];
+
+export function pickRandomStageId(excludeId = '') {
+  const pool = STAGE_IDS.filter((id) => id !== excludeId);
+  return pool[Math.floor(Math.random() * pool.length)] || STAGE_IDS[0];
+}
 
 export function getComboChainMeta(streak = 0, mode = 'speed_blitz') {
   const s = Math.max(1, Number(streak) || 1);
   const tier = Math.min(5, s);
   const isWordDuel = mode === 'word_duel';
-  const dmgTable = isWordDuel ? [1.0, 1.4, 1.8, 2.2, 2.6] : [1.0, 1.5, 2.0, 2.5, 3.0];
+  const dmgTable = isWordDuel ? [1.0, 1.25, 1.5, 1.8, 2.1] : [1.0, 1.25, 1.55, 1.9, 2.3];
   const ptsTable = [1.0, 1.25, 1.5, 1.75, 2.0];
   return {
     tier,
@@ -30,43 +38,43 @@ export const MODE_CONFIG = Object.freeze({
   speed_blitz: {
     id: 'speed_blitz',
     label: 'Tốc Độ Phản Xạ',
-    shortDesc: '15 câu trắc nghiệm đa dạng · 12s/câu',
-    totalRounds: 15,
+    shortDesc: 'Tối đa 45 câu đối kháng nhanh · 12s/câu',
+    totalRounds: 45,
     roundTimeMs: 12000,
-    revealMs: 1100,
+    revealMs: 320,
     startHp: START_HP,
-    durationHint: '1–2 phút',
+    durationHint: '1.5–3 phút',
   },
   audio_sniper: {
     id: 'audio_sniper',
     label: 'Nghe Tiếng Bắt Chữ',
-    shortDesc: '15 câu nghe phát âm & IPA · 12s/câu',
-    totalRounds: 15,
+    shortDesc: 'Tối đa 45 câu nghe phát âm & IPA · 12s/câu',
+    totalRounds: 45,
     roundTimeMs: 12000,
-    revealMs: 1100,
+    revealMs: 320,
     startHp: START_HP,
-    durationHint: '1–2 phút',
+    durationHint: '1.5–3 phút',
   },
   word_duel: {
     id: 'word_duel',
     label: 'Giải Mã Sinh Tử',
-    shortDesc: '8 từ đoán chữ siêu tốc · 20s/từ',
-    totalRounds: 8,
+    shortDesc: 'Tối đa 20 từ đoán chữ siêu tốc · 20s/từ',
+    totalRounds: 20,
     roundTimeMs: 20000,
-    revealMs: 1400,
+    revealMs: 320,
     startHp: START_HP,
-    durationHint: '1.5–2 phút',
+    durationHint: '1.5–3 phút',
   },
   flash_match: {
     id: 'flash_match',
     label: 'Ghép Cặp Chớp Nhoáng',
-    shortDesc: '3 đợt × 6 cặp (18 từ) · 40s/đợt',
-    totalRounds: 3,
+    shortDesc: '6 đợt × 6 cặp (36 từ) · 40s/đợt',
+    totalRounds: 6,
     pairsPerWave: 6,
     roundTimeMs: 40000,
-    revealMs: 1200,
+    revealMs: 360,
     startHp: START_HP,
-    durationHint: '1–2 phút',
+    durationHint: '1.5–3 phút',
   },
 });
 
@@ -321,7 +329,7 @@ export function calculateHitOutcome({
   mode = 'speed_blitz',
 }) {
   if (!isCorrect) {
-    const selfDamage = mode === 'word_duel' ? 12 : 10;
+    const selfDamage = mode === 'word_duel' ? 18 : 14;
     return {
       points: 0,
       enemyDamage: 0,
@@ -342,7 +350,7 @@ export function calculateHitOutcome({
   const chain = getComboChainMeta(nextStreak, mode);
 
   if (mode === 'word_duel') {
-    const baseDmg = 16 + Math.round(speedRatio * 4);
+    const baseDmg = 18 + Math.round(speedRatio * 4);
     const enemyDamage = Math.round(baseDmg * chain.damageMultiplier) * mult;
     const points = Math.round((150 + speedRatio * 90) * chain.pointsMultiplier) * mult;
     return {
@@ -357,8 +365,9 @@ export function calculateHitOutcome({
     };
   }
 
-  // Fighting-game escalating combo damage: 1x (12-15) -> 2x (18-23) -> 3x (24-30) -> 4x (30-38) -> 5x (36-45)
-  const baseDmg = 12 + (speedRatio >= 0.72 ? 3 : speedRatio >= 0.42 ? 1 : 0);
+  // Balanced 1-3 minute fighting curve against 450 HP:
+  // 1x (10-12) -> 2x (13-15) -> 3x (16-19) -> 4x (19-23) -> 5x MAX (23-28)
+  const baseDmg = 10 + (speedRatio >= 0.72 ? 2 : speedRatio >= 0.42 ? 1 : 0);
   const enemyDamage = Math.round(baseDmg * chain.damageMultiplier) * mult;
   const speedBonus = Math.round(speedRatio * 60);
   const points = Math.round((100 + speedBonus) * chain.pointsMultiplier) * mult;

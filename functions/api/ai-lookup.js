@@ -7,13 +7,18 @@ import { getCorsHeaders, requireSupabaseUser } from '../_security.js';
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-chat';
 const CKEY_URL = 'https://api.xah.io/v1/chat/completions';
-const CKEY_MODEL = 'deepseek-v4-flash';
+const CKEY_DEFAULT_MODEL = 'deepseek-v4.1-flash';
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODEL = 'llama-3.3-70b-versatile';
 const VALID_WORD_RE = /^[A-Za-z0-9][A-Za-z0-9\s\-'.]{0,79}$/;
 
 function cleanTerm(val) {
-    return String(val || '').replace(/\s+/g, ' ').trim();
+    return String(val || '')
+        .replace(/[\u2018\u2019\u201B\u0060]/g, "'")
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9']+$/g, '')
+        .trim();
 }
 
 function extractJson(text) {
@@ -73,6 +78,7 @@ export async function onRequestPost(context) {
 
     const deepseekKey = env.DEEPSEEK_API_KEY || env.DEEPSEEK_KEY || (typeof process !== 'undefined' ? (process.env?.DEEPSEEK_API_KEY || process.env?.DEEPSEEK_KEY) : '');
     const ckeyKey = env.CKEY_API_KEY || (typeof process !== 'undefined' ? process.env?.CKEY_API_KEY : '');
+    const ckeyModel = String(env.CKEY_DEEPSEEK_MODEL || CKEY_DEFAULT_MODEL).trim() || CKEY_DEFAULT_MODEL;
     const groqKey = env.GROQ_API_KEY || (typeof process !== 'undefined' ? process.env?.GROQ_API_KEY : '');
 
     if (!deepseekKey && !ckeyKey && !groqKey) {
@@ -133,26 +139,21 @@ Respond ONLY with a valid JSON object in this exact format:
 }`;
     }
 
-    // Thử DeepSeek official -> CKEY DeepSeek -> Groq
+    // Thử DeepSeek official -> CKEY DeepSeek v4.1 -> Groq
     const providers = [];
     if (deepseekKey) providers.push({ url: DEEPSEEK_URL, key: deepseekKey, model: DEEPSEEK_MODEL });
-    if (ckeyKey) providers.push({ url: CKEY_URL, key: ckeyKey, model: CKEY_MODEL });
+    if (ckeyKey) providers.push({ url: CKEY_URL, key: ckeyKey, model: ckeyModel });
     if (groqKey) providers.push({ url: GROQ_URL, key: groqKey, model: GROQ_MODEL });
 
     let parsed = null;
     let lastError = null;
 
     for (const p of providers) {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 20000);
-        try {
-            const aiRes = await fetch(p.url, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${p.key}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
+        for (const useJsonFormat of [true, false]) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 16000);
+            try {
+                const bodyPayload = {
                     model: p.model,
                     messages: [
                         {
@@ -164,27 +165,39 @@ Respond ONLY with a valid JSON object in this exact format:
                             content: prompt
                         }
                     ],
-                    response_format: { type: 'json_object' },
                     max_tokens: isBatch ? 1800 : 350,
                     temperature: 0.3,
-                }),
-                signal: controller.signal,
-            });
+                };
+                if (useJsonFormat) bodyPayload.response_format = { type: 'json_object' };
 
-            if (aiRes.ok) {
-                const data = await aiRes.json();
-                const msg = data.choices?.[0]?.message;
-                const rawContent = (msg?.content || msg?.reasoning || '').trim();
-                parsed = extractJson(rawContent);
-                if (parsed) break;
-            } else {
-                lastError = `AI provider returned HTTP ${aiRes.status}`;
+                const aiRes = await fetch(p.url, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${p.key}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(bodyPayload),
+                    signal: controller.signal,
+                });
+
+                if (aiRes.ok) {
+                    const data = await aiRes.json();
+                    const msg = data.choices?.[0]?.message;
+                    const rawContent = (msg?.content || msg?.reasoning || '').trim();
+                    parsed = extractJson(rawContent);
+                    if (parsed) break;
+                } else {
+                    lastError = `AI provider returned HTTP ${aiRes.status}`;
+                    if (aiRes.status !== 400 && aiRes.status !== 422) break;
+                }
+            } catch (err) {
+                lastError = err.name === 'AbortError' ? 'AI provider timeout' : 'AI provider request failed';
+                break;
+            } finally {
+                clearTimeout(timeoutId);
             }
-        } catch (err) {
-            lastError = err.name === 'AbortError' ? 'AI provider timeout' : 'AI provider request failed';
-        } finally {
-            clearTimeout(timeoutId);
         }
+        if (parsed) break;
     }
 
     if (!parsed) {

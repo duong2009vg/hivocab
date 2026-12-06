@@ -3,6 +3,7 @@
 // Kiểm tra trạng thái đơn hàng và gói cước của người dùng
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
 import { getCorsHeaders, requireSupabaseUser } from '../../_security.js';
+import { resolveEffectiveTier } from '../_tier.js';
 
 export async function onRequestOptions(context) {
     return new Response(null, { status: 204, headers: getCorsHeaders(context.request, 'GET, OPTIONS') });
@@ -121,10 +122,11 @@ export async function onRequestGet(context) {
 
         // Tự động kích hoạt (Auto-heal) CHỈ KHI đơn hàng chưa từng được cấp quyền (chống replay sau khi admin thu hồi)
         const expectedTier = String(order.plan_id || '').toLowerCase().startsWith('premium') ? 'premium' : 'pro';
+        const effectiveTier = resolveEffectiveTier(profile);
         const alreadyHasExpectedOrHigher =
-            profile?.tier === 'lifetime' ||
-            profile?.tier === 'premium' ||
-            (expectedTier === 'pro' && profile?.tier === 'pro');
+            effectiveTier === 'lifetime' ||
+            effectiveTier === 'premium' ||
+            (expectedTier === 'pro' && effectiveTier === 'pro');
 
         if (order.status === 'PAID' && !order.entitlement_granted_at && !alreadyHasExpectedOrHigher) {
             try {
@@ -170,7 +172,7 @@ export async function onRequestGet(context) {
             planId: order.plan_id,
             planName: order.plan_name,
             paymentTime: order.payment_time,
-            userTier: profile?.tier || 'free',
+            userTier: resolveEffectiveTier(profile),
             subscriptionPlan: profile?.subscription_plan || null,
             subscriptionExpiresAt: profile?.subscription_expires_at || null,
         }), {

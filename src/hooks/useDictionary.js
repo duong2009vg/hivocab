@@ -6,6 +6,7 @@ import { useModal } from '../context/ModalContext.jsx';
 import { useAuth } from '../providers/AuthProvider.jsx';
 import {
   lookupWord,
+  findSpellingSuggestions,
   getRecentSearches,
   removeRecentSearch,
   clearRecentSearches,
@@ -21,6 +22,7 @@ export function useDictionary() {
   const [status, setStatus] = useState('empty'); // 'empty' | 'loading' | 'result' | 'error'
   const [result, setResult] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [didYouMean, setDidYouMean] = useState([]);
   const [recentSearches, setRecentSearches] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -116,6 +118,7 @@ export function useDictionary() {
       setQuery(term);
       setStatus('loading');
       setErrorMessage('');
+      setDidYouMean([]);
 
       try {
         const entry = await lookupWord(term);
@@ -130,11 +133,17 @@ export function useDictionary() {
         } else {
           setStatus('error');
           setErrorMessage(`Không thể tìm thấy thông tin cho từ "${term}". Vui lòng kiểm tra lại chính tả hoặc thử từ khác.`);
+          findSpellingSuggestions(term).then((list) => {
+            if (Array.isArray(list) && list.length > 0) setDidYouMean(list);
+          }).catch(() => {});
         }
       } catch (err) {
         console.error('[useDictionary] search error:', err);
         setStatus('error');
         setErrorMessage(err.message || 'Đã xảy ra lỗi trong quá trình tra từ điển.');
+        findSpellingSuggestions(term).then((list) => {
+          if (Array.isArray(list) && list.length > 0) setDidYouMean(list);
+        }).catch(() => {});
       }
     },
     [query, refreshRecent]
@@ -163,6 +172,7 @@ export function useDictionary() {
     setStatus('empty');
     setResult(null);
     setErrorMessage('');
+    setDidYouMean([]);
   }, []);
 
   const removeRecent = useCallback((w) => {
@@ -221,6 +231,7 @@ export function useDictionary() {
     status,
     result,
     errorMessage,
+    didYouMean,
     recentSearches,
     suggestions,
     showSuggestions,

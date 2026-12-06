@@ -13,7 +13,7 @@ import {
   PanelLeftOpen,
   Settings,
   MessageSquare,
-  Swords,
+  Gamepad2,
   Home,
   BookMarked,
   Map,
@@ -161,7 +161,8 @@ export function MainSidebar() {
         {
           id: 'arena',
           label: 'Đấu trường 1v1',
-          icon: <Swords className="w-[18px] h-[18px] shrink-0" />,
+          badge: 'PvP',
+          icon: <Gamepad2 className="w-[18px] h-[18px] shrink-0" />,
         },
       ],
     },

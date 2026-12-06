@@ -207,9 +207,12 @@ export default function BvnBattleCanvas({
   reduceFlash = false,
   previewMode = false,
   transparentBg = false,
+  previewLabel = '',
   className = '',
 }) {
   const canvasRef = useRef(null);
+  const labelRef = useRef(null);
+  const lastLabelTopRef = useRef(-1);
   const stateRef = useRef({
     p1: makeActor(p1Id, previewMode ? PREVIEW_REST_X : P1_REST_X, 1),
     p2: makeActor(p2Id, P2_REST_X, -1),
@@ -945,6 +948,14 @@ export default function BvnBattleCanvas({
       const shakeY = shakeMag * (Math.sin(tSec * 29) * 0.7 + Math.sin(tSec * 17) * 0.3);
 
       const effScale = worldToCanvas * s.camZoom;
+      if (s.previewMode && labelRef.current && ch > 0) {
+        const feetCanvasY = ch / 2 + (groundY - camCenterY) * effScale;
+        const nextTopPct = Math.max(0, Math.min(90, ((feetCanvasY + 14 * effScale) / ch) * 100));
+        if (Math.abs(nextTopPct - lastLabelTopRef.current) > 0.25) {
+          lastLabelTopRef.current = nextTopPct;
+          labelRef.current.style.top = `${nextTopPct.toFixed(2)}%`;
+        }
+      }
       const visHalfW = cw / (2 * effScale);
       const visHalfH = ch / (2 * effScale);
       const visLeft = WORLD_W / 2 + s.camX - visHalfW - shakeX / effScale;
@@ -1149,6 +1160,32 @@ export default function BvnBattleCanvas({
       if (observer) observer.disconnect();
     };
   }, []);
+
+  if (previewLabel) {
+    return (
+      <div className={`relative w-full h-full select-none ${className}`}>
+        <canvas
+          ref={canvasRef}
+          aria-label="Sàn đấu Bleach vs Naruto"
+          className="block w-full h-full select-none"
+        />
+        <div
+          ref={labelRef}
+          style={{ top: '80%' }}
+          className="absolute inset-x-0 text-center z-20 pointer-events-none select-none px-4"
+        >
+          <div
+            className="font-bvn text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-wide leading-tight"
+            style={{
+              textShadow: '0 2px 0 rgba(9, 12, 20, 0.9), 0 4px 16px rgba(0, 0, 0, 0.85)',
+            }}
+          >
+            {previewLabel}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <canvas

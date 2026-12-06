@@ -89,12 +89,27 @@ global.localStorage = {
   clear: () => { mockStorage = {}; }
 };
 
-const { getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } = await import('../src/services/dictionaryService.js');
+const {
+  getRecentSearches,
+  addRecentSearch,
+  removeRecentSearch,
+  clearRecentSearches,
+  normalizeLookupTerm,
+  getLemmaCandidates,
+} = await import('../src/services/dictionaryService.js');
 
 assert(typeof getRecentSearches === 'function', 'dictionaryService.getRecentSearches is exported');
 assert(typeof addRecentSearch === 'function', 'dictionaryService.addRecentSearch is exported');
 assert(typeof removeRecentSearch === 'function', 'dictionaryService.removeRecentSearch is exported');
 assert(typeof clearRecentSearches === 'function', 'dictionaryService.clearRecentSearches is exported');
+assert(normalizeLookupTerm('  "resilient."  ') === 'resilient', 'normalizeLookupTerm strips quotes and trailing punctuation');
+assert(normalizeLookupTerm('make   sense!') === 'make sense', 'normalizeLookupTerm collapses whitespace and punctuation');
+assert(normalizeLookupTerm('don\u2019t') === "don't", 'normalizeLookupTerm normalizes curly apostrophe');
+assert(getLemmaCandidates('apples').includes('apple'), 'getLemmaCandidates resolves plural apples -> apple');
+assert(getLemmaCandidates('went').includes('go'), 'getLemmaCandidates resolves irregular went -> go');
+assert(getLemmaCandidates('studies').includes('study'), 'getLemmaCandidates resolves -ies studies -> study');
+assert(getLemmaCandidates('stopped').includes('stop'), 'getLemmaCandidates resolves doubled consonant stopped -> stop');
+assert(getLemmaCandidates('making').includes('make'), 'getLemmaCandidates resolves silent-e making -> make');
 
 // Test recent searches management
 mockStorage['hi_dict_recent_searches'] = JSON.stringify(['abandon', 'resilient', 'meticulous']);

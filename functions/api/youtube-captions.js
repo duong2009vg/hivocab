@@ -2,6 +2,7 @@
 // Cloudflare Pages Function — YouTube timedtext caption & Vietnamese translation extractor for logged-in users
 import { checkRateLimit } from '../_rateLimit.js';
 import { getCorsHeaders as getSharedCorsHeaders, requireSupabaseUser } from '../_security.js';
+import { resolveEffectiveTier } from './_tier.js';
 import {
   SERVER_BUSY_MSG,
   fetchWithTimeout,
@@ -64,7 +65,7 @@ async function fetchUserEffectiveTier(env, userId, token) {
   const { supabaseUrl, supabaseAnonKey } = getSupabaseRestConfig(env);
   if (!supabaseUrl || !supabaseAnonKey || !userId || !token) return 'free';
   try {
-    const url = `${supabaseUrl}/rest/v1/profiles?select=role,tier,subscription_plan,subscription_expires_at&id=eq.${encodeURIComponent(userId)}&limit=1`;
+    const url = `${supabaseUrl}/rest/v1/profiles?select=role,tier,subscription_plan,subscription_status,subscription_expires_at&id=eq.${encodeURIComponent(userId)}&limit=1`;
     const res = await fetchWithTimeout(
       url,
       {
@@ -78,15 +79,7 @@ async function fetchUserEffectiveTier(env, userId, token) {
     if (!res.ok) return 'free';
     const rows = await res.json().catch(() => []);
     const p = Array.isArray(rows) ? rows[0] : null;
-    if (!p) return 'free';
-    if (p.role === 'admin') return 'premium';
-    const rawTier = String(p.tier || '').toLowerCase();
-    const plan = String(p.subscription_plan || '').toLowerCase();
-    if (rawTier === 'lifetime' || plan === 'lifetime' || plan === 'pro_lifetime') return 'lifetime';
-    if (p.subscription_expires_at && new Date(p.subscription_expires_at) <= new Date()) return 'free';
-    if (rawTier === 'premium' || plan.startsWith('premium')) return 'premium';
-    if (rawTier === 'pro' || plan.startsWith('pro')) return 'pro';
-    return 'free';
+    return resolveEffectiveTier(p);
   } catch {
     return 'free';
   }

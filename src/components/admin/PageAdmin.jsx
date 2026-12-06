@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../../lib/supabaseClient.js';
 import { checkIsPro, useAuth } from '../../providers/AuthProvider.jsx';
+import { resolveEffectiveTier } from '../../config/plans.js';
 import { lazyWithRetry as lazy } from '../../utils/lazyWithRetry.js';
 import AdminProtectedRoute from '../common/AdminProtectedRoute.jsx';
 import AdminSidebar from './AdminSidebar.jsx';
@@ -57,6 +58,7 @@ export function PageAdmin() {
   const loadAllAdminData = useCallback(async () => {
     setIsRefreshing(true);
     try {
+      await supabase.rpc('sync_expired_subscriptions').catch(() => {});
       const [
         profRes,
         orderRes,
@@ -139,13 +141,11 @@ export function PageAdmin() {
     let plan1y = 0;
 
     profiles.forEach((p) => {
-      const isPro = checkIsPro(p);
-      if (isPro) {
+      const effTier = resolveEffectiveTier(p);
+      if (effTier !== 'free') {
         activePro++;
-        const isLifetimeUser =
-          p.tier === 'lifetime' || p.subscription_plan === 'pro_lifetime' || p.subscription_plan === 'lifetime';
-        const isPremiumUser =
-          !isLifetimeUser && (p.tier === 'premium' || String(p.subscription_plan || '').startsWith('premium'));
+        const isLifetimeUser = effTier === 'lifetime';
+        const isPremiumUser = effTier === 'premium';
 
         if (isLifetimeUser) {
           lifetimePro++;

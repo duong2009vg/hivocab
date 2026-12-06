@@ -7,11 +7,14 @@ import {
   FAST_CLASH_REVEAL_MS,
   MISS_REVEAL_MS,
   START_HP,
+  ULTI_DAMAGE,
+  ULTI_MANA_GAIN,
   VS_INTRO_MS,
   buildQuestionDeck,
   calculateHitOutcome,
   getComboChainMeta,
   getModeConfig,
+  pickRandomStageId,
   sanitizeRoundForClient,
 } from './battleLogic.js';
 
@@ -160,6 +163,7 @@ export class BattleRoomDO extends DurableObject {
     const now = Date.now();
     room.status = 'vs_intro';
     room.phase = 'vs_intro';
+    room.stageId = room.stageId || pickRandomStageId();
     room.vsEndsAt = now + VS_INTRO_MS;
     await this.saveRoom(room);
     await this.removeFromMatchmakerQueue(room.roomId);
@@ -169,6 +173,7 @@ export class BattleRoomDO extends DurableObject {
       roomId: room.roomId,
       roomCode: room.roomCode,
       mode: room.mode,
+      stageId: room.stageId,
       topicName: room.topicName,
       totalRounds: room.totalRounds,
       startHp: room.startHp,
@@ -229,6 +234,7 @@ export class BattleRoomDO extends DurableObject {
       type: 'round_start',
       roundIndex: nextIdx,
       totalRounds: room.deck.length,
+      stageId: room.stageId || '',
       roundStartedAt: room.roundStartedAt,
       roundDeadline: room.roundDeadline,
       question: safeQuestion,
@@ -261,7 +267,7 @@ export class BattleRoomDO extends DurableObject {
     player.totalResponseMs += Math.max(200, Math.min(cfg.roundTimeMs, Number(elapsedMs) || cfg.roundTimeMs));
     if (isCorrect) {
       player.correctCount += 1;
-      player.mana = Math.min(100, (Number(player.mana) || 0) + 34);
+      player.mana = Math.min(100, (Number(player.mana) || 0) + ULTI_MANA_GAIN);
       room.roundWinnerUserId = player.userId;
       if (opponent) {
         opponent.hp = Math.max(0, opponent.hp - outcome.enemyDamage);
@@ -605,8 +611,8 @@ export class BattleRoomDO extends DurableObject {
     if (msg?.type === 'trigger_ultimate') {
       if (room.status !== 'playing' || (Number(player.mana) || 0) < 100) return;
       const opponent = room.players.find((p) => p.userId !== player.userId);
-      const ultiDamage = 28;
-      const ultiPoints = 160;
+      const ultiDamage = ULTI_DAMAGE;
+      const ultiPoints = 200;
       player.mana = 0;
       player.score += ultiPoints;
       if (opponent) {
@@ -702,9 +708,9 @@ export class BattleRoomDO extends DurableObject {
         player.combo += 1;
         player.maxCombo = Math.max(player.maxCombo, player.combo);
         player.correctCount += 1;
-        player.mana = Math.min(100, (Number(player.mana) || 0) + 20);
+        player.mana = Math.min(100, (Number(player.mana) || 0) + 10);
         const chain = getComboChainMeta(player.combo, 'flash_match');
-        const dmg = Math.round(7 * chain.damageMultiplier) * (player.doubleStrikeRound === room.currentRound ? 2 : 1);
+        const dmg = Math.round(8 * chain.damageMultiplier) * (player.doubleStrikeRound === room.currentRound ? 2 : 1);
         const pts = Math.round(65 * chain.pointsMultiplier) * (player.doubleStrikeRound === room.currentRound ? 2 : 1);
         player.score += pts;
         if (opponent) opponent.hp = Math.max(0, opponent.hp - dmg);
@@ -749,13 +755,13 @@ export class BattleRoomDO extends DurableObject {
         }
       } else {
         player.combo = 0;
-        player.hp = Math.max(0, player.hp - 4);
+        player.hp = Math.max(0, player.hp - 8);
         this.sendToUser(userId, {
           type: 'flash_pair_ack',
           leftPairId: leftId,
           rightPairId: rightId,
           isMatch: false,
-          selfDamage: 4,
+          selfDamage: 8,
           players: this.makePublicPlayers(room),
         });
         if (player.hp <= 0) {
@@ -954,6 +960,7 @@ export class BattleRoomDO extends DurableObject {
           roomId: room.roomId,
           roomCode: room.roomCode,
           mode: room.mode,
+          stageId: room.stageId || '',
           matchType: room.matchType,
           topicName: room.topicName,
           status: room.status,

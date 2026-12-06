@@ -1,48 +1,135 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap');
 
-#hi-vocab-clipper-root { all: initial; }
-#hi-vocab-clipper-root, #hi-vocab-clipper-root * { box-sizing: border-box; }
-#hi-vocab-clipper-root button, #hi-vocab-clipper-root select, #hi-vocab-clipper-root a {
-  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, Arial, sans-serif;
+:host {
+  all: initial !important;
+  position: static !important;
+  display: block !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
 }
 
-/* ── FAB (nút bôi chọn) ────────────────────────────────── */
+#hi-vocab-clipper-root, .hi-vocab-shadow-mount {
+  all: initial;
+}
+#hi-vocab-clipper-root, #hi-vocab-clipper-root *,
+.hi-vocab-shadow-mount, .hi-vocab-shadow-mount * {
+  box-sizing: border-box;
+}
+#hi-vocab-clipper-root button, #hi-vocab-clipper-root select, #hi-vocab-clipper-root input, #hi-vocab-clipper-root a,
+.hi-vocab-shadow-mount button, .hi-vocab-shadow-mount select, .hi-vocab-shadow-mount input, .hi-vocab-shadow-mount a {
+  font-family: 'Quicksand', 'Nunito', ui-rounded, system-ui, -apple-system, sans-serif;
+}
+
+/* ── Cute Cozy Crayon FAB (nút bôi chọn) ─────────────────── */
 .hi-vocab-fab {
-  position: fixed;
-  z-index: 2147483646;
-  width: 38px; height: 38px;
-  border: 0; border-radius: 12px;
-  background: #f8fbfc;
-  box-shadow: 0 6px 20px rgba(0,0,0,.18);
-  cursor: pointer;
-  display: grid; place-items: center;
-  padding: 8px;
-  transition: transform 0.12s, box-shadow 0.12s;
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  border: 2px solid #382E2B !important;
+  border-radius: 15px !important;
+  background: linear-gradient(160deg, #FFFDF9 0%, #FDF4DC 100%) !important;
+  box-shadow: 0 3px 0 #382E2B, 0 8px 18px rgba(56, 46, 43, 0.24) !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  padding: 4px !important;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, background 0.14s ease;
 }
-.hi-vocab-fab:hover { transform: scale(1.06); box-shadow: 0 8px 24px rgba(0,0,0,.22); }
-.hi-vocab-fab img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.hi-vocab-fab:disabled { cursor: wait; opacity: .7; }
-.hi-vocab-spinner { color: #0b6b91; font: 700 14px 'Inter', Arial, sans-serif; letter-spacing: 2px; }
+.hi-vocab-fab:hover {
+  transform: translateY(-2px) scale(1.06) !important;
+  background: linear-gradient(160deg, #FFFDF9 0%, #FCECE7 100%) !important;
+  box-shadow: 0 5px 0 #382E2B, 0 10px 22px rgba(56, 46, 43, 0.28) !important;
+}
+.hi-vocab-fab:active {
+  transform: translateY(1px) scale(0.98) !important;
+  box-shadow: 0 1px 0 #382E2B !important;
+}
+.hi-vocab-fab img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  border-radius: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.hi-vocab-fab-fallback {
+  font: 700 14px/1 'Quicksand', ui-rounded, sans-serif;
+  color: #BF4D2C;
+  letter-spacing: -0.02em;
+}
+.hi-vocab-fab:disabled { cursor: wait; opacity: 0.72; }
+.hi-vocab-spinner {
+  color: #D95D39;
+  font: 700 14px 'Quicksand', ui-rounded, sans-serif;
+  letter-spacing: 2px;
+}
 
-/* ── Panel ─────────────────────────────────────────────── */
+/* ── Floating Panel (Cozy Crayon Study Card) ─────────────── */
 .hi-vocab-panel {
   position: fixed;
   z-index: 2147483647;
-  width: 326px;
-  min-height: 200px;
-  max-height: 380px;
-  padding: 14px;
-  border: 1px solid #d0d8dd;
-  border-radius: 16px;
-  background: #fbfcfa;
-  color: #152027;
-  box-shadow: 0 14px 48px rgba(16,32,44,.22);
-  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, Arial, sans-serif;
-  font-size: 13px;
-  line-height: 1.4;
+  width: 342px;
+  min-height: 184px;
+  max-height: 438px;
+  padding: 14px 15px;
+  border: 2px solid #382E2B;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at top right, rgba(253, 244, 220, 0.95) 0%, transparent 45%),
+    radial-gradient(circle at bottom left, rgba(252, 236, 231, 0.75) 0%, transparent 48%),
+    #FAF5EB;
+  color: #382E2B;
+  box-shadow: 4px 5px 0 #382E2B, 0 16px 38px rgba(56, 46, 43, 0.22);
+  font-family: 'Quicksand', 'Nunito', ui-rounded, system-ui, -apple-system, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.48;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  animation: hivPanelPop 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes hivPanelPop {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.hi-vocab-panel.is-sentence {
+  width: 382px;
+  max-height: 468px;
+}
+
+.hi-vocab-body-scroll {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  padding-right: 3px;
+  overscroll-behavior: contain;
+}
+.hi-vocab-body-scroll::-webkit-scrollbar,
+.hi-vocab-modal-body::-webkit-scrollbar,
+.hi-vocab-sentence-orig::-webkit-scrollbar,
+.hi-vocab-sentence-trans::-webkit-scrollbar {
+  width: 6px;
+}
+.hi-vocab-body-scroll::-webkit-scrollbar-thumb,
+.hi-vocab-modal-body::-webkit-scrollbar-thumb,
+.hi-vocab-sentence-orig::-webkit-scrollbar-thumb,
+.hi-vocab-sentence-trans::-webkit-scrollbar-thumb {
+  background: #D8C9B5;
+  border-radius: 999px;
 }
 
 /* Header: từ + IPA + nút audio + nút đóng */
@@ -52,6 +139,8 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px dashed #E3D7C5;
 }
 
 .hi-vocab-header-left {
@@ -67,78 +156,199 @@
 }
 
 .hi-vocab-panel h3 {
-  margin: 0 0 2px;
-  font: 800 20px/1.1 'Inter', Arial, sans-serif;
-  color: #075b79;
-  letter-spacing: -0.02em;
+  margin: 0 0 3px;
+  font: 700 20px/1.15 'Quicksand', 'Nunito', ui-rounded, sans-serif;
+  color: #BF4D2C;
+  letter-spacing: -0.015em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.hi-vocab-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.hi-vocab-pos-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #E8F1E8;
+  color: #36523C;
+  border: 1.5px solid #4D6B53;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: lowercase;
+}
+
+.hi-vocab-source-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #FDF4DC;
+  color: #8A550B;
+  border: 1.5px solid #D98A1C;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
 .hi-vocab-muted {
-  color: #66747d;
+  color: #6E6259;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
 }
 
 /* Nút nghe phát âm */
 .hi-vocab-audio-btn {
   flex-shrink: 0;
-  width: 28px; height: 28px;
-  border: 1px solid #dbe3e7;
-  border-radius: 8px;
-  background: rgba(255,255,255,.8);
-  color: #0b6b91;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid #382E2B;
+  border-radius: 10px;
+  background: #FFFDF9;
+  color: #4D6B53;
+  box-shadow: 0 2px 0 #382E2B;
   cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
-  transition: background 0.12s, box-shadow 0.12s, transform 0.1s;
+  transition: background 0.12s, transform 0.1s, box-shadow 0.1s;
 }
 .hi-vocab-audio-btn:hover {
-  background: #e8f4f8;
-  box-shadow: 0 2px 6px rgba(11,107,145,.15);
+  background: #E8F1E8;
+  color: #36523C;
 }
-.hi-vocab-audio-btn:active { transform: scale(0.9); }
+.hi-vocab-audio-btn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
 
 /* Nút đóng panel */
 .hi-vocab-panel-close {
   flex-shrink: 0;
-  width: 28px; height: 28px;
-  border: 1px solid #dbe3e7;
-  border-radius: 8px;
-  background: rgba(255,255,255,.8);
-  color: #788791;
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid #382E2B;
+  border-radius: 10px;
+  background: #FFFDF9;
+  color: #6E6259;
+  box-shadow: 0 2px 0 #382E2B;
   cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition: background 0.12s, color 0.12s, transform 0.1s, box-shadow 0.1s;
 }
 .hi-vocab-panel-close:hover {
-  background: #fdf2f2;
-  color: #ba4b29;
-  border-color: #f7c3c0;
+  background: #FCECE7;
+  color: #BF4D2C;
+}
+.hi-vocab-panel-close:active {
+  transform: translateY(2px);
+  box-shadow: none;
 }
 
-/* Nghĩa và ví dụ */
+/* Nghĩa, senses & ví dụ */
 .hi-vocab-meaning {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
-  color: #152027;
+  color: #382E2B;
   margin: 0 0 8px;
-  line-height: 1.35;
+  line-height: 1.4;
+}
+
+.hi-vocab-senses {
+  margin: 0 0 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hi-vocab-sense-row {
+  font-size: 12px;
+  font-weight: 600;
+  color: #544943;
+  line-height: 1.38;
+}
+.hi-vocab-sense-pos {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 10.5px;
+  color: #36523C;
+  background: #E8F1E8;
+  padding: 0px 6px;
+  border-radius: 6px;
+  margin-right: 5px;
+}
+
+.hi-vocab-sentence-orig {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6E6259;
+  background: #F5EFE3;
+  border: 1.5px dashed #D3C3AE;
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 9px;
+  max-height: 105px;
+  overflow-y: auto;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.hi-vocab-sentence-trans {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #382E2B;
+  background: #FFFDF9;
+  border: 1.5px solid #382E2B;
+  border-left: 4px solid #D95D39;
+  border-radius: 12px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+  max-height: 185px;
+  overflow-y: auto;
+  line-height: 1.52;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .hi-vocab-example {
   font-size: 12px;
-  line-height: 1.45;
-  color: #45535b;
+  font-weight: 600;
+  line-height: 1.48;
+  color: #544943;
   font-style: italic;
-  border-left: 3px solid #d73b00;
-  padding: 5px 0 5px 9px;
-  background: #fff8f3;
-  border-radius: 0 6px 6px 0;
-  margin-bottom: 12px;
+  border: 1.5px solid #F0C4B4;
+  border-left: 4px solid #D95D39;
+  padding: 6px 9px;
+  background: #FCECE7;
+  border-radius: 12px;
+  margin-bottom: 11px;
+}
+
+.hi-vocab-example-vi {
+  display: block;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: 11px;
+  color: #6E6259;
+}
+
+.hi-vocab-loading-pulse {
+  color: #6E6259;
+  font-weight: 700;
+  animation: hivPulse 1.1s ease-in-out infinite;
+}
+@keyframes hivPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 
 /* Actions */
@@ -146,36 +356,69 @@
   display: flex;
   gap: 8px;
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: 5px;
 }
 .hi-vocab-actions button {
   width: 100%;
-  padding: 10px 14px;
-  border: 0;
-  border-radius: 9px;
+  padding: 9px 14px;
+  border: 2px solid #382E2B;
+  border-radius: 12px;
   cursor: pointer;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 12.5px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, transform 0.1s, opacity 0.12s;
+  box-shadow: 0 3px 0 #382E2B;
+  transition: background 0.14s, transform 0.1s, box-shadow 0.1s, opacity 0.12s;
 }
-.hi-vocab-actions button:disabled { opacity: .55; cursor: default; }
-.hi-vocab-add { background: #0b6b91; color: white; }
-.hi-vocab-add:hover:not(:disabled) { background: #075b79; }
-.hi-vocab-add:active:not(:disabled) { transform: scale(0.98); }
-.hi-vocab-status { min-height: 14px; margin-top: 6px; color: #ba4b29; font-size: 11px; text-align: center; }
+.hi-vocab-actions button:disabled {
+  opacity: 0.52;
+  cursor: default;
+  box-shadow: 0 1px 0 #382E2B;
+}
+.hi-vocab-add {
+  background: #D95D39;
+  color: #FFFDF9;
+}
+.hi-vocab-add:hover:not(:disabled) {
+  background: #BF4D2C;
+}
+.hi-vocab-add:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #382E2B;
+}
+
+.hi-vocab-copy-btn {
+  background: #FDF4DC;
+  color: #382E2B;
+}
+.hi-vocab-copy-btn:hover:not(:disabled) {
+  background: #FAE8BC;
+}
+.hi-vocab-copy-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #382E2B;
+}
+
+.hi-vocab-status {
+  min-height: 14px;
+  margin-top: 6px;
+  color: #BF4D2C;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
 
 /* ── Modal Overlay (Folder -> Topic drilldown) ───────────── */
 .hi-vocab-modal {
   position: absolute;
   inset: 0;
-  background: #ffffff;
+  background: #FAF5EB;
   z-index: 20;
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: hidden;
   animation: hivModalFade 0.15s ease-out;
 }
@@ -190,8 +433,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px;
-  border-bottom: 1px solid #e2e8ec;
-  background: #fbfdfc;
+  border-bottom: 1.5px solid #E3D7C5;
+  background: #FFFDF9;
   gap: 8px;
 }
 
@@ -201,50 +444,63 @@
   gap: 3px;
   font-size: 11px;
   font-weight: 700;
-  color: #0b6b91;
-  background: #e8f4f8;
-  border: none;
-  border-radius: 6px;
+  color: #36523C;
+  background: #E8F1E8;
+  border: 1.5px solid #4D6B53;
+  border-radius: 9px;
   padding: 4px 8px;
   cursor: pointer;
   transition: background 0.12s;
 }
-.hi-vocab-modal-back:hover { background: #d7edf4; }
+.hi-vocab-modal-back:hover { background: #D7E8D7; }
 
 .hi-vocab-modal-title-wrap {
   flex: 1;
   text-align: center;
+  min-width: 0;
 }
 
 .hi-vocab-modal-title {
   margin: 0;
   font-size: 13px;
-  font-weight: 800;
-  color: #152027;
+  font-weight: 700;
+  color: #382E2B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hi-vocab-modal-subtitle {
   display: block;
-  font-size: 10px;
-  color: #66747d;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #6E6259;
   margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.hi-vocab-modal-refresh {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  border: 1px solid #d0d8dd;
-  background: white;
-  color: #66747d;
+.hi-vocab-modal-refresh,
+.hi-vocab-modal-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1.5px solid #382E2B;
+  background: #FFFDF9;
+  color: #6E6259;
+  box-shadow: 0 2px 0 #382E2B;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  transition: background 0.12s, color 0.12s;
+  transition: background 0.12s, color 0.12s, transform 0.1s;
 }
-.hi-vocab-modal-refresh:hover { background: #f0f4f6; color: #0b6b91; }
+.hi-vocab-modal-refresh:hover { background: #E8F1E8; color: #36523C; }
+.hi-vocab-modal-close:hover { background: #FCECE7; color: #BF4D2C; }
+.hi-vocab-modal-refresh:active,
+.hi-vocab-modal-close:active { transform: translateY(1px); box-shadow: none; }
 .hi-vocab-modal-refresh.is-refreshing svg {
   animation: hivSpin 0.6s linear infinite;
 }
@@ -253,41 +509,25 @@
   to   { transform: rotate(360deg); }
 }
 
-.hi-vocab-modal-close {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  border: 1px solid #d0d8dd;
-  background: white;
-  color: #66747d;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  transition: background 0.12s, color 0.12s;
-}
-.hi-vocab-modal-close:hover { background: #f0f4f6; color: #152027; }
-
 .hi-vocab-modal-body {
   padding: 10px 12px;
   overflow-y: auto;
   flex: 1;
-  max-height: 230px;
+  max-height: 245px;
   overscroll-behavior: contain;
 }
 
 .hi-vocab-step-hint {
   font-size: 11px;
-  color: #66747d;
+  color: #6E6259;
   margin-bottom: 8px;
-  font-weight: 500;
+  font-weight: 700;
 }
 
 .hi-vocab-picker-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .hi-vocab-picker-item {
@@ -295,25 +535,28 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  border-radius: 9px;
-  border: 1px solid #dce4e8;
-  background: #fafbfc;
-  color: #152027;
+  border-radius: 12px;
+  border: 1.5px solid #382E2B;
+  background: #FFFDF9;
+  color: #382E2B;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   text-align: left;
+  box-shadow: 0 2px 0 #382E2B;
   transition: all 0.12s ease;
   width: 100%;
 }
 .hi-vocab-picker-item:hover {
-  background: #f0f7f9;
-  border-color: #0b6b91;
-  color: #0b6b91;
+  background: #FDF4DC;
+  border-color: #382E2B;
+  color: #BF4D2C;
   transform: translateY(-1px);
+  box-shadow: 0 3px 0 #382E2B;
 }
 .hi-vocab-picker-item:active {
-  transform: scale(0.99);
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .hi-vocab-picker-left {
@@ -322,15 +565,16 @@
   gap: 7px;
   overflow: hidden;
 }
-.hi-vocab-picker-icon { font-size: 13px; flex-shrink: 0; }
+.hi-vocab-picker-icon { font-size: 14px; flex-shrink: 0; }
 .hi-vocab-picker-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .hi-vocab-picker-badge {
   font-size: 10px;
-  font-weight: 600;
-  color: #66747d;
-  background: #eef2f4;
-  padding: 2px 7px;
+  font-weight: 700;
+  color: #6E6259;
+  background: #F5EFE3;
+  border: 1px solid #E3D7C5;
+  padding: 2px 8px;
   border-radius: 999px;
   flex-shrink: 0;
 }
@@ -338,47 +582,137 @@
 .hi-vocab-save-badge {
   font-size: 11px;
   font-weight: 700;
-  color: #0b6b91;
-  background: #e8f4f8;
-  padding: 3px 8px;
-  border-radius: 6px;
+  color: #36523C;
+  background: #E8F1E8;
+  border: 1.5px solid #4D6B53;
+  padding: 2px 9px;
+  border-radius: 8px;
   flex-shrink: 0;
   transition: background 0.12s, color 0.12s;
 }
 .hi-vocab-picker-item:hover .hi-vocab-save-badge {
-  background: #0b6b91;
-  color: white;
+  background: #4D6B53;
+  color: #FFFDF9;
 }
 
 .hi-vocab-modal-status {
   padding: 7px 10px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
-  background: #f0f7f9;
-  color: #0b6b91;
-  border-top: 1px solid #e2e8ec;
+  background: #FDF4DC;
+  color: #4D6B53;
+  border-top: 1.5px solid #E3D7C5;
 }
 
 .hi-vocab-loading, .hi-vocab-error {
-  font-size: 11px;
+  font-size: 11.5px;
+  font-weight: 600;
   text-align: center;
   padding: 16px 8px;
-  color: #66747d;
+  color: #6E6259;
 }
-.hi-vocab-error { color: #ba4b29; }
+.hi-vocab-error { color: #BF4D2C; }
+
+.hi-vocab-empty-topics {
+  text-align: center;
+  padding: 12px 10px;
+  background: #FFFDF9;
+  border: 1.5px dashed #D3C3AE;
+  border-radius: 13px;
+  color: #544943;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.hi-vocab-empty-topics strong {
+  display: block;
+  color: #382E2B;
+  font-size: 12.5px;
+  margin-bottom: 3px;
+}
+
+.hi-vocab-create-toggle {
+  margin-top: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1.5px dashed #4D6B53;
+  border-radius: 11px;
+  background: #E8F1E8;
+  color: #36523C;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.12s;
+}
+.hi-vocab-create-toggle:hover { background: #D7E8D7; }
+
+.hi-vocab-create-form {
+  margin-top: 8px;
+  padding: 9px 10px;
+  background: #FFFDF9;
+  border: 1.5px solid #382E2B;
+  border-radius: 12px;
+  box-shadow: 0 2px 0 #382E2B;
+  display: grid;
+  gap: 6px;
+}
+.hi-vocab-create-form input {
+  width: 100%;
+  padding: 6px 9px;
+  border: 1.5px solid #D3C3AE;
+  border-radius: 8px;
+  background: #FAF5EB;
+  color: #382E2B;
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+}
+.hi-vocab-create-form input:focus {
+  border-color: #D95D39;
+  background: #FFFDF9;
+}
+.hi-vocab-create-actions {
+  display: flex;
+  gap: 6px;
+}
+.hi-vocab-create-submit {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1.5px solid #382E2B;
+  border-radius: 8px;
+  background: #4D6B53;
+  color: #FFFDF9;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hi-vocab-create-cancel {
+  padding: 6px 10px;
+  border: 1.5px solid #D3C3AE;
+  border-radius: 8px;
+  background: #F5EFE3;
+  color: #6E6259;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
 
 /* ── Success Checkmark Animation ───────────────────────── */
 .hiv-success-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(8px);
+  background: rgba(250, 245, 235, 0.97);
+  backdrop-filter: blur(6px);
   z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
+  border-radius: 18px;
   animation: hivFadeIn 0.2s ease-out forwards;
 }
 
@@ -387,25 +721,25 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 24px 18px;
+  padding: 22px 18px;
   animation: hivPopIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
 .hiv-checkmark-wrap {
-  width: 62px;
-  height: 62px;
-  margin-bottom: 12px;
+  width: 60px;
+  height: 60px;
+  margin-bottom: 10px;
 }
 
 .hiv-checkmark-svg {
-  width: 62px;
-  height: 62px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   display: block;
   stroke-width: 3.5;
-  stroke: #10b981;
+  stroke: #4D6B53;
   stroke-miterlimit: 10;
-  box-shadow: inset 0px 0px 0px #10b981;
+  box-shadow: inset 0px 0px 0px #4D6B53;
   animation: hivFillCircle 0.4s ease-in-out 0.4s forwards, hivPulseCheck 0.3s ease-in-out 0.8s both;
 }
 
@@ -414,8 +748,8 @@
   stroke-dashoffset: 166;
   stroke-width: 3.5;
   stroke-miterlimit: 10;
-  stroke: #10b981;
-  fill: #e8fdf4;
+  stroke: #4D6B53;
+  fill: #E8F1E8;
   animation: hivStrokeAnim 0.5s cubic-bezier(0.65, 0, 0.45, 1) forwards;
 }
 
@@ -423,7 +757,7 @@
   transform-origin: 50% 50%;
   stroke-dasharray: 48;
   stroke-dashoffset: 48;
-  stroke: #059669;
+  stroke: #36523C;
   stroke-width: 4.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -440,7 +774,7 @@
 }
 
 @keyframes hivFillCircle {
-  100% { box-shadow: inset 0px 0px 0px 32px #e8fdf4; }
+  100% { box-shadow: inset 0px 0px 0px 32px #E8F1E8; }
 }
 
 @keyframes hivFadeIn {
@@ -456,15 +790,16 @@
 .hiv-success-title {
   margin: 0 0 6px;
   font-size: 16px;
-  font-weight: 800;
-  color: #065f46;
+  font-weight: 700;
+  color: #36523C;
   letter-spacing: -0.01em;
 }
 
 .hiv-success-detail {
   margin: 0 0 10px;
   font-size: 12px;
-  color: #374151;
+  font-weight: 600;
+  color: #544943;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -473,25 +808,26 @@
 }
 
 .hiv-success-word {
-  font-weight: 800;
-  color: #075b79;
+  font-weight: 700;
+  color: #BF4D2C;
 }
 
 .hiv-success-arrow {
-  color: #9ca3af;
+  color: #8C7B6E;
   font-size: 11px;
 }
 
 .hiv-success-topic {
   font-weight: 700;
-  color: #10b981;
-  background: #ecfdf5;
-  padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid #a7f3d0;
+  color: #36523C;
+  background: #E8F1E8;
+  padding: 2px 9px;
+  border-radius: 8px;
+  border: 1.5px solid #4D6B53;
 }
 
 .hiv-success-hint {
   font-size: 11px;
-  color: #9ca3af;
+  font-weight: 600;
+  color: #8C7B6E;
 }

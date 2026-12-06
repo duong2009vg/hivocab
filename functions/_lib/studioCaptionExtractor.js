@@ -6,6 +6,15 @@ export const ADMIN_BOT_BLOCK_MSG =
   'YouTube chặn IP máy chủ Cloudflare (yêu cầu xác minh bot / HTTP 429 / 403). Hãy chạy lệnh "npm run import-studio" trên máy cá nhân để nạp không bị chặn.';
 const MAX_TIMEDTEXT_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TIMEDTEXT_HOSTS = new Set(['www.youtube.com', 'youtube.com', 'm.youtube.com', 'timedtext.youtube.com']);
+const ALLOWED_YOUTUBE_HOSTS = new Set([
+  'www.youtube.com',
+  'youtube.com',
+  'm.youtube.com',
+  'music.youtube.com',
+  'www.youtube-nocookie.com',
+  'youtube-nocookie.com',
+]);
+const ALLOWED_YOUTU_BE_HOSTS = new Set(['youtu.be', 'www.youtu.be']);
 const WATCH_URL = 'https://www.youtube.com/watch';
 const EMBED_URL = 'https://www.youtube.com/embed';
 const INNERTUBE_API_URL = 'https://www.youtube.com/youtubei/v1/player';
@@ -66,11 +75,11 @@ export function extractYoutubeVideoId(value) {
   try {
     const parsed = new URL(raw);
     const host = parsed.hostname.toLowerCase();
-    if (host.includes('youtu.be')) {
+    if (ALLOWED_YOUTU_BE_HOSTS.has(host)) {
       const id = parsed.pathname.split('/').filter(Boolean)[0] || '';
       if (/^[A-Za-z0-9_-]{11}$/.test(id)) return id;
     }
-    if (host.includes('youtube.com') || host.includes('youtube-nocookie.com')) {
+    if (ALLOWED_YOUTUBE_HOSTS.has(host)) {
       const v = parsed.searchParams.get('v') || '';
       if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
       const parts = parsed.pathname.split('/').filter(Boolean);
@@ -936,10 +945,18 @@ function normalizeChannelVideosUrl(rawInput) {
   try {
     const u = new URL(urlStr);
     const host = u.hostname.toLowerCase();
-    if (!host.includes('youtube.com')) return '';
+    if (!ALLOWED_YOUTUBE_HOSTS.has(host)) return '';
     const cleanPath = u.pathname
       .replace(/\/(videos|shorts|streams|playlists|community|about|featured)\/?$/i, '')
       .replace(/\/+$/, '');
+    if (
+      !cleanPath ||
+      cleanPath.includes('..') ||
+      cleanPath.includes('//') ||
+      !/^\/(@[A-Za-z0-9_.-]{1,100}|channel\/UC[A-Za-z0-9_-]{22}|c\/[A-Za-z0-9_.-]{1,100}|user\/[A-Za-z0-9_.-]{1,100})$/.test(cleanPath)
+    ) {
+      return '';
+    }
     return `https://www.youtube.com${cleanPath}/videos`;
   } catch {
     return '';

@@ -28,6 +28,7 @@ const AuthErrorModal = lazy(() => import('./components/modals/AuthErrorModal.jsx
 const FlashcardModeModal = lazy(() => import('./components/modals/FlashcardModeModal.jsx'));
 const ReviewLauncherModal = lazy(() => import('./components/modals/ReviewLauncherModal.jsx'));
 const RequireLoginModal = lazy(() => import('./components/modals/RequireLoginModal.jsx'));
+const UpgradeNoticeToast = lazy(() => import('./components/common/UpgradeNoticeToast.jsx'));
 const VisualInspector = lazy(() => import('./components/common/VisualInspector.jsx'));
 const PageLanding = lazy(() => import('./components/pages/PageLanding.jsx'));
 const PageFeatures = lazy(() => import('./components/pages/PageFeatures.jsx'));
@@ -100,7 +101,6 @@ function AppRoutes() {
 
   const [studioVideoFocused, setStudioVideoFocused] = React.useState(false);
   const [bilingualReadingFocused, setBilingualReadingFocused] = React.useState(false);
-  const [arenaMatchActive, setArenaMatchActive] = React.useState(false);
 
   React.useEffect(() => {
     if (currentRoute !== 'studio') {
@@ -108,9 +108,6 @@ function AppRoutes() {
     }
     if (currentRoute !== 'bilingual-reading') {
       setBilingualReadingFocused(false);
-    }
-    if (currentRoute !== 'arena') {
-      setArenaMatchActive(false);
     }
   }, [currentRoute]);
 
@@ -147,7 +144,7 @@ function AppRoutes() {
       case 'studio':
         return <PageStudio onWorkspaceModeChange={setStudioVideoFocused} />;
       case 'arena':
-        return <PageArena onMatchStateChange={setArenaMatchActive} />;
+        return <PageArena />;
       case 'dictionary':
         return <PageDictionary />;
       case 'settings':
@@ -217,6 +214,7 @@ function AppRoutes() {
         <FlashcardModeModal />
         <ReviewLauncherModal />
         <RequireLoginModal />
+        <UpgradeNoticeToast />
         <VisualInspector />
       </Suspense>
     </div>

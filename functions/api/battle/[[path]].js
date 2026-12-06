@@ -1,11 +1,12 @@
 // functions/api/battle/[[path]].js
 // Authenticated Cloudflare Pages gateway + WebSocket bridge for HiVocab Battle Arena Worker.
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
-import { getCorsHeaders, requireSupabaseUser, timingSafeEqual } from '../../_security.js';
+import { getCorsHeaders, isAllowedOrigin, requireSupabaseUser, timingSafeEqual } from '../../_security.js';
+import { isProOrHigher } from '../_tier.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_MODES = new Set(['speed_blitz', 'audio_sniper', 'word_duel', 'flash_match']);
-const GENERAL_POOL_CACHE_KEY = 'https://battle-cache.hivocab.internal/general-word-pool-v1';
+const GENERAL_POOL_CACHE_KEY = 'https://battle-cache.hivocab.internal/general-word-pool-v2';
 
 function jsonResponse(payload, status = 200, corsHeaders = {}) {
   return new Response(JSON.stringify(payload), {
@@ -89,7 +90,7 @@ async function fetchUserBattleIdentity(auth, env) {
 
   try {
     const res = await fetch(
-      `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(auth.user.id)}&select=full_name,role,tier,subscription_plan,subscription_expires_at`,
+      `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(auth.user.id)}&select=full_name,role,tier,subscription_plan,subscription_status,subscription_expires_at`,
       {
         headers: {
           Authorization: `Bearer ${auth.token}`,
@@ -101,13 +102,7 @@ async function fetchUserBattleIdentity(auth, env) {
       const rows = await res.json().catch(() => []);
       const prof = rows?.[0];
       if (prof?.full_name) displayName = prof.full_name;
-      const notExpired = !prof?.subscription_expires_at || new Date(prof.subscription_expires_at).getTime() > Date.now();
-      isPro = Boolean(
-        prof?.role === 'admin' ||
-          ((['pro', 'lifetime'].includes(prof?.tier) ||
-            ['pro_1m', 'pro_6m', 'pro_1y', 'pro_lifetime', 'lifetime'].includes(prof?.subscription_plan)) &&
-            notExpired)
-      );
+      isPro = Boolean(prof && isProOrHigher(prof));
     }
   } catch (_) {}
 
@@ -185,14 +180,17 @@ async function fetchBattleWords(env, auth, topicId = null) {
   const authHeader = serviceRoleKey ? `Bearer ${serviceRoleKey}` : `Bearer ${auth.token}`;
   const apiKeyHeader = serviceRoleKey || supabaseAnonKey;
 
-  // Prefer words from public/free curated topics that already have example & phonetic
+  // Strictly pull only from curated system non-Pro topics via RPC (never expose private user or Pro words)
   const wordsRes = await fetch(
-    `${supabaseUrl}/rest/v1/words?select=id,word,phonetic,meaning,example_sentence&phonetic=not.is.null&example_sentence=not.is.null&limit=200`,
+    `${supabaseUrl}/rest/v1/rpc/get_battle_general_word_pool`,
     {
+      method: 'POST',
       headers: {
         Authorization: authHeader,
         apikey: apiKeyHeader,
+        'Content-Type': 'application/json',
       },
+      body: JSON.stringify({ p_limit: 200 }),
     }
   );
   let pool = wordsRes.ok ? await wordsRes.json().catch(() => []) : [];
@@ -267,8 +265,12 @@ export async function onRequest(context) {
   const pathParts = Array.isArray(params?.path) ? params.path : [];
   const subPath = `/${pathParts.join('/')}`;
 
-  // 1. WebSocket Upgrade Bridge -> verify signed ticket & pipe straight to BattleRoomDO
+  // 1. WebSocket Upgrade Bridge -> verify Origin + signed ticket & pipe straight to BattleRoomDO
   if (subPath === '/ws' && request.headers.get('Upgrade')?.toLowerCase() === 'websocket') {
+    const wsOrigin = request.headers.get('Origin') || '';
+    if (wsOrigin && !isAllowedOrigin(wsOrigin)) {
+      return new Response('Forbidden WebSocket origin', { status: 403 });
+    }
     const url = new URL(request.url);
     const ticket = url.searchParams.get('ticket');
     const roomId = url.searchParams.get('roomId');
@@ -378,7 +380,7 @@ export async function onRequest(context) {
       }
 
       const ticket = await signTicket(
-        { roomId: wRes.data.roomId, userId: user.userId, exp: Date.now() + 120 * 1000 },
+        { roomId: wRes.data.roomId, userId: user.userId, exp: Date.now() + 45 * 1000 },
         internalSecret
       );
 
@@ -416,7 +418,7 @@ export async function onRequest(context) {
     }
 
     const ticket = await signTicket(
-      { roomId: wRes.data.roomId, userId: user.userId, exp: Date.now() + 120 * 1000 },
+      { roomId: wRes.data.roomId, userId: user.userId, exp: Date.now() + 45 * 1000 },
       internalSecret
     );
 
@@ -436,7 +438,7 @@ export async function onRequest(context) {
   if (request.method === 'POST' && subPath === '/solo-record') {
     const body = await request.json().catch(() => ({}));
     const user = await fetchUserBattleIdentity(auth, env);
-    const xpEarned = Math.max(10, Math.min(250, Number(body?.xpEarned) || 25));
+    const xpEarned = Math.max(10, Math.min(150, Number(body?.xpEarned) || 25));
     const wRes = await callWorker('/leaderboard/record', {
       isSolo: true,
       players: [{ ...user, xpEarned }],

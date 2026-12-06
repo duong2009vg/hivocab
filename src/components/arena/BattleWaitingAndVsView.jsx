@@ -1,12 +1,182 @@
 // src/components/arena/BattleWaitingAndVsView.jsx
 // BVN Shonen Matchmaking Radar Room & Dramatic 1v1 VS Splash Screen with real R2 Fighter Portraits & Maps.
-import React, { useState } from 'react';
-import { Copy, Check, ArrowLeft, Share2, Swords } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Copy, Check, ArrowLeft, Share2, Swords, Dices } from 'lucide-react';
 import { getModeMeta, getRankTier } from '../../utils/battleEngine.js';
 import { supabase } from '../../lib/supabaseClient.js';
-import { getCharacterById, getOpponentCharacter, getStageById } from './CharacterRoster.js';
+import { playBattleSfx } from '../../services/sound.js';
+import { ARENA_STAGES, getCharacterById, getOpponentCharacter, getStageById } from './CharacterRoster.js';
 import { PixelModeIcon, PixelRankCrest } from './PixelSprites.jsx';
 import BvnFaceImg from './BvnFaceImg.jsx';
+
+const DICE_JUMP_DELAYS_MS = [75, 80, 90, 100, 115, 130, 150, 175, 210, 255, 310];
+
+export function MapDiceRollerModal({ targetStageId, soundMuted = false, subtitle = '' }) {
+  const targetStage = getStageById(targetStageId);
+  const targetIdx = Math.max(
+    0,
+    ARENA_STAGES.findIndex((s) => s.id === targetStage.id)
+  );
+  const [activeIdx, setActiveIdx] = useState(() => (targetIdx + 2) % ARENA_STAGES.length);
+  const [locked, setLocked] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let step = 0;
+    let current = (targetIdx + 2) % ARENA_STAGES.length;
+    let timerId = null;
+
+    setLocked(false);
+    setActiveIdx(current);
+
+    const runStep = () => {
+      if (cancelled) return;
+      if (step >= DICE_JUMP_DELAYS_MS.length) {
+        setActiveIdx(targetIdx);
+        setLocked(true);
+        if (!soundMuted) playBattleSfx('powerup');
+        return;
+      }
+
+      // Jump to a different map on each tick; on the penultimate step avoid landing on target early
+      const pool = ARENA_STAGES.map((_, idx) => idx).filter(
+        (idx) => idx !== current && (step < DICE_JUMP_DELAYS_MS.length - 1 || idx !== targetIdx)
+      );
+      current = pool[Math.floor(Math.random() * pool.length)] ?? (current + 1) % ARENA_STAGES.length;
+      setActiveIdx(current);
+      if (!soundMuted) playBattleSfx('ui_select');
+
+      const delay = DICE_JUMP_DELAYS_MS[step];
+      step += 1;
+      timerId = setTimeout(runStep, delay);
+    };
+
+    timerId = setTimeout(runStep, 70);
+    return () => {
+      cancelled = true;
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [targetIdx, soundMuted]);
+
+  const activeStage = ARENA_STAGES[activeIdx] || targetStage;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Xúc xắc ngẫu nhiên map"
+      data-testid="bvn-map-dice-modal"
+      className="fixed inset-0 z-50 bg-[#05070D]/86 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-5"
+    >
+      <div className="w-full max-w-2xl bvn-modal-surface p-4 sm:p-6 space-y-4">
+        {/* Header with animated Dice badge */}
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`w-11 h-11 rounded-xl border-2 flex items-center justify-center shrink-0 transition-transform ${
+                locked
+                  ? 'bg-[#F4D06F] border-[#0B0E14] text-[#0B0E14] shadow-[0_0_18px_rgba(244,208,111,0.75)]'
+                  : 'bg-[#151B28] border-[#F4D06F] text-[#F4D06F] animate-bounce'
+              }`}
+            >
+              <Dices className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-bvn text-base sm:text-xl font-bold text-[#F4D06F] tracking-wide truncate">
+                XÚC XẮC NGẪU NHIÊN MAP
+              </div>
+              <p className="text-xs font-semibold text-[#CBD5E1] truncate">
+                {locked
+                  ? `Đã chốt sàn đấu: ${targetStage.name} — Chuẩn bị vào trận!`
+                  : subtitle || 'Đang tung xúc xắc chọn ngẫu nhiên 1 trong 6 sàn đấu...'}
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`font-bvn text-[11px] font-bold px-2.5 py-1 rounded-lg border shrink-0 ${
+              locked
+                ? 'bg-[#22C55E] text-[#0B0E14] border-[#0B0E14]'
+                : 'bg-[#0B0E14] text-[#38BDF8] border-[#38BDF8]/50 animate-pulse'
+            }`}
+          >
+            {locked ? 'CHỐT MAP ✓' : 'ĐANG QUAY...'}
+          </span>
+        </div>
+
+        {/* 6-Map Visual Roulette Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          {ARENA_STAGES.map((st, idx) => {
+            const isHighlighted = idx === activeIdx;
+            const isWinner = locked && idx === targetIdx;
+            return (
+              <div
+                key={st.id}
+                className={`relative rounded-xl overflow-hidden border-2 transition-all duration-100 ${
+                  isWinner
+                    ? 'border-[#F4D06F] scale-[1.04] ring-2 ring-[#F4D06F] shadow-[0_0_24px_rgba(244,208,111,0.75)] z-10'
+                    : isHighlighted
+                      ? 'border-[#38BDF8] scale-[1.03] shadow-[0_0_16px_rgba(56,189,248,0.65)] z-10'
+                      : locked
+                        ? 'border-white/10 opacity-35 grayscale-[45%]'
+                        : 'border-white/15 opacity-55'
+                }`}
+              >
+                <div className="aspect-[16/9] w-full bg-[#090C14] relative">
+                  <img
+                    src={st.previewUrl}
+                    alt={st.name}
+                    crossOrigin="anonymous"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#090C14]/90 via-transparent to-transparent" />
+                  {isWinner && (
+                    <span className="absolute top-1.5 right-1.5 font-bvn text-[9.5px] font-bold px-2 py-0.5 rounded bg-[#F4D06F] text-[#0B0E14] border border-[#0B0E14] shadow">
+                      ĐÃ CHỌN ✓
+                    </span>
+                  )}
+                </div>
+                <div className="px-2.5 py-1.5 bg-[#0D111B]">
+                  <div
+                    className={`text-xs font-black truncate ${
+                      isWinner ? 'text-[#F4D06F]' : isHighlighted ? 'text-[#38BDF8]' : 'text-white'
+                    }`}
+                  >
+                    {st.name}
+                  </div>
+                  <div className="text-[10px] font-semibold text-[#94A3B8] truncate">{st.origin}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Footer Spotlight Strip */}
+        <div
+          className={`rounded-xl px-3.5 py-2.5 border flex items-center justify-between gap-3 ${
+            locked
+              ? 'bg-[#1D2418] border-[#22C55E]/70 text-[#E7EFE3]'
+              : 'bg-[#0B0E14] border-white/10 text-[#CBD5E1]'
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="text-[10px] font-black uppercase tracking-wider text-[#94A3B8]">
+              {locked ? 'Sàn đấu chính thức' : 'Đang nhảy bản đồ'}
+            </div>
+            <div className="font-bvn text-sm sm:text-base font-bold text-[#F4D06F] truncate">
+              {activeStage.name} · <span className="text-white/80 text-xs">{activeStage.origin}</span>
+            </div>
+          </div>
+          {locked && (
+            <span className="font-bvn text-xs font-bold text-[#22C55E] shrink-0 animate-pulse">
+              VÀO TRẬN...
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function BattleWaitingView({ arena, user, selectedCharacter, selectedStage }) {
   const [copiedCode, setCopiedCode] = useState(false);
@@ -178,6 +348,7 @@ export function BattleWaitingView({ arena, user, selectedCharacter, selectedStag
 }
 
 export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
+  const [showDiceModal, setShowDiceModal] = useState(false);
   const p1 = arena.selfPlayer;
   const p2 = arena.oppPlayer;
   const t1 = getRankTier(p1?.elo || 1000);
@@ -193,7 +364,16 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
   const oppChar = p2?.characterId
     ? getCharacterById(p2.characterId)
     : getOpponentCharacter(myChar.id, isBotOpp, p2?.userId || p2?.displayName);
-  const stage = getStageById(selectedStage?.id);
+  const stage = getStageById(arena.roomStageId || selectedStage?.id);
+
+  // After showing matchmaking VS confirmation (~1.4s), open the "Xúc xắc ngẫu nhiên map" pop-up!
+  useEffect(() => {
+    setShowDiceModal(false);
+    const t = setTimeout(() => {
+      setShowDiceModal(true);
+    }, 1450);
+    return () => clearTimeout(t);
+  }, [arena.roomId, stage.id]);
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-8">
@@ -203,15 +383,15 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
           alt=""
           aria-hidden="true"
           crossOrigin="anonymous"
-          className="absolute inset-0 w-full h-full object-cover opacity-45 pointer-events-none"
+          className="absolute inset-0 w-full h-full object-cover opacity-35 blur-[2px] pointer-events-none"
         />
         <div className="relative z-10 inline-flex items-center gap-2 flex-wrap justify-center px-3.5 py-1 rounded-xl bg-[#0E1118]/90 border-2 border-[#F4D06F]/60 text-xs font-black text-white">
           <PixelModeIcon modeId={arena.selectedMode} size={18} />
-          <span>{modeMeta.label}</span>
+          <span>GHÉP TRẬN THÀNH CÔNG</span>
+          <span>·</span>
+          <span className="text-[#38BDF8]">{modeMeta.label}</span>
           <span>·</span>
           <span className="text-[#F4D06F] truncate max-w-[180px] sm:max-w-xs">{arena.topicName}</span>
-          <span>·</span>
-          <span className="text-[#38BDF8]">🎲 Sàn đấu: {stage.name}</span>
         </div>
 
         <div className="relative z-10 grid grid-cols-1 sm:grid-cols-7 items-center gap-4">
@@ -261,6 +441,14 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
           </div>
         </div>
       </div>
+
+      {showDiceModal && (
+        <MapDiceRollerModal
+          targetStageId={stage.id}
+          soundMuted={arena.soundMuted}
+          subtitle={`Ghép trận thành công (${myChar.shortName} vs ${oppChar.shortName}) — Đang tung xúc xắc map...`}
+        />
+      )}
     </div>
   );
 }

@@ -14,12 +14,18 @@ import {
   ShieldCheck,
   Crown,
   Zap,
+  MessageCircle,
   Infinity as InfinityIcon,
 } from 'lucide-react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
+import {
+  PAYOS_CHECKOUT_ENABLED,
+  SUPPORT_MESSENGER_URL,
+  SUPPORT_ZALO_URL,
+} from '../../config/runtime.js';
 import {
   BILLING_CYCLES,
   SUBSCRIPTION_PLANS,
@@ -145,7 +151,7 @@ function getQrImageUrl(data, selectedPlanAmount) {
 export function PricingModal({ onSuccess: propOnSuccess }) {
   const { modals, closeModal } = useModal();
   const { success, error: toastError } = useToast();
-  const { tier: currentTier, refreshProfile } = useAuth();
+  const { user, tier: currentTier, refreshProfile } = useAuth();
 
   const modalData = modals?.pricingModal;
   const isOpen = Boolean(modalData?.open);
@@ -223,7 +229,43 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
     setTimeout(() => setCopiedField(''), 2000);
   };
 
+  const hasMessengerChannel = Boolean(SUPPORT_MESSENGER_URL);
+  const primaryChatChannel = hasMessengerChannel ? 'messenger' : 'zalo';
+
+  const buildChatRedirectUrl = (planMeta, channel) => {
+    if (channel === 'messenger' && SUPPORT_MESSENGER_URL) {
+      const refParts = [`plan_${planMeta.id}`];
+      if (user?.id) refParts.push(`uid_${String(user.id).slice(0, 12)}`);
+      const separator = SUPPORT_MESSENGER_URL.includes('?') ? '&' : '?';
+      return `${SUPPORT_MESSENGER_URL}${separator}ref=${encodeURIComponent(refParts.join('__'))}`;
+    }
+    return SUPPORT_ZALO_URL;
+  };
+
+  const handleOpenSocialChat = (planMeta, channel = primaryChatChannel) => {
+    if (!planMeta) return;
+    const cycleLabel = BILLING_CYCLES.find((c) => c.id === planMeta.cycleId)?.label || planMeta.cycleId;
+    const tierLabel = planMeta.tier === 'premium' ? 'HiVocab Premium' : 'HiVocab Pro';
+    const accountHint = user?.email ? ` | Email tài khoản: ${user.email}` : '';
+    const prefillMessage = `Chào HiVocab, mình muốn đăng ký gói ${tierLabel} (${cycleLabel} - ${formatVnd(planMeta.amount)})${accountHint}.`;
+
+    try {
+      navigator.clipboard?.writeText(prefillMessage);
+      success('Đã sao chép thông tin gói! Bạn chỉ cần dán & gửi trong khung chat nhé.');
+    } catch (_) {}
+
+    const targetUrl = buildChatRedirectUrl(planMeta, channel);
+    if (typeof window !== 'undefined' && targetUrl) {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
   const handleStartCheckout = async (targetPlanId) => {
+    if (!PAYOS_CHECKOUT_ENABLED) {
+      const planMeta = SUBSCRIPTION_PLANS[targetPlanId || selectedPlanId];
+      if (planMeta) handleOpenSocialChat(planMeta, primaryChatChannel);
+      return;
+    }
     const planToBuy = targetPlanId || selectedPlanId;
     const planMeta = SUBSCRIPTION_PLANS[planToBuy];
     if (!planMeta) return;
@@ -566,31 +608,67 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
 
                   {/* CTA */}
                   <div className="mt-5">
-                    <button
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => handleStartCheckout(proPlan.id)}
-                      className="w-full h-11 rounded-full bg-[#D95D39] hover:bg-[#C24D2B] text-white font-black text-sm border-2 border-[#2E2823] shadow-[0_3px_0px_#2E2823] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
-                    >
-                      {isLoading && loadingPlanId === proPlan.id ? (
-                        <>
-                          <RotateCcw className="w-4 h-4 animate-spin shrink-0" />
-                          <span>Đang tạo mã VietQR...</span>
-                        </>
-                      ) : (
-                        <>
+                    {PAYOS_CHECKOUT_ENABLED ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isLoading}
+                          onClick={() => handleStartCheckout(proPlan.id)}
+                          className="w-full h-11 rounded-full bg-[#D95D39] hover:bg-[#C24D2B] text-white font-black text-sm border-2 border-[#2E2823] shadow-[0_3px_0px_#2E2823] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+                        >
+                          {isLoading && loadingPlanId === proPlan.id ? (
+                            <>
+                              <RotateCcw className="w-4 h-4 animate-spin shrink-0" />
+                              <span>Đang tạo mã VietQR...</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>
+                                {currentTier === 'pro'
+                                  ? `Gia hạn Pro (${activeCycleMeta.label})`
+                                  : `Nâng cấp Pro · ${formatVnd(proPlan.amount)}`}
+                              </span>
+                              <ArrowRight className="w-4 h-4 shrink-0" />
+                            </>
+                          )}
+                        </button>
+                        <p className="text-[10.5px] text-[#786F66] text-center mt-2 font-semibold">
+                          Kích hoạt tự động sau 3 giây · VietQR PayOS
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSocialChat(proPlan, primaryChatChannel)}
+                          className="w-full h-11 rounded-full bg-[#D95D39] hover:bg-[#C24D2B] text-white font-black text-sm border-2 border-[#2E2823] shadow-[0_3px_0px_#2E2823] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          <MessageCircle className="w-4 h-4 shrink-0" />
                           <span>
-                            {currentTier === 'pro'
-                              ? `Gia hạn Pro (${activeCycleMeta.label})`
-                              : `Nâng cấp Pro · ${formatVnd(proPlan.amount)}`}
+                            {hasMessengerChannel
+                              ? `Chat Messenger · ${formatVnd(proPlan.amount)}`
+                              : `Chat Zalo đăng ký · ${formatVnd(proPlan.amount)}`}
                           </span>
-                          <ArrowRight className="w-4 h-4 shrink-0" />
-                        </>
-                      )}
-                    </button>
-                    <p className="text-[10.5px] text-[#786F66] text-center mt-2 font-semibold">
-                      Kích hoạt tự động sau 3 giây · VietQR PayOS
-                    </p>
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-90" />
+                        </button>
+                        <p className="text-[10.5px] text-[#786F66] text-center mt-2 font-semibold">
+                          {hasMessengerChannel ? (
+                            <>
+                              Mở Messenger hỗ trợ tự động ·{' '}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenSocialChat(proPlan, 'zalo')}
+                                className="underline hover:text-[#2E2823] cursor-pointer"
+                              >
+                                Hoặc nhắn Zalo
+                              </button>
+                            </>
+                          ) : (
+                            'Tự động chép thông tin gói · Hỗ trợ kích hoạt qua Zalo'
+                          )}
+                        </p>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -690,33 +768,71 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
 
                   {/* CTA */}
                   <div className="mt-5">
-                    <button
-                      type="button"
-                      disabled={isLoading}
-                      onClick={() => handleStartCheckout(premiumPlan.id)}
-                      className="w-full h-11 rounded-full bg-[#2E2823] hover:bg-[#1F1B17] text-white font-black text-sm border-2 border-[#2E2823] shadow-[0_3px_0px_#6B21A8] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
-                    >
-                      {isLoading && loadingPlanId === premiumPlan.id ? (
-                        <>
-                          <RotateCcw className="w-4 h-4 animate-spin shrink-0" />
-                          <span>Đang tạo mã VietQR...</span>
-                        </>
-                      ) : (
-                        <>
+                    {PAYOS_CHECKOUT_ENABLED ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isLoading}
+                          onClick={() => handleStartCheckout(premiumPlan.id)}
+                          className="w-full h-11 rounded-full bg-[#2E2823] hover:bg-[#1F1B17] text-white font-black text-sm border-2 border-[#2E2823] shadow-[0_3px_0px_#6B21A8] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+                        >
+                          {isLoading && loadingPlanId === premiumPlan.id ? (
+                            <>
+                              <RotateCcw className="w-4 h-4 animate-spin shrink-0" />
+                              <span>Đang tạo mã VietQR...</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>
+                                {currentTier === 'premium'
+                                  ? `Gia hạn Premium (${activeCycleMeta.label})`
+                                  : `Chọn Premium · ${formatVnd(premiumPlan.amount)}`}
+                              </span>
+                              <ArrowRight className="w-4 h-4 shrink-0" />
+                            </>
+                          )}
+                        </button>
+                        <p className="text-[10.5px] text-[#786F66] text-center mt-2 font-semibold">
+                          {currentTier === 'pro'
+                            ? 'Quy đổi công bằng số ngày Pro còn dư khi nâng cấp'
+                            : 'Kích hoạt tự động sau 3 giây · VietQR PayOS'}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSocialChat(premiumPlan, primaryChatChannel)}
+                          className="w-full h-11 rounded-full bg-[#2E2823] hover:bg-[#1F1B17] text-white font-black text-sm border-2 border-[#2E2823] shadow-[0_3px_0px_#6B21A8] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          <MessageCircle className="w-4 h-4 shrink-0" />
                           <span>
-                            {currentTier === 'premium'
-                              ? `Gia hạn Premium (${activeCycleMeta.label})`
-                              : `Chọn Premium · ${formatVnd(premiumPlan.amount)}`}
+                            {hasMessengerChannel
+                              ? `Chat Messenger · ${formatVnd(premiumPlan.amount)}`
+                              : `Chat Zalo đăng ký · ${formatVnd(premiumPlan.amount)}`}
                           </span>
-                          <ArrowRight className="w-4 h-4 shrink-0" />
-                        </>
-                      )}
-                    </button>
-                    <p className="text-[10.5px] text-[#786F66] text-center mt-2 font-semibold">
-                      {currentTier === 'pro'
-                        ? 'Quy đổi công bằng số ngày Pro còn dư khi nâng cấp'
-                        : 'Kích hoạt tự động sau 3 giây · VietQR PayOS'}
-                    </p>
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-90" />
+                        </button>
+                        <p className="text-[10.5px] text-[#786F66] text-center mt-2 font-semibold">
+                          {hasMessengerChannel ? (
+                            <>
+                              Mở Messenger hỗ trợ tự động ·{' '}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenSocialChat(premiumPlan, 'zalo')}
+                                className="underline hover:text-[#2E2823] cursor-pointer"
+                              >
+                                Hoặc nhắn Zalo
+                              </button>
+                            </>
+                          ) : currentTier === 'pro' ? (
+                            'Quy đổi công bằng số ngày Pro còn dư · Hỗ trợ qua Zalo'
+                          ) : (
+                            'Tự động chép thông tin gói · Hỗ trợ kích hoạt qua Zalo'
+                          )}
+                        </p>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -749,12 +865,25 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
             {/* Trust Footer */}
             <div className="pt-2 text-center text-xs text-[#6E5D53] space-y-2">
               <div className="flex items-center justify-center gap-3 sm:gap-5 flex-wrap font-medium">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#4D6B53]" />
-                  Cổng thanh toán PayOS VietQR bảo mật
-                </span>
-                <span>·</span>
-                <span>Kích hoạt tài khoản tự động 24/7 trong 30 giây</span>
+                {PAYOS_CHECKOUT_ENABLED ? (
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-[#4D6B53]" />
+                      Cổng thanh toán PayOS VietQR bảo mật
+                    </span>
+                    <span>·</span>
+                    <span>Kích hoạt tài khoản tự động 24/7 trong 30 giây</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-[#4D6B53]" />
+                      Đăng ký &amp; tư vấn trực tiếp qua kênh chat chính thức
+                    </span>
+                    <span>·</span>
+                    <span>Không thu tiền trực tiếp trên website</span>
+                  </>
+                )}
                 <span>·</span>
                 <span className="text-[#4D6B53] font-bold">
                   Hoàn tiền trong 05 ngày làm việc nếu phát sinh lỗi
@@ -784,8 +913,8 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
           </div>
         )}
 
-        {/* ── VIEW 2: VIETQR CHECKOUT ── */}
-        {view === 'checkout' && orderData && (
+        {/* ── VIEW 2: VIETQR CHECKOUT (chỉ mở khi PAYOS_CHECKOUT_ENABLED = true) ── */}
+        {PAYOS_CHECKOUT_ENABLED && view === 'checkout' && orderData && (
           <div className="max-w-2xl mx-auto space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-[#E5DCCB]">
               <button

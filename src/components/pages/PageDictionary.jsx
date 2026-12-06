@@ -11,6 +11,7 @@ export function PageDictionary() {
     status,
     result,
     errorMessage,
+    didYouMean,
     recentSearches,
     suggestions,
     showSuggestions,
@@ -196,8 +197,25 @@ export function PageDictionary() {
             <p className="text-sm font-bold">Đang tra cứu từ điển...</p>
           </div>
         ) : status === 'error' ? (
-          <CrayonCard variant="compact" padding="md" className="bg-red-50 border-red-300 text-center text-red-700 text-xs font-bold">
-            {errorMessage || 'Không tìm thấy từ vựng này. Vui lòng thử lại.'}
+          <CrayonCard variant="compact" padding="md" className="bg-red-50 border-red-300 text-center text-red-700 text-xs font-bold space-y-3">
+            <p>{errorMessage || 'Không tìm thấy từ vựng này. Vui lòng thử lại.'}</p>
+            {didYouMean.length > 0 && (
+              <div className="pt-2 border-t border-red-200/80 space-y-1.5">
+                <span className="block text-[11px] font-extrabold text-[#3D352E]">Có thể bạn muốn tìm:</span>
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {didYouMean.map((item) => (
+                    <button
+                      key={item.word}
+                      type="button"
+                      onClick={() => searchWord(item.word)}
+                      className="px-2.5 py-1 rounded-full bg-white text-[#3D352E] border border-[#3D352E] shadow-[0_1.5px_0px_#3D352E] text-xs font-bold hover:bg-[#FAF5EB] cursor-pointer"
+                    >
+                      {item.word}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </CrayonCard>
         ) : result ? (
           <CrayonCard as="section" variant="elevated" padding="md" className="p-5 space-y-4">
@@ -205,6 +223,11 @@ export function PageDictionary() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-2xl font-black text-[#3D352E] break-words">{result.word}</h2>
+                  {result.matchedFrom && (
+                    <span className="text-[11px] font-bold text-[#557A46] bg-[#EAF5E4] px-2 py-0.5 rounded-full border border-[#557A46]/40">
+                      Gốc từ của &ldquo;{result.matchedFrom}&rdquo;
+                    </span>
+                  )}
                   {result.cefr && (
                     <span className="bg-[#F5B745] text-[#3D352E] text-xs font-black px-2 py-0.5 rounded-full border-2 border-[#3D352E]">
                       {result.cefr}
@@ -422,8 +445,25 @@ export function PageDictionary() {
               <p className="text-base font-bold">Đang tra cứu từ điển...</p>
             </CrayonCard>
           ) : status === 'error' ? (
-            <CrayonCard variant="elevated" padding="lg" className="p-8 bg-red-50 border-red-300 text-center text-red-700 font-bold">
-              {errorMessage || 'Không tìm thấy từ vựng này trong kho từ điển.'}
+            <CrayonCard variant="elevated" padding="lg" className="p-8 bg-red-50 border-red-300 text-center text-red-700 font-bold space-y-4">
+              <p>{errorMessage || 'Không tìm thấy từ vựng này trong kho từ điển.'}</p>
+              {didYouMean.length > 0 && (
+                <div className="pt-3 border-t border-red-200/80 space-y-2">
+                  <span className="block text-xs font-extrabold text-[#3D352E]">Có thể bạn muốn tìm:</span>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {didYouMean.map((item) => (
+                      <button
+                        key={item.word}
+                        type="button"
+                        onClick={() => searchWord(item.word)}
+                        className="px-3.5 py-1.5 rounded-full bg-white text-[#3D352E] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-xs font-extrabold hover:bg-[#FAF5EB] cursor-pointer"
+                      >
+                        {item.word}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CrayonCard>
           ) : result ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
@@ -435,6 +475,11 @@ export function PageDictionary() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2.5">
                         <h3 className="text-3xl sm:text-4xl font-extrabold text-[#3D352E] tracking-tight break-words">{result.word}</h3>
+                        {result.matchedFrom && (
+                          <span className="text-xs font-bold text-[#557A46] bg-[#EAF5E4] px-2.5 py-0.5 rounded-full border border-[#557A46]/40">
+                            Gốc từ của &ldquo;{result.matchedFrom}&rdquo;
+                          </span>
+                        )}
                         {result.cefr && (
                           <span className="bg-[#F5B745] border-2 border-[#3D352E] text-[#3D352E] text-xs font-black px-2.5 py-0.5 rounded-full shadow-[0_2px_0px_#3D352E]">
                             {result.cefr}

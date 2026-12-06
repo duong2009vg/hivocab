@@ -7,7 +7,7 @@ import { getCorsHeaders, requireSupabaseUser } from '../_security.js';
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-chat';
 const CKEY_URL = 'https://api.xah.io/v1/chat/completions';
-const CKEY_MODEL = 'deepseek-v4-flash';
+const CKEY_DEFAULT_MODEL = 'deepseek-v4.1-flash';
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODEL = 'llama-3.3-70b-versatile';
 
@@ -15,6 +15,17 @@ const VALID_WORD_RE = /^[A-Za-z0-9][A-Za-z0-9\s\-'.]{0,79}$/;
 const ALLOWED_POS = new Set(['noun', 'verb', 'adjective', 'adverb', 'phrase', 'idiom', 'preposition', 'conjunction', 'pronoun', 'từ vựng']);
 
 const ALLOWED_CEFR = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+
+function normalizeLookupWord(raw) {
+    return String(raw || '')
+        .replace(/[\u2018\u2019\u201B\u0060]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9']+$/g, '')
+        .trim()
+        .slice(0, 80);
+}
 
 function normalizeEntryList(rawData, fallbackPos, fallbackMeaning, fallbackEnglishMeaning, fallbackExample, fallbackExampleVi) {
     const rawEntries = Array.isArray(rawData?.entries) ? rawData.entries : [];
@@ -134,40 +145,118 @@ function extractJson(text) {
     return null;
 }
 
-async function fetchAI(url, apiKey, model, systemPrompt, userPrompt, timeoutMs = 22000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-        const res = await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                model: model,
+async function fetchAI(url, apiKey, model, systemPrompt, userPrompt, timeoutMs = 15000) {
+    const attemptRequest = async (useJsonFormat) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const payload = {
+                model,
                 messages: [
                     { role: 'system', content: systemPrompt },
-                    { role: 'user', content: userPrompt }
+                    { role: 'user', content: userPrompt },
                 ],
-                response_format: { type: 'json_object' },
                 temperature: 0.2,
-                max_tokens: 550
-            }),
-            signal: controller.signal
-        });
-        clearTimeout(timer);
-        if (!res.ok) {
-            console.warn(`[Dictionary] Provider ${model} returned HTTP ${res.status}`);
-            return null;
+                max_tokens: 600,
+            };
+            if (useJsonFormat) {
+                payload.response_format = { type: 'json_object' };
+            }
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload),
+                signal: controller.signal,
+            });
+            clearTimeout(timer);
+            if (!res.ok) {
+                console.warn(`[Dictionary] Provider ${model} returned HTTP ${res.status} (json_format=${useJsonFormat})`);
+                return { status: res.status, data: null };
+            }
+            const json = await res.json();
+            const msg = json?.choices?.[0]?.message;
+            const content = (msg?.content || msg?.reasoning || '').trim();
+            return { status: 200, data: extractJson(content) };
+        } catch (e) {
+            clearTimeout(timer);
+            console.warn(`[Dictionary] Provider ${model} error:`, e.name === 'AbortError' ? 'timeout' : e.message);
+            return { status: 0, data: null };
         }
-        const json = await res.json();
-        const content = json?.choices?.[0]?.message?.content;
-        return extractJson(content);
-    } catch (e) {
-        clearTimeout(timer);
-        console.warn(`[Dictionary] Provider ${model} error:`, e.name === 'AbortError' ? 'timeout' : e.message);
+    };
+
+    const first = await attemptRequest(true);
+    if (first.data) return first.data;
+    if (first.status === 400 || first.status === 422) {
+        const retry = await attemptRequest(false);
+        if (retry.data) return retry.data;
+    }
+    return null;
+}
+
+async function readSupabaseAiCache(env, wordLower) {
+    const supabaseUrl = String(env?.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const apiKey = String(env?.SUPABASE_SERVICE_ROLE_KEY || env?.SUPABASE_ANON_KEY || '').trim();
+    if (!supabaseUrl || !apiKey) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2200);
+    try {
+        const res = await fetch(
+            `${supabaseUrl}/rest/v1/dictionary_ai_cache?word_lower=eq.${encodeURIComponent(wordLower)}&select=word,phonetic,pos,cefr,meaning,english_meaning,example,example_vi,entries,senses,provider&limit=1`,
+            {
+                headers: {
+                    apikey: apiKey,
+                    Authorization: `Bearer ${apiKey}`,
+                    'Cache-Control': 'no-store',
+                },
+                signal: controller.signal,
+            }
+        );
+        if (!res.ok) return null;
+        const rows = await res.json().catch(() => null);
+        const row = Array.isArray(rows) ? rows[0] : null;
+        if (!row || !row.meaning) return null;
+        return row;
+    } catch (_) {
         return null;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function writeSupabaseAiCache(env, wordLower, finalData, providerUsed) {
+    const supabaseUrl = String(env?.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const serviceKey = String(env?.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+    if (!supabaseUrl || !serviceKey || !finalData?.meaning) return;
+    try {
+        await fetch(`${supabaseUrl}/rest/v1/dictionary_ai_cache?on_conflict=word_lower`, {
+            method: 'POST',
+            headers: {
+                apikey: serviceKey,
+                Authorization: `Bearer ${serviceKey}`,
+                'Content-Type': 'application/json',
+                Prefer: 'resolution=merge-duplicates,return=minimal',
+            },
+            body: JSON.stringify({
+                word_lower: wordLower,
+                word: finalData.word,
+                phonetic: finalData.phonetic || '',
+                pos: finalData.pos || 'từ vựng',
+                cefr: finalData.cefr || '',
+                meaning: finalData.meaning,
+                english_meaning: finalData.english_meaning || '',
+                example: finalData.example || '',
+                example_vi: finalData.example_vi || '',
+                entries: Array.isArray(finalData.entries) ? finalData.entries : [],
+                senses: Array.isArray(finalData.senses) ? finalData.senses : [],
+                provider: providerUsed || 'deepseek_ai',
+                updated_at: new Date().toISOString(),
+            }),
+        });
+    } catch (err) {
+        console.warn('[Dictionary] Async Supabase AI cache upsert error:', err?.message || err);
     }
 }
 
@@ -205,7 +294,7 @@ async function handleDictionaryLookup(context, rawWord) {
     const rateLimit = await checkRateLimit({ request, env, ruleName: 'dictionary', subject: auth.user.id });
     if (!rateLimit.allowed) return rateLimitResponse(rateLimit, corsHeaders);
 
-    const word = String(rawWord || '').replace(/\s+/g, ' ').trim();
+    const word = normalizeLookupWord(rawWord);
     if (!word || !VALID_WORD_RE.test(word)) {
         return new Response(JSON.stringify({ ok: false, error: 'Từ vựng cần tra cứu không hợp lệ.' }), {
             status: 400,
@@ -213,15 +302,16 @@ async function handleDictionaryLookup(context, rawWord) {
         });
     }
 
-    const cacheKey = `dict:${word.toLowerCase()}`;
+    const wordLower = word.toLowerCase();
+    const cacheKey = `dict:${wordLower}`;
 
     // ─────────────────────────────────────────────────────────────
-    // 1. KIỂM TRA CLOUDFLARE KV (NẾU ĐÃ BIND)
+    // 1. KIỂM TRA CLOUDFLARE KV & SUPABASE AI CACHE (TRƯỚC KHI GỌI AI)
     // ─────────────────────────────────────────────────────────────
     if (env.DICTIONARY_KV) {
         try {
             const kvData = await env.DICTIONARY_KV.get(cacheKey, 'json');
-            if (kvData && typeof kvData.word === 'string' && kvData.word.toLowerCase() === word.toLowerCase()) {
+            if (kvData && typeof kvData.word === 'string' && kvData.word.toLowerCase() === wordLower) {
                 const kvPos = ALLOWED_POS.has(String(kvData.pos || '').toLowerCase()) ? String(kvData.pos).toLowerCase() : 'từ vựng';
                 const kvEntries = normalizeEntryList(
                     kvData,
@@ -252,11 +342,47 @@ async function handleDictionaryLookup(context, rawWord) {
         }
     }
 
+    const sbCached = await readSupabaseAiCache(env, wordLower);
+    if (sbCached && sbCached.meaning) {
+        const sbPos = ALLOWED_POS.has(String(sbCached.pos || '').toLowerCase()) ? String(sbCached.pos).toLowerCase() : 'từ vựng';
+        const sbEntries = normalizeEntryList(
+            sbCached,
+            sbPos,
+            sbCached.meaning,
+            sbCached.english_meaning || '',
+            sbCached.example || '',
+            sbCached.example_vi || ''
+        );
+        const normalizedSb = {
+            word: sbCached.word || word,
+            phonetic: sbCached.phonetic || '',
+            pos: sbEntries[0]?.pos || sbPos,
+            ...(sbCached.cefr ? { cefr: sbCached.cefr } : {}),
+            meaning: sbEntries[0]?.meaning || sbCached.meaning,
+            english_meaning: sbEntries[0]?.english_meaning || sbCached.english_meaning || '',
+            example: sbEntries[0]?.example || sbCached.example || '',
+            example_vi: sbEntries[0]?.example_vi || sbCached.example_vi || '',
+            entries: sbEntries,
+            senses: Array.isArray(sbCached.senses) && sbCached.senses.length > 0 ? sbCached.senses : buildSensesFromEntries(sbEntries),
+            viSummary: sbEntries[0]?.meaning || sbCached.meaning,
+        };
+        return new Response(JSON.stringify({ ok: true, data: normalizedSb, source: 'database_cache' }), {
+            status: 200,
+            headers: {
+                ...corsHeaders,
+                'Content-Type': 'application/json',
+                'Cache-Control': 'private, max-age=3600',
+                'X-Cache': 'HIT-DB'
+            }
+        });
+    }
+
     // ─────────────────────────────────────────────────────────────
-    // 2. GỌI DEEPSEEK AI HOẶC GROQ
+    // 2. FALLBACK CUỐI: GỌI DEEPSEEK AI (OFFICIAL -> CKEY DEEPSEEK -> GROQ BACKUP)
     // ─────────────────────────────────────────────────────────────
     const deepseekKey = env.DEEPSEEK_API_KEY || env.DEEPSEEK_KEY || (typeof process !== 'undefined' ? (process.env?.DEEPSEEK_API_KEY || process.env?.DEEPSEEK_KEY) : '');
     const ckeyKey = env.CKEY_API_KEY || (typeof process !== 'undefined' ? process.env?.CKEY_API_KEY : '');
+    const ckeyModel = String(env.CKEY_DEEPSEEK_MODEL || CKEY_DEFAULT_MODEL).trim() || CKEY_DEFAULT_MODEL;
     const groqKey = env.GROQ_API_KEY || (typeof process !== 'undefined' ? process.env?.GROQ_API_KEY : '');
 
     if (!deepseekKey && !ckeyKey && !groqKey) {
@@ -302,11 +428,11 @@ Rules:
     let parsedResult = null;
     let providerUsed = '';
 
-    // Primary-first sequential fallback (DeepSeek -> CKEY -> Groq) to avoid paying 2-3x API calls per miss
+    // Primary-first sequential fallback (DeepSeek Official -> CKEY DeepSeek v4.1 -> Groq backup)
     const providers = [];
-    if (deepseekKey) providers.push({ url: DEEPSEEK_URL, key: deepseekKey, model: DEEPSEEK_MODEL, provider: 'deepseek_ai', timeoutMs: 8500 });
-    if (ckeyKey) providers.push({ url: CKEY_URL, key: ckeyKey, model: CKEY_MODEL, provider: 'ckey_deepseek', timeoutMs: 8500 });
-    if (groqKey) providers.push({ url: GROQ_URL, key: groqKey, model: GROQ_MODEL, provider: 'groq', timeoutMs: 7000 });
+    if (deepseekKey) providers.push({ url: DEEPSEEK_URL, key: deepseekKey, model: DEEPSEEK_MODEL, provider: 'deepseek_ai', timeoutMs: 12000 });
+    if (ckeyKey) providers.push({ url: CKEY_URL, key: ckeyKey, model: ckeyModel, provider: 'ckey_deepseek', timeoutMs: 12000 });
+    if (groqKey) providers.push({ url: GROQ_URL, key: groqKey, model: GROQ_MODEL, provider: 'groq', timeoutMs: 9000 });
 
     for (const p of providers) {
         const data = await fetchAI(p.url, p.key, p.model, systemPrompt, userPrompt, p.timeoutMs);
@@ -375,24 +501,26 @@ Rules:
     };
 
     // ─────────────────────────────────────────────────────────────
-    // 3. TỰ ĐỘNG LƯU VÀO CLOUDFLARE KV (TTL 90 NGÀY)
+    // 3. TỰ ĐỘNG LƯU VÀO DATABASE CACHE (SUPABASE) & KV ĐỂ LẦN SAU TRA TỨC THÌ
     // ─────────────────────────────────────────────────────────────
-    if (env.DICTIONARY_KV) {
-        const saveKvTask = async () => {
-            try {
-                await env.DICTIONARY_KV.put(cacheKey, JSON.stringify(finalData), {
-                    expirationTtl: 7776000 // 90 ngày
-                });
-            } catch (err) {
-                console.warn('[Dictionary] Async KV put error:', err);
-            }
-        };
-
-        if (typeof context.waitUntil === 'function') {
-            context.waitUntil(saveKvTask());
-        } else {
-            await saveKvTask();
+    const persistCacheTasks = async () => {
+        const tasks = [writeSupabaseAiCache(env, wordLower, finalData, providerUsed)];
+        if (env.DICTIONARY_KV) {
+            tasks.push(
+                env.DICTIONARY_KV.put(cacheKey, JSON.stringify(finalData), {
+                    expirationTtl: 7776000, // 90 ngày
+                }).catch((err) => {
+                    console.warn('[Dictionary] Async KV put error:', err);
+                })
+            );
         }
+        await Promise.allSettled(tasks);
+    };
+
+    if (typeof context.waitUntil === 'function') {
+        context.waitUntil(persistCacheTasks());
+    } else {
+        await persistCacheTasks();
     }
 
     return new Response(JSON.stringify({

@@ -18,10 +18,16 @@ export class LeaderboardDO extends DurableObject {
         win_streak INTEGER NOT NULL DEFAULT 0,
         best_win_streak INTEGER NOT NULL DEFAULT 0,
         matches_played INTEGER NOT NULL DEFAULT 0,
+        last_solo_xp_at INTEGER NOT NULL DEFAULT 0,
         updated_at INTEGER NOT NULL DEFAULT 0
       );
       CREATE INDEX IF NOT EXISTS idx_battle_ratings_elo ON battle_ratings (elo DESC, xp DESC);
     `);
+    try {
+      this.ctx.storage.sql.exec('ALTER TABLE battle_ratings ADD COLUMN last_solo_xp_at INTEGER NOT NULL DEFAULT 0');
+    } catch (_) {
+      // Column already exists
+    }
   }
 
   ensureProfile(user) {
@@ -137,11 +143,23 @@ export class LeaderboardDO extends DurableObject {
       if (isSolo && players[0]?.userId) {
         const p = players[0];
         const profile = this.ensureProfile(p);
-        const earnedXp = Math.max(10, Math.min(300, Number(p.xpEarned) || 20));
+        const now = Date.now();
+        const existing = this.ctx.storage.sql
+          .exec('SELECT last_solo_xp_at FROM battle_ratings WHERE user_id = ?', profile.userId)
+          .toArray()[0];
+        const lastSoloAt = Number(existing?.last_solo_xp_at || 0);
+        if (lastSoloAt > 0 && now - lastSoloAt < 30000) {
+          return Response.json(
+            { ok: false, error: 'Solo XP cooldown active', retryAfterSec: Math.ceil((30000 - (now - lastSoloAt)) / 1000) },
+            { status: 429 }
+          );
+        }
+        const earnedXp = Math.max(10, Math.min(150, Number(p.xpEarned) || 20));
         this.ctx.storage.sql.exec(
-          'UPDATE battle_ratings SET xp = xp + ?, updated_at = ? WHERE user_id = ?',
+          'UPDATE battle_ratings SET xp = xp + ?, last_solo_xp_at = ?, updated_at = ? WHERE user_id = ?',
           earnedXp,
-          Date.now(),
+          now,
+          now,
           profile.userId
         );
         const updated = this.ensureProfile(p);

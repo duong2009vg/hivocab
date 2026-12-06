@@ -21,7 +21,7 @@ function normalizeRoute(raw) {
   if (clean === 'thpt') return 'exercises';
   if (clean === 'bilingual' || clean === 'reading') return 'bilingual-reading';
   if (clean === 'shadowing' || clean === 'dictation' || clean === 'pronunciation') return 'studio';
-  if (clean === 'battle' || clean === 'games' || clean === 'game') return 'arena';
+  if (clean === 'battle' || clean === 'arena') return 'arena';
   if (clean === 'settings') return 'profile';
   return clean || 'landing';
 }

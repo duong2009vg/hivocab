@@ -26,14 +26,20 @@ function BvnHpAndManaBar({
   tone = 'p1',
   flip = false,
 }) {
-  const safeHp = Math.max(0, Number(hp) || 0);
-  const pct = Math.max(0, Math.min(100, Math.round((safeHp / maxHp) * 100)));
-  const isLow = pct > 0 && pct <= 25;
+  const safeMax = Math.max(1, Number(maxHp) || BATTLE_START_HP);
+  const safeHp = Math.max(0, Math.min(safeMax, Number(hp ?? safeMax) || 0));
+  const rawPct = (safeHp / safeMax) * 100;
+  // Proportional HP bar: never falsely rounds back to 100% once HP drops, and stays visible while alive
+  const visualPct =
+    safeHp <= 0
+      ? 0
+      : safeHp >= safeMax
+        ? 100
+        : Math.max(1.5, Math.min(99.2, Number(rawPct.toFixed(2))));
+  const isLow = safeHp > 0 && rawPct <= 25;
 
-  // Real Mana / Qi Bar (0..100 -> 3 segments; 100% = ULTI READY!)
+  // Unified Single-Bar Mana (0..100% -> ULTI READY!)
   const safeMana = Math.max(0, Math.min(100, Number(mana) || 0));
-  const manaSegs = (safeMana / 100) * 3;
-  const manaLv = Math.min(3, Math.floor(manaSegs));
   const ultiReady = safeMana >= 100;
 
   const mainFill = isLow
@@ -43,10 +49,11 @@ function BvnHpAndManaBar({
       : 'bg-[#E66946]';
 
   return (
-    <div className="space-y-0.5">
-      {/* Skewed BVN Health Bar with delayed gold drain trail */}
+    <div className="space-y-1">
+      {/* Skewed BVN Health Bar with delayed gold drain trail + exact numeric HP */}
       <div
-        className={`w-full h-3 sm:h-3.5 bg-[#0B0E14] overflow-hidden relative ${
+        data-testid={tone === 'p1' ? 'bvn-hp-bar-p1' : 'bvn-hp-bar-p2'}
+        className={`w-full h-4 sm:h-[18px] bg-[#0B0E14] overflow-hidden relative ${
           flip ? 'bvn-hp-skew-flip' : 'bvn-hp-skew'
         }`}
       >
@@ -54,48 +61,54 @@ function BvnHpAndManaBar({
           className={`absolute top-0 bottom-0 bg-[#FDE047] transition-[width] duration-700 ease-out delay-150 ${
             flip ? 'right-0' : 'left-0'
           }`}
-          style={{ width: `${pct}%` }}
+          style={{ width: `${visualPct}%` }}
         />
         <div
           className={`relative h-full transition-[width] duration-200 ${mainFill} arena-hp-segments ${
             flip ? 'ml-auto' : ''
           }`}
-          style={{ width: `${pct}%` }}
+          style={{ width: `${visualPct}%` }}
         />
+        <div
+          className={`absolute inset-0 flex items-center px-2 pointer-events-none ${
+            flip ? 'justify-start' : 'justify-end'
+          }`}
+          style={{ transform: flip ? 'skewX(-18deg)' : 'skewX(18deg)' }}
+        >
+          <span className="font-bvn text-[9.5px] sm:text-[10.5px] font-black text-white leading-none drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.95)] tabular-nums">
+            {Math.round(safeHp)}/{Math.round(safeMax)}
+          </span>
+        </div>
       </div>
 
-      {/* BVN Mana / Chakra / Reiatsu Bar (3 segments -> ULTI READY!) */}
-      <div className={`flex items-center gap-1 ${flip ? 'flex-row-reverse' : ''}`}>
+      {/* Unified Single-Row Mana Bar (0 -> 100%) */}
+      <div className={`flex items-center gap-1.5 ${flip ? 'flex-row-reverse' : ''}`}>
         <span
-          className={`font-bvn text-[8.5px] font-bold shrink-0 ${
+          className={`font-bvn text-[8.5px] font-bold shrink-0 tabular-nums ${
             ultiReady ? 'text-[#FDE047] animate-pulse' : 'text-[#38BDF8]'
           }`}
         >
-          {ultiReady ? 'ULTI MAX' : `MANA ${Math.round(safeMana)}%`}
+          {ultiReady ? 'ULTI 100%' : `MANA ${Math.round(safeMana)}%`}
         </span>
-        <div className={`flex-1 flex gap-0.5 ${flip ? 'flex-row-reverse' : ''}`}>
-          {[0, 1, 2].map((segIdx) => {
-            const segFill = Math.max(0, Math.min(1, manaSegs - segIdx)) * 100;
-            return (
-              <div
-                key={segIdx}
-                className={`flex-1 h-1.5 bg-[#0B0E14] rounded-xs border overflow-hidden ${
-                  ultiReady ? 'border-[#FDE047]' : 'border-white/20'
-                }`}
-              >
-                <div
-                  className={`h-full transition-[width] duration-200 ${
-                    ultiReady
-                      ? 'bg-gradient-to-r from-[#F97316] via-[#FDE047] to-[#FFFDF7]'
-                      : 'bg-gradient-to-r from-[#0EA5E9] to-[#38BDF8]'
-                  }`}
-                  style={{ width: `${segFill}%` }}
-                />
-              </div>
-            );
-          })}
+        <div
+          data-testid={tone === 'p1' ? 'bvn-mana-bar-p1' : 'bvn-mana-bar-p2'}
+          className={`flex-1 h-2 bg-[#0B0E14] rounded-full border overflow-hidden ${
+            ultiReady
+              ? 'border-[#FDE047] shadow-[0_0_8px_rgba(253,224,71,0.65)]'
+              : 'border-white/20'
+          }`}
+        >
+          <div
+            className={`h-full rounded-full transition-[width] duration-200 ${
+              flip ? 'ml-auto ' : ''
+            }${
+              ultiReady
+                ? 'bg-gradient-to-r from-[#EA580C] via-[#F59E0B] to-[#FDE047]'
+                : 'bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#38BDF8]'
+            }`}
+            style={{ width: `${safeMana}%` }}
+          />
         </div>
-        <span className="font-bvn text-[8px] font-bold text-white/75 shrink-0">LV.{manaLv}</span>
         {isLow && (
           <span className="inline-flex items-center gap-0.5 text-[8.5px] font-black text-[#FCA5A5] shrink-0">
             <AlertTriangle className="w-2.5 h-2.5" />
@@ -143,10 +156,10 @@ function DockActionBar({ arena, myChar, layout = 'rail' }) {
             type="button"
             data-testid="bvn-ulti-btn"
             onClick={() => arena.triggerUltimate(myChar.ultiName)}
-            title={`Tung tuyệt chiêu mạnh nhất: ${myChar.ultiName} (-28 HP, +160 điểm) [Phím U]`}
-            className="px-focus w-full px-2.5 py-2 rounded-lg border-2 border-[#0B0E14] bg-gradient-to-r from-[#E66946] via-[#F59E0B] to-[#FDE047] text-[#0B0E14] text-xs font-black shadow-[0_0_14px_rgba(245,158,11,0.75)] animate-pulse cursor-pointer hover:brightness-110 active:translate-y-0.5 text-center leading-tight"
+            title={`Tung tuyệt chiêu mạnh nhất: ${myChar.ultiName} (-45 HP, +200 điểm) [Phím U]`}
+            className="px-focus bvn-ulti-ready-btn w-full px-2.5 py-2 rounded-lg border-2 border-[#0B0E14] bg-gradient-to-r from-[#E66946] via-[#F59E0B] to-[#FDE047] text-[#0B0E14] text-xs font-black cursor-pointer text-center leading-tight"
           >
-            ULTI · {myChar.shortName}
+            ⚡ ULTI · {myChar.shortName}
           </button>
         ) : (
           <div
@@ -208,9 +221,9 @@ function DockActionBar({ arena, myChar, layout = 'rail' }) {
           data-testid="bvn-ulti-btn-mobile"
           onClick={() => arena.triggerUltimate(myChar.ultiName)}
           title={`Tung tuyệt chiêu mạnh nhất: ${myChar.ultiName} [Phím U]`}
-          className="px-focus px-2.5 py-1 rounded-md border-2 border-[#0B0E14] bg-gradient-to-r from-[#E66946] via-[#F59E0B] to-[#FDE047] text-[#0B0E14] text-[10.5px] font-black shadow-[0_0_10px_rgba(245,158,11,0.75)] animate-pulse cursor-pointer"
+          className="px-focus bvn-ulti-ready-btn px-2.5 py-1 rounded-md border-2 border-[#0B0E14] bg-gradient-to-r from-[#E66946] via-[#F59E0B] to-[#FDE047] text-[#0B0E14] text-[10.5px] font-black cursor-pointer"
         >
-          ULTI!
+          ⚡ ULTI!
         </button>
       ) : (
         <span className="px-2 py-1 rounded-md border border-white/15 bg-[#1B202C] text-[#94A3B8] text-[10px] font-black select-none">
@@ -622,7 +635,7 @@ export default function BattleMatchArena({
                 </div>
                 <BvnHpAndManaBar
                   hp={self?.hp ?? BATTLE_START_HP}
-                  maxHp={BATTLE_START_HP}
+                  maxHp={self?.maxHp || BATTLE_START_HP}
                   mana={self?.mana ?? 0}
                   tone="p1"
                 />
@@ -673,7 +686,7 @@ export default function BattleMatchArena({
                 </div>
                 <BvnHpAndManaBar
                   hp={opp ? opp.hp ?? BATTLE_START_HP : arena.soloEnemyHp ?? BATTLE_START_HP}
-                  maxHp={BATTLE_START_HP}
+                  maxHp={opp?.maxHp || BATTLE_START_HP}
                   mana={opp?.mana ?? 0}
                   tone="p2"
                   flip

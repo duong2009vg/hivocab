@@ -2,17 +2,19 @@
 // Client-side Battle Arena constants, rank tiers, Solo Arcade generator & scoring helpers.
 // Aligned with workers/battle-arena/src/battleLogic.js so Solo & PvP follow identical rules.
 
-export const BATTLE_START_HP = 180;
-export const BATTLE_VS_INTRO_MS = 2500;
+export const BATTLE_START_HP = 450;
+export const BATTLE_VS_INTRO_MS = 4800;
 export const BATTLE_BOT_WAIT_MS = 8000;
 export const BATTLE_FAST_NEXT_MS = 280;
 export const BATTLE_MISS_NEXT_MS = 560;
+export const BATTLE_ULTI_DAMAGE = 45;
+export const BATTLE_ULTI_MANA_GAIN = 22;
 
 export function getComboChainMeta(streak = 0, mode = 'speed_blitz') {
   const s = Math.max(1, Number(streak) || 1);
   const tier = Math.min(5, s);
   const isWordDuel = mode === 'word_duel';
-  const dmgTable = isWordDuel ? [1.0, 1.4, 1.8, 2.2, 2.6] : [1.0, 1.5, 2.0, 2.5, 3.0];
+  const dmgTable = isWordDuel ? [1.0, 1.25, 1.5, 1.8, 2.1] : [1.0, 1.25, 1.55, 1.9, 2.3];
   const ptsTable = [1.0, 1.25, 1.5, 1.75, 2.0];
   return {
     tier,
@@ -27,11 +29,11 @@ export const BATTLE_MODES = [
     id: 'speed_blitz',
     label: 'Tốc Độ Phản Xạ',
     badge: '1v1 Chuẩn',
-    shortDesc: '15 câu trắc nghiệm đa kênh (EN–VI, Nghe, Điền câu)',
-    detailDesc: '15 câu · 12 giây/câu · 1–2 phút',
-    totalRounds: 15,
+    shortDesc: 'Trắc nghiệm đối kháng đa kênh (EN–VI, Nghe, Điền câu)',
+    detailDesc: 'Tối đa 45 câu · 12 giây/câu · 1.5–3 phút',
+    totalRounds: 45,
     roundTimeMs: 12000,
-    revealMs: 1100,
+    revealMs: 320,
     startHp: BATTLE_START_HP,
     accentBg: 'bg-[#E7EFE3]',
     accentBorder: 'border-[#5A7E56]',
@@ -42,10 +44,10 @@ export const BATTLE_MODES = [
     label: 'Nghe Tiếng Bắt Chữ',
     badge: 'Luyện Nghe',
     shortDesc: 'Nghe phát âm chuẩn + IPA, bấm chọn từ đúng nhanh nhất',
-    detailDesc: '15 câu · 12 giây/câu · 1–2 phút',
-    totalRounds: 15,
+    detailDesc: 'Tối đa 45 câu · 12 giây/câu · 1.5–3 phút',
+    totalRounds: 45,
     roundTimeMs: 12000,
-    revealMs: 1100,
+    revealMs: 320,
     startHp: BATTLE_START_HP,
     accentBg: 'bg-[#E5F2F6]',
     accentBorder: 'border-[#2E7D9B]',
@@ -56,10 +58,10 @@ export const BATTLE_MODES = [
     label: 'Giải Mã Sinh Tử',
     badge: 'Đoán chữ',
     shortDesc: 'Nhìn nghĩa Việt & số chữ cái, đua mở ô chữ như Wordle',
-    detailDesc: '8 từ · 20 giây/từ · 1.5–2 phút',
-    totalRounds: 8,
+    detailDesc: 'Tối đa 20 từ · 20 giây/từ · 1.5–3 phút',
+    totalRounds: 20,
     roundTimeMs: 20000,
-    revealMs: 1400,
+    revealMs: 320,
     startHp: BATTLE_START_HP,
     accentBg: 'bg-[#FCECE7]',
     accentBorder: 'border-[#E66946]',
@@ -68,13 +70,13 @@ export const BATTLE_MODES = [
   {
     id: 'flash_match',
     label: 'Ghép Cặp Chớp Nhoáng',
-    badge: '3 Đợt × 6 cặp',
-    shortDesc: 'Nối 18 cặp từ Anh–Việt qua 3 đợt liên hoàn không sai sót',
-    detailDesc: '18 cặp (3 đợt) · Tối đa 2 phút',
-    totalRounds: 3,
+    badge: '6 Đợt × 6 cặp',
+    shortDesc: 'Nối 36 cặp từ Anh–Việt qua 6 đợt liên hoàn không sai sót',
+    detailDesc: '36 cặp (6 đợt) · 1.5–3 phút',
+    totalRounds: 6,
     pairsPerWave: 6,
     roundTimeMs: 40000,
-    revealMs: 1200,
+    revealMs: 360,
     startHp: BATTLE_START_HP,
     accentBg: 'bg-[#FDF4DC]',
     accentBorder: 'border-[#D99B26]',
@@ -89,10 +91,10 @@ export const SINGLE_EXTRA_MODES = [
     label: 'Kiếm Khí Ngữ Cảnh',
     badge: 'Mới · Ngữ cảnh',
     shortDesc: 'Đọc câu ví dụ tiếng Anh thực tế, chém chuẩn từ còn thiếu vào chỗ trống',
-    detailDesc: '12 câu ngữ cảnh · 14 giây/câu',
-    totalRounds: 12,
+    detailDesc: 'Tối đa 36 câu ngữ cảnh · 1.5–3 phút',
+    totalRounds: 36,
     roundTimeMs: 14000,
-    revealMs: 1200,
+    revealMs: 320,
     startHp: BATTLE_START_HP,
     accentBg: 'bg-[#EDE9FE]',
     accentBorder: 'border-[#7C3AED]',
@@ -102,11 +104,11 @@ export const SINGLE_EXTRA_MODES = [
     id: 'survival_endless',
     label: 'Huyết Chiến Sinh Tồn',
     badge: 'Mới · Sinh tồn',
-    shortDesc: '25 chặng liên hoàn kiểu Survivor: trả lời đúng 3 câu liên tiếp hồi +6 HP!',
-    detailDesc: '25 chặng · Hồi HP theo chuỗi combo',
-    totalRounds: 25,
+    shortDesc: '50 chặng liên hoàn kiểu Survivor: trả lời đúng 3 câu liên tiếp hồi +14 HP!',
+    detailDesc: '50 chặng · Hồi HP theo chuỗi combo',
+    totalRounds: 50,
     roundTimeMs: 11000,
-    revealMs: 950,
+    revealMs: 280,
     startHp: BATTLE_START_HP,
     accentBg: 'bg-[#FFE4E6]',
     accentBorder: 'border-[#E11D48]',
@@ -210,7 +212,7 @@ export function calculateRoundScoreAndDamage({
   mode = 'speed_blitz',
 }) {
   if (!isCorrect) {
-    const selfDamage = mode === 'word_duel' ? 12 : 10;
+    const selfDamage = mode === 'word_duel' ? 18 : 14;
     return {
       points: 0,
       enemyDamage: 0,
@@ -231,7 +233,7 @@ export function calculateRoundScoreAndDamage({
   const chain = getComboChainMeta(nextStreak, mode);
 
   if (mode === 'word_duel') {
-    const baseDmg = 16 + Math.round(speedRatio * 4);
+    const baseDmg = 18 + Math.round(speedRatio * 4);
     const enemyDamage = Math.round(baseDmg * chain.damageMultiplier) * mult;
     const points = Math.round((150 + speedRatio * 90) * chain.pointsMultiplier) * mult;
     return {
@@ -246,7 +248,7 @@ export function calculateRoundScoreAndDamage({
     };
   }
 
-  const baseDmg = 12 + (speedRatio >= 0.72 ? 3 : speedRatio >= 0.42 ? 1 : 0);
+  const baseDmg = 10 + (speedRatio >= 0.72 ? 2 : speedRatio >= 0.42 ? 1 : 0);
   const enemyDamage = Math.round(baseDmg * chain.damageMultiplier) * mult;
   const speedBonus = Math.round(speedRatio * 60);
   const points = Math.round((100 + speedBonus) * chain.pointsMultiplier) * mult;

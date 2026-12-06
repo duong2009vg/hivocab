@@ -6,6 +6,7 @@
 import { HiAudio } from './audioService.js';
 import { convertBlobTo16kMonoWav } from '../utils/audioWavEncoder.js';
 import { supabase } from '../lib/supabaseClient.js';
+import { isPremiumOrHigher } from '../config/plans.js';
 
 const DEFAULT_STUDIO_API_URL = 'https://duong2009vg--hivocab-peakfour-studio-fastapi-app.modal.run';
 const STUDIO_URL_STORAGE_KEY = 'hivocab_studio_api_url';
@@ -880,23 +881,14 @@ export async function loadUserYoutubeVideos() {
         .limit(200),
       supabase
         .from('profiles')
-        .select('role, tier, subscription_plan, subscription_expires_at')
+        .select('role, tier, subscription_plan, subscription_status, subscription_expires_at')
         .eq('id', user.id)
         .maybeSingle(),
     ]);
     if (videosRes.error) throw videosRes.error;
 
     const p = profileRes?.data;
-    const rawTier = String(p?.tier || '').toLowerCase();
-    const plan = String(p?.subscription_plan || '').toLowerCase();
-    const expired = p?.subscription_expires_at && new Date(p.subscription_expires_at) <= new Date();
-    const unlimited = Boolean(
-      p?.role === 'admin' ||
-      rawTier === 'lifetime' ||
-      plan === 'lifetime' ||
-      plan === 'pro_lifetime' ||
-      (!expired && (rawTier === 'premium' || plan.startsWith('premium')))
-    );
+    const unlimited = Boolean(p && isPremiumOrHigher(p));
 
     return {
       authenticated: true,

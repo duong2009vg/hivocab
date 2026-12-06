@@ -11,7 +11,7 @@ import { loadBvnManifest } from '../../services/bvnAssetLoader.js';
 import { preloadBvnSfx, startLobbyBgm, stopLobbyBgm } from '../../services/sound.js';
 import ArenaLobbyView from '../arena/ArenaLobbyView.jsx';
 import CharacterSelectView from '../arena/CharacterSelectView.jsx';
-import { BattleWaitingView, BattleVsScreen } from '../arena/BattleWaitingAndVsView.jsx';
+import { BattleWaitingView, BattleVsScreen, MapDiceRollerModal } from '../arena/BattleWaitingAndVsView.jsx';
 import BattleMatchArena from '../arena/BattleMatchArena.jsx';
 import BattleResultView from '../arena/BattleResultView.jsx';
 
@@ -42,7 +42,7 @@ function parseInitialRoomCode() {
   }
 }
 
-export function PageArena({ onMatchStateChange }) {
+export function PageArena({ onMatchStateChange } = {}) {
   const { user } = useAuth();
   const { navigateTo } = useRoute();
   const { openModal } = useModal();
@@ -117,16 +117,22 @@ export function PageArena({ onMatchStateChange }) {
   }, [combatEvent, triggerCombatEvent]);
 
   useEffect(() => {
+    if (arena.roomStageId) {
+      setMatchStageId(getStageById(arena.roomStageId).id);
+    }
+  }, [arena.roomStageId]);
+
+  useEffect(() => {
     if (phase === 'lobby' || phase === 'waiting') {
       resetCombatVisuals();
     }
     if (phase !== 'lobby') {
       setLobbyScreen('main');
     }
-    if (phase === 'vs_intro') {
+    if (phase === 'vs_intro' && !arena.roomStageId) {
       handleRollRandomMatchStage();
     }
-  }, [phase, resetCombatVisuals, handleRollRandomMatchStage]);
+  }, [phase, arena.roomStageId, resetCombatVisuals, handleRollRandomMatchStage]);
 
   useEffect(() => {
     const muted = sfxVolume <= 0;
@@ -187,6 +193,13 @@ export function PageArena({ onMatchStateChange }) {
           arena={arena}
           selectedCharacter={selectedCharacter}
           selectedStage={matchStage}
+        />
+      )}
+      {arena.phase === 'map_roll' && (
+        <MapDiceRollerModal
+          targetStageId={matchStage.id}
+          soundMuted={arena.soundMuted}
+          subtitle="Tự luyện đấu trường — Đang tung xúc xắc chọn sàn đấu ngẫu nhiên..."
         />
       )}
       {arena.phase === 'playing' && (

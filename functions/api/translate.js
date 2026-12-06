@@ -73,7 +73,7 @@ export async function onRequestPost(context) {
         return Promise.all(items.map(async (item) => {
             try {
                 const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLangCode)}&dt=t&q=${encodeURIComponent(item)}`;
-                const res = await fetchWithTimeout(url, {}, 5000);
+                const res = await fetchWithTimeout(url, {}, 3200);
                 if (res.ok) {
                     const data = await res.json();
                     const trans = (data[0] || []).map(seg => seg[0]).join('');
@@ -95,7 +95,7 @@ export async function onRequestPost(context) {
             source: 'fallback'
         }), {
             status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=1800' }
         });
     }
 
@@ -111,7 +111,7 @@ export async function onRequestPost(context) {
                 source_lang: sourceLang,
                 target_lang: targetLang,
             }),
-        }, 12000);
+        }, 3500);
 
         if (!deeplRes.ok) {
             console.warn(`[Translate] DeepL failed with status ${deeplRes.status}, switching to fallback...`);
@@ -123,7 +123,7 @@ export async function onRequestPost(context) {
                 source: 'fallback'
             }), {
                 status: 200,
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+                headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=1800' }
             });
         }
 
@@ -137,7 +137,7 @@ export async function onRequestPost(context) {
             source: 'deepl'
         }), {
             status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=1800' }
         });
     } catch (error) {
         console.warn('[Translate] DeepL request exception, falling back:', error);
@@ -149,7 +149,7 @@ export async function onRequestPost(context) {
             source: 'fallback'
         }), {
             status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=1800' }
         });
     }
 }

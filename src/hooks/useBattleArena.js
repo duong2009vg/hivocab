@@ -6,12 +6,15 @@ import {
   BATTLE_FAST_NEXT_MS,
   BATTLE_MISS_NEXT_MS,
   BATTLE_START_HP,
+  BATTLE_ULTI_DAMAGE,
+  BATTLE_ULTI_MANA_GAIN,
   BATTLE_VS_INTRO_MS,
   calculateRoundScoreAndDamage,
   generateSoloDeck,
   getComboChainMeta,
   getModeMeta,
 } from '../utils/battleEngine.js';
+import { pickRandomStage } from '../components/arena/CharacterRoster.js';
 import {
   buildBattleWebSocketUrl,
   createPrivateBattleRoom,
@@ -37,6 +40,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   const [matchType, setMatchType] = useState('quick'); // 'quick' | 'private' | 'bot' | 'solo'
   const [roomId, setRoomId] = useState('');
   const [roomCode, setRoomCode] = useState('');
+  const [roomStageId, setRoomStageId] = useState('');
   const [topicName, setTopicName] = useState('Kho Từ Vựng Chung HiVocab');
   const [errorMsg, setErrorMsg] = useState('');
   const [soundMuted, setSoundMuted] = useState(false);
@@ -202,6 +206,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         setRoomCode(msg.roomCode || '');
         if (msg.mode) setSelectedMode(msg.mode);
         if (msg.topicName) setTopicName(msg.topicName);
+        if (msg.stageId) setRoomStageId(msg.stageId);
         if (msg.totalRounds) setTotalRounds(msg.totalRounds);
         if (Array.isArray(msg.players)) setPlayers(msg.players);
 
@@ -227,10 +232,11 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
 
       if (msg.type === 'match_found') {
         setPlayers(msg.players || []);
-        setTotalRounds(msg.totalRounds || 15);
+        setTotalRounds(msg.totalRounds || 45);
+        if (msg.stageId) setRoomStageId(msg.stageId);
         setTopicName(msg.topicName || 'Kho Từ Vựng Chung HiVocab');
         setRoundDeadline(msg.vsEndsAt || Date.now() + BATTLE_VS_INTRO_MS);
-        setVsTimeLeftMs(BATTLE_VS_INTRO_MS);
+        setVsTimeLeftMs(Math.max(1000, (msg.vsEndsAt || Date.now() + BATTLE_VS_INTRO_MS) - Date.now()));
         setPhase('vs_intro');
         triggerSfx('vs_gong');
         return;
@@ -238,8 +244,9 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
 
       if (msg.type === 'round_start') {
         setPhase('playing');
+        if (msg.stageId) setRoomStageId(msg.stageId);
         setCurrentRound(msg.roundIndex || 0);
-        setTotalRounds(msg.totalRounds || 15);
+        setTotalRounds(msg.totalRounds || 45);
         setRoundStartedAt(msg.roundStartedAt || Date.now());
         setRoundDeadline(msg.roundDeadline || Date.now() + 12000);
         setTimeLeftMs(Math.max(1000, (msg.roundDeadline || Date.now() + 12000) - Date.now()));
@@ -454,18 +461,18 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       if (msg.type === 'ultimate_used') {
         if (Array.isArray(msg.players)) setPlayers(msg.players);
         const isSelfActor = msg.actorUserId === myUserId;
-        const dmg = msg.enemyDamage || 28;
+        const dmg = msg.enemyDamage || BATTLE_ULTI_DAMAGE;
         const actorCharId = msg.characterId || (isSelfActor ? charIdRef.current : 'naruto');
         if (!mutedRef.current) {
           playCharacterUltiSfx(actorCharId);
         }
         if (isSelfActor) {
           pushFloating('opp', `-${dmg} HP ULTI!`, 'dmg');
-          pushFloating('self', `+${msg.pointsEarned || 160}`, 'pts');
+          pushFloating('self', `+${msg.pointsEarned || 200}`, 'pts');
           emitCombatEvent({
             type: 'p1_ulti',
             label: `ULTIMATE! -${dmg} HP`,
-            sublabel: `+${msg.pointsEarned || 160} PTS`,
+            sublabel: `+${msg.pointsEarned || 200} PTS`,
           });
         } else {
           pushFloating('self', `-${dmg} HP ULTI!`, 'selfDmg');
@@ -720,7 +727,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       }
 
       const timeoutId = setTimeout(() => {
-        const missDmg = modeId === 'word_duel' ? 12 : 10;
+        const missDmg = modeId === 'word_duel' ? 18 : 14;
         let playerKo = false;
         setPlayers((prev) => {
           const self = prev[0];
@@ -789,9 +796,15 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       setSoloEnemyHp(BATTLE_START_HP);
       setPlayers([selfPlayer]);
       setTotalRounds(deck.length);
-      startSoloRound(0, mode);
+      const rolledStage = pickRandomStage(roomStageId);
+      setRoomStageId(rolledStage.id);
+      setPhase('map_roll');
+      const launchTimer = setTimeout(() => {
+        startSoloRound(0, mode);
+      }, 2700);
+      soloTimersRef.current.push(launchTimer);
     },
-    [clearSoloTimers, closeSocket, myUserId, selfProfile, selectedMode, selectedTopicId, startSoloRound, topics, user]
+    [clearSoloTimers, closeSocket, myUserId, roomStageId, selfProfile, selectedMode, selectedTopicId, startSoloRound, topics, user]
   );
 
   const submitAnswer = useCallback(
@@ -836,7 +849,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         isCorrect &&
         outcome.nextStreak > 0 &&
         outcome.nextStreak % 3 === 0
-          ? 6
+          ? 14
           : 0;
       const nextSelfHp = Math.min(
         BATTLE_START_HP,
@@ -901,7 +914,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
             maxCombo: Math.max(self.maxCombo, outcome.nextStreak),
             correctCount: self.correctCount + (isCorrect ? 1 : 0),
             hp: nextSelfHp,
-            mana: isCorrect ? Math.min(100, (Number(self.mana) || 0) + 34) : Number(self.mana) || 0,
+            mana: isCorrect ? Math.min(100, (Number(self.mana) || 0) + BATTLE_ULTI_MANA_GAIN) : Number(self.mana) || 0,
           },
         ];
       });
@@ -965,12 +978,22 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       );
       const uniqueTarget = Array.from(new Set(String(round.correctAnswer || '').replace(/[^A-Z]/g, '').split('')));
       const hit = uniqueTarget.includes(clean);
+      let playerKo = false;
       if (hit) {
         const nextEnemy = Math.max(10, soloEnemyHpRef.current - 6);
         soloEnemyHpRef.current = nextEnemy;
         setSoloEnemyHp(nextEnemy);
         setPlayers((prev) =>
           prev.map((p) => ({ ...p, mana: Math.min(100, (Number(p.mana) || 0) + 12) }))
+        );
+      } else {
+        pushFloating('self', '-2 HP', 'selfDmg');
+        setPlayers((prev) =>
+          prev.map((p) => {
+            const nextHp = Math.max(0, (p.hp ?? BATTLE_START_HP) - 2);
+            if (nextHp <= 0) playerKo = true;
+            return { ...p, hp: nextHp };
+          })
         );
       }
       triggerSfx(hit ? 'hit' : 'damage');
@@ -979,11 +1002,17 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         label: hit ? clean : '-2 HP',
         sublabel: '',
       });
+      if (playerKo) {
+        clearSoloTimers();
+        const t = setTimeout(() => startSoloRound(currentRound + 1, selectedMode, { won: false }), 420);
+        soloTimersRef.current.push(t);
+        return;
+      }
       if (uniqueTarget.every((ch) => nextGuessed.includes(ch))) {
         submitAnswer(round.correctAnswer);
       }
     },
-    [currentRound, emitCombatEvent, isSolo, roundFeedback, submitAnswer, triggerSfx, wordDuelGuessed]
+    [clearSoloTimers, currentRound, emitCombatEvent, isSolo, pushFloating, roundFeedback, selectedMode, startSoloRound, submitAnswer, triggerSfx, wordDuelGuessed]
   );
 
   const submitFlashMatchPair = useCallback(
@@ -1006,7 +1035,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         setFlashMatchedIds(nextMatched);
         const nextCombo = (players[0]?.combo || 0) + 1;
         const chain = getComboChainMeta(nextCombo, 'flash_match');
-        const dealt = Math.round(7 * chain.damageMultiplier) * (doubleStrikeActive ? 2 : 1);
+        const dealt = Math.round(8 * chain.damageMultiplier) * (doubleStrikeActive ? 2 : 1);
         const pts = Math.round(65 * chain.pointsMultiplier) * (doubleStrikeActive ? 2 : 1);
         const remEnemyHp = soloEnemyHpRef.current - dealt;
         let enemyKo = false;
@@ -1034,7 +1063,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
             combo: nextCombo,
             maxCombo: Math.max(p.maxCombo, nextCombo),
             correctCount: p.correctCount + 1,
-            mana: Math.min(100, (Number(p.mana) || 0) + 20),
+            mana: Math.min(100, (Number(p.mana) || 0) + 10),
           }))
         );
         if (enemyKo) {
@@ -1049,12 +1078,12 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         }
       } else {
         triggerSfx('damage');
-        pushFloating('self', '-4 HP', 'selfDmg');
-        emitCombatEvent({ type: 'self_damage', label: '-4 HP', sublabel: 'WRONG PAIR' });
+        pushFloating('self', '-8 HP', 'selfDmg');
+        emitCombatEvent({ type: 'self_damage', label: '-8 HP', sublabel: 'WRONG PAIR' });
         let playerKo = false;
         setPlayers((prev) =>
           prev.map((p) => {
-            const nextHp = Math.max(0, p.hp - 4);
+            const nextHp = Math.max(0, p.hp - 8);
             if (nextHp <= 0) playerKo = true;
             return { ...p, combo: 0, hp: nextHp };
           })
@@ -1157,10 +1186,10 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
 
       setPlayers((prev) =>
         prev.map((p) =>
-          p.userId === myUserId ? { ...p, mana: 0, score: p.score + 160 } : p
+          p.userId === myUserId ? { ...p, mana: 0, score: p.score + 200 } : p
         )
       );
-      const remAfterUlti = soloEnemyHpRef.current - 28;
+      const remAfterUlti = soloEnemyHpRef.current - BATTLE_ULTI_DAMAGE;
       let ultiKo = false;
       if (remAfterUlti <= 0) {
         if (selectedMode === 'survival_endless') {
@@ -1175,15 +1204,15 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         soloEnemyHpRef.current = remAfterUlti;
         setSoloEnemyHp(remAfterUlti);
       }
-      pushFloating('opp', '-28 HP ULTI!', 'dmg');
-      pushFloating('self', '+160 PTS', 'pts');
+      pushFloating('opp', `-${BATTLE_ULTI_DAMAGE} HP ULTI!`, 'dmg');
+      pushFloating('self', '+200 PTS', 'pts');
       if (!mutedRef.current) {
         playCharacterUltiSfx(charIdRef.current || 'ichigo');
       }
       emitCombatEvent({
         type: 'p1_ulti',
         label: ultiTitle,
-        sublabel: '-28 HP · +160 PTS',
+        sublabel: `-${BATTLE_ULTI_DAMAGE} HP · +200 PTS`,
       });
       if (ultiKo) {
         clearSoloTimers();
@@ -1222,7 +1251,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
 
   return {
     phase,
-    isMatchActive: phase === 'waiting' || phase === 'vs_intro' || phase === 'playing',
+    isMatchActive: phase === 'waiting' || phase === 'vs_intro' || phase === 'map_roll' || phase === 'playing',
     selectedMode,
     setSelectedMode,
     selectedTopicId,
@@ -1235,6 +1264,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     matchType,
     roomId,
     roomCode,
+    roomStageId,
     topicName,
     errorMsg,
     setErrorMsg,

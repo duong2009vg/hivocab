@@ -1,16 +1,77 @@
 (() => {
-  const APP_URL  = 'https://hivocab.site';
+  const APP_URL          = 'https://hivocab.site';
+  const MAX_SELECT_LEN   = 1200;
+  const FAB_PREF_KEY     = 'hivocab_fab_enabled';
+  const VIETNAMESE_RE    = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+  const IS_TOP_FRAME     = (() => { try { return window === window.top; } catch (_) { return false; } })();
 
-  let fab       = null;
-  let panel     = null;
-  let current   = null;
-  let requestId = 0;
+  let fab              = null;
+  let panel            = null;
+  let current          = null;
+  let requestId        = 0;
+  let activePort       = null;
+  let activeLookupSeq  = 0;
+  let fabEnabled       = true;
+  let lastFabAt        = 0;
+  let lastFabScrollY   = 0;
+  let lastPointerX     = 0;
+  let lastPointerY     = 0;
+  let selChangeTimer   = null;
 
   const lookupCache = new Map();
 
+  // Load floating FAB preference
+  try {
+    chrome.storage.local.get(FAB_PREF_KEY, (data) => {
+      if (typeof data?.[FAB_PREF_KEY] === 'boolean') fabEnabled = data[FAB_PREF_KEY];
+    });
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes?.[FAB_PREF_KEY]) {
+        fabEnabled = Boolean(changes[FAB_PREF_KEY].newValue);
+        if (!fabEnabled) removeFab();
+      }
+    });
+  } catch (_) {}
+
+  const host = document.createElement('div');
+  host.id = 'hi-vocab-clipper-root';
+  const shadow = host.attachShadow({ mode: 'open' });
   const root = document.createElement('div');
-  root.id = 'hi-vocab-clipper-root';
-  (document.body || document.documentElement).appendChild(root);
+  root.className = 'hi-vocab-shadow-mount';
+  shadow.appendChild(root);
+
+  function ensureRoot() {
+    const targetParent = document.documentElement || document.body;
+    if (targetParent && !host.isConnected) {
+      targetParent.appendChild(host);
+    }
+  }
+  ensureRoot();
+
+  // Load extension stylesheet into Shadow DOM so website CSS can never hide or break the FAB/panel
+  (async () => {
+    try {
+      const cssRes = await fetch(chrome.runtime.getURL('content.css'));
+      if (cssRes.ok) {
+        const styleEl = document.createElement('style');
+        styleEl.textContent = await cssRes.text();
+        shadow.prepend(styleEl);
+        return;
+      }
+    } catch (_) {}
+    const linkEl = document.createElement('link');
+    linkEl.rel = 'stylesheet';
+    linkEl.href = chrome.runtime.getURL('content.css');
+    shadow.prepend(linkEl);
+  })();
+
+  function isInsideClipper(event) {
+    if (!event) return false;
+    try {
+      if (typeof event.composedPath === 'function' && event.composedPath().includes(host)) return true;
+    } catch (_) {}
+    return Boolean(event.target && (host.contains(event.target) || shadow.contains(event.target)));
+  }
 
   // ── Auth sync ─────────────────────────────────────────────────────────────
   function isHiVocabHost() {
@@ -51,20 +112,15 @@
     } catch (_) {}
   }
 
-  if (isHiVocabHost()) {
-    // 1. Kiểm tra và sync ngay khi tải trang
+  if (IS_TOP_FRAME && isHiVocabHost()) {
     syncAuthToken();
-
-    // 2. Định kỳ kiểm tra (800ms) để bắt kịp phiên đăng nhập sau redirect OAuth hoặc submit form
-    const _tokenInterval = setInterval(() => syncAuthToken(), 800);
+    const _tokenInterval = setInterval(() => syncAuthToken(), 1500);
     window.addEventListener('beforeunload', () => clearInterval(_tokenInterval));
 
-    // 3. Bắt sự kiện storage thay đổi từ các tab khác
     window.addEventListener('storage', e => {
       if (e.key?.startsWith('sb-') && e.key?.endsWith('-auth-token')) syncAuthToken();
     });
 
-    // 4. Lắng nghe thông báo trực tiếp từ app (HiDB.onAuthStateChange, topics-updated)
     window.addEventListener('message', e => {
       if (e.source !== window || e.origin !== window.location.origin || e.origin === 'null') return;
       if (e.data?.source === 'hi-vocab-app' && e.data?.action === 'auth-state-change') {
@@ -76,7 +132,6 @@
       }
     });
 
-    // 5. Bắt CustomEvent nếu cùng DOM context
     window.addEventListener('hi:topics-updated', () => {
       invalidateTopicsCache();
       send('topics-updated').catch(() => {});
@@ -103,59 +158,77 @@
     });
   }
 
+  function abortActiveLookup() {
+    activeLookupSeq += 1;
+    if (activePort) {
+      try { activePort.disconnect(); } catch (_) {}
+      activePort = null;
+    }
+  }
+
   function removeFab()  { fab?.remove();   fab   = null; }
-  function closePanel() { panel?.remove(); panel = null; }
+  function closePanel() { abortActiveLookup(); panel?.remove(); panel = null; }
   function esc(v) {
     return String(v || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function classifyQuick(rawText) {
+    const text = String(rawText || '').trim().replace(/\s+/g, ' ').slice(0, MAX_SELECT_LEN);
+    const words = text.split(/\s+/).filter(Boolean);
+    const isVietnamese = VIETNAMESE_RE.test(text);
+    const hasSentencePunct = /[.!?;:,\n()[\]""«»]/.test(text);
+    const isSentence =
+      isVietnamese ||
+      words.length >= 4 ||
+      text.length > 42 ||
+      (hasSentencePunct && (words.length >= 2 || text.length > 22));
+    return { mode: isSentence ? 'sentence' : 'word', text, isVietnamese };
   }
 
   function isEnglishExample(value) {
     const t = String(value || '').trim();
     if (!t || !/[a-z]/i.test(t)) return false;
-    if (/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(t)) return false;
+    if (VIETNAMESE_RE.test(t)) return false;
     if (/\b(và|là|của|cho|trong|một|những|các|được|không|với|khi|từ|người|này|đó)\b/i.test(t)) return false;
     return true;
   }
 
-  async function fetchWithTimeout(url, options = {}, ms = 3000) {
-    const ctrl  = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ms);
-    try {
-      const res = await fetch(url, { ...options, signal: ctrl.signal });
-      clearTimeout(timer);
-      return res;
-    } catch (_) {
-      clearTimeout(timer);
-      return null;
-    }
+  function sourceLabel(src, fromCache) {
+    if (fromCache) return '⚡ Đã lưu đệm';
+    if (src === 'database') return 'Từ điển 70k';
+    if (src === 'groq' || src === 'deepseek_ai' || src === 'ckey_deepseek' || src === 'ai' || src === 'cloudflare_kv') return '✨ AI';
+    if (src === 'deepl') return 'DeepL';
+    if (src === 'google') return 'Dịch nhanh';
+    if (src === 'mymemory') return 'Dự phòng';
+    return '';
   }
 
   // ── Audio ─────────────────────────────────────────────────────────────────
-  // audioEl: Audio element pre-loaded from FreeDict URL (instant playback)
-  // audioUrl: fallback URL nếu audioEl chưa sẵn sàng
-  function speakWord(word, audioEl, audioUrl) {
-    if (audioEl) {
+  function speakWord(word, audioEl, audioUrl, lang = 'en-US') {
+    if (!word) return;
+    if (audioEl && lang === 'en-US') {
       audioEl.currentTime = 0;
-      audioEl.play().catch(() => speakTTS(word));
+      audioEl.play().catch(() => speakTTS(word, lang));
       return;
     }
-    if (audioUrl) {
-      new Audio(audioUrl).play().catch(() => speakTTS(word));
+    if (audioUrl && lang === 'en-US') {
+      new Audio(audioUrl).play().catch(() => speakTTS(word, lang));
       return;
     }
-    speakTTS(word);
+    speakTTS(word, lang);
   }
 
-  function speakTTS(word) {
-    if (!window.speechSynthesis) return;
+  function speakTTS(text, lang = 'en-US') {
+    if (!window.speechSynthesis || !text) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(word);
-    utter.lang  = 'en-US';
-    utter.rate  = 0.9;
+    const utter = new SpeechSynthesisUtterance(text.slice(0, 400));
+    utter.lang  = lang;
+    utter.rate  = 0.92;
     const voices = window.speechSynthesis.getVoices();
-    const voice  = voices.find(v => v.lang === 'en-US' && !v.localService)
-                || voices.find(v => v.lang === 'en-US')
-                || voices.find(v => v.lang.startsWith('en'));
+    const prefix = lang.slice(0, 2);
+    const voice  = voices.find(v => v.lang === lang && !v.localService)
+                || voices.find(v => v.lang === lang)
+                || voices.find(v => v.lang.startsWith(prefix));
     if (voice) utter.voice = voice;
     window.speechSynthesis.speak(utter);
   }
@@ -164,7 +237,7 @@
   let cachedTopics     = null;
   let cachedFoldersMap = null;
   let cachedTopicsTime = 0;
-  const TOPICS_CACHE_TTL = 30000; // 30s TTL để tự động làm mới chủ đề khi mở save modal
+  const TOPICS_CACHE_TTL = 30000;
 
   function invalidateTopicsCache() {
     cachedTopics     = null;
@@ -184,7 +257,7 @@
     const topics = response.data || [];
     const foldersMap = {};
     topics.forEach(t => {
-      const folder = (t.category || 'General English').trim();
+      const folder = (t.category || 'Từ vựng của tôi').trim();
       if (!foldersMap[folder]) foldersMap[folder] = [];
       foldersMap[folder].push(t);
     });
@@ -194,7 +267,6 @@
     return { topics, foldersMap };
   }
 
-  // ── Tạo câu ví dụ bằng Groq (qua background với JWT user) ─────────────────
   async function generateExample(term, isPhrase) {
     try {
       const res = await send('generate-example', { term, isPhrase: !!isPhrase });
@@ -204,98 +276,214 @@
     }
   }
 
-  // ── Lookup qua background (Supabase 70k DB + FreeDict + AI/DeepL + fallback) ──
-  async function lookup(term) {
-    const clean = term.trim().replace(/\s+/g, ' ');
-    const key   = clean.toLowerCase();
-    if (lookupCache.has(key)) return lookupCache.get(key);
+  // ── Progressive Streaming Lookup over Port (350-600ms first paint!) ───────
+  function attachAudioEl(data) {
+    if (!data || !data.audioUrl || data.audioEl) return data;
+    try {
+      const audio = new Audio(data.audioUrl);
+      audio.preload = 'auto';
+      data.audioEl = audio;
+    } catch (_) {}
+    return data;
+  }
 
-    const isPhrase = key.includes(' ');
-    const result   = {
-      word:           clean,
-      phonetic:       '',
-      meaning:        '',
-      example:        '',
-      audioUrl:       null,
-      audioEl:        null,   // Audio element pre-loaded, cho phát tức thì
-      hasRealExample: false,  // true nếu DB / FreeDict / AI cung cấp ví dụ thực
-      isPhrase,
-    };
-
-    const res = await send('lookup-word', { term: clean }).catch(() => null);
-    const d   = res?.data;
-
-    if (d) {
-      if (d.word) result.word = d.word;
-      if (d.phonetic) result.phonetic = d.phonetic;
-      if (d.meaning) result.meaning = d.meaning;
-      if (d.example && isEnglishExample(d.example)) {
-        result.example = d.example;
-        result.hasRealExample = Boolean(d.hasRealExample || d.example);
-      }
-      if (d.audioUrl) {
-        result.audioUrl = d.audioUrl;
-        try {
-          const audio = new Audio(d.audioUrl);
-          audio.preload = 'auto';
-          audio.load();
-          result.audioEl = audio;
-        } catch (_) {}
-      }
+  function startStreamingLookup(term, seq, onPartial, onDone) {
+    if (activePort) {
+      try { activePort.disconnect(); } catch (_) {}
+      activePort = null;
     }
 
-    // Chỉ lưu cache khi có nghĩa để tránh giữ kết quả lỗi
-    if (result.meaning) {
-      lookupCache.set(key, result);
+    let port = null;
+    try {
+      port = chrome.runtime.connect({ name: 'lookup-stream' });
+    } catch (_) {
+      // Fallback to one-shot message if port connect fails
+      send('lookup-word', { term }).then((res) => {
+        if (seq !== activeLookupSeq) return;
+        onDone(res?.data || null, res?.error);
+      });
+      return;
     }
-    return result;
+
+    activePort = port;
+    const reqId = `stream-${Date.now()}-${++requestId}`;
+    let finished = false;
+
+    port.onMessage.addListener((msg) => {
+      if (seq !== activeLookupSeq || msg?.requestId !== reqId) return;
+      if (msg.type === 'partial' && msg.data) {
+        onPartial(attachAudioEl(msg.data));
+      } else if (msg.type === 'done') {
+        finished = true;
+        try { port.disconnect(); } catch (_) {}
+        if (activePort === port) activePort = null;
+        onDone(msg.data ? attachAudioEl(msg.data) : null, msg.error);
+      }
+    });
+
+    port.onDisconnect.addListener(() => {
+      if (activePort === port) activePort = null;
+      if (!finished && seq === activeLookupSeq) {
+        // One-shot fallback if SW restarted mid-stream
+        send('lookup-word', { term }).then((res) => {
+          if (seq !== activeLookupSeq) return;
+          onDone(res?.data || null, res?.error);
+        });
+      }
+    });
+
+    try {
+      port.postMessage({ type: 'start-lookup', requestId: reqId, term });
+    } catch (_) {
+      try { port.disconnect(); } catch (__) {}
+      activePort = null;
+    }
+  }
+
+  // ── Smart Viewport Placement ──────────────────────────────────────────────
+  function positionPanel(rect, isSentence) {
+    if (!panel) return;
+    const panelW = isSentence ? 376 : 336;
+    const panelH = Math.min(panel.offsetHeight || (isSentence ? 280 : 250), isSentence ? 460 : 430);
+    const left = Math.min(Math.max(10, rect.left), Math.max(10, window.innerWidth - panelW - 10));
+    let top = rect.bottom + 12;
+    if (top + panelH > window.innerHeight - 10) {
+      const aboveTop = rect.top - panelH - 12;
+      top = aboveTop >= 10 ? aboveTop : Math.max(10, window.innerHeight - panelH - 10);
+    }
+    panel.style.left = `${left}px`;
+    panel.style.top  = `${top}px`;
   }
 
   // ── Hiện panel ─────────────────────────────────────────────────────────────
-  function showPanel(x, y, data) {
-    closePanel();
+  function showPanel(rect, data, isLoading = false) {
+    panel?.remove();
+    panel = null;
     current = data;
+    const isSentence = data.mode === 'sentence';
 
     panel = document.createElement('div');
-    panel.className  = 'hi-vocab-panel';
-    panel.style.left = `${Math.min(Math.max(10, x), innerWidth  - 340)}px`;
-    panel.style.top  = `${Math.min(Math.max(10, y), innerHeight - 340)}px`;
+    panel.className = `hi-vocab-panel${isSentence ? ' is-sentence' : ''}`;
 
-    panel.innerHTML = `
-      <div class="hi-vocab-panel-header">
-        <div class="hi-vocab-header-left">
-          <h3 id="hiv-word">${esc(data.word)}</h3>
-          <div id="hiv-phonetic" class="hi-vocab-muted">${esc(data.phonetic || '')}</div>
-        </div>
-        <div class="hi-vocab-header-right">
-          <button id="hiv-audio" class="hi-vocab-audio-btn" title="Nghe phát âm">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-            </svg>
-          </button>
-          <button id="hiv-close" class="hi-vocab-panel-close" title="Đóng">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-      <div id="hiv-meaning" class="hi-vocab-meaning">${esc(data.meaning || 'Đang tra nghĩa...')}</div>
-      <div id="hiv-example" class="hi-vocab-example">${esc(data.example || '')}</div>
-      <div class="hi-vocab-actions">
-        <button id="hiv-open-save" class="hi-vocab-add" ${data.meaning ? '' : 'disabled'}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px">
-            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-            <polyline points="17 21 17 13 7 13 7 21"/>
-            <polyline points="7 3 7 8 15 8"/>
-          </svg>
-          Lưu từ này vào app
-        </button>
-      </div>
-      <div id="hiv-status" class="hi-vocab-status"></div>
+    const badgeText = sourceLabel(data.source, data.fromCache);
+    const canSaveSentence = isSentence && String(data.word || '').length <= 80;
 
-      <!-- Pop-up Modal bên trong panel: Step 1 Folder -> Step 2 Topic -> Step 3 Test -> Step 4 Passage -->
+    if (isSentence) {
+      const headingLabel = data.targetLang === 'en' ? 'Dịch Việt → Anh' : 'Dịch câu nhanh';
+      panel.innerHTML = `
+        <div class="hi-vocab-panel-header">
+          <div class="hi-vocab-header-left">
+            <h3 id="hiv-word" style="font-size:15px">${esc(headingLabel)}</h3>
+            <div class="hi-vocab-meta-row">
+              <span id="hiv-source" class="hi-vocab-source-pill" style="${badgeText ? '' : 'display:none'}">${esc(badgeText)}</span>
+            </div>
+          </div>
+          <div class="hi-vocab-header-right">
+            <button id="hiv-audio" class="hi-vocab-audio-btn" title="Nghe đọc">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+            </button>
+            <button id="hiv-close" class="hi-vocab-panel-close" title="Đóng">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="hi-vocab-body-scroll">
+          <div id="hiv-orig" class="hi-vocab-sentence-orig">${esc(data.word)}</div>
+          <div id="hiv-meaning" class="hi-vocab-sentence-trans${isLoading && !data.meaning ? ' hi-vocab-loading-pulse' : ''}">${esc(data.meaning || 'Đang dịch...')}</div>
+        </div>
+        <div class="hi-vocab-actions">
+          <button id="hiv-copy" class="hi-vocab-copy-btn" type="button" ${data.meaning ? '' : 'disabled'}>Sao chép bản dịch</button>
+          ${canSaveSentence ? `<button id="hiv-open-save" class="hi-vocab-add" type="button" ${data.meaning ? '' : 'disabled'}>Lưu vào app</button>` : ''}
+        </div>
+        <div id="hiv-status" class="hi-vocab-status"></div>
+        ${buildSaveModalMarkup()}
+      `;
+    } else {
+      panel.innerHTML = `
+        <div class="hi-vocab-panel-header">
+          <div class="hi-vocab-header-left">
+            <h3 id="hiv-word">${esc(data.word)}</h3>
+            <div class="hi-vocab-meta-row">
+              <span id="hiv-pos" class="hi-vocab-pos-pill" style="${data.pos ? '' : 'display:none'}">${esc(data.pos || '')}${data.cefr ? ` · ${esc(data.cefr)}` : ''}</span>
+              <span id="hiv-phonetic" class="hi-vocab-muted">${esc(data.phonetic || '')}</span>
+              <span id="hiv-source" class="hi-vocab-source-pill" style="${badgeText ? '' : 'display:none'}">${esc(badgeText)}</span>
+            </div>
+          </div>
+          <div class="hi-vocab-header-right">
+            <button id="hiv-audio" class="hi-vocab-audio-btn" title="Nghe phát âm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+            </button>
+            <button id="hiv-close" class="hi-vocab-panel-close" title="Đóng">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="hi-vocab-body-scroll">
+          <div id="hiv-meaning" class="hi-vocab-meaning${isLoading && !data.meaning ? ' hi-vocab-loading-pulse' : ''}">${esc(data.meaning || 'Đang tra nghĩa...')}</div>
+          <div id="hiv-senses" class="hi-vocab-senses"></div>
+          <div id="hiv-example" class="hi-vocab-example" style="${data.example ? '' : 'display:none'}">${esc(data.example || '')}</div>
+        </div>
+        <div class="hi-vocab-actions">
+          <button id="hiv-open-save" class="hi-vocab-add" type="button" ${data.meaning ? '' : 'disabled'}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            Lưu từ vào app
+          </button>
+        </div>
+        <div id="hiv-status" class="hi-vocab-status"></div>
+        ${buildSaveModalMarkup()}
+      `;
+    }
+
+    root.appendChild(panel);
+    ensureRoot();
+    positionPanel(rect, isSentence);
+    renderSenses(data);
+
+    const audioBtn    = panel.querySelector('#hiv-audio');
+    const closeBtn    = panel.querySelector('#hiv-close');
+    const copyBtn     = panel.querySelector('#hiv-copy');
+    const openSaveBtn = panel.querySelector('#hiv-open-save');
+
+    audioBtn.onclick = () => {
+      if (!current) return;
+      if (current.mode === 'sentence' && current.targetLang === 'en' && current.meaning) {
+        speakWord(current.meaning, null, null, 'en-US');
+      } else {
+        speakWord(current.word, current.audioEl, current.audioUrl, 'en-US');
+      }
+    };
+    closeBtn.onclick = () => closePanel();
+
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        if (!current?.meaning) return;
+        try {
+          await navigator.clipboard.writeText(current.meaning);
+          copyBtn.textContent = 'Đã chép ✓';
+          setTimeout(() => { if (copyBtn) copyBtn.textContent = 'Sao chép bản dịch'; }, 1500);
+        } catch (_) {}
+      };
+    }
+
+    wireSaveModal(panel, openSaveBtn);
+  }
+
+  function buildSaveModalMarkup() {
+    return `
       <div id="hiv-modal" class="hi-vocab-modal" style="display:none">
         <div class="hi-vocab-modal-header">
           <button id="hiv-modal-back" class="hi-vocab-modal-back" type="button" style="display:none" title="Quay lại">
@@ -321,22 +509,27 @@
           </button>
         </div>
         <div class="hi-vocab-modal-body">
-          <!-- Step 1: Thư mục -->
           <div id="hiv-step-folders">
-            <div class="hi-vocab-step-hint">Chọn thư mục để xem các chủ đề:</div>
+            <div class="hi-vocab-step-hint">Thư mục của bạn (chỉ lưu vào chủ đề bạn tạo):</div>
             <div id="hiv-folder-list" class="hi-vocab-picker-list"></div>
+            <button id="hiv-toggle-create" class="hi-vocab-create-toggle" type="button" style="display:none">+ Tạo thư mục / chủ đề mới</button>
+            <div id="hiv-create-form" class="hi-vocab-create-form" style="display:none">
+              <input id="hiv-new-folder" type="text" maxlength="60" placeholder="Tên thư mục (mặc định: Từ vựng của tôi)" />
+              <input id="hiv-new-topic" type="text" maxlength="80" placeholder="Tên chủ đề mới (vd: Từ vựng đọc báo)" />
+              <div class="hi-vocab-create-actions">
+                <button id="hiv-create-cancel" class="hi-vocab-create-cancel" type="button">Hủy</button>
+                <button id="hiv-create-submit" class="hi-vocab-create-submit" type="button">Tạo &amp; Chọn</button>
+              </div>
+            </div>
           </div>
-          <!-- Step 2: Chủ đề -->
           <div id="hiv-step-topics" style="display:none">
             <div class="hi-vocab-step-hint" id="hiv-topic-step-hint">Chọn chủ đề:</div>
             <div id="hiv-topic-list" class="hi-vocab-picker-list"></div>
           </div>
-          <!-- Step 3: Test -->
           <div id="hiv-step-tests" style="display:none">
             <div class="hi-vocab-step-hint" id="hiv-test-step-hint">Chọn bài test:</div>
             <div id="hiv-test-list" class="hi-vocab-picker-list"></div>
           </div>
-          <!-- Step 4: Passage -->
           <div id="hiv-step-passages" style="display:none">
             <div class="hi-vocab-step-hint" id="hiv-passage-step-hint">Chọn passage để lưu từ:</div>
             <div id="hiv-passage-list" class="hi-vocab-picker-list"></div>
@@ -344,43 +537,41 @@
         </div>
         <div id="hiv-modal-status" class="hi-vocab-modal-status" style="display:none"></div>
       </div>`;
+  }
 
-    root.appendChild(panel);
+  function wireSaveModal(panelEl, openSaveBtn) {
+    if (!openSaveBtn) return;
+    const modalEl         = panelEl.querySelector('#hiv-modal');
+    const modalBackBtn    = panelEl.querySelector('#hiv-modal-back');
+    const modalBackLabel  = panelEl.querySelector('#hiv-modal-back-label');
+    const modalRefreshBtn = panelEl.querySelector('#hiv-modal-refresh');
+    const modalCloseBtn   = panelEl.querySelector('#hiv-modal-close');
+    const modalTitle      = panelEl.querySelector('#hiv-modal-title');
+    const modalSubtitle   = panelEl.querySelector('#hiv-modal-subtitle');
+    const stepFolders     = panelEl.querySelector('#hiv-step-folders');
+    const stepTopics      = panelEl.querySelector('#hiv-step-topics');
+    const stepTests       = panelEl.querySelector('#hiv-step-tests');
+    const stepPassages    = panelEl.querySelector('#hiv-step-passages');
+    const folderListEl    = panelEl.querySelector('#hiv-folder-list');
+    const toggleCreateBtn = panelEl.querySelector('#hiv-toggle-create');
+    const createFormEl    = panelEl.querySelector('#hiv-create-form');
+    const newFolderInput  = panelEl.querySelector('#hiv-new-folder');
+    const newTopicInput   = panelEl.querySelector('#hiv-new-topic');
+    const createSubmitBtn = panelEl.querySelector('#hiv-create-submit');
+    const createCancelBtn = panelEl.querySelector('#hiv-create-cancel');
+    const topicListEl     = panelEl.querySelector('#hiv-topic-list');
+    const testListEl      = panelEl.querySelector('#hiv-test-list');
+    const passageListEl   = panelEl.querySelector('#hiv-passage-list');
+    const modalStatus     = panelEl.querySelector('#hiv-modal-status');
 
-    const audioBtn         = panel.querySelector('#hiv-audio');
-    const closeBtn         = panel.querySelector('#hiv-close');
-    const openSaveBtn      = panel.querySelector('#hiv-open-save');
-    const statusEl         = panel.querySelector('#hiv-status');
-    const modalEl          = panel.querySelector('#hiv-modal');
-    const modalBackBtn     = panel.querySelector('#hiv-modal-back');
-    const modalBackLabel   = panel.querySelector('#hiv-modal-back-label');
-    const modalRefreshBtn  = panel.querySelector('#hiv-modal-refresh');
-    const modalCloseBtn    = panel.querySelector('#hiv-modal-close');
-    const modalTitle       = panel.querySelector('#hiv-modal-title');
-    const modalSubtitle    = panel.querySelector('#hiv-modal-subtitle');
-    const stepFolders      = panel.querySelector('#hiv-step-folders');
-    const stepTopics       = panel.querySelector('#hiv-step-topics');
-    const stepTests        = panel.querySelector('#hiv-step-tests');
-    const stepPassages     = panel.querySelector('#hiv-step-passages');
-    const folderListEl     = panel.querySelector('#hiv-folder-list');
-    const topicListEl      = panel.querySelector('#hiv-topic-list');
-    const testListEl       = panel.querySelector('#hiv-test-list');
-    const passageListEl    = panel.querySelector('#hiv-passage-list');
-    const modalStatus      = panel.querySelector('#hiv-modal-status');
+    let currentStep       = 'folder';
+    let currentFolder     = null;
+    let currentTopic      = null;
+    const topicTestsCache = new Map();
 
-    let currentStep        = 'folder'; // 'folder' | 'topic' | 'test' | 'passage'
-    let currentFolder      = null;
-    let currentTopic       = null;
-    let currentTest        = null;
-    const topicTestsCache  = new Map();
-
-    audioBtn.onclick = () => speakWord(current.word, current.audioEl, current.audioUrl);
-    closeBtn.onclick = () => closePanel();
-
-    // Eagerly prefetch topics ngầm
+    // Prefetch topics in background if user already logged in
     getTopicsData().catch(() => {});
 
-    // Modal navigation
     modalCloseBtn.onclick = () => {
       modalEl.style.display = 'none';
       modalStatus.style.display = 'none';
@@ -392,17 +583,12 @@
         invalidateTopicsCache();
         try {
           await getTopicsData(true);
-          if (currentStep === 'topic' && currentFolder) {
-            selectFolder(currentFolder);
-          } else {
-            renderFolderStep();
-          }
+          if (currentStep === 'topic' && currentFolder) selectFolder(currentFolder);
+          else renderFolderStep();
         } catch (err) {
-          if (modalStatus) {
-            modalStatus.style.display = 'block';
-            modalStatus.style.color = '#ba4b29';
-            modalStatus.textContent = err?.message || 'Không thể làm mới danh sách.';
-          }
+          modalStatus.style.display = 'block';
+          modalStatus.style.color = '#BF4D2C';
+          modalStatus.textContent = err?.message || 'Không thể làm mới danh sách.';
         } finally {
           setTimeout(() => modalRefreshBtn.classList.remove('is-refreshing'), 400);
         }
@@ -410,10 +596,6 @@
     }
 
     modalBackBtn.onclick = () => {
-      handleModalBack();
-    };
-
-    function handleModalBack() {
       if (currentStep === 'passage') {
         const tests = topicTestsCache.get(currentTopic?.id) || [];
         renderTestStep(currentTopic, tests);
@@ -422,44 +604,93 @@
       } else {
         renderFolderStep();
       }
+    };
+
+    function openCreateForm(prefillFolder = '') {
+      if (!createFormEl) return;
+      createFormEl.style.display = 'grid';
+      if (toggleCreateBtn) toggleCreateBtn.style.display = 'none';
+      if (newFolderInput && !newFolderInput.value) newFolderInput.value = prefillFolder || 'Từ vựng của tôi';
+      if (newTopicInput) newTopicInput.focus();
+    }
+
+    function closeCreateForm() {
+      if (!createFormEl) return;
+      createFormEl.style.display = 'none';
+      if (toggleCreateBtn && cachedFoldersMap) toggleCreateBtn.style.display = 'flex';
+    }
+
+    if (toggleCreateBtn) toggleCreateBtn.onclick = () => openCreateForm(currentFolder || '');
+    if (createCancelBtn) createCancelBtn.onclick = () => closeCreateForm();
+    if (createSubmitBtn) {
+      createSubmitBtn.onclick = async () => {
+        const category = String(newFolderInput?.value || '').trim() || 'Từ vựng của tôi';
+        const name = String(newTopicInput?.value || '').trim();
+        if (!name) {
+          modalStatus.style.display = 'block';
+          modalStatus.style.color = '#BF4D2C';
+          modalStatus.textContent = 'Vui lòng nhập tên chủ đề mới.';
+          newTopicInput?.focus();
+          return;
+        }
+        createSubmitBtn.disabled = true;
+        createSubmitBtn.textContent = 'Đang tạo...';
+        modalStatus.style.display = 'block';
+        modalStatus.style.color = '#4D6B53';
+        modalStatus.textContent = 'Đang tạo chủ đề cá nhân...';
+        const res = await send('create-app-topic', { name, category });
+        createSubmitBtn.disabled = false;
+        createSubmitBtn.textContent = 'Tạo & Chọn';
+        if (!res?.ok || !res.topic) {
+          modalStatus.style.color = '#BF4D2C';
+          modalStatus.textContent = res?.error || 'Không tạo được chủ đề mới.';
+          return;
+        }
+        if (newTopicInput) newTopicInput.value = '';
+        invalidateTopicsCache();
+        await getTopicsData(true).catch(() => {});
+        closeCreateForm();
+        modalStatus.style.display = 'none';
+        selectTopic({ id: res.topic.id, name: res.topic.name });
+      };
     }
 
     function renderFolderStep() {
-      currentStep   = 'folder';
+      currentStep = 'folder';
       currentFolder = null;
-      currentTopic  = null;
-      currentTest   = null;
+      currentTopic = null;
 
-      modalBackBtn.style.display   = 'none';
-      modalTitle.textContent       = 'Chọn thư mục';
-      modalSubtitle.textContent    = current?.word ? `Từ: "${current.word}"` : 'Lưu vào bộ từ vựng';
-      stepFolders.style.display    = 'block';
-      stepTopics.style.display     = 'none';
-      stepTests.style.display      = 'none';
-      stepPassages.style.display   = 'none';
-      modalStatus.style.display    = 'none';
+      modalBackBtn.style.display = 'none';
+      modalTitle.textContent     = 'Thư mục của bạn';
+      modalSubtitle.textContent  = current?.word ? `Lưu từ: "${current.word}"` : 'Lưu vào bộ từ vựng cá nhân';
+      stepFolders.style.display  = 'block';
+      stepTopics.style.display   = 'none';
+      stepTests.style.display    = 'none';
+      stepPassages.style.display = 'none';
+      modalStatus.style.display  = 'none';
+      closeCreateForm();
 
       if (!cachedFoldersMap) {
-        folderListEl.innerHTML = '<div class="hi-vocab-loading">Đang tải danh sách thư mục...</div>';
+        if (toggleCreateBtn) toggleCreateBtn.style.display = 'none';
+        folderListEl.innerHTML = '<div class="hi-vocab-loading">Đang tải thư mục của bạn...</div>';
         getTopicsData().then(() => renderFolderStep()).catch(err => {
           folderListEl.innerHTML = `<div class="hi-vocab-error">${esc(err.message)}</div>`;
-          if (err.message.includes('đăng nhập') || err.message.includes('Chưa đăng nhập')) {
-            folderListEl.innerHTML += `<div style="margin-top:8px;text-align:center"><a href="${APP_URL}/#login" target="_blank" style="color:#0b6b91;font-weight:700;text-decoration:underline">Mở app để đăng nhập</a></div>`;
+          if (err.message.includes('đăng nhập')) {
+            folderListEl.innerHTML += `<div style="margin-top:8px;text-align:center"><a href="${APP_URL}/#login" target="_blank" style="color:#D95D39;font-weight:800;text-decoration:underline">Mở HiVocab để đăng nhập</a></div>`;
           }
         });
         return;
       }
 
-      const folderNames = Object.keys(cachedFoldersMap).sort((a, b) => {
-        if (a.toLowerCase() === 'cam') return -1;
-        if (b.toLowerCase() === 'cam') return 1;
-        if (a.toLowerCase() === 'ielts') return -1;
-        if (b.toLowerCase() === 'ielts') return 1;
-        return a.localeCompare(b, 'vi');
-      });
+      if (toggleCreateBtn) toggleCreateBtn.style.display = 'flex';
+      const folderNames = Object.keys(cachedFoldersMap).sort((a, b) => a.localeCompare(b, 'vi'));
 
       if (!folderNames.length) {
-        folderListEl.innerHTML = '<div class="hi-vocab-loading">Chưa có thư mục nào</div>';
+        folderListEl.innerHTML = `
+          <div class="hi-vocab-empty-topics">
+            <strong>Bạn chưa có thư mục/chủ đề riêng nào</strong>
+            Bộ từ gốc của app được bảo vệ không cho chỉnh sửa trực tiếp. Hãy tạo chủ đề của riêng bạn để bắt đầu lưu từ nhé!
+          </div>`;
         return;
       }
 
@@ -479,21 +710,19 @@
     }
 
     function selectFolder(folderName) {
-      currentStep   = 'topic';
+      currentStep = 'topic';
       currentFolder = folderName;
-      currentTopic  = null;
-      currentTest   = null;
+      currentTopic = null;
 
-      modalBackBtn.style.display   = 'inline-flex';
+      modalBackBtn.style.display = 'inline-flex';
       if (modalBackLabel) modalBackLabel.textContent = 'Thư mục';
-
-      modalTitle.textContent       = folderName;
-      modalSubtitle.textContent    = 'Chọn chủ đề';
-      stepFolders.style.display    = 'none';
-      stepTopics.style.display     = 'block';
-      stepTests.style.display      = 'none';
-      stepPassages.style.display   = 'none';
-      modalStatus.style.display    = 'none';
+      modalTitle.textContent     = folderName;
+      modalSubtitle.textContent  = 'Chọn chủ đề';
+      stepFolders.style.display  = 'none';
+      stepTopics.style.display   = 'block';
+      stepTests.style.display    = 'none';
+      stepPassages.style.display = 'none';
+      modalStatus.style.display  = 'none';
 
       const topicsInFolder = cachedFoldersMap?.[folderName] || [];
       if (!topicsInFolder.length) {
@@ -513,18 +742,14 @@
 
       topicListEl.querySelectorAll('.hi-vocab-picker-item').forEach((btn, idx) => {
         const topicObj = topicsInFolder[idx];
-        btn.onclick = () => {
-          if (topicObj) selectTopic({ id: topicObj.id, name: topicObj.name });
-        };
+        btn.onclick = () => { if (topicObj) selectTopic({ id: topicObj.id, name: topicObj.name }); };
       });
     }
 
     async function selectTopic(topic) {
       currentTopic = topic;
-      currentTest  = null;
-
       modalStatus.style.display = 'block';
-      modalStatus.style.color   = '#0b6b91';
+      modalStatus.style.color   = '#4D6B53';
       modalStatus.textContent   = 'Đang kiểm tra cấu trúc đề thi...';
 
       const topicBtns = topicListEl.querySelectorAll('.hi-vocab-picker-item');
@@ -534,11 +759,7 @@
       if (tests === undefined) {
         try {
           const res = await send('get-topic-tests', { topicId: topic.id });
-          if (res?.ok && res.data?.hasTests) {
-            tests = res.data.tests || [];
-          } else {
-            tests = [];
-          }
+          tests = (res?.ok && res.data?.hasTests) ? (res.data.tests || []) : [];
         } catch (_) {
           tests = [];
         }
@@ -548,32 +769,21 @@
       topicBtns.forEach(b => { b.style.pointerEvents = ''; b.style.opacity = ''; });
       modalStatus.style.display = 'none';
 
-      if (tests && tests.length > 0) {
-        renderTestStep(topic, tests);
-      } else {
-        saveWordToTopic(topic.id, topic.name, null);
-      }
+      if (tests && tests.length > 0) renderTestStep(topic, tests);
+      else saveWordToTopic(topic.id, topic.name, null);
     }
 
     function renderTestStep(topic, tests) {
       currentStep = 'test';
-      currentTest = null;
-
-      modalBackBtn.style.display   = 'inline-flex';
+      modalBackBtn.style.display = 'inline-flex';
       if (modalBackLabel) modalBackLabel.textContent = 'Chủ đề';
-
-      modalTitle.textContent       = topic.name;
-      modalSubtitle.textContent    = 'Chọn bài Test';
-      stepFolders.style.display    = 'none';
-      stepTopics.style.display     = 'none';
-      stepTests.style.display      = 'block';
-      stepPassages.style.display   = 'none';
-      modalStatus.style.display    = 'none';
-
-      if (!tests.length) {
-        testListEl.innerHTML = '<div class="hi-vocab-loading">Chưa có bài test nào</div>';
-        return;
-      }
+      modalTitle.textContent     = topic.name;
+      modalSubtitle.textContent  = 'Chọn bài Test';
+      stepFolders.style.display  = 'none';
+      stepTopics.style.display   = 'none';
+      stepTests.style.display    = 'block';
+      stepPassages.style.display = 'none';
+      modalStatus.style.display  = 'none';
 
       testListEl.innerHTML = tests.map((t, idx) => `
         <button type="button" class="hi-vocab-picker-item" data-test-idx="${idx}">
@@ -586,30 +796,22 @@
       `).join('');
 
       testListEl.querySelectorAll('.hi-vocab-picker-item').forEach((btn, idx) => {
-        const test = tests[idx];
-        btn.onclick = () => selectTest(test);
+        btn.onclick = () => renderPassageStep(tests[idx]);
       });
     }
 
-    function selectTest(test) {
-      if (!test) return;
-      currentTest = test;
-      renderPassageStep(test);
-    }
-
     function renderPassageStep(test) {
+      if (!test) return;
       currentStep = 'passage';
-
-      modalBackBtn.style.display   = 'inline-flex';
+      modalBackBtn.style.display = 'inline-flex';
       if (modalBackLabel) modalBackLabel.textContent = 'Test';
-
-      modalTitle.textContent       = `${currentTopic.name} · ${test.name}`;
-      modalSubtitle.textContent    = 'Chọn passage để lưu từ';
-      stepFolders.style.display    = 'none';
-      stepTopics.style.display     = 'none';
-      stepTests.style.display      = 'none';
-      stepPassages.style.display   = 'block';
-      modalStatus.style.display    = 'none';
+      modalTitle.textContent     = `${currentTopic.name} · ${test.name}`;
+      modalSubtitle.textContent  = 'Chọn passage để lưu từ';
+      stepFolders.style.display  = 'none';
+      stepTopics.style.display   = 'none';
+      stepTests.style.display    = 'none';
+      stepPassages.style.display = 'block';
+      modalStatus.style.display  = 'none';
 
       const passages = test.passages || [];
       if (!passages.length) {
@@ -637,13 +839,9 @@
 
     async function saveWordToTopic(topicId, topicName, passageId = null, passageTitle = null, testName = null) {
       if (!current || !topicId) return;
-
-      const targetLabel = passageTitle
-        ? `${topicName} · ${testName} · ${passageTitle}`
-        : topicName;
-
+      const targetLabel = passageTitle ? `${topicName} · ${testName} · ${passageTitle}` : topicName;
       modalStatus.style.display = 'block';
-      modalStatus.style.color   = '#0b6b91';
+      modalStatus.style.color   = '#4D6B53';
       modalStatus.textContent   = `Đang lưu vào "${targetLabel}"...`;
 
       const allBtns = modalEl.querySelectorAll('.hi-vocab-picker-item');
@@ -652,21 +850,18 @@
       const payload = {
         topicId,
         word:            current.word,
-        phonetic:        current.phonetic,
+        phonetic:        current.phonetic || '',
         meaning:         current.meaning,
-        exampleSentence: current.example,
+        exampleSentence: current.example || '',
       };
       if (passageId) payload.passageId = passageId;
 
       const response = await send('add-to-app', payload);
-
       if (response?.ok) {
-        showSuccessAnimation(current.word, targetLabel, () => {
-          closePanel();
-        });
+        showSuccessAnimation(current.word, targetLabel, () => closePanel());
       } else {
         allBtns.forEach(b => { b.style.pointerEvents = ''; b.style.opacity = ''; });
-        modalStatus.style.color = '#ba4b29';
+        modalStatus.style.color = '#BF4D2C';
         modalStatus.textContent = response?.error || 'Không lưu được từ.';
       }
     }
@@ -674,105 +869,296 @@
     openSaveBtn.onclick = () => {
       if (!current?.meaning) return;
       modalEl.style.display = 'flex';
-      if (Date.now() - cachedTopicsTime > TOPICS_CACHE_TTL) {
-        invalidateTopicsCache();
-      }
+      if (Date.now() - cachedTopicsTime > TOPICS_CACHE_TTL) invalidateTopicsCache();
       renderFolderStep();
     };
   }
 
-  // ── Cập nhật panel sau khi lookup xong ────────────────────────────────────
-  function updatePanel(result) {
-    if (!panel) return;
+  function renderSenses(result) {
+    if (!panel || result?.mode === 'sentence') return;
+    const sensesEl = panel.querySelector('#hiv-senses');
+    if (!sensesEl) return;
+    const senses = Array.isArray(result.senses) ? result.senses : [];
+    if (!senses.length) {
+      sensesEl.innerHTML = '';
+      return;
+    }
+    sensesEl.innerHTML = senses
+      .slice(0, 3)
+      .map((s) => `<div class="hi-vocab-sense-row"><span class="hi-vocab-sense-pos">${esc(s.pos)}</span>${esc((s.terms || []).join(', '))}</div>`)
+      .join('');
+  }
+
+  function updatePanel(result, isFinal = false) {
+    if (!panel || !result) return;
     const wordEl      = panel.querySelector('#hiv-word');
+    const posEl       = panel.querySelector('#hiv-pos');
     const phoneticEl  = panel.querySelector('#hiv-phonetic');
+    const sourceEl    = panel.querySelector('#hiv-source');
     const meaningEl   = panel.querySelector('#hiv-meaning');
     const exampleEl   = panel.querySelector('#hiv-example');
     const openSaveBtn = panel.querySelector('#hiv-open-save');
+    const copyBtn     = panel.querySelector('#hiv-copy');
 
-    if (wordEl)     wordEl.textContent    = result.word;
+    const badge = sourceLabel(result.source, result.fromCache);
+    if (sourceEl) {
+      sourceEl.textContent = badge;
+      sourceEl.style.display = badge ? 'inline-block' : 'none';
+    }
+
+    if (result.mode === 'sentence') {
+      if (wordEl) wordEl.textContent = result.targetLang === 'en' ? 'Dịch Việt → Anh' : 'Dịch câu nhanh';
+      if (meaningEl) {
+        meaningEl.classList.remove('hi-vocab-loading-pulse');
+        meaningEl.textContent = result.meaning || (isFinal ? 'Không dịch được đoạn này. Vui lòng thử lại.' : 'Đang dịch...');
+      }
+      if (copyBtn && result.meaning) copyBtn.disabled = false;
+      if (openSaveBtn && result.meaning) openSaveBtn.disabled = false;
+      return;
+    }
+
+    if (wordEl && result.word) wordEl.textContent = result.word;
+    if (posEl) {
+      const posTxt = `${result.pos || ''}${result.cefr ? (result.pos ? ` · ${result.cefr}` : result.cefr) : ''}`;
+      posEl.textContent = posTxt;
+      posEl.style.display = posTxt ? 'inline-block' : 'none';
+    }
     if (phoneticEl) phoneticEl.textContent = result.phonetic || '';
-    if (meaningEl)  meaningEl.textContent  = result.meaning  || 'Không tìm thấy nghĩa';
+
+    if (meaningEl) {
+      if (result.meaning) {
+        meaningEl.classList.remove('hi-vocab-loading-pulse');
+        meaningEl.textContent = result.meaning;
+      } else if (isFinal) {
+        meaningEl.classList.remove('hi-vocab-loading-pulse');
+        meaningEl.textContent = 'Không tìm thấy nghĩa cho từ này.';
+      }
+    }
+
+    renderSenses(result);
 
     if (exampleEl) {
-      if (result.hasRealExample) {
-        exampleEl.textContent = result.example;
-      } else {
-        // Chưa có ví dụ thực → báo đang tạo (Groq sẽ điền sau)
+      if (result.example && isEnglishExample(result.example)) {
+        exampleEl.style.display = 'block';
+        exampleEl.innerHTML = `${esc(result.example)}${result.exampleVi ? `<span class="hi-vocab-example-vi">${esc(result.exampleVi)}</span>` : ''}`;
+      } else if (isFinal && result.meaning && !result.hasRealExample) {
+        exampleEl.style.display = 'block';
         exampleEl.textContent = 'Đang tạo câu ví dụ...';
       }
     }
 
-    if (openSaveBtn && result.meaning) {
-      openSaveBtn.disabled = false;
-    }
+    if (openSaveBtn && result.meaning) openSaveBtn.disabled = false;
   }
 
-  // ── Cập nhật câu ví dụ từ Groq (non-blocking) ─────────────────────────────
-  function applyGeneratedExample(key, sentence) {
-    if (!sentence) return;
-    // Cập nhật cache
-    const cached = lookupCache.get(key);
+  function applyGeneratedExample(cacheKey, seq, sentence) {
+    if (!sentence || seq !== activeLookupSeq) return;
+    const cached = lookupCache.get(cacheKey);
     if (cached) { cached.example = sentence; cached.hasRealExample = true; }
-    if (current) current.example = sentence;
-    // Cập nhật UI nếu panel vẫn mở
+    if (current) { current.example = sentence; current.hasRealExample = true; }
     if (panel) {
       const exEl = panel.querySelector('#hiv-example');
-      if (exEl) exEl.textContent = sentence;
+      if (exEl) {
+        exEl.style.display = 'block';
+        exEl.textContent = sentence;
+      }
     }
   }
 
-  // ── FAB click ─────────────────────────────────────────────────────────────
-  document.addEventListener('mouseup', event => {
-    if (root.contains(event.target)) return;
-    const term = String(getSelection()?.toString() || '').trim().replace(/\s+/g, ' ');
-    if (!term || term.length > 80) { removeFab(); return; }
+  // ── Smart Selection & Floating FAB Detection ──────────────────────────────
+  function isEditablePassword() {
+    const el = document.activeElement;
+    return el && el.tagName === 'INPUT' && String(el.type || '').toLowerCase() === 'password';
+  }
 
-    const selection = getSelection();
-    if (!selection.rangeCount) return;
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
-    if (!rect.width && !rect.height) return;
+  function getSelectedTextAndRect(pointerEvt = null) {
+    if (isEditablePassword()) return null;
 
+    // 1. Standard DOM Selection
+    const sel = window.getSelection ? window.getSelection() : null;
+    const rawFromSel = String(sel?.toString() || '').trim().replace(/\s+/g, ' ');
+    if (rawFromSel && rawFromSel.length <= MAX_SELECT_LEN && sel && sel.rangeCount > 0) {
+      const range = sel.getRangeAt(0);
+      let rect = range.getBoundingClientRect();
+      if (!rect || (!rect.width && !rect.height)) {
+        const rects = range.getClientRects ? range.getClientRects() : null;
+        if (rects && rects.length > 0) rect = rects[rects.length - 1];
+      }
+      if (!rect || (!rect.width && !rect.height)) {
+        const px = pointerEvt?.clientX ?? lastPointerX;
+        const py = pointerEvt?.clientY ?? lastPointerY;
+        if (px || py) rect = { left: px, right: px, top: py, bottom: py, width: 1, height: 1 };
+      }
+      if (rect && (rect.width || rect.height)) {
+        return { rawSel: rawFromSel, rect };
+      }
+    }
+
+    // 2. Fallback: selection inside <input> or <textarea>
+    const el = document.activeElement;
+    if (el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|url|email|tel|)$/i.test(el.type || 'text')))) {
+      const start = typeof el.selectionStart === 'number' ? el.selectionStart : 0;
+      const end   = typeof el.selectionEnd === 'number' ? el.selectionEnd : 0;
+      if (end > start) {
+        const val = String(el.value || '').slice(start, end).trim().replace(/\s+/g, ' ');
+        if (val && val.length <= MAX_SELECT_LEN) {
+          const elRect = el.getBoundingClientRect();
+          const px = (pointerEvt?.clientX ?? lastPointerX) || elRect.right;
+          const py = (pointerEvt?.clientY ?? lastPointerY) || elRect.bottom;
+          return {
+            rawSel: val,
+            rect: { left: px - 12, right: px, top: py - 16, bottom: py, width: 12, height: 16 },
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  function showFabForSelection(pointerEvt = null) {
+    if (!fabEnabled) return;
+    if (!IS_TOP_FRAME && (window.innerWidth < 220 || window.innerHeight < 140)) return;
+    if (pointerEvt && isInsideClipper(pointerEvt)) return;
+
+    const hit = getSelectedTextAndRect(pointerEvt);
+    if (!hit) { removeFab(); return; }
+
+    const { rawSel, rect } = hit;
+    const info = classifyQuick(rawSel);
+    ensureRoot();
     removeFab();
+
     fab = document.createElement('button');
+    fab.type = 'button';
     fab.className = 'hi-vocab-fab';
-    fab.title     = 'Tra và lưu từ';
-    fab.innerHTML = `<img src="${chrome.runtime.getURL('logo-mark.svg')}" alt="Hi" />`;
-    fab.style.left = `${Math.min(Math.max(8, rect.right - 18), innerWidth  - 48)}px`;
-    fab.style.top  = `${Math.min(Math.max(8, rect.bottom + 8), innerHeight - 48)}px`;
+    fab.title     = info.mode === 'sentence' ? 'Dịch câu nhanh (HiVocab)' : 'Tra & lưu từ (HiVocab)';
+
+    const img = document.createElement('img');
+    img.src = chrome.runtime.getURL('mascot.webp');
+    img.alt = 'Hi';
+    img.onerror = () => {
+      img.remove();
+      const span = document.createElement('span');
+      span.className = 'hi-vocab-fab-fallback';
+      span.textContent = 'Hi';
+      fab?.appendChild(span);
+    };
+    fab.appendChild(img);
+
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 768;
+    const anchorRight = Number.isFinite(rect.right) && rect.right > 0 ? rect.right : (pointerEvt?.clientX ?? lastPointerX);
+    const anchorBottom = Number.isFinite(rect.bottom) && rect.bottom > 0 ? rect.bottom : (pointerEvt?.clientY ?? lastPointerY);
+    fab.style.left = `${Math.min(Math.max(8, anchorRight - 14), Math.max(8, vw - 52))}px`;
+    fab.style.top  = `${Math.min(Math.max(8, anchorBottom + 8), Math.max(8, vh - 52))}px`;
+
+    lastFabAt = Date.now();
+    lastFabScrollY = window.scrollY || 0;
     root.appendChild(fab);
 
-    fab.onclick = async () => {
-      const panelX = rect.right - 18;
-      const panelY = rect.bottom + 52;
-      const cacheKey = term.trim().toLowerCase();
+    fab.addEventListener('mousedown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
 
-      // Cache hit → hiện ngay, 0ms delay
+    fab.onclick = (e) => {
+      e.stopPropagation();
+      const term = info.text;
+      const cacheKey = `${info.mode}:${term.toLowerCase()}`;
+      removeFab();
+
+      // Local tab RAM cache hit -> 0ms instant!
       if (lookupCache.has(cacheKey)) {
-        showPanel(panelX, panelY, lookupCache.get(cacheKey));
-        removeFab();
+        abortActiveLookup();
+        showPanel(rect, { ...lookupCache.get(cacheKey), fromCache: true }, false);
         return;
       }
 
-      // Hiện panel NGAY với placeholder, không block UI
-      showPanel(panelX, panelY, { word: term, phonetic: '', meaning: '', example: '', audioUrl: null, audioEl: null, hasRealExample: false, isPhrase: term.includes(' ') });
-      removeFab();
+      abortActiveLookup();
+      const mySeq = activeLookupSeq;
 
-      // Lookup song song (DeepL + FreeDict)
-      const result = await lookup(term);
-      current = result;
-      updatePanel(result);
+      // Show panel IMMEDIATELY with skeleton placeholder
+      const placeholder = {
+        mode: info.mode,
+        word: term,
+        phonetic: '',
+        pos: '',
+        meaning: '',
+        senses: [],
+        example: '',
+        audioUrl: null,
+        audioEl: null,
+        hasRealExample: false,
+        isPhrase: term.includes(' '),
+        source: '',
+        targetLang: info.isVietnamese ? 'en' : 'vi',
+      };
+      showPanel(rect, placeholder, true);
 
-      // Nếu FreeDict không có ví dụ → dùng Groq tạo (non-blocking, ~500ms)
-      if (!result.hasRealExample) {
-        generateExample(term, result.isPhrase).then(sentence => {
-          const fallback = result.isPhrase
-            ? `She said "${result.word}" to encourage her friend.`
-            : `She learned how to use "${result.word}" in a sentence today.`;
-          applyGeneratedExample(cacheKey, sentence || fallback);
-        });
-      }
+      // Stream partial updates live (~350-550ms first paint!)
+      startStreamingLookup(
+        term,
+        mySeq,
+        (partialData) => {
+          if (mySeq !== activeLookupSeq) return;
+          current = { ...current, ...partialData };
+          updatePanel(current, false);
+          positionPanel(rect, current.mode === 'sentence');
+        },
+        (finalData) => {
+          if (mySeq !== activeLookupSeq) return;
+          if (finalData) {
+            current = { ...current, ...finalData };
+            if (current.meaning) lookupCache.set(cacheKey, current);
+          }
+          updatePanel(current, true);
+          positionPanel(rect, current.mode === 'sentence');
+
+          // Only generate example sentence for WORD mode (never for sentences!)
+          if (current.mode === 'word' && current.meaning && !current.hasRealExample) {
+            generateExample(current.word, current.isPhrase).then(sentence => {
+              if (mySeq !== activeLookupSeq) return;
+              if (sentence) {
+                applyGeneratedExample(cacheKey, mySeq, sentence);
+              } else if (panel) {
+                const exEl = panel.querySelector('#hiv-example');
+                if (exEl && exEl.textContent === 'Đang tạo câu ví dụ...') {
+                  exEl.style.display = 'none';
+                }
+              }
+            });
+          }
+        }
+      );
     };
+  }
+
+  // Capture-phase mouseup so sites calling stopPropagation() never block the FAB!
+  window.addEventListener('mouseup', event => {
+    lastPointerX = event.clientX || 0;
+    lastPointerY = event.clientY || 0;
+    if (!fabEnabled || isInsideClipper(event)) return;
+    clearTimeout(selChangeTimer);
+    setTimeout(() => {
+      if (!panel) showFabForSelection(event);
+    }, 15);
+  }, true);
+
+  // Keyboard selection (Shift+Arrow, Ctrl+A) or fallback when mouseup is swallowed outside window
+  window.addEventListener('keyup', event => {
+    if (!fabEnabled || panel || isInsideClipper(event)) return;
+    if (event.shiftKey || event.key === 'Shift') {
+      setTimeout(() => {
+        if (!panel) showFabForSelection(null);
+      }, 20);
+    }
+  }, true);
+
+  document.addEventListener('selectionchange', () => {
+    if (!fabEnabled || panel) return;
+    clearTimeout(selChangeTimer);
+    selChangeTimer = setTimeout(() => {
+      if (!panel && !fab) showFabForSelection(null);
+    }, 180);
   });
 
   // ── Success Animation ───────────────────────────────────────────────────
@@ -802,18 +1188,24 @@
     setTimeout(() => {
       overlay.style.transition = 'opacity 0.25s ease-out';
       overlay.style.opacity = '0';
-      setTimeout(() => {
-        if (onDone) onDone();
-      }, 250);
-    }, 1400);
+      setTimeout(() => { if (onDone) onDone(); }, 250);
+    }, 1250);
   }
 
-  document.addEventListener('mousedown', event => {
-    if (!panel || root.contains(event.target)) return;
-    closePanel();
-  });
-  document.addEventListener('scroll', event => {
-    if (event.target && root.contains(event.target)) return;
+  window.addEventListener('mousedown', event => {
+    if (isInsideClipper(event)) return;
+    if (fab) removeFab();
+    if (panel) closePanel();
+  }, true);
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && panel) closePanel();
+  }, true);
+  window.addEventListener('scroll', event => {
+    if (!fab || isInsideClipper(event)) return;
+    if (Date.now() - lastFabAt < 260) return;
+    if (event.target === document || event.target === document.documentElement || event.target === document.body) {
+      if (Math.abs((window.scrollY || 0) - lastFabScrollY) < 14) return;
+    }
     removeFab();
   }, true);
 

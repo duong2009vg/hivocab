@@ -1,56 +1,75 @@
 let requestId       = 0;
 let currentResult   = null;
 let topicsReady     = false;
-let currentAudioEl  = null;   // Audio element pre-loaded (phát tức thì)
-let currentAudioUrl = null;   // fallback URL
+let isLoggedIn      = false;
+let currentAudioEl  = null;
+let currentAudioUrl = null;
 let _loginPollTimer = null;
+let activePort      = null;
+let activeLookupSeq = 0;
 
+const MAX_INPUT_LEN = 1200;
+const FAB_PREF_KEY  = 'hivocab_fab_enabled';
+const VIETNAMESE_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
 
 const loginCard         = document.getElementById('loginCard');
 const mainContent       = document.getElementById('mainContent');
+const backFromLoginBtn  = document.getElementById('backFromLoginBtn');
 const googleLoginBtn    = document.getElementById('googleLoginBtn');
 const openWebLoginBtn   = document.getElementById('openWebLoginBtn');
 const checkAuthAgainBtn = document.getElementById('checkAuthAgainBtn');
 const loginStatus       = document.getElementById('loginStatus');
 const logoutButton      = document.getElementById('logoutButton');
+const fabToggle         = document.getElementById('fabToggle');
 
-const termInput    = document.getElementById('termInput');
-const searchForm   = document.getElementById('searchForm');
-const lookupButton = document.getElementById('lookupButton');
-const resultCard   = document.getElementById('resultCard');
-const wordText     = document.getElementById('wordText');
-const phoneticText = document.getElementById('phoneticText');
-const meaningText  = document.getElementById('meaningText');
-const exampleText  = document.getElementById('exampleText');
-const audioBtn         = document.getElementById('audioBtn');
-const openSaveModalBtn = document.getElementById('openSaveModalBtn');
-const statusText       = document.getElementById('statusText');
-const authStatus       = document.getElementById('authStatus');
+const termInput         = document.getElementById('termInput');
+const searchForm        = document.getElementById('searchForm');
+const lookupButton      = document.getElementById('lookupButton');
+const resultCard        = document.getElementById('resultCard');
+const wordText          = document.getElementById('wordText');
+const phoneticText      = document.getElementById('phoneticText');
+const meaningText       = document.getElementById('meaningText');
+const sensesBox         = document.getElementById('sensesBox');
+const exampleText       = document.getElementById('exampleText');
+const sourcePill        = document.getElementById('sourcePill');
+const audioBtn          = document.getElementById('audioBtn');
+const copyBtn           = document.getElementById('copyBtn');
+const openSaveModalBtn  = document.getElementById('openSaveModalBtn');
+const saveBtnLabel      = document.getElementById('saveBtnLabel');
+const statusText        = document.getElementById('statusText');
+const authStatus        = document.getElementById('authStatus');
 
-const saveModal        = document.getElementById('saveModal');
-const modalBackBtn     = document.getElementById('modalBackBtn');
-const modalBackLabel   = document.getElementById('modalBackLabel');
-const modalRefreshBtn  = document.getElementById('modalRefreshBtn');
-const modalCloseBtn    = document.getElementById('modalCloseBtn');
-const modalTitle       = document.getElementById('modalTitle');
-const modalSubtitle    = document.getElementById('modalSubtitle');
-const folderStepView   = document.getElementById('folderStepView');
-const topicStepView    = document.getElementById('topicStepView');
-const testStepView     = document.getElementById('testStepView');
-const passageStepView  = document.getElementById('passageStepView');
-const modalFolderList  = document.getElementById('modalFolderList');
-const modalTopicList   = document.getElementById('modalTopicList');
-const modalTestList    = document.getElementById('modalTestList');
-const modalPassageList = document.getElementById('modalPassageList');
-const modalStatus      = document.getElementById('modalStatus');
+const saveModal         = document.getElementById('saveModal');
+const modalBackBtn      = document.getElementById('modalBackBtn');
+const modalBackLabel    = document.getElementById('modalBackLabel');
+const modalRefreshBtn   = document.getElementById('modalRefreshBtn');
+const modalCloseBtn     = document.getElementById('modalCloseBtn');
+const modalTitle        = document.getElementById('modalTitle');
+const modalSubtitle     = document.getElementById('modalSubtitle');
+const folderStepView    = document.getElementById('folderStepView');
+const topicStepView     = document.getElementById('topicStepView');
+const testStepView      = document.getElementById('testStepView');
+const passageStepView   = document.getElementById('passageStepView');
+const modalFolderList   = document.getElementById('modalFolderList');
+const popupToggleCreate = document.getElementById('popupToggleCreateBtn');
+const popupCreateForm   = document.getElementById('popupCreateForm');
+const popupNewFolder    = document.getElementById('popupNewFolder');
+const popupNewTopic     = document.getElementById('popupNewTopic');
+const popupCreateSubmit = document.getElementById('popupCreateSubmit');
+const popupCreateCancel = document.getElementById('popupCreateCancel');
+const modalTopicList    = document.getElementById('modalTopicList');
+const modalTestList     = document.getElementById('modalTestList');
+const modalPassageList  = document.getElementById('modalPassageList');
+const modalStatus       = document.getElementById('modalStatus');
 
 let _allTopics       = [];
 let _foldersMap      = {};
 let _currentFolder   = null;
 let _currentTopic    = null;
-let _currentTest     = null;
 let _topicTestsCache = new Map();
 let _topicsLoadedAt  = 0;
+
+const lookupCache = new Map();
 
 // ── Message helper ────────────────────────────────────────────────────────
 function send(type, payload = {}) {
@@ -70,14 +89,22 @@ function send(type, payload = {}) {
   });
 }
 
+function abortActiveLookup() {
+  activeLookupSeq += 1;
+  if (activePort) {
+    try { activePort.disconnect(); } catch (_) {}
+    activePort = null;
+  }
+}
+
 function setStatus(message = '', tone = '') {
   statusText.textContent = message;
   statusText.className = `status-text${tone ? ` is-${tone}` : ''}`;
 }
 
 function setBusy(isBusy) {
-  lookupButton.disabled  = isBusy;
-  lookupButton.textContent = isBusy ? 'Đang tra...' : 'Tra';
+  lookupButton.disabled = isBusy;
+  lookupButton.textContent = isBusy ? '...' : 'Tra';
 }
 
 function esc(value) {
@@ -86,47 +113,70 @@ function esc(value) {
   ));
 }
 
+function classifyQuick(rawText) {
+  const text = String(rawText || '').trim().replace(/\s+/g, ' ').slice(0, MAX_INPUT_LEN);
+  const words = text.split(/\s+/).filter(Boolean);
+  const isVietnamese = VIETNAMESE_RE.test(text);
+  const hasSentencePunct = /[.!?;:,\n()[\]""«»]/.test(text);
+  const isSentence =
+    isVietnamese ||
+    words.length >= 4 ||
+    text.length > 42 ||
+    (hasSentencePunct && (words.length >= 2 || text.length > 22));
+  return { mode: isSentence ? 'sentence' : 'word', text, isVietnamese };
+}
+
+function sourceLabel(src, fromCache) {
+  if (fromCache) return '⚡ Cache';
+  if (src === 'database') return 'Từ điển 70k';
+  if (src === 'groq' || src === 'deepseek_ai' || src === 'ckey_deepseek' || src === 'ai' || src === 'cloudflare_kv') return '✨ AI';
+  if (src === 'deepl') return 'DeepL';
+  if (src === 'google') return 'Dịch nhanh';
+  if (src === 'mymemory') return 'Dự phòng';
+  return 'EN';
+}
+
 function isEnglishExample(value) {
   const text = String(value || '').trim();
   if (!text || !/[a-z]/i.test(text)) return false;
-  if (/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(text)) return false;
+  if (VIETNAMESE_RE.test(text)) return false;
   if (/\b(và|là|của|cho|trong|một|những|các|được|không|với|khi|từ|người|này|đó)\b/i.test(text)) return false;
   return true;
 }
 
 // ── Audio ─────────────────────────────────────────────────────────────────
-function speakWord(word, audioEl, audioUrl) {
+function speakWord(word, audioEl, audioUrl, lang = 'en-US') {
   if (!word) return;
   audioBtn.classList.add('playing');
   setTimeout(() => audioBtn.classList.remove('playing'), 1200);
 
-  if (audioEl) {
+  if (audioEl && lang === 'en-US') {
     audioEl.currentTime = 0;
-    audioEl.play().catch(() => speakTTS(word));
+    audioEl.play().catch(() => speakTTS(word, lang));
     return;
   }
-  if (audioUrl) {
-    new Audio(audioUrl).play().catch(() => speakTTS(word));
+  if (audioUrl && lang === 'en-US') {
+    new Audio(audioUrl).play().catch(() => speakTTS(word, lang));
     return;
   }
-  speakTTS(word);
+  speakTTS(word, lang);
 }
 
-function speakTTS(word) {
-  if (!window.speechSynthesis) return;
+function speakTTS(text, lang = 'en-US') {
+  if (!window.speechSynthesis || !text) return;
   window.speechSynthesis.cancel();
-  const utter  = new SpeechSynthesisUtterance(word);
-  utter.lang   = 'en-US';
-  utter.rate   = 0.9;
+  const utter = new SpeechSynthesisUtterance(text.slice(0, 400));
+  utter.lang  = lang;
+  utter.rate  = 0.92;
   const voices = window.speechSynthesis.getVoices();
-  const voice  = voices.find(v => v.lang === 'en-US' && !v.localService)
-              || voices.find(v => v.lang === 'en-US')
-              || voices.find(v => v.lang.startsWith('en'));
+  const prefix = lang.slice(0, 2);
+  const voice  = voices.find(v => v.lang === lang && !v.localService)
+              || voices.find(v => v.lang === lang)
+              || voices.find(v => v.lang.startsWith(prefix));
   if (voice) utter.voice = voice;
   window.speechSynthesis.speak(utter);
 }
 
-// ── Tạo câu ví dụ qua background (JWT auth) ───────────────────────────────
 async function generateExample(term, isPhrase) {
   try {
     const res = await send('generate-example', { term, isPhrase: !!isPhrase });
@@ -136,123 +186,133 @@ async function generateExample(term, isPhrase) {
   }
 }
 
-const lookupCache = new Map();
-
-// ── Lookup qua background (Supabase 70k DB + FreeDict + AI/DeepL + fallback) ──
-async function lookup(term) {
-  const clean    = term.trim().replace(/\s+/g, ' ');
-  const key      = clean.toLowerCase();
-  if (lookupCache.has(key)) return lookupCache.get(key);
-
-  const isPhrase = key.includes(' ');
-  const result   = {
-    word:           clean,
-    phonetic:       '',
-    meaning:        '',
-    example:        '',
-    audioUrl:       null,
-    audioEl:        null,
-    hasRealExample: false,
-    isPhrase,
-  };
-
-  const res = await send('lookup-word', { term: clean }).catch(() => null);
-  const d   = res?.data;
-
-  if (d) {
-    if (d.word) result.word = d.word;
-    if (d.phonetic) result.phonetic = d.phonetic;
-    if (d.meaning) result.meaning = d.meaning;
-    if (d.example && isEnglishExample(d.example)) {
-      result.example = d.example;
-      result.hasRealExample = Boolean(d.hasRealExample || d.example);
-    }
-    if (d.audioUrl) {
-      result.audioUrl = d.audioUrl;
-      try {
-        const audio     = new Audio(d.audioUrl);
-        audio.preload   = 'auto';
-        audio.load();
-        result.audioEl  = audio;
-      } catch (_) {}
-    }
-  }
-
-  if (result.meaning) {
-    lookupCache.set(key, result);
-  }
-  return result;
+function attachAudio(data) {
+  if (!data || !data.audioUrl || data.audioEl) return data;
+  try {
+    const audio = new Audio(data.audioUrl);
+    audio.preload = 'auto';
+    data.audioEl = audio;
+  } catch (_) {}
+  return data;
 }
 
-// ── Render ────────────────────────────────────────────────────────────────
-function renderResult(result) {
+// ── Render Result (handles both Word & Sentence cleanly!) ─────────────────
+function renderResult(result, isFinal = false) {
   currentResult   = result;
   currentAudioEl  = result.audioEl  || null;
   currentAudioUrl = result.audioUrl || null;
 
+  const isSentence = result.mode === 'sentence';
   resultCard.classList.remove('is-empty');
-  wordText.textContent     = result.word;
-  phoneticText.textContent = result.phonetic || '';
-  meaningText.textContent  = result.meaning  || 'Không lấy được nghĩa';
+  resultCard.classList.toggle('is-sentence', isSentence);
 
-  exampleText.textContent = result.hasRealExample
-    ? result.example
-    : (result.example ? result.example : 'Đang tạo câu ví dụ...');
+  if (sourcePill) {
+    sourcePill.textContent = sourceLabel(result.source, result.fromCache);
+  }
 
-  audioBtn.style.display = result.word ? 'flex' : 'none';
+  if (isSentence) {
+    wordText.textContent     = result.targetLang === 'en' ? 'Dịch Việt → Anh' : 'Dịch câu nhanh';
+    phoneticText.textContent = result.word;
+    meaningText.textContent  = result.meaning || (isFinal ? 'Không dịch được đoạn này.' : 'Đang dịch...');
+    if (sensesBox) sensesBox.innerHTML = '';
+    exampleText.style.display = 'none';
+    audioBtn.style.display = 'flex';
+    if (copyBtn) copyBtn.style.display = result.meaning ? 'flex' : 'none';
+  } else {
+    wordText.textContent = result.word;
+    const metaParts = [];
+    if (result.pos) metaParts.push(`[${result.pos}]`);
+    if (result.cefr) metaParts.push(result.cefr);
+    if (result.phonetic) metaParts.push(result.phonetic);
+    phoneticText.textContent = metaParts.join(' · ');
+    meaningText.textContent  = result.meaning || (isFinal ? 'Không tìm thấy nghĩa.' : 'Đang tra nghĩa...');
+
+    if (sensesBox) {
+      const senses = Array.isArray(result.senses) ? result.senses : [];
+      sensesBox.innerHTML = senses
+        .slice(0, 3)
+        .map(s => `<div class="sense-row"><span class="sense-pos">${esc(s.pos)}</span>${esc((s.terms || []).join(', '))}</div>`)
+        .join('');
+    }
+
+    if (result.example && isEnglishExample(result.example)) {
+      exampleText.style.display = 'block';
+      exampleText.innerHTML = `${esc(result.example)}${result.exampleVi ? `<br><span style="font-style:normal;color:#6E6259;font-size:11px">${esc(result.exampleVi)}</span>` : ''}`;
+    } else if (isFinal && result.meaning && !result.hasRealExample && isLoggedIn) {
+      exampleText.style.display = 'block';
+      exampleText.textContent = 'Đang tạo câu ví dụ...';
+    } else {
+      exampleText.style.display = 'none';
+    }
+
+    audioBtn.style.display = result.word ? 'flex' : 'none';
+    if (copyBtn) copyBtn.style.display = result.meaning ? 'flex' : 'none';
+  }
 
   updateSaveState();
 }
 
 function updateSaveState() {
-  if (openSaveModalBtn) {
-    openSaveModalBtn.disabled = !currentResult?.meaning;
+  if (!openSaveModalBtn) return;
+  const canSave = Boolean(currentResult?.meaning && String(currentResult.word || '').length <= 80);
+  if (!isLoggedIn) {
+    openSaveModalBtn.disabled = false;
+    if (saveBtnLabel) saveBtnLabel.textContent = 'Đăng nhập để lưu từ';
+  } else {
+    openSaveModalBtn.disabled = !canSave;
+    if (saveBtnLabel) {
+      saveBtnLabel.textContent = currentResult?.mode === 'sentence' && !canSave
+        ? 'Câu dài — Hãy dùng nút Sao chép'
+        : 'Lưu từ này vào app';
+    }
   }
 }
 
-// ── Auth & Topics ─────────────────────────────────────────────────────────
-async function checkAndShowUI() {
+// ── Auth & Topics (never blocks fast lookup!) ─────────────────────────────
+function showLoginScreen() {
+  mainContent.style.display = 'none';
+  loginCard.style.display = 'flex';
+}
+
+function showMainScreen() {
+  loginCard.style.display = 'none';
+  mainContent.style.display = 'block';
+  updateSaveState();
+}
+
+async function checkAuthBackground() {
   const authRes = await send('check-auth');
-  if (authRes?.ok && authRes?.loggedIn) {
-    loginCard.style.display  = 'none';
-    mainContent.style.display = 'block';
+  isLoggedIn = Boolean(authRes?.ok && authRes?.loggedIn);
+  if (isLoggedIn) {
     logoutButton.style.display = 'flex';
-    loadTopics();
-    loadSelectedText();
-    termInput.focus();
+    if (authStatus) authStatus.textContent = 'Đã đăng nhập';
+    showMainScreen();
+    loadTopics().catch(() => {});
   } else {
-    loginCard.style.display  = 'flex';
-    mainContent.style.display = 'none';
     logoutButton.style.display = 'none';
+    if (authStatus) authStatus.textContent = 'Chưa đăng nhập · Vẫn tra được';
+    updateSaveState();
   }
 }
 
 async function loadTopics() {
-  if (authStatus) authStatus.textContent = 'Đang tải...';
   topicsReady = false;
-
   const response = await send('get-app-topics');
   if (!response?.ok) {
     topicsReady = false;
-    const isAuthError = (response?.error || '').includes('đăng nhập');
-    if (isAuthError) { checkAndShowUI(); return; }
-    if (authStatus) authStatus.textContent = 'Lỗi kết nối';
-    setStatus(response?.error || 'Không tải được topic.', 'error');
+    if ((response?.error || '').includes('đăng nhập')) {
+      isLoggedIn = false;
+      logoutButton.style.display = 'none';
+      if (authStatus) authStatus.textContent = 'Chưa đăng nhập · Vẫn tra được';
+      updateSaveState();
+    }
     return;
   }
 
   _allTopics = response.data || [];
-  if (!_allTopics.length) {
-    topicsReady = false;
-    if (authStatus) authStatus.textContent = 'Đã đăng nhập';
-    setStatus('App chưa có topic để thêm từ.', 'error');
-    return;
-  }
-
-  // Nhóm topics theo category / thư mục
   _foldersMap = {};
   _allTopics.forEach(t => {
-    const folder = (t.category || 'General English').trim();
+    const folder = (t.category || 'Từ vựng của tôi').trim();
     if (!_foldersMap[folder]) _foldersMap[folder] = [];
     _foldersMap[folder].push(t);
   });
@@ -260,12 +320,15 @@ async function loadTopics() {
   _topicsLoadedAt = Date.now();
   topicsReady = true;
   if (authStatus) authStatus.textContent = 'Đã đăng nhập';
-  setStatus('', '');
   updateSaveState();
 }
 
-// ── Pop-up Modal: Chọn Folder -> Chọn Topic ────────────────────────────────
+// ── Pop-up Modal: Folder -> Topic -> Test -> Passage ──────────────────────
 async function openSaveModal() {
+  if (!isLoggedIn) {
+    showLoginScreen();
+    return;
+  }
   if (!currentResult?.meaning) return;
   const isStale = Date.now() - _topicsLoadedAt > 30000;
   if (!topicsReady || isStale) {
@@ -275,6 +338,7 @@ async function openSaveModal() {
       setStatus('Chưa tải được chủ đề. Vui lòng thử lại.', 'error');
       return;
     }
+    setStatus('', '');
   }
   saveModal.style.display = 'flex';
   renderFolderStep();
@@ -285,7 +349,7 @@ function closeSaveModal() {
   modalStatus.style.display = 'none';
 }
 
-let _currentStep = 'folder'; // 'folder' | 'topic' | 'test' | 'passage'
+let _currentStep = 'folder';
 
 function handleModalBack() {
   if (_currentStep === 'passage') {
@@ -298,31 +362,75 @@ function handleModalBack() {
   }
 }
 
+function openPopupCreateForm(prefillFolder = '') {
+  if (!popupCreateForm) return;
+  popupCreateForm.style.display = 'grid';
+  if (popupToggleCreate) popupToggleCreate.style.display = 'none';
+  if (popupNewFolder && !popupNewFolder.value) popupNewFolder.value = prefillFolder || 'Từ vựng của tôi';
+  if (popupNewTopic) popupNewTopic.focus();
+}
+
+function closePopupCreateForm() {
+  if (!popupCreateForm) return;
+  popupCreateForm.style.display = 'none';
+  if (popupToggleCreate) popupToggleCreate.style.display = 'flex';
+}
+
+popupToggleCreate?.addEventListener('click', () => openPopupCreateForm(_currentFolder || ''));
+popupCreateCancel?.addEventListener('click', () => closePopupCreateForm());
+popupCreateSubmit?.addEventListener('click', async () => {
+  const category = String(popupNewFolder?.value || '').trim() || 'Từ vựng của tôi';
+  const name = String(popupNewTopic?.value || '').trim();
+  if (!name) {
+    modalStatus.style.display = 'block';
+    modalStatus.style.color = 'var(--danger)';
+    modalStatus.textContent = 'Vui lòng nhập tên chủ đề mới.';
+    popupNewTopic?.focus();
+    return;
+  }
+  popupCreateSubmit.disabled = true;
+  popupCreateSubmit.textContent = 'Đang tạo...';
+  modalStatus.style.display = 'block';
+  modalStatus.style.color = 'var(--primary)';
+  modalStatus.textContent = 'Đang tạo chủ đề cá nhân...';
+  const res = await send('create-app-topic', { name, category });
+  popupCreateSubmit.disabled = false;
+  popupCreateSubmit.textContent = 'Tạo & Chọn';
+  if (!res?.ok || !res.topic) {
+    modalStatus.style.color = 'var(--danger)';
+    modalStatus.textContent = res?.error || 'Không tạo được chủ đề mới.';
+    return;
+  }
+  if (popupNewTopic) popupNewTopic.value = '';
+  await loadTopics().catch(() => {});
+  closePopupCreateForm();
+  modalStatus.style.display = 'none';
+  selectTopic({ id: res.topic.id, name: res.topic.name });
+});
+
 function renderFolderStep() {
-  _currentStep   = 'folder';
+  _currentStep = 'folder';
   _currentFolder = null;
-  _currentTopic  = null;
-  _currentTest   = null;
+  _currentTopic = null;
 
   modalBackBtn.style.display    = 'none';
-  modalTitle.textContent        = 'Chọn thư mục';
-  modalSubtitle.textContent     = currentResult?.word ? `Từ: "${currentResult.word}"` : 'Lưu vào bộ từ vựng';
+  modalTitle.textContent        = 'Thư mục của bạn';
+  modalSubtitle.textContent     = currentResult?.word ? `Lưu từ: "${currentResult.word}"` : 'Lưu vào bộ từ vựng cá nhân';
   folderStepView.style.display  = 'block';
   topicStepView.style.display   = 'none';
   testStepView.style.display    = 'none';
   passageStepView.style.display = 'none';
   modalStatus.style.display     = 'none';
+  closePopupCreateForm();
 
-  const folderNames = Object.keys(_foldersMap).sort((a, b) => {
-    if (a.toLowerCase() === 'cam') return -1;
-    if (b.toLowerCase() === 'cam') return 1;
-    if (a.toLowerCase() === 'ielts') return -1;
-    if (b.toLowerCase() === 'ielts') return 1;
-    return a.localeCompare(b, 'vi');
-  });
+  const folderNames = Object.keys(_foldersMap).sort((a, b) => a.localeCompare(b, 'vi'));
 
   if (!folderNames.length) {
-    modalFolderList.innerHTML = '<p class="status-text">Không có thư mục nào</p>';
+    modalFolderList.innerHTML = `
+      <div class="popup-empty-topics">
+        <strong>Bạn chưa có thư mục/chủ đề riêng nào</strong>
+        Bộ từ gốc của app được bảo vệ không cho chỉnh sửa trực tiếp. Hãy bấm nút bên dưới để tạo chủ đề của riêng bạn nhé!
+      </div>`;
     return;
   }
 
@@ -342,14 +450,12 @@ function renderFolderStep() {
 }
 
 function selectFolder(folderName) {
-  _currentStep   = 'topic';
+  _currentStep = 'topic';
   _currentFolder = folderName;
-  _currentTopic  = null;
-  _currentTest   = null;
+  _currentTopic = null;
 
   modalBackBtn.style.display    = 'inline-flex';
   if (modalBackLabel) modalBackLabel.textContent = 'Thư mục';
-
   modalTitle.textContent        = folderName;
   modalSubtitle.textContent     = 'Chọn chủ đề';
   folderStepView.style.display  = 'none';
@@ -381,25 +487,18 @@ function selectFolder(folderName) {
 
 async function selectTopic(topic) {
   _currentTopic = topic;
-  _currentTest  = null;
-
   modalStatus.style.display = 'block';
-  modalStatus.style.color = 'var(--primary)';
-  modalStatus.textContent = 'Đang kiểm tra cấu trúc đề thi...';
+  modalStatus.style.color   = 'var(--primary)';
+  modalStatus.textContent   = 'Đang kiểm tra cấu trúc đề thi...';
 
   const topicBtns = modalTopicList.querySelectorAll('.picker-item');
   topicBtns.forEach(b => { b.style.pointerEvents = 'none'; b.style.opacity = '0.6'; });
 
-  // Kiểm tra cache hoặc gọi background để lấy tests
   let tests = _topicTestsCache.get(topic.id);
   if (tests === undefined) {
     try {
       const res = await send('get-topic-tests', { topicId: topic.id });
-      if (res?.ok && res.data?.hasTests) {
-        tests = res.data.tests || [];
-      } else {
-        tests = [];
-      }
+      tests = (res?.ok && res.data?.hasTests) ? (res.data.tests || []) : [];
     } catch (_) {
       tests = [];
     }
@@ -409,22 +508,14 @@ async function selectTopic(topic) {
   topicBtns.forEach(b => { b.style.pointerEvents = ''; b.style.opacity = ''; });
   modalStatus.style.display = 'none';
 
-  // Nếu chủ đề có cấu trúc Test -> Passage
-  if (tests && tests.length > 0) {
-    renderTestStep(topic, tests);
-  } else {
-    // Chủ đề thông thường -> Lưu trực tiếp
-    saveWordToTopic(topic.id, topic.name, null);
-  }
+  if (tests && tests.length > 0) renderTestStep(topic, tests);
+  else saveWordToTopic(topic.id, topic.name, null);
 }
 
 function renderTestStep(topic, tests) {
   _currentStep = 'test';
-  _currentTest = null;
-
   modalBackBtn.style.display    = 'inline-flex';
   if (modalBackLabel) modalBackLabel.textContent = 'Chủ đề';
-
   modalTitle.textContent        = topic.name;
   modalSubtitle.textContent     = 'Chọn bài Test';
   folderStepView.style.display  = 'none';
@@ -432,11 +523,6 @@ function renderTestStep(topic, tests) {
   testStepView.style.display    = 'block';
   passageStepView.style.display = 'none';
   modalStatus.style.display     = 'none';
-
-  if (!tests.length) {
-    modalTestList.innerHTML = '<p class="status-text">Chưa có bài test nào</p>';
-    return;
-  }
 
   modalTestList.innerHTML = tests.map(t => `
     <button type="button" class="picker-item" data-test-id="${esc(t.id)}">
@@ -450,22 +536,15 @@ function renderTestStep(topic, tests) {
 
   modalTestList.querySelectorAll('.picker-item').forEach(btn => {
     const test = tests.find(t => t.id === btn.dataset.testId);
-    btn.onclick = () => selectTest(test);
+    btn.onclick = () => renderPassageStep(test);
   });
 }
 
-function selectTest(test) {
-  if (!test) return;
-  _currentTest = test;
-  renderPassageStep(test);
-}
-
 function renderPassageStep(test) {
+  if (!test) return;
   _currentStep = 'passage';
-
   modalBackBtn.style.display    = 'inline-flex';
   if (modalBackLabel) modalBackLabel.textContent = 'Test';
-
   modalTitle.textContent        = `${_currentTopic.name} · ${test.name}`;
   modalSubtitle.textContent     = 'Chọn passage để lưu từ';
   folderStepView.style.display  = 'none';
@@ -503,10 +582,7 @@ function renderPassageStep(test) {
 
 async function saveWordToTopic(topicId, topicName, passageId = null, passageTitle = null, testName = null) {
   if (!currentResult || !topicId) return;
-
-  const targetLabel = passageTitle
-    ? `${topicName} · ${testName} · ${passageTitle}`
-    : topicName;
+  const targetLabel = passageTitle ? `${topicName} · ${testName} · ${passageTitle}` : topicName;
 
   modalStatus.style.display = 'block';
   modalStatus.style.color   = 'var(--primary)';
@@ -518,18 +594,15 @@ async function saveWordToTopic(topicId, topicName, passageId = null, passageTitl
   const payload = {
     topicId,
     word:            currentResult.word,
-    phonetic:        currentResult.phonetic,
+    phonetic:        currentResult.phonetic || '',
     meaning:         currentResult.meaning,
-    exampleSentence: currentResult.example,
+    exampleSentence: currentResult.example || '',
   };
   if (passageId) payload.passageId = passageId;
 
   const response = await send('add-to-app', payload);
-
   if (response?.ok) {
-    showPopupSuccessAnimation(currentResult.word, targetLabel, () => {
-      window.close();
-    });
+    showPopupSuccessAnimation(currentResult.word, targetLabel, () => window.close());
   } else {
     allBtns.forEach(b => { b.style.pointerEvents = ''; b.style.opacity = ''; });
     modalStatus.style.color = 'var(--danger)';
@@ -558,16 +631,14 @@ function showPopupSuccessAnimation(word, topicName, onDone) {
     </div>
   `;
   document.body.appendChild(overlay);
-
   setTimeout(() => {
     overlay.style.transition = 'opacity 0.25s ease-out';
     overlay.style.opacity = '0';
-    setTimeout(() => {
-      if (onDone) onDone();
-    }, 250);
-  }, 1400);
+    setTimeout(() => { if (onDone) onDone(); }, 250);
+  }, 1200);
 }
 
+// ── Streaming Lookup in Popup ─────────────────────────────────────────────
 async function loadSelectedText() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -576,67 +647,162 @@ async function loadSelectedText() {
       target: { tabId: tab.id },
       func: () => String(window.getSelection()?.toString() || '').trim().replace(/\s+/g, ' ')
     });
-    if (result && result.length <= 80) {
+    if (result && result.length <= MAX_INPUT_LEN) {
       termInput.value = result;
-      await runLookup(result);
+      runLookup(result);
     }
   } catch (_) {}
 }
 
-async function runLookup(term) {
-  const cleanTerm = String(term || '').trim().replace(/\s+/g, ' ');
-  if (!cleanTerm) return;
-  setBusy(true);
-  setStatus('', '');
-  try {
-    const result = await lookup(cleanTerm);
-    renderResult(result);
+function runLookup(term) {
+  const info = classifyQuick(term);
+  if (!info.text) return;
+  const cacheKey = `${info.mode}:${info.text.toLowerCase()}`;
 
-    if (!result.hasRealExample) {
-      generateExample(cleanTerm, result.isPhrase).then(sentence => {
-        const finalSentence = sentence || (result.isPhrase
-          ? `She said "${result.word}" to encourage her friend.`
-          : `She learned how to use "${result.word}" in a sentence today.`);
-        const cached = lookupCache.get(cleanTerm.toLowerCase());
-        if (cached) { cached.example = finalSentence; cached.hasRealExample = true; }
-        if (currentResult?.word === result.word) {
-          currentResult.example = finalSentence;
-          exampleText.textContent = finalSentence;
+  abortActiveLookup();
+  const mySeq = activeLookupSeq;
+  setStatus('', '');
+
+  if (lookupCache.has(cacheKey)) {
+    renderResult({ ...lookupCache.get(cacheKey), fromCache: true }, true);
+    return;
+  }
+
+  setBusy(true);
+  renderResult({
+    mode: info.mode,
+    word: info.text,
+    phonetic: '',
+    pos: '',
+    meaning: '',
+    senses: [],
+    example: '',
+    audioUrl: null,
+    audioEl: null,
+    hasRealExample: false,
+    isPhrase: info.text.includes(' '),
+    source: '',
+    targetLang: info.isVietnamese ? 'en' : 'vi',
+  }, false);
+
+  let port = null;
+  try {
+    port = chrome.runtime.connect({ name: 'lookup-stream' });
+  } catch (_) {
+    send('lookup-word', { term: info.text }).then((res) => {
+      if (mySeq !== activeLookupSeq) return;
+      setBusy(false);
+      if (res?.data) {
+        const d = attachAudio(res.data);
+        if (d.meaning) lookupCache.set(cacheKey, d);
+        renderResult(d, true);
+      } else {
+        setStatus(res?.error || 'Không tra được nội dung này.', 'error');
+      }
+    });
+    return;
+  }
+
+  activePort = port;
+  const reqId = `popup-stream-${Date.now()}-${++requestId}`;
+  let finished = false;
+
+  port.onMessage.addListener((msg) => {
+    if (mySeq !== activeLookupSeq || msg?.requestId !== reqId) return;
+    if (msg.type === 'partial' && msg.data) {
+      renderResult(attachAudio({ ...currentResult, ...msg.data }), false);
+    } else if (msg.type === 'done') {
+      finished = true;
+      setBusy(false);
+      try { port.disconnect(); } catch (_) {}
+      if (activePort === port) activePort = null;
+      if (msg.data) {
+        const finalObj = attachAudio({ ...currentResult, ...msg.data });
+        if (finalObj.meaning) lookupCache.set(cacheKey, finalObj);
+        renderResult(finalObj, true);
+
+        if (finalObj.mode === 'word' && finalObj.meaning && !finalObj.hasRealExample && isLoggedIn) {
+          generateExample(finalObj.word, finalObj.isPhrase).then(sentence => {
+            if (mySeq !== activeLookupSeq) return;
+            if (sentence) {
+              finalObj.example = sentence;
+              finalObj.hasRealExample = true;
+              lookupCache.set(cacheKey, finalObj);
+              if (currentResult?.word === finalObj.word) {
+                exampleText.style.display = 'block';
+                exampleText.textContent = sentence;
+              }
+            } else if (exampleText.textContent === 'Đang tạo câu ví dụ...') {
+              exampleText.style.display = 'none';
+            }
+          });
         }
-      });
+      } else if (msg.error) {
+        setStatus(msg.error, 'error');
+      }
     }
-  } catch (error) {
-    setStatus(error?.message || 'Không tra được từ này.', 'error');
-  } finally {
+  });
+
+  port.onDisconnect.addListener(() => {
+    if (activePort === port) activePort = null;
+    if (!finished && mySeq === activeLookupSeq) setBusy(false);
+  });
+
+  try {
+    port.postMessage({ type: 'start-lookup', requestId: reqId, term: info.text });
+  } catch (_) {
     setBusy(false);
   }
 }
 
 // ── Event listeners ───────────────────────────────────────────────────────
-searchForm.addEventListener('submit', e => { e.preventDefault(); runLookup(termInput.value); });
+searchForm.addEventListener('submit', e => {
+  e.preventDefault();
+  runLookup(termInput.value);
+});
 
-if (openSaveModalBtn) {
-  openSaveModalBtn.addEventListener('click', openSaveModal);
-}
-if (modalCloseBtn) {
-  modalCloseBtn.addEventListener('click', closeSaveModal);
-}
-if (modalBackBtn) {
-  modalBackBtn.addEventListener('click', handleModalBack);
-}
-if (saveModal) {
-  saveModal.addEventListener('click', e => {
-    if (e.target === saveModal) closeSaveModal();
+termInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    runLookup(termInput.value);
+  }
+});
+
+openSaveModalBtn?.addEventListener('click', openSaveModal);
+modalCloseBtn?.addEventListener('click', closeSaveModal);
+modalBackBtn?.addEventListener('click', handleModalBack);
+saveModal?.addEventListener('click', e => { if (e.target === saveModal) closeSaveModal(); });
+backFromLoginBtn?.addEventListener('click', showMainScreen);
+
+audioBtn?.addEventListener('click', () => {
+  if (!currentResult) return;
+  if (currentResult.mode === 'sentence' && currentResult.targetLang === 'en' && currentResult.meaning) {
+    speakWord(currentResult.meaning, null, null, 'en-US');
+  } else {
+    speakWord(currentResult.word, currentAudioEl, currentAudioUrl, 'en-US');
+  }
+});
+
+copyBtn?.addEventListener('click', async () => {
+  if (!currentResult?.meaning) return;
+  try {
+    await navigator.clipboard.writeText(currentResult.meaning);
+    setStatus('Đã sao chép bản dịch ✓', 'success');
+    setTimeout(() => setStatus('', ''), 1500);
+  } catch (_) {}
+});
+
+// FAB toggle preference
+if (fabToggle) {
+  chrome.storage.local.get(FAB_PREF_KEY, (data) => {
+    fabToggle.checked = typeof data?.[FAB_PREF_KEY] === 'boolean' ? data[FAB_PREF_KEY] : true;
+  });
+  fabToggle.addEventListener('change', () => {
+    chrome.storage.local.set({ [FAB_PREF_KEY]: Boolean(fabToggle.checked) });
   });
 }
 
-// Dùng pre-loaded audioEl để phát gần như tức thì
-audioBtn.addEventListener('click', () => {
-  if (currentResult?.word) speakWord(currentResult.word, currentAudioEl, currentAudioUrl);
-});
-
-
-// ── Login polling (tránh treo khi service worker bị restart) ─────────────
+// ── Login polling ─────────────────────────────────────────────────────────
 function startLoginPolling() {
   if (_loginPollTimer) return;
   let attempts = 0;
@@ -645,13 +811,11 @@ function startLoginPolling() {
     const authRes = await send('check-auth');
     if (authRes?.loggedIn) {
       stopLoginPolling();
-      loginStatus.textContent = '✓ Đăng nhập thành công! Đang tải dữ liệu...';
-      setTimeout(() => {
-        checkAndShowUI();
-      }, 400);
-    } else if (attempts >= 100) { // tối đa 2.5 phút
+      loginStatus.textContent = '✓ Đăng nhập thành công!';
+      setTimeout(() => checkAuthBackground(), 350);
+    } else if (attempts >= 100) {
       stopLoginPolling();
-      loginStatus.textContent = 'Hết thời gian chờ. Bạn có thể bấm "Tôi đã đăng nhập" để kiểm tra lại.';
+      loginStatus.textContent = 'Hết thời gian chờ. Bấm "Đồng bộ ngay" sau khi đăng nhập trên web.';
     }
   }, 1500);
 }
@@ -681,41 +845,35 @@ googleLoginBtn?.addEventListener('click', handleOpenLogin);
 openWebLoginBtn?.addEventListener('click', handleOpenLogin);
 
 checkAuthAgainBtn?.addEventListener('click', async () => {
-  loginStatus.textContent = 'Đang kiểm tra phiên đăng nhập từ trình duyệt...';
+  loginStatus.textContent = 'Đang kiểm tra phiên đăng nhập...';
   const authRes = await send('check-auth');
   if (authRes?.ok && authRes?.loggedIn) {
     loginStatus.textContent = '✓ Đã đồng bộ thành công!';
-    setTimeout(() => {
-      checkAndShowUI();
-    }, 300);
+    setTimeout(() => checkAuthBackground(), 250);
   } else {
-    loginStatus.textContent = 'Chưa tìm thấy phiên đăng nhập. Vui lòng mở HiVocab đăng nhập rồi bấm lại.';
+    loginStatus.textContent = 'Chưa tìm thấy phiên đăng nhập. Vui lòng đăng nhập trên HiVocab rồi thử lại.';
   }
 });
 
 logoutButton?.addEventListener('click', async () => {
   await send('logout');
-  await chrome.storage.session.remove('hivocab_session');
-  currentResult   = null;
-  currentAudioUrl = null;
-  checkAndShowUI();
+  isLoggedIn = false;
+  topicsReady = false;
+  logoutButton.style.display = 'none';
+  if (authStatus) authStatus.textContent = 'Đã đăng xuất · Vẫn tra được';
+  updateSaveState();
 });
 
 modalRefreshBtn?.addEventListener('click', async () => {
   modalRefreshBtn.classList.add('is-refreshing');
   try {
     await loadTopics();
-    if (_currentStep === 'topic' && _currentFolder) {
-      selectFolder(_currentFolder);
-    } else {
-      renderFolderStep();
-    }
+    if (_currentStep === 'topic' && _currentFolder) selectFolder(_currentFolder);
+    else renderFolderStep();
   } catch (err) {
-    if (modalStatus) {
-      modalStatus.style.display = 'block';
-      modalStatus.style.color = 'var(--error)';
-      modalStatus.textContent = err?.message || 'Không thể làm mới danh sách.';
-    }
+    modalStatus.style.display = 'block';
+    modalStatus.style.color = 'var(--danger)';
+    modalStatus.textContent = err?.message || 'Không thể làm mới danh sách.';
   } finally {
     setTimeout(() => modalRefreshBtn.classList.remove('is-refreshing'), 400);
   }
@@ -725,11 +883,12 @@ chrome.runtime.onMessage.addListener(message => {
   if (message?.type === 'login-success') {
     lookupCache.clear();
     stopLoginPolling();
-    checkAndShowUI();
+    checkAuthBackground();
   }
   if (message?.type === 'logout-success') {
     lookupCache.clear();
-    checkAndShowUI();
+    isLoggedIn = false;
+    checkAuthBackground();
   }
   if (message?.type === 'topics-updated') {
     loadTopics().catch(() => {});
@@ -737,6 +896,8 @@ chrome.runtime.onMessage.addListener(message => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-  window.speechSynthesis?.getVoices(); // pre-warm
-  checkAndShowUI();
+  window.speechSynthesis?.getVoices();
+  checkAuthBackground();
+  loadSelectedText();
+  termInput.focus();
 });

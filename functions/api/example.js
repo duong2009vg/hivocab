@@ -8,7 +8,7 @@ import { getCorsHeaders, requireSupabaseUser } from '../_security.js';
 const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 const DEEPSEEK_MODEL = 'deepseek-chat';
 const CKEY_URL = 'https://api.xah.io/v1/chat/completions';
-const CKEY_MODEL = 'deepseek-v4-flash';
+const CKEY_DEFAULT_MODEL = 'deepseek-v4.1-flash';
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODEL = 'llama-3.3-70b-versatile';
 
@@ -31,6 +31,7 @@ export async function onRequestPost(context) {
 
     const deepseekKey = env.DEEPSEEK_API_KEY || env.DEEPSEEK_KEY || (typeof process !== 'undefined' ? (process.env?.DEEPSEEK_API_KEY || process.env?.DEEPSEEK_KEY) : '');
     const ckeyKey = env.CKEY_API_KEY || (typeof process !== 'undefined' ? process.env?.CKEY_API_KEY : '');
+    const ckeyModel = String(env.CKEY_DEEPSEEK_MODEL || CKEY_DEFAULT_MODEL).trim() || CKEY_DEFAULT_MODEL;
     const groqKey = env.GROQ_API_KEY || (typeof process !== 'undefined' ? process.env?.GROQ_API_KEY : '');
 
     if (!deepseekKey && !ckeyKey && !groqKey) {
@@ -65,7 +66,7 @@ export async function onRequestPost(context) {
 
     const providers = [];
     if (deepseekKey) providers.push({ name: 'deepseek', url: DEEPSEEK_URL, key: deepseekKey, model: DEEPSEEK_MODEL, timeoutMs: 7500 });
-    if (ckeyKey) providers.push({ name: 'ckey', url: CKEY_URL, key: ckeyKey, model: CKEY_MODEL, timeoutMs: 7500 });
+    if (ckeyKey) providers.push({ name: 'ckey', url: CKEY_URL, key: ckeyKey, model: ckeyModel, timeoutMs: 7500 });
     if (groqKey) providers.push({ name: 'groq', url: GROQ_URL, key: groqKey, model: GROQ_MODEL, timeoutMs: 5500 });
 
     let sentence = '';
