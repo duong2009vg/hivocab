@@ -30,6 +30,30 @@ async function hmacSha256(key, message) {
     .join('');
 }
 
+async function logBotFailure(env, context, { reason, email = '', planId = '', psid = '' }) {
+  const SUPABASE_URL = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const serviceKey = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!SUPABASE_URL || !serviceKey) return;
+  const task = fetch(`${SUPABASE_URL}/rest/v1/system_error_logs`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${serviceKey}`,
+      apikey: serviceKey,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify({
+      user_email: String(email || '').slice(0, 120) || null,
+      error_message: `[botcake-create-order] ${reason} | planId=${String(planId).slice(0, 40)} | psid=${String(psid).slice(0, 40)}`,
+      component: 'functions/api/bot/create-order',
+      url: '/api/bot/create-order',
+    }),
+  }).catch(() => {});
+  if (typeof context?.waitUntil === 'function') {
+    context.waitUntil(task);
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const jsonHeaders = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
@@ -81,6 +105,7 @@ export async function onRequestPost(context) {
   const psid = String(body?.psid || body?.customer_id || '').trim().slice(0, 80);
 
   if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+    logBotFailure(env, context, { reason: 'Invalid email', email: rawEmail, planId: rawPlanId, psid });
     return new Response(
       JSON.stringify({ ok: false, error: 'Email không hợp lệ. Vui lòng nhập đúng email đăng nhập HiVocab.' }),
       { status: 400, headers: jsonHeaders }
@@ -89,6 +114,7 @@ export async function onRequestPost(context) {
 
   const plan = getServerPlan(rawPlanId);
   if (!plan) {
+    logBotFailure(env, context, { reason: 'Invalid planId', email: rawEmail, planId: rawPlanId, psid });
     return new Response(
       JSON.stringify({ ok: false, error: 'Mã gói không hợp lệ.' }),
       { status: 400, headers: jsonHeaders }
