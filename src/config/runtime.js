@@ -28,13 +28,14 @@ export const PAYOS_CHECKOUT_ENABLED =
     .trim()
     .toLowerCase() === "true";
 
-// Kênh chat điều hướng nâng cấp gói (ưu tiên Messenger Bot khi đã điền VITE_MESSENGER_PAGE_URL, mặc định dùng Zalo Admin)
-// Ví dụ VITE_MESSENGER_PAGE_URL = "https://m.me/hivocab.official"
-export const SUPPORT_MESSENGER_URL = String(
-  viteEnv.VITE_MESSENGER_PAGE_URL || nodeEnv.VITE_MESSENGER_PAGE_URL || "",
-)
-  .trim()
-  .replace(/\/+$/, "");
+// Kênh liên hệ nâng cấp gói qua Fanpage Facebook chính thức của HiVocab
+export const SUPPORT_FACEBOOK_URL = String(
+  viteEnv.VITE_FACEBOOK_PAGE_URL ||
+    viteEnv.VITE_MESSENGER_PAGE_URL ||
+    nodeEnv.VITE_FACEBOOK_PAGE_URL ||
+    nodeEnv.VITE_MESSENGER_PAGE_URL ||
+    "https://www.facebook.com/profile.php?id=61597463422564",
+).trim();
 
 export const SUPPORT_ZALO_URL = String(
   viteEnv.VITE_ZALO_SUPPORT_URL ||

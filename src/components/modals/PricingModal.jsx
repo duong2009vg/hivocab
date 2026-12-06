@@ -23,7 +23,7 @@ import { useAuth } from '../../providers/AuthProvider.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import {
   PAYOS_CHECKOUT_ENABLED,
-  SUPPORT_MESSENGER_URL,
+  SUPPORT_FACEBOOK_URL,
   SUPPORT_ZALO_URL,
 } from '../../config/runtime.js';
 import {
@@ -229,20 +229,7 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
     setTimeout(() => setCopiedField(''), 2000);
   };
 
-  const hasMessengerChannel = Boolean(SUPPORT_MESSENGER_URL);
-  const primaryChatChannel = hasMessengerChannel ? 'messenger' : 'zalo';
-
-  const buildChatRedirectUrl = (planMeta, channel) => {
-    if (channel === 'messenger' && SUPPORT_MESSENGER_URL) {
-      const refParts = [`plan_${planMeta.id}`];
-      if (user?.id) refParts.push(`uid_${String(user.id).slice(0, 12)}`);
-      const separator = SUPPORT_MESSENGER_URL.includes('?') ? '&' : '?';
-      return `${SUPPORT_MESSENGER_URL}${separator}ref=${encodeURIComponent(refParts.join('__'))}`;
-    }
-    return SUPPORT_ZALO_URL;
-  };
-
-  const handleOpenSocialChat = (planMeta, channel = primaryChatChannel) => {
+  const copyPlanContactNote = (planMeta) => {
     if (!planMeta) return;
     const cycleLabel = BILLING_CYCLES.find((c) => c.id === planMeta.cycleId)?.label || planMeta.cycleId;
     const tierLabel = planMeta.tier === 'premium' ? 'HiVocab Premium' : 'HiVocab Pro';
@@ -251,10 +238,12 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
 
     try {
       navigator.clipboard?.writeText(prefillMessage);
-      success('Đã sao chép thông tin gói! Bạn chỉ cần dán & gửi trong khung chat nhé.');
+      success('Đã sao chép thông tin gói! Bạn gửi tin nhắn cho Fanpage để được kích hoạt nhé.');
     } catch (_) {}
+  };
 
-    const targetUrl = buildChatRedirectUrl(planMeta, channel);
+  const handleOpenContactPage = (planMeta, targetUrl = SUPPORT_FACEBOOK_URL) => {
+    copyPlanContactNote(planMeta);
     if (typeof window !== 'undefined' && targetUrl) {
       window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
@@ -263,7 +252,7 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
   const handleStartCheckout = async (targetPlanId) => {
     if (!PAYOS_CHECKOUT_ENABLED) {
       const planMeta = SUBSCRIPTION_PLANS[targetPlanId || selectedPlanId];
-      if (planMeta) handleOpenSocialChat(planMeta, primaryChatChannel);
+      if (planMeta) handleOpenContactPage(planMeta, SUPPORT_FACEBOOK_URL);
       return;
     }
     const planToBuy = targetPlanId || selectedPlanId;
@@ -638,34 +627,28 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
                       </>
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenSocialChat(proPlan, primaryChatChannel)}
+                        <a
+                          href={SUPPORT_FACEBOOK_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => copyPlanContactNote(proPlan)}
                           className="w-full h-11 rounded-full bg-[#D95D39] hover:bg-[#C24D2B] text-white font-black text-sm border-2 border-[#2E2823] shadow-[0_3px_0px_#2E2823] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5"
                         >
                           <MessageCircle className="w-4 h-4 shrink-0" />
-                          <span>
-                            {hasMessengerChannel
-                              ? `Chat Messenger · ${formatVnd(proPlan.amount)}`
-                              : `Chat Zalo đăng ký · ${formatVnd(proPlan.amount)}`}
-                          </span>
+                          <span>Liên hệ ngay</span>
                           <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-90" />
-                        </button>
+                        </a>
                         <p className="text-[10.5px] text-[#786F66] text-center mt-2 font-semibold">
-                          {hasMessengerChannel ? (
-                            <>
-                              Mở Messenger hỗ trợ tự động ·{' '}
-                              <button
-                                type="button"
-                                onClick={() => handleOpenSocialChat(proPlan, 'zalo')}
-                                className="underline hover:text-[#2E2823] cursor-pointer"
-                              >
-                                Hoặc nhắn Zalo
-                              </button>
-                            </>
-                          ) : (
-                            'Tự động chép thông tin gói · Hỗ trợ kích hoạt qua Zalo'
-                          )}
+                          Hỗ trợ &amp; kích hoạt qua Fanpage Facebook ·{' '}
+                          <a
+                            href={SUPPORT_ZALO_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => copyPlanContactNote(proPlan)}
+                            className="underline hover:text-[#2E2823]"
+                          >
+                            Hoặc Zalo
+                          </a>
                         </p>
                       </>
                     )}
@@ -800,36 +783,29 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
                       </>
                     ) : (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenSocialChat(premiumPlan, primaryChatChannel)}
+                        <a
+                          href={SUPPORT_FACEBOOK_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => copyPlanContactNote(premiumPlan)}
                           className="w-full h-11 rounded-full bg-[#2E2823] hover:bg-[#1F1B17] text-white font-black text-sm border-2 border-[#2E2823] shadow-[0_3px_0px_#6B21A8] active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-1.5"
                         >
                           <MessageCircle className="w-4 h-4 shrink-0" />
-                          <span>
-                            {hasMessengerChannel
-                              ? `Chat Messenger · ${formatVnd(premiumPlan.amount)}`
-                              : `Chat Zalo đăng ký · ${formatVnd(premiumPlan.amount)}`}
-                          </span>
+                          <span>Liên hệ ngay</span>
                           <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-90" />
-                        </button>
+                        </a>
                         <p className="text-[10.5px] text-[#786F66] text-center mt-2 font-semibold">
-                          {hasMessengerChannel ? (
-                            <>
-                              Mở Messenger hỗ trợ tự động ·{' '}
-                              <button
-                                type="button"
-                                onClick={() => handleOpenSocialChat(premiumPlan, 'zalo')}
-                                className="underline hover:text-[#2E2823] cursor-pointer"
-                              >
-                                Hoặc nhắn Zalo
-                              </button>
-                            </>
-                          ) : currentTier === 'pro' ? (
-                            'Quy đổi công bằng số ngày Pro còn dư · Hỗ trợ qua Zalo'
-                          ) : (
-                            'Tự động chép thông tin gói · Hỗ trợ kích hoạt qua Zalo'
-                          )}
+                          {currentTier === 'pro' ? 'Quy đổi số ngày Pro còn dư · ' : ''}
+                          Hỗ trợ qua Fanpage Facebook ·{' '}
+                          <a
+                            href={SUPPORT_ZALO_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => copyPlanContactNote(premiumPlan)}
+                            className="underline hover:text-[#2E2823]"
+                          >
+                            Hoặc Zalo
+                          </a>
                         </p>
                       </>
                     )}
@@ -878,10 +854,10 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
                   <>
                     <span className="inline-flex items-center gap-1.5">
                       <ShieldCheck className="w-4 h-4 text-[#4D6B53]" />
-                      Đăng ký &amp; tư vấn trực tiếp qua kênh chat chính thức
+                      Hỗ trợ &amp; kích hoạt gói trực tiếp qua Fanpage Facebook
                     </span>
                     <span>·</span>
-                    <span>Không thu tiền trực tiếp trên website</span>
+                    <span>Không thu tiền tự động trên website</span>
                   </>
                 )}
                 <span>·</span>
