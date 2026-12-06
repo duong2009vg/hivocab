@@ -300,6 +300,39 @@ export async function onRequestPost(context) {
             });
         }
 
+        // Nếu đơn hàng được tạo từ Botcake Messenger, tự động nhắn xác nhận cho khách
+        const botcakeApiKey = String(env.BOTCAKE_API_KEY || '').trim();
+        const botcakePageId = String(env.BOTCAKE_PAGE_ID || '').trim();
+        const psidMatch = String(order.admin_note || '').match(/^botcake_psid:(.+)$/);
+        if (botcakeApiKey && botcakePageId && psidMatch?.[1]) {
+            const notifyTask = fetch(
+                `https://botcake.io/api/public_api/v1/pages/${encodeURIComponent(botcakePageId)}/subscribers/${encodeURIComponent(psidMatch[1].trim())}/send_content`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'access-token': botcakeApiKey,
+                    },
+                    body: JSON.stringify({
+                        data: {
+                            version: 'v2',
+                            content: {
+                                messages: [{
+                                    type: 'text',
+                                    text: `Thanh toán thành công! Gói ${order.plan_name} đã được kích hoạt cho tài khoản ${order.user_email}. Bạn tải lại trang hivocab.site là dùng ngay nhé!`,
+                                }],
+                            },
+                        },
+                    }),
+                }
+            ).catch((err) => console.warn('[PayOS Webhook] Botcake notify error:', err?.message || err));
+            if (typeof context.waitUntil === 'function') {
+                context.waitUntil(notifyTask);
+            } else {
+                await notifyTask;
+            }
+        }
+
         // 8. Phản hồi HTTP 200 thành công cho PayOS
         return new Response(JSON.stringify({
             success: true,
