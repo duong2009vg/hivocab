@@ -13,6 +13,7 @@ import AdminHeader from './AdminHeader.jsx';
 const AdminOverviewTab = lazy(() => import('./tabs/AdminOverviewTab.jsx'));
 const AdminOrdersTab = lazy(() => import('./tabs/AdminOrdersTab.jsx'));
 const AdminSubscriptionsTab = lazy(() => import('./tabs/AdminSubscriptionsTab.jsx'));
+const AdminPromoCampaignTab = lazy(() => import('./tabs/AdminPromoCampaignTab.jsx'));
 const AdminContentGatingTab = lazy(() => import('./tabs/AdminContentGatingTab.jsx'));
 const AdminUsersTab = lazy(() => import('./tabs/AdminUsersTab.jsx'));
 const AdminThptTab = lazy(() => import('./tabs/AdminThptTab.jsx'));
@@ -28,6 +29,7 @@ const TAB_TITLES = {
   overview: 'Tổng quan Studio',
   orders: 'Doanh thu & Đơn hàng PayOS',
   subscriptions: 'Hội viên & Cấp tặng Gói PRO',
+  promo_campaign: 'Quản lý Pro hàng loạt & Chiến dịch Tặng quà',
   gating: 'Khóa Học liệu PRO / Miễn phí',
   folders: 'Quản lý Thư mục & Khóa học Public',
   thpt: 'Ngân hàng Đề thi THPT Quốc Gia',
@@ -206,6 +208,8 @@ export function PageAdmin() {
         return <AdminOrdersTab orders={orders} onRefresh={loadAllAdminData} />;
       case 'subscriptions':
         return <AdminSubscriptionsTab profiles={profiles} onRefresh={loadAllAdminData} />;
+      case 'promo_campaign':
+        return <AdminPromoCampaignTab profiles={profiles} onRefresh={loadAllAdminData} />;
       case 'gating':
         return <AdminContentGatingTab />;
       case 'folders':

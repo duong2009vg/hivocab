@@ -13,7 +13,7 @@ export function isSupabaseConfigured(env) {
   return Boolean(url && key);
 }
 
-async function sbRequest(env, path, { method = 'GET', body, headers = {}, timeoutMs = 8000 } = {}) {
+export async function sbRequest(env, path, { method = 'GET', body, headers = {}, timeoutMs = 8000 } = {}) {
   const { url, key } = getSupabaseConfig(env);
   if (!url || !key) {
     throw new Error('SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY missing');
@@ -218,7 +218,8 @@ export function parseGrantPlanInput(rawPlan) {
   return null;
 }
 
-export async function grantPlanToProfile(env, profile, planSpec) {
+export async function grantPlanToProfile(env, profile, planSpec, options = {}) {
+  const paymentMethod = String(options?.paymentMethod || 'TELEGRAM_ADMIN_GIFT').trim() || 'TELEGRAM_ADMIN_GIFT';
   const now = new Date();
   const isLifetime = planSpec.tier === 'lifetime';
   let newExpiresAt = null;
@@ -272,7 +273,7 @@ export async function grantPlanToProfile(env, profile, planSpec) {
       plan_id: planSpec.planCode,
       plan_name: planSpec.label,
       status: 'PAID',
-      payment_method: 'TELEGRAM_ADMIN_GIFT',
+      payment_method: paymentMethod,
       payment_time: now.toISOString(),
     },
   }).catch(() => {});

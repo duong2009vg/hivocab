@@ -16,6 +16,7 @@ export const RATE_LIMIT_RULES = Object.freeze({
   paymentStatus: { binding: 'HIVOCAB_PAYMENT_STATUS_RATE_LIMITER', limit: 60, period: 60 },
   webhook: { binding: 'HIVOCAB_WEBHOOK_RATE_LIMITER', limit: 120, period: 60 },
   report: { binding: 'HIVOCAB_PUBLIC_RATE_LIMITER', limit: 6, period: 60 },
+  promo: { binding: 'HIVOCAB_PUBLIC_RATE_LIMITER', limit: 15, period: 60 },
   keepalive: { binding: 'HIVOCAB_KEEPALIVE_RATE_LIMITER', limit: 10, period: 60 },
 });
 

@@ -16,6 +16,7 @@ export const ADMIN_GROUPS = [
     items: [
       { id: 'orders', label: 'Doanh thu & Đơn hàng', icon: 'receipt_long' },
       { id: 'subscriptions', label: 'Hội viên PRO & Premium', icon: 'card_giftcard' },
+      { id: 'promo_campaign', label: 'Quản lý Pro hàng loạt', icon: 'campaign' },
       { id: 'gating', label: 'Khóa Học liệu PRO', icon: 'lock_open' },
     ],
   },

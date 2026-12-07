@@ -29,6 +29,7 @@ const FlashcardModeModal = lazy(() => import('./components/modals/FlashcardModeM
 const ReviewLauncherModal = lazy(() => import('./components/modals/ReviewLauncherModal.jsx'));
 const RequireLoginModal = lazy(() => import('./components/modals/RequireLoginModal.jsx'));
 const UpgradeNoticeToast = lazy(() => import('./components/common/UpgradeNoticeToast.jsx'));
+const PromoGiftModal = lazy(() => import('./components/modals/PromoGiftModal.jsx'));
 const VisualInspector = lazy(() => import('./components/common/VisualInspector.jsx'));
 const PageLanding = lazy(() => import('./components/pages/PageLanding.jsx'));
 const PageFeatures = lazy(() => import('./components/pages/PageFeatures.jsx'));
@@ -230,7 +231,10 @@ function AppRoutes() {
         {modals.reviewLauncher?.open && <ReviewLauncherModal />}
         {modals.requireLogin?.open && <RequireLoginModal />}
         {!['landing', 'features', 'reviews', 'faq', 'support', 'login', 'admin'].includes(currentRoute) && (
-          <UpgradeNoticeToast />
+          <>
+            <PromoGiftModal />
+            <UpgradeNoticeToast />
+          </>
         )}
         {isAdmin && <VisualInspector />}
       </Suspense>

@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabaseClient.js';
 import { useProfileStats } from '../../hooks/useProfileStats.js';
 import { getMasteryBadge } from '../../utils/masteryBadge.js';
 import { CrayonProfileProCard } from '../common/CrayonProfileProCard.jsx';
+import { ProfilePromoBanner } from '../common/ProfilePromoBanner.jsx';
 import {
   getFSRSDesiredRetention,
   applyFSRSDesiredRetention,
@@ -303,8 +304,11 @@ export function PageProfile() {
             </div>
           </CrayonCard>
  
+          {/* Collapsed Social Promo Gift Card (only shown if skipped & unclaimed) */}
+          <ProfilePromoBanner />
+
           {/* Crayon Pro Subscription Card */}
-          <CrayonProfileProCard className="mt-6" />
+          <CrayonProfileProCard className="mt-2" />
 
           {/* Settings Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
