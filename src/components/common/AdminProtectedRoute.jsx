@@ -126,7 +126,11 @@ export function AdminProtectedRoute({ children }) {
               </label>
               <input
                 id="admin-email"
+                name="email"
                 type="email"
+                autoComplete="username"
+                spellCheck={false}
+                enterKeyHint="next"
                 required
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
@@ -141,7 +145,10 @@ export function AdminProtectedRoute({ children }) {
               </label>
               <input
                 id="admin-password"
+                name="password"
                 type="password"
+                autoComplete="current-password"
+                enterKeyHint="done"
                 required
                 value={adminPassword}
                 onChange={(e) => setAdminPassword(e.target.value)}

@@ -37,6 +37,43 @@
   }
 }
 
+@layer utilities {
+  /* Defer off-screen layout/paint on long lists/grids (never applied to initial above-the-fold items) */
+  .hi-cv-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 13rem;
+  }
+
+  .hi-cv-card-list > :nth-child(n + 7) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 14rem;
+  }
+
+  .hi-cv-row-list > :nth-child(n + 9) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 6.5rem;
+  }
+}
+
+/* Native <dialog> modal primitive: top-layer backdrop + scroll chaining containment */
+dialog.hi-crayon-dialog {
+  margin: auto;
+  padding: 0;
+  color: inherit;
+  overflow: auto;
+}
+
+dialog.hi-crayon-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.hi-crayon-dialog::backdrop {
+  background-color: rgba(61, 53, 46, 0.55);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 @keyframes hiCaretBlink {
   0%, 49% {
     opacity: 1;

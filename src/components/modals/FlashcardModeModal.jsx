@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { Zap, X, Check, ArrowRight } from 'lucide-react';
 import { useRoute } from '../../router/RouteContext.jsx';
-import { CrayonButton, CrayonChip } from '../ui/crayon/index.jsx';
+import { CrayonButton, CrayonChip, CrayonDialog } from '../ui/crayon/index.jsx';
 
 export function FlashcardModeModal() {
   const { modals, closeModal } = useModal();
@@ -55,20 +55,18 @@ export function FlashcardModeModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3D352E]/55 backdrop-blur-xs select-none"
-      onClick={() => closeModal('flashcardMode')}
+    <CrayonDialog
+      open={isOpen}
+      onClose={() => closeModal('flashcardMode')}
+      labelledBy="flashcard-mode-modal-title"
+      className="max-w-md p-5 sm:p-6 select-none"
     >
-      <div
-        className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-5 sm:p-6 text-[#3D352E] font-['Quicksand',sans-serif] relative animate-in fade-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Header Ribbon */}
         <div className="flex items-center justify-between pb-3.5 mb-4 border-b-2 border-[#3D352E]/15">
           <div className="flex items-center gap-2.5">
             <Zap className="w-7 h-7 text-[#DE5D53] shrink-0" />
             <div>
-              <h2 className="text-lg sm:text-xl font-black text-[#3D352E] tracking-tight">
+              <h2 id="flashcard-mode-modal-title" className="text-lg sm:text-xl font-black text-[#3D352E] tracking-tight">
                 Chế độ Flashcard
               </h2>
               <p className="text-[11px] sm:text-xs text-[#786F66] font-medium">
@@ -198,8 +196,7 @@ export function FlashcardModeModal() {
             <ArrowRight className="w-4 h-4 shrink-0" />
           </CrayonButton>
         </div>
-      </div>
-    </div>
+    </CrayonDialog>
   );
 }
 

@@ -878,6 +878,9 @@ export function PageVocabulary() {
                   <img
                     alt="Bé Hổ Churbito"
                     src="/mascot/mascot_cozy.png"
+                    width={64}
+                    height={64}
+                    decoding="async"
                     className="w-16 h-16 object-contain shrink-0 mix-blend-multiply"
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
@@ -1087,6 +1090,8 @@ export function PageVocabulary() {
                       key={w.id || index}
                       onClick={() => setSelectedWordId(w.id)}
                       className={`p-5 rounded-3xl border-2 border-[#443c35] relative transition-all cursor-pointer ${
+                        index >= 6 ? 'hi-cv-card ' : ''
+                      }${
                         isSelected
                           ? 'bg-[#fffdfa] shadow-[4px_6px_0px_#443c35] ring-2 ring-[#ea7349]'
                           : 'bg-[#fffdfa] hover:bg-[#fff9f1] shadow-[2px_2px_0px_#443c35] hover:shadow-[3px_4px_0px_#443c35]'

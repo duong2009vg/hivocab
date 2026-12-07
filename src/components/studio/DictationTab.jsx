@@ -209,7 +209,7 @@ export function DictationTab({ catalog, voice, onOpenSetup }) {
         </div>
 
         {/* Lesson List */}
-        <div className="max-h-[460px] overflow-y-auto space-y-2 pr-1">
+        <div className="max-h-[460px] overflow-y-auto space-y-2 pr-1 hi-cv-row-list">
           {filteredLessons.map((lesson) => {
             const isSelected = activeLesson?.id === lesson.id;
             const done = lessonCompletedCount(lesson);
@@ -332,6 +332,9 @@ export function DictationTab({ catalog, voice, onOpenSetup }) {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
+                    if (e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229) {
+                      return;
+                    }
                     handleCheck();
                   }
                 }}

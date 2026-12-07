@@ -295,6 +295,9 @@ export function PageLogin() {
                 <img
                   src="/logo-hi-cream.png"
                   alt="HiVocab"
+                  width={32}
+                  height={32}
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -440,6 +443,10 @@ export function PageLogin() {
                     <input
                       type="email"
                       id="auth-email"
+                      name="email"
+                      autoComplete="username"
+                      spellCheck={false}
+                      enterKeyHint="next"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       aria-label="Email đăng nhập"
@@ -459,6 +466,9 @@ export function PageLogin() {
                     <input
                       type="password"
                       id="auth-password"
+                      name="password"
+                      autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
+                      enterKeyHint={authMode === 'signup' ? 'next' : 'done'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       aria-label="Mật khẩu"
@@ -480,6 +490,9 @@ export function PageLogin() {
                       <input
                         type="password"
                         id="auth-confirm-password"
+                        name="confirm-password"
+                        autoComplete="new-password"
+                        enterKeyHint="done"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         aria-label="Xác nhận mật khẩu"
@@ -681,6 +694,10 @@ export function PageLogin() {
               <img
                 src="/mascot/mascot_waving.webp"
                 alt="Bé Hổ Churbito đang vẫy tay chào"
+                width={400}
+                height={400}
+                fetchPriority="high"
+                decoding="async"
                 className="relative z-10 w-80 h-80 xl:w-[400px] xl:h-[400px] object-contain mix-blend-multiply drop-shadow-sm transition-transform duration-300 hover:scale-105 select-none"
                 onError={(e) => {
                   e.currentTarget.src = '/mascot/mascot_waving.png';

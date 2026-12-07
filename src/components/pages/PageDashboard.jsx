@@ -843,6 +843,9 @@ export function PageDashboard() {
                 <img
                   src={profile?.avatar_url || user?.user_metadata?.avatar_url}
                   alt="Avatar"
+                  width={44}
+                  height={44}
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -863,6 +866,10 @@ export function PageDashboard() {
               <img
                 key={`mobile-mascot-${isAngry ? 'angry' : 'waving'}-${mascotPlaying ? `anim-${mascotPlayKey}` : 'static'}`}
                 src={mascotSrc}
+                width={208}
+                height={208}
+                fetchPriority="high"
+                decoding="async"
                 onClick={handleMascotClick}
                 className="w-52 h-52 object-contain select-none transition-transform duration-300 hover:scale-105 active:scale-95 filter drop-shadow-sm cursor-pointer"
                 title="Chạm vào bé hổ để tương tác!"
@@ -1500,6 +1507,10 @@ export function PageDashboard() {
                       <img
                         key={`desktop-mascot-${isAngry ? 'angry' : 'waving'}-${mascotPlaying ? `anim-${mascotPlayKey}` : 'static'}`}
                         src={mascotSrc}
+                        width={208}
+                        height={208}
+                        fetchPriority="high"
+                        decoding="async"
                         className="w-full h-full object-contain relative z-1 drop-shadow-sm transition-transform group-hover:scale-105 active:scale-95 duration-300"
                         alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
                       />

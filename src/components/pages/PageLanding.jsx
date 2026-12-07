@@ -147,6 +147,9 @@ export function PageLanding() {
               <img
                 src="/logo-hi-transparent.png"
                 alt="HiVocab Logo"
+                width={56}
+                height={56}
+                decoding="async"
                 className="w-full h-full object-contain filter drop-shadow-xs"
                 onError={(e) => {
                   e.currentTarget.src = '/mascot/mascot_cozy.png';
@@ -409,6 +412,10 @@ export function PageLanding() {
                   key={activeMood.img}
                   src={activeMood.img}
                   alt="Bé Hổ Churbito"
+                  width={288}
+                  height={288}
+                  fetchPriority="high"
+                  decoding="async"
                   className="crayon-tab-pop w-full h-full object-contain relative z-10 mix-blend-multiply drop-shadow-sm transition-transform duration-300 hover:scale-105 select-none"
                   onError={(e) => {
                     if (e.currentTarget.src !== activeMood.fallback) {
@@ -487,6 +494,10 @@ export function PageLanding() {
                   <img
                     src="/mascot/mascot_celebrating.png"
                     alt="Bé Hổ Churbito ăn mừng"
+                    width={112}
+                    height={112}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-contain mix-blend-multiply"
                     onError={(e) => {
                       e.currentTarget.src = '/mascot/mascot_cozy.png';
@@ -538,6 +549,10 @@ export function PageLanding() {
               <img
                 src="/logo-hi-transparent.png"
                 alt="HiVocab Logo"
+                width={56}
+                height={56}
+                loading="lazy"
+                decoding="async"
                 className="h-12 sm:h-14 w-auto object-contain"
                 onError={(e) => {
                   e.currentTarget.src = '/mascot/mascot_cozy.png';

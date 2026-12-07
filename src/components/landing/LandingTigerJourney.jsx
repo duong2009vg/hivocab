@@ -98,6 +98,10 @@ export function LandingTigerJourney({ isEn }) {
                 <img
                   src={panel.img}
                   alt={panel.title}
+                  width={160}
+                  height={160}
+                  loading="lazy"
+                  decoding="async"
                   onError={(e) => {
                     if (e.currentTarget.src !== panel.fallback) {
                       e.currentTarget.src = panel.fallback;

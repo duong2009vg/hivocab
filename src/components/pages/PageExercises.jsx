@@ -470,7 +470,7 @@ export function PageExercises() {
                 )}
 
                 {!loading && !error && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 hi-cv-card-list">
                     {filteredExams.map((exam) => (
                       <ExamCard
                         key={exam.id}

@@ -210,6 +210,9 @@ export function MainSidebar() {
               <img
                 src="/logo-hi-cream.png"
                 alt="Logo HiVocab"
+                width={48}
+                height={48}
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -381,6 +384,9 @@ export function MainSidebar() {
                   <img
                     src={user.user_metadata.avatar_url}
                     alt="Avatar"
+                    width={36}
+                    height={36}
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -439,6 +445,9 @@ export function MainSidebar() {
                     <img
                       src={user.user_metadata.avatar_url}
                       alt="Avatar"
+                      width={36}
+                      height={36}
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   ) : (

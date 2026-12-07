@@ -1,12 +1,10 @@
 // HiVocab Service Worker — PWA Cache Engine
-const CACHE_NAME = 'hivocab-shell-v44';
+const CACHE_NAME = 'hivocab-shell-v45';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
   '/logo-mark.svg',
-  '/themes.css',
-  '/css/hivocab.min.css',
-  '/fonts/material-symbols-outlined.woff2'
+  '/themes.css'
 ];
 
 // Các domain CDN/external — để browser tự xử lý, không intercept

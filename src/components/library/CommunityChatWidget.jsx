@@ -51,6 +51,9 @@ export function CommunityChatWidget({
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
+      if (e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229) {
+        return;
+      }
       chat.sendMessage();
     }
   };

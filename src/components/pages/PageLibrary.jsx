@@ -208,7 +208,7 @@ function CommentsDrawer({ lib }) {
               <div key={c.id} className="flex gap-3">
                 <div className="w-9 h-9 rounded-full flex items-center justify-center bg-[#EAF5E4] border-2 border-[#3D352E] text-[#557A46] font-black text-xs shrink-0 mt-0.5 shadow-[0_2px_0px_#3D352E]">
                   {getSafeAvatarUrl(c.author_avatar) ? (
-                    <img src={getSafeAvatarUrl(c.author_avatar)} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" />
+                    <img src={getSafeAvatarUrl(c.author_avatar)} alt="" width={36} height={36} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" />
                   ) : (
                     getInitials(c.author_name)
                   )}
@@ -414,7 +414,7 @@ function ThreadDetailModal({ lib }) {
               <CrayonCard variant="elevated" padding="md" className="flex gap-4 items-start p-5">
                 <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#EAF5E4] border-2 border-[#3D352E] text-[#557A46] font-black text-lg shrink-0 shadow-[0_2px_0px_#3D352E]">
                   {getSafeAvatarUrl(detail.author_avatar) ? (
-                    <img src={getSafeAvatarUrl(detail.author_avatar)} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-2xl object-cover" />
+                    <img src={getSafeAvatarUrl(detail.author_avatar)} alt="" width={48} height={48} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-full rounded-2xl object-cover" />
                   ) : (
                     getInitials(detail.author_name)
                   )}
@@ -865,7 +865,7 @@ export function PageLibrary() {
                         <div className="relative">
                           <div className="w-12 h-12 rounded-full bg-[#EAF5E4] border-2 border-[#3D352E] flex items-center justify-center font-black text-sm text-[#557A46] shadow-[0_2px_0px_#3D352E]">
                             {getSafeAvatarUrl(topic.author_avatar) ? (
-                              <img src={getSafeAvatarUrl(topic.author_avatar)} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" />
+                              <img src={getSafeAvatarUrl(topic.author_avatar)} alt="" width={40} height={40} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" />
                             ) : (
                               getInitials(topic.author_name)
                             )}
@@ -1228,7 +1228,7 @@ export function PageLibrary() {
                     <div className="relative">
                       <div className="w-11 h-11 rounded-full bg-[#CCE8FF] text-[#3D352E] flex items-center justify-center font-black text-sm border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
                         {getSafeAvatarUrl(topic.author_avatar) ? (
-                          <img src={getSafeAvatarUrl(topic.author_avatar)} alt="" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" />
+                          <img src={getSafeAvatarUrl(topic.author_avatar)} alt="" width={40} height={40} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-full rounded-full object-cover" />
                         ) : (
                           getInitials(topic.author_name)
                         )}

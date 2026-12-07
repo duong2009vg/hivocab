@@ -5,7 +5,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { getFSRSDesiredRetention } from '../../services/db.js';
 import { getFSRSIntensityPreset, getFSRSLevelIntervals } from '../../utils/fsrs.js';
-import { CrayonButton } from '../ui/crayon/index.jsx';
+import { CrayonButton, CrayonDialog } from '../ui/crayon/index.jsx';
 
 export function SrsExplainerModal() {
   const { modals, closeModal } = useModal();
@@ -30,20 +30,21 @@ export function SrsExplainerModal() {
   };
 
   return (
-    <div
+    <CrayonDialog
       id="modal-srs-explainer"
-      onClick={(e) => { if (e.target === e.currentTarget) closeModal('srsExplainer'); }}
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#3D352E]/55 backdrop-blur-xs"
+      open={isOpen}
+      onClose={() => closeModal('srsExplainer')}
+      labelledBy="srs-explainer-modal-title"
+      className="max-w-lg p-6 md:p-8"
     >
-      <div className="w-full max-w-lg bg-[#FAF5EB] rounded-3xl p-6 md:p-8 shadow-[0_6px_0px_#3D352E] fade-in max-h-[90vh] overflow-y-auto border-2 border-[#3D352E] text-[#3D352E] font-['Quicksand',sans-serif]">
         {/* Modal Header */}
         <div className="flex items-center justify-between mb-5 pb-3 border-b-2 border-[#3D352E]/15">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-[#EAF5E4] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center text-[#557A46]">
-              <span className="material-symbols-outlined text-[24px] icon-fill">published_with_changes</span>
+              <span className="material-symbols-outlined text-[24px] icon-fill" aria-hidden="true">published_with_changes</span>
             </div>
             <div>
-              <h2 className="text-lg md:text-xl font-black text-[#3D352E]">Thuật toán ghi nhớ FSRS-6</h2>
+              <h2 id="srs-explainer-modal-title" className="text-lg md:text-xl font-black text-[#3D352E]">Thuật toán ghi nhớ FSRS-6</h2>
               <p className="text-xs font-semibold text-[#786F66]">Mô hình trí nhớ DSR thế hệ mới (chuẩn Anki FSRS)</p>
             </div>
           </div>
@@ -174,8 +175,7 @@ export function SrsExplainerModal() {
             Đã hiểu
           </CrayonButton>
         </div>
-      </div>
-    </div>
+    </CrayonDialog>
   );
 }
 

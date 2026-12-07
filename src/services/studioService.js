@@ -383,13 +383,10 @@ function speakStudioWithWebSpeech(text, speed, lang, onFinish) {
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutMs)])
+    : AbortSignal.timeout(timeoutMs);
+  return fetch(url, { ...options, signal });
 }
 
 export async function checkStudioBackendStatus(overrideUrl) {
@@ -426,7 +423,10 @@ export async function checkStudioBackendStatus(overrideUrl) {
       online: false,
       kokoroReady: false,
       voices: [],
-      error: err?.name === 'AbortError' ? 'Kết nối quá hạn (server có thể đang cold start)' : err?.message || 'Không kết nối được server AI',
+      error:
+        err?.name === 'AbortError' || err?.name === 'TimeoutError'
+          ? 'Kết nối quá hạn (server có thể đang cold start)'
+          : err?.message || 'Không kết nối được server AI',
     };
   }
 }

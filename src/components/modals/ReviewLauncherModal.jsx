@@ -136,7 +136,7 @@ export function ReviewLauncherModal() {
     }
     if (priorityMode === 'urgent') {
       const now = new Date();
-      return [...byTopic].sort((a, b) => {
+      return byTopic.toSorted((a, b) => {
         const retA = getWordRetrievability(a, now);
         const retB = getWordRetrievability(b, now);
         if (Math.abs(retA - retB) > 0.0001) return retA - retB;
@@ -145,7 +145,7 @@ export function ReviewLauncherModal() {
         return new Date(a.nextReviewAt || 0).getTime() - new Date(b.nextReviewAt || 0).getTime();
       });
     }
-    return [...byTopic].sort(
+    return byTopic.toSorted(
       (a, b) => new Date(a.nextReviewAt || 0).getTime() - new Date(b.nextReviewAt || 0).getTime()
     );
     // shuffleSeed intentionally forces a fresh order when re-selecting 'Trộn ngẫu nhiên'

@@ -48,7 +48,7 @@ export function useCommunityChat({ currentUserId = null, enabled = true } = {}) 
         .limit(45);
 
       if (error) throw error;
-      const chronological = (data || []).slice().reverse();
+      const chronological = (data || []).toReversed();
       if (activeChannelRef.current === channelId) {
         setMessages(chronological);
       }

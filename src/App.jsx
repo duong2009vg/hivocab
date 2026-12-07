@@ -4,7 +4,7 @@ import React, { Suspense } from 'react';
 import { lazyWithRetry as lazy } from './utils/lazyWithRetry.js';
 import { AuthProvider, useAuth } from './providers/AuthProvider.jsx';
 import { RouteProvider, useRoute } from './router/RouteContext.jsx';
-import { ModalProvider } from './context/ModalContext.jsx';
+import { ModalProvider, useModal } from './context/ModalContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { LandingLangProvider } from './context/LandingLangContext.jsx';
 import MainSidebar from './components/layout/MainSidebar.jsx';
@@ -55,7 +55,8 @@ const PageAdmin = lazy(() => import('./components/admin/PageAdmin.jsx'));
 
 function AppRoutes() {
   const { currentRoute, isMainTab, isTopicDetail, navigateTo } = useRoute();
-  const { user, loading } = useAuth();
+  const { user, loading, isAdmin } = useAuth();
+  const { modals } = useModal();
 
   // Auto-redirect handling
   React.useEffect(() => {
@@ -187,35 +188,51 @@ function AppRoutes() {
     currentRoute !== 'thpt-room' &&
     currentRoute !== 'admin';
 
+  // Mark the underlying shell inert only when a custom non-<dialog> overlay is open
+  // (native <dialog> modals opened via showModal() already make the background inert).
+  const hasCustomOpenModal = Boolean(
+    modals.bugReport?.open ||
+    modals.createTopic?.open ||
+    modals.addWord?.open ||
+    modals.saveWordToTopic?.open ||
+    modals.bulkAdd?.open ||
+    modals.pricingModal?.open ||
+    modals.reviewLauncher?.open
+  );
+
   return (
     <div id="app-root" className="desktop-density-compact min-h-screen bg-background text-on-background font-sans antialiased">
-      {/* Conditionally render Layout components only when needed */}
-      {shouldShowSidebar && <MainSidebar />}
-      {(isMainTab || isTopicDetail) && !hideSidebarForStudio && !hideChromeForArena && <MobileProfileDropdown />}
-      {shouldShowBottomNav && <MobileBottomNav />}
+      <div id="app-shell" inert={hasCustomOpenModal || undefined}>
+        {/* Conditionally render Layout components only when needed */}
+        {shouldShowSidebar && <MainSidebar />}
+        {(isMainTab || isTopicDetail) && !hideSidebarForStudio && !hideChromeForArena && <MobileProfileDropdown />}
+        {shouldShowBottomNav && <MobileBottomNav />}
 
-      {/* Render active page inside ErrorBoundary and Suspense to prevent blank screen */}
-      <ErrorBoundary resetKey={currentRoute}>
-        <Suspense fallback={<RouteLoadingFallback />}>
-          {renderActivePage()}
-        </Suspense>
-      </ErrorBoundary>
+        {/* Render active page inside ErrorBoundary and Suspense to prevent blank screen */}
+        <ErrorBoundary resetKey={currentRoute}>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            {renderActivePage()}
+          </Suspense>
+        </ErrorBoundary>
+      </div>
 
       <Suspense fallback={null}>
-        <BugReportModal />
-        <SrsExplainerModal />
-        <CreateTopicModal />
-        <AddWordModal />
-        <SaveWordToTopicModal />
-        <BulkAddWordModal />
-        <PricingModal />
-        <ForgotPasswordModal />
-        <AuthErrorModal />
-        <FlashcardModeModal />
-        <ReviewLauncherModal />
-        <RequireLoginModal />
-        <UpgradeNoticeToast />
-        <VisualInspector />
+        {modals.bugReport?.open && <BugReportModal />}
+        {modals.srsExplainer?.open && <SrsExplainerModal />}
+        {modals.createTopic?.open && <CreateTopicModal />}
+        {modals.addWord?.open && <AddWordModal />}
+        {modals.saveWordToTopic?.open && <SaveWordToTopicModal />}
+        {modals.bulkAdd?.open && <BulkAddWordModal />}
+        {modals.pricingModal?.open && <PricingModal />}
+        {modals.forgotPassword?.open && <ForgotPasswordModal />}
+        {modals.authError?.open && <AuthErrorModal />}
+        {modals.flashcardMode?.open && <FlashcardModeModal />}
+        {modals.reviewLauncher?.open && <ReviewLauncherModal />}
+        {modals.requireLogin?.open && <RequireLoginModal />}
+        {!['landing', 'features', 'reviews', 'faq', 'support', 'login', 'admin'].includes(currentRoute) && (
+          <UpgradeNoticeToast />
+        )}
+        {isAdmin && <VisualInspector />}
       </Suspense>
     </div>
   );

@@ -1,7 +1,7 @@
 // src/components/ui/crayon/index.jsx
 // Crayon One UI Design System — Core Reusable Primitives
 // Palette: Primary #557A46 / #3D6130 · Secondary #DE5D53 · Ink #3D352E · Canvas #FAF5EB · Surface #FFFFFF
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 const CARD_VARIANTS = {
   elevated:
@@ -171,5 +171,103 @@ export function CrayonInput({
       } ${className}`.trim()}
       {...rest}
     />
+  );
+}
+
+/**
+ * Native <dialog> modal primitive using showModal() (top-layer, focus containment,
+ * Esc dismissal, inert background) with Safari fallback for closedby="any".
+ */
+export function CrayonDialog({
+  open = false,
+  onClose,
+  closedBy = 'any',
+  labelledBy,
+  ariaLabel,
+  id,
+  className = '',
+  children,
+}) {
+  const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+
+    if (open && !dialog.open) {
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+
+    return () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+    };
+  }, [open]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+
+    const handleClose = () => {
+      dialog.returnValue = '';
+      onCloseRef.current?.();
+    };
+    dialog.addEventListener('close', handleClose);
+
+    // Fallback for browsers without native <dialog closedby="any"> (e.g. Safari)
+    const supportsClosedBy =
+      typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
+
+    if (!supportsClosedBy && closedBy === 'any') {
+      let pressedOutside = false;
+      const isOutside = (e) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      const handlePointerDown = (e) => {
+        pressedOutside = e.target === dialog && isOutside(e);
+      };
+      const handlePointerUp = (e) => {
+        if (pressedOutside && e.target === dialog && isOutside(e) && dialog.open) {
+          dialog.close();
+        }
+        pressedOutside = false;
+      };
+      dialog.addEventListener('pointerdown', handlePointerDown);
+      dialog.addEventListener('pointerup', handlePointerUp);
+      return () => {
+        dialog.removeEventListener('close', handleClose);
+        dialog.removeEventListener('pointerdown', handlePointerDown);
+        dialog.removeEventListener('pointerup', handlePointerUp);
+      };
+    }
+
+    return () => {
+      dialog.removeEventListener('close', handleClose);
+    };
+  }, [open, closedBy]);
+
+  if (!open) return null;
+
+  return (
+    <dialog
+      ref={dialogRef}
+      id={id}
+      {...(closedBy ? { closedby: closedBy } : {})}
+      aria-labelledby={labelledBy}
+      aria-label={!labelledBy ? ariaLabel : undefined}
+      className={`hi-crayon-dialog w-[calc(100vw-2rem)] max-h-[92dvh] bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] text-[#3D352E] font-['Quicksand',sans-serif] animate-in fade-in zoom-in-95 duration-150 ${className}`.trim()}
+    >
+      {children}
+    </dialog>
   );
 }

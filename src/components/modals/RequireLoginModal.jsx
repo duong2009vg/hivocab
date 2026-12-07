@@ -4,7 +4,7 @@ import React from 'react';
 import { LogIn, UserPlus, X, Check, ArrowRight } from 'lucide-react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
-import { CrayonButton, CrayonChip } from '../ui/crayon/index.jsx';
+import { CrayonButton, CrayonChip, CrayonDialog } from '../ui/crayon/index.jsx';
 
 export function RequireLoginModal() {
   const { modals, closeModal } = useModal();
@@ -30,20 +30,18 @@ export function RequireLoginModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3D352E]/55 backdrop-blur-xs select-none"
-      onClick={() => closeModal('requireLogin')}
+    <CrayonDialog
+      open={isOpen}
+      onClose={() => closeModal('requireLogin')}
+      labelledBy="require-login-modal-title"
+      className="max-w-md p-6 select-none"
     >
-      <div
-        className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-6 text-[#3D352E] font-['Quicksand',sans-serif] relative animate-in fade-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Header Ribbon */}
         <div className="flex items-center justify-between pb-3.5 mb-4 border-b-2 border-[#3D352E]/15">
           <div className="flex items-center gap-2.5">
             <LogIn className="w-7 h-7 text-[#DE5D53] shrink-0" />
             <div>
-              <h2 className="text-lg sm:text-xl font-black text-[#3D352E] tracking-tight">
+              <h2 id="require-login-modal-title" className="text-lg sm:text-xl font-black text-[#3D352E] tracking-tight">
                 {title}
               </h2>
               <span className="inline-block text-[10px] font-bold text-[#786F66] uppercase tracking-wider">
@@ -69,6 +67,9 @@ export function RequireLoginModal() {
             <img
               src="/mascot/mascot_cozy.png"
               alt="Bé Hổ HiVocab"
+              width={96}
+              height={96}
+              decoding="async"
               className="w-24 h-24 object-contain relative z-10 mix-blend-multiply drop-shadow-sm select-none"
             />
           </div>
@@ -130,8 +131,7 @@ export function RequireLoginModal() {
             Để sau, tôi muốn tiếp tục xem thử
           </button>
         </div>
-      </div>
-    </div>
+    </CrayonDialog>
   );
 }
 

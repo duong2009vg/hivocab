@@ -131,6 +131,10 @@ export function LandingBentoEcosystem({ isEn, navigateTo }) {
                 key={activeFsrs.id}
                 src={activeFsrs.mascot}
                 alt="Bé Hổ FSRS-6"
+                width={80}
+                height={80}
+                loading="lazy"
+                decoding="async"
                 onError={(e) => {
                   if (e.currentTarget.src !== activeFsrs.fallbackMascot) {
                     e.currentTarget.src = activeFsrs.fallbackMascot;

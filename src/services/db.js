@@ -32,8 +32,9 @@ function isMissingRpcError(error) {
 
 function throwRpcError(error, operation) {
   if (!error) return;
-  const wrapped = new Error(`${operation}: ${error.message || 'Supabase RPC failed'}`);
-  wrapped.cause = error;
+  const wrapped = new Error(`${operation}: ${error.message || 'Supabase RPC failed'}`, {
+    cause: error,
+  });
   wrapped.code = error.code;
   throw wrapped;
 }
@@ -200,30 +201,25 @@ async function fetchTopicsFromSupabase() {
   let rpcError = null;
   let ownedTopicIds = new Set();
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2000);
-    try {
-      const ownedPromise = uid
-        ? supabase
-            .from('topics')
-            .select('id')
-            .eq('user_id', uid)
-            .abortSignal(controller.signal)
-            .then((res) => res?.data || [])
-            .catch(() => [])
-        : Promise.resolve([]);
+    const timeoutSignal = AbortSignal.timeout(2000);
+    const ownedPromise = uid
+      ? supabase
+          .from('topics')
+          .select('id')
+          .eq('user_id', uid)
+          .abortSignal(timeoutSignal)
+          .then((res) => res?.data || [])
+          .catch(() => [])
+      : Promise.resolve([]);
 
-      const [rpcRes, ownedRows] = await Promise.all([
-        supabase.rpc('get_topic_summaries').abortSignal(controller.signal),
-        ownedPromise,
-      ]);
-      rpcData = rpcRes.data;
-      rpcError = rpcRes.error;
-      if (Array.isArray(ownedRows) && ownedRows.length > 0) {
-        ownedTopicIds = new Set(ownedRows.map((row) => String(row.id)));
-      }
-    } finally {
-      clearTimeout(timeoutId);
+    const [rpcRes, ownedRows] = await Promise.all([
+      supabase.rpc('get_topic_summaries').abortSignal(timeoutSignal),
+      ownedPromise,
+    ]);
+    rpcData = rpcRes.data;
+    rpcError = rpcRes.error;
+    if (Array.isArray(ownedRows) && ownedRows.length > 0) {
+      ownedTopicIds = new Set(ownedRows.map((row) => String(row.id)));
     }
   } catch (err) {
     rpcError = err;

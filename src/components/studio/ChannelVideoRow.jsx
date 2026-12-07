@@ -131,7 +131,10 @@ export function ChannelVideoRow({
                   <img
                     src={thumbUrl}
                     alt={clip.title}
+                    width={480}
+                    height={270}
                     loading="lazy"
+                    decoding="async"
                     onError={(e) => {
                       const img = e.currentTarget;
                       if (!img.dataset.fallback && clip.youtube_video_id) {

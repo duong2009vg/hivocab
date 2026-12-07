@@ -5,7 +5,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import { TURNSTILE_SITE_KEY } from '../../config/runtime.js';
-import { CrayonButton, CrayonInput } from '../ui/crayon/index.jsx';
+import { CrayonButton, CrayonDialog, CrayonInput } from '../ui/crayon/index.jsx';
 
 export function ForgotPasswordModal() {
   const { modals, closeModal } = useModal();
@@ -112,18 +112,19 @@ export function ForgotPasswordModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-200"
-      onClick={(e) => e.target === e.currentTarget && handleClose()}
+    <CrayonDialog
+      open={isOpen}
+      onClose={handleClose}
+      labelledBy="forgot-password-modal-title"
+      className="max-w-md p-6 md:p-8 space-y-5"
     >
-      <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] border-2 border-[#3D352E] p-6 md:p-8 space-y-5 text-[#3D352E] font-['Quicksand',sans-serif]">
         <div className="flex items-center justify-between pb-3 border-b-2 border-[#3D352E]/15">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-[#EAF5E4] text-[#557A46] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center">
-              <span className="material-symbols-outlined text-[22px]">lock_reset</span>
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">lock_reset</span>
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#3D352E]">Quên mật khẩu</h2>
+              <h2 id="forgot-password-modal-title" className="text-lg font-black text-[#3D352E]">Quên mật khẩu</h2>
               <p className="text-xs font-semibold text-[#786F66]">Lấy lại quyền truy cập tài khoản</p>
             </div>
           </div>
@@ -163,11 +164,16 @@ export function ForgotPasswordModal() {
             </p>
 
             <div>
-              <label className="block text-xs font-black text-[#786F66] uppercase tracking-wider mb-1.5">
+              <label htmlFor="forgot-password-email" className="block text-xs font-black text-[#786F66] uppercase tracking-wider mb-1.5">
                 Email đăng ký
               </label>
               <CrayonInput
+                id="forgot-password-email"
+                name="email"
                 type="email"
+                autoComplete="email"
+                spellCheck={false}
+                enterKeyHint="send"
                 pill={false}
                 required
                 value={email}
@@ -218,8 +224,7 @@ export function ForgotPasswordModal() {
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </CrayonDialog>
   );
 }
 
