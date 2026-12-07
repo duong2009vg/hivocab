@@ -1,18 +1,21 @@
 // src/services/dictionaryService.js
-// Dịch vụ tra cứu từ điển:
-// Layer 0: Chuẩn hóa từ + Memory / localStorage LRU Cache (0ms)
-// Layer 1: Database chính của web (Supabase public.words ~81k bản ghi — exact + lemmatization)
+// Dịch vụ tra cứu từ điển tối ưu hit-cache:
+// Layer 0: In-flight dedupe + Hydrated Memory / localStorage LRU Cache (0ms, 300 từ, TTL 14 ngày)
+// Layer 1: Database chính của web (Supabase public.words ~83k bản ghi — exact -> song song lemma)
 // Layer 2: Database AI Cache tự mở rộng (Supabase public.dictionary_ai_cache)
-// Layer 3 (Fallback cuối): DeepSeek AI API (/api/dictionary -> tự lưu ngược vào DB cache)
+// Layer 3 (Fallback AI duy nhất): /api/dictionary (Edge Cache -> Cloudflare KV -> CKEY deepseek-v4.1-flash)
 import { supabase } from '../lib/supabaseClient.js';
 import { HiAudio } from './audioService.js';
 
 const RECENT_KEY = 'hi_dict_recent_searches';
-const ENTRY_CACHE_KEY = 'hi_dict_entry_cache_v1';
-const ENTRY_CACHE_MAX = 150;
-const ENTRY_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 ngày
+const ENTRY_CACHE_KEY = 'hi_dict_entry_cache_v2';
+const LEGACY_ENTRY_CACHE_KEY = 'hi_dict_entry_cache_v1';
+const ENTRY_CACHE_MAX = 300;
+const ENTRY_CACHE_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 ngày
 
 const memoryCache = new Map();
+const inFlightLookups = new Map();
+let _cacheHydrated = false;
 let _aiCacheTableUnavailable = false;
 
 const IRREGULAR_LEMMAS = {
@@ -136,37 +139,80 @@ export function getLemmaCandidates(word) {
   return out.slice(0, 5);
 }
 
-function readPersistentCache(cacheKey) {
-  if (typeof localStorage === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(ENTRY_CACHE_KEY);
-    if (!raw) return null;
-    const list = JSON.parse(raw);
-    if (!Array.isArray(list)) return null;
-    const now = Date.now();
-    const hit = list.find((item) => item?.k === cacheKey && item?.v && (!item.t || now - item.t < ENTRY_CACHE_TTL_MS));
-    return hit ? hit.v : null;
-  } catch (_) {
-    return null;
+function hydratePersistentCache() {
+  if (_cacheHydrated || typeof localStorage === 'undefined') return;
+  _cacheHydrated = true;
+  const now = Date.now();
+  const keysToRead = [LEGACY_ENTRY_CACHE_KEY, ENTRY_CACHE_KEY];
+  for (const storageKey of keysToRead) {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) continue;
+      const list = JSON.parse(raw);
+      if (!Array.isArray(list)) continue;
+      for (const item of list) {
+        if (item?.k && item?.v?.meaning && (!item.t || now - item.t < ENTRY_CACHE_TTL_MS)) {
+          memoryCache.set(item.k, { value: item.v, ts: item.t || now });
+        }
+      }
+    } catch {
+      // Ignore corrupt local cache
+    }
   }
 }
 
-function writePersistentCache(cacheKey, value) {
-  if (!cacheKey || !value?.meaning || typeof localStorage === 'undefined') return;
+function readClientCache(cacheKey) {
+  hydratePersistentCache();
+  const entry = memoryCache.get(cacheKey);
+  if (!entry) return null;
+  if (Date.now() - entry.ts >= ENTRY_CACHE_TTL_MS) {
+    memoryCache.delete(cacheKey);
+    return null;
+  }
+  // Refresh LRU order
+  memoryCache.delete(cacheKey);
+  memoryCache.set(cacheKey, entry);
+  return entry.value;
+}
+
+function flushPersistentCache() {
+  if (typeof localStorage === 'undefined') return;
   try {
-    let list = [];
-    const raw = localStorage.getItem(ENTRY_CACHE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) list = parsed;
-    }
     const now = Date.now();
-    const filtered = list.filter(
-      (item) => item?.k && item.k !== cacheKey && (!item.t || now - item.t < ENTRY_CACHE_TTL_MS)
-    );
-    filtered.push({ k: cacheKey, v: value, t: now });
-    localStorage.setItem(ENTRY_CACHE_KEY, JSON.stringify(filtered.slice(-ENTRY_CACHE_MAX)));
-  } catch (_) {}
+    const entries = [];
+    for (const [k, entry] of memoryCache.entries()) {
+      if (entry?.value?.meaning && now - entry.ts < ENTRY_CACHE_TTL_MS) {
+        entries.push({ k, v: entry.value, t: entry.ts });
+      }
+    }
+    const trimmed = entries.slice(-ENTRY_CACHE_MAX);
+    if (memoryCache.size > ENTRY_CACHE_MAX) {
+      memoryCache.clear();
+      for (const item of trimmed) {
+        memoryCache.set(item.k, { value: item.v, ts: item.t });
+      }
+    }
+    localStorage.setItem(ENTRY_CACHE_KEY, JSON.stringify(trimmed));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function writeClientCache(cacheKey, value) {
+  if (!cacheKey || !value?.meaning) return;
+  hydratePersistentCache();
+  const now = Date.now();
+  memoryCache.delete(cacheKey);
+  memoryCache.set(cacheKey, { value, ts: now });
+
+  // Lưu thêm khóa chuẩn hóa theo từ gốc (VD: tra "running" -> cache luôn "run" nếu khớp lemma)
+  const canonicalKey = String(value.word || '').trim().toLowerCase();
+  if (canonicalKey && canonicalKey !== cacheKey && !memoryCache.has(canonicalKey)) {
+    const canonicalValue = value.matchedFrom ? { ...value, matchedFrom: undefined } : value;
+    memoryCache.set(canonicalKey, { value: canonicalValue, ts: now });
+  }
+
+  flushPersistentCache();
 }
 
 function cleanMeaning(raw) {
@@ -430,275 +476,182 @@ export async function findSpellingSuggestions(rawWord) {
 }
 
 /**
- * Luồng tra cứu từ điển chuẩn xác (Database-First -> DeepSeek AI Final Fallback):
- * 0. Chuẩn hóa từ + Memory / localStorage LRU Cache (0ms)
- * 1. Supabase public.words (exact match -> lemmatization)
- * 2. Supabase public.dictionary_ai_cache (từ đã từng tra DeepSeek -> dùng lại 0đ)
- * 3. Fallback cuối: DeepSeek AI API (/api/dictionary -> tự lưu ngược vào DB cache)
+ * Luồng tra cứu từ điển chuẩn xác (App DB First -> CKEY deepseek-v4.1-flash Final Fallback):
+ * 0. In-flight dedupe + Hydrated Memory / localStorage LRU Cache (0ms)
+ * 1. Supabase public.words (exact match -> song song lemmatization)
+ * 2. Supabase public.dictionary_ai_cache (từ đã từng tra AI -> dùng lại 0đ)
+ * 3. Fallback AI duy nhất: /api/dictionary (Edge Cache -> Cloudflare KV -> CKEY deepseek-v4.1-flash)
  */
 export async function lookupWord(rawWord) {
   const cleanWord = normalizeLookupTerm(rawWord);
   if (!cleanWord) return null;
   const cacheKey = cleanWord.toLowerCase();
 
-  // 0. Memory Cache & Persistent localStorage Cache
-  if (memoryCache.has(cacheKey)) {
-    const cached = memoryCache.get(cacheKey);
+  // 0. Hydrated Memory & Persistent localStorage LRU Cache (0ms)
+  const cached = readClientCache(cacheKey);
+  if (cached) {
     addRecentSearch(cached.word || cleanWord);
     return cached;
   }
-  const persisted = readPersistentCache(cacheKey);
-  if (persisted && persisted.meaning) {
-    memoryCache.set(cacheKey, persisted);
-    addRecentSearch(persisted.word || cleanWord);
-    return persisted;
+
+  // Dedupe concurrent lookups for the same word
+  if (inFlightLookups.has(cacheKey)) {
+    return inFlightLookups.get(cacheKey);
   }
 
-  const candidates = getLemmaCandidates(cleanWord);
+  const lookupPromise = (async () => {
+    const candidates = getLemmaCandidates(cleanWord);
 
-  // 1. Tra cứu trực tiếp trong Database chính của web (public.words: exact -> lemma)
-  try {
-    for (let i = 0; i < candidates.length; i++) {
-      const candidate = candidates[i];
-      const dbWords = await querySupabaseWordsOnce(candidate);
-      if (Array.isArray(dbWords) && dbWords.length > 0) {
-        const isLemmaMatch = candidate.toLowerCase() !== cacheKey;
-        const result = formatDbRowsToResult(dbWords, candidate, isLemmaMatch ? cleanWord : null);
-        memoryCache.set(cacheKey, result);
-        writePersistentCache(cacheKey, result);
+    // 1. Tra cứu trực tiếp trong Database chính của web (public.words: exact -> song song lemma)
+    try {
+      const exactRows = await querySupabaseWordsOnce(candidates[0]);
+      if (Array.isArray(exactRows) && exactRows.length > 0) {
+        const result = formatDbRowsToResult(exactRows, candidates[0], null);
+        writeClientCache(cacheKey, result);
         addRecentSearch(result.word);
         return result;
       }
+
+      if (candidates.length > 1) {
+        const lemmaCandidates = candidates.slice(1);
+        const lemmaResults = await Promise.all(
+          lemmaCandidates.map((cand) => querySupabaseWordsOnce(cand).catch(() => []))
+        );
+        for (let i = 0; i < lemmaCandidates.length; i++) {
+          const rows = lemmaResults[i];
+          if (Array.isArray(rows) && rows.length > 0) {
+            const matchedCandidate = lemmaCandidates[i];
+            const result = formatDbRowsToResult(rows, matchedCandidate, cleanWord);
+            writeClientCache(cacheKey, result);
+            addRecentSearch(result.word);
+            return result;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[dictionaryService] Supabase words lookup error:', err);
     }
-  } catch (err) {
-    console.warn('[dictionaryService] Supabase words lookup error:', err);
-  }
 
-  // 2. Tra cứu trong bảng cache AI của web (public.dictionary_ai_cache)
-  try {
-    const cachedHit = await querySupabaseAiCache(candidates, cacheKey);
-    if (cachedHit?.row) {
-      const matchedFrom = cachedHit.isExact ? null : cleanWord;
-      const result = formatAiCacheRowToResult(cachedHit.row, cleanWord, matchedFrom);
-      memoryCache.set(cacheKey, result);
-      writePersistentCache(cacheKey, result);
-      addRecentSearch(result.word);
-      return result;
+    // 2. Tra cứu trong bảng cache AI của web (public.dictionary_ai_cache — 1 query cho tất cả candidates)
+    try {
+      const cachedHit = await querySupabaseAiCache(candidates, cacheKey);
+      if (cachedHit?.row) {
+        const matchedFrom = cachedHit.isExact ? null : cleanWord;
+        const result = formatAiCacheRowToResult(cachedHit.row, cleanWord, matchedFrom);
+        writeClientCache(cacheKey, result);
+        addRecentSearch(result.word);
+        return result;
+      }
+    } catch (err) {
+      console.warn('[dictionaryService] Supabase AI cache lookup error:', err);
     }
-  } catch (err) {
-    console.warn('[dictionaryService] Supabase AI cache lookup error:', err);
-  }
 
-  // 3. Fallback cuối: Gọi DeepSeek AI API (/api/dictionary — yêu cầu đăng nhập)
-  const authHeaders = await getApiAuthHeaders();
-  if (!authHeaders) {
-    throw new Error(`Từ "${cleanWord}" chưa có trong kho từ điển của web. Vui lòng đăng nhập để tra cứu bằng DeepSeek AI.`);
-  }
+    // 3. Fallback AI duy nhất: /api/dictionary (Edge Cache -> KV -> CKEY deepseek-v4.1-flash)
+    const authHeaders = await getApiAuthHeaders();
+    if (!authHeaders) {
+      throw new Error(`Từ "${cleanWord}" chưa có trong kho từ điển của web. Vui lòng đăng nhập để tra cứu bằng AI.`);
+    }
 
-  let aiErrorMessage = '';
-  let shouldFallbackAiLookup = false;
-
-  try {
     const cfRes = await fetch('/api/dictionary', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify({ word: cleanWord }),
     });
-    if (cfRes.ok) {
-      const cfJson = await cfRes.json();
-      if (cfJson.ok && cfJson.data) {
-        const d = cfJson.data;
-        const fallbackPos = extractPos(d.pos, d.meaning);
-        const fallbackMeaning = d.meaning || d.viSummary || '';
-        const fallbackEnglishMeaning = d.english_meaning || d.englishMeaning || d.entries?.[0]?.english_meaning || '';
-        const fallbackExample = d.example || '';
-        const fallbackExampleVi = d.example_vi || '';
-        const entries =
-          Array.isArray(d.entries) && d.entries.length > 0
-            ? d.entries
-            : fallbackMeaning
-              ? [{ meaning: fallbackMeaning, english_meaning: fallbackEnglishMeaning, pos: fallbackPos, example: fallbackExample, example_vi: fallbackExampleVi }]
-              : [];
-        const senses =
-          Array.isArray(d.senses) && d.senses.length > 0
-            ? d.senses
-            : entries.map((e, idx) => ({
-                id: idx + 1,
-                grammar: e.pos ? `[ ${e.pos} ]` : '',
-                definition_vi: e.meaning,
-                definition_en: e.english_meaning || '',
-                examples: e.example ? [{ en: e.example, vi: e.example_vi || '' }] : [],
-              }));
-        const result = {
-          word: d.word || cleanWord,
-          phonetic: d.phonetic || '',
-          pos: fallbackPos,
-          ...(d.cefr ? { cefr: d.cefr } : {}),
-          meaning: fallbackMeaning,
-          english_meaning: fallbackEnglishMeaning,
-          example: fallbackExample,
-          example_vi: fallbackExampleVi,
-          entries,
-          source: cfJson.source || 'deepseek_ai',
-          viSummary: fallbackMeaning,
-          senses,
-        };
-        memoryCache.set(cacheKey, result);
-        writePersistentCache(cacheKey, result);
-        addRecentSearch(result.word);
-        return result;
-      }
-      if (cfJson.error) aiErrorMessage = cfJson.error;
-      shouldFallbackAiLookup = true;
-    } else {
-      let errJson = null;
-      try {
-        errJson = await cfRes.json();
-      } catch (_) {}
+
+    let cfJson = null;
+    try {
+      cfJson = await cfRes.json();
+    } catch {
+      cfJson = null;
+    }
+
+    if (!cfRes.ok) {
       if (cfRes.status === 401) {
-        throw new Error(errJson?.error || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tra bằng DeepSeek AI.');
+        throw new Error(cfJson?.error || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tra bằng AI.');
       }
       if (cfRes.status === 429) {
-        throw new Error(errJson?.error || 'Bạn tra cứu AI quá nhanh. Vui lòng đợi vài giây rồi thử lại.');
+        throw new Error(cfJson?.error || 'Bạn tra cứu AI quá nhanh. Vui lòng đợi vài giây rồi thử lại.');
       }
       if (cfRes.status === 400) {
-        throw new Error(errJson?.error || `Từ "${cleanWord}" không hợp lệ để tra cứu.`);
+        throw new Error(cfJson?.error || `Từ "${cleanWord}" không hợp lệ để tra cứu.`);
       }
-      aiErrorMessage = errJson?.error || '';
-      shouldFallbackAiLookup = cfRes.status >= 500;
+      throw new Error(cfJson?.error || 'Không thể tra cứu bằng AI lúc này. Vui lòng thử lại sau.');
     }
-  } catch (err) {
-    if (err instanceof Error && /đăng nhập|quá nhanh|không hợp lệ/i.test(err.message)) {
-      throw err;
+
+    if (!cfJson?.ok || !cfJson?.data) {
+      throw new Error(cfJson?.error || 'Không nhận được kết quả hợp lệ từ dịch vụ tra cứu AI.');
     }
-    shouldFallbackAiLookup = true;
-  }
 
-  // 4. Dự phòng thứ cấp qua /api/ai-lookup (chỉ khi /api/dictionary lỗi 5xx hoặc rớt mạng)
-  if (shouldFallbackAiLookup) {
-    try {
-      const aiRes = await fetch('/api/ai-lookup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({ word: cleanWord }),
-      });
-      if (aiRes.ok) {
-        const aiJson = await aiRes.json();
-        if (aiJson.ok && (aiJson.meaning || aiJson.phonetic)) {
-          const fallbackPos = extractPos(aiJson.pos, aiJson.meaning);
-          const fallbackMeaning = aiJson.meaning || '';
-          const fallbackEnglishMeaning = aiJson.english_meaning || aiJson.data?.english_meaning || '';
-          const fallbackExample = aiJson.example || '';
-          const entries = fallbackMeaning
-            ? [{ meaning: fallbackMeaning, english_meaning: fallbackEnglishMeaning, pos: fallbackPos, example: fallbackExample, example_vi: '' }]
-            : [];
-          const result = {
-            word: cleanWord,
-            phonetic: aiJson.phonetic || '',
-            pos: fallbackPos,
-            meaning: fallbackMeaning,
-            english_meaning: fallbackEnglishMeaning,
-            example: fallbackExample,
-            example_vi: '',
-            entries,
-            source: 'deepseek_ai',
-            viSummary: fallbackMeaning,
-            senses: entries.map((e, idx) => ({
-              id: idx + 1,
-              grammar: e.pos ? `[ ${e.pos} ]` : '',
-              definition_vi: e.meaning,
-              definition_en: e.english_meaning || '',
-              examples: e.example ? [{ en: e.example, vi: '' }] : [],
-            })),
-          };
-          memoryCache.set(cacheKey, result);
-          writePersistentCache(cacheKey, result);
-          addRecentSearch(result.word);
-          return result;
-        }
-      }
-    } catch (_) {}
-  }
+    const d = cfJson.data;
+    const fallbackPos = extractPos(d.pos, d.meaning);
+    const fallbackMeaning = d.meaning || d.viSummary || '';
+    const fallbackEnglishMeaning = d.english_meaning || d.englishMeaning || d.entries?.[0]?.english_meaning || '';
+    const fallbackExample = d.example || '';
+    const fallbackExampleVi = d.example_vi || '';
+    const entries =
+      Array.isArray(d.entries) && d.entries.length > 0
+        ? d.entries
+        : fallbackMeaning
+          ? [{ meaning: fallbackMeaning, english_meaning: fallbackEnglishMeaning, pos: fallbackPos, example: fallbackExample, example_vi: fallbackExampleVi }]
+          : [];
+    const senses =
+      Array.isArray(d.senses) && d.senses.length > 0
+        ? d.senses
+        : entries.map((e, idx) => ({
+            id: idx + 1,
+            grammar: e.pos ? `[ ${e.pos} ]` : '',
+            definition_vi: e.meaning,
+            definition_en: e.english_meaning || '',
+            examples: e.example ? [{ en: e.example, vi: e.example_vi || '' }] : [],
+          }));
+    const result = {
+      word: d.word || cleanWord,
+      phonetic: d.phonetic || '',
+      pos: fallbackPos,
+      ...(d.cefr ? { cefr: d.cefr } : {}),
+      meaning: fallbackMeaning,
+      english_meaning: fallbackEnglishMeaning,
+      example: fallbackExample,
+      example_vi: fallbackExampleVi,
+      entries,
+      source: cfJson.source || 'ckey_deepseek',
+      viSummary: fallbackMeaning,
+      senses,
+    };
 
-  if (aiErrorMessage) {
-    throw new Error(aiErrorMessage);
+    writeClientCache(cacheKey, result);
+    addRecentSearch(result.word);
+    return result;
+  })();
+
+  inFlightLookups.set(cacheKey, lookupPromise);
+  try {
+    return await lookupPromise;
+  } finally {
+    inFlightLookups.delete(cacheKey);
   }
-  return null;
 }
 
 /**
- * Điền tự động thông tin từ vựng: ưu tiên Database của web trước, fallback DeepSeek AI (/api/ai-lookup)
+ * Điền tự động thông tin từ vựng: tái sử dụng toàn bộ luồng cache + App DB + CKEY AI của lookupWord
  */
 export async function autofillWordWithAI(rawWord) {
   const cleanWord = normalizeLookupTerm(rawWord);
   if (!cleanWord) return null;
 
-  // 1. Kiểm tra nhanh trong Database của web (hoặc cache) trước để tiết kiệm & tức thì
-  try {
-    const candidates = getLemmaCandidates(cleanWord);
-    const dbWords = await querySupabaseWordsOnce(candidates[0]);
-    if (Array.isArray(dbWords) && dbWords.length > 0) {
-      const formatted = formatDbRowsToResult(dbWords, cleanWord);
-      if (formatted.meaning && formatted.phonetic) {
-        return {
-          word: formatted.word || cleanWord,
-          phonetic: formatted.phonetic || '',
-          meaning: formatted.meaning || '',
-          english_meaning: formatted.english_meaning || '',
-          englishMeaning: formatted.english_meaning || '',
-          example: formatted.example || '',
-          pos: formatted.pos || 'từ vựng',
-          source: 'database',
-        };
-      }
-    }
-  } catch (_) {}
+  const entry = await lookupWord(cleanWord).catch(() => null);
+  if (!entry) return null;
 
-  // 2. Fallback: Gọi DeepSeek AI API (/api/ai-lookup)
-  const authHeaders = await getApiAuthHeaders();
-  if (authHeaders) {
-    try {
-      const res = await fetch('/api/ai-lookup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({ word: cleanWord }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.ok) {
-          return {
-            word: cleanWord,
-            phonetic: data.phonetic || data.data?.phonetic || '',
-            meaning: data.meaning || data.data?.meaning || '',
-            english_meaning: data.english_meaning || data.data?.english_meaning || '',
-            englishMeaning: data.english_meaning || data.data?.english_meaning || '',
-            example: data.example || data.data?.example || '',
-            pos: data.pos || data.data?.pos || 'từ vựng',
-            source: 'deepseek_ai',
-          };
-        }
-      }
-    } catch (err) {
-      console.warn('[autofillWordWithAI] DeepSeek API error:', err);
-    }
-  }
-
-  // 3. Dự phòng cuối: lookupWord đầy đủ (bao gồm lemma + dictionary_ai_cache)
-  const dbEntry = await lookupWord(cleanWord).catch(() => null);
-  if (dbEntry) {
-    return {
-      word: dbEntry.word || cleanWord,
-      phonetic: dbEntry.phonetic || '',
-      meaning: dbEntry.meaning || '',
-      english_meaning: dbEntry.english_meaning || '',
-      englishMeaning: dbEntry.english_meaning || '',
-      example: dbEntry.example || '',
-      pos: dbEntry.pos || 'từ vựng',
-      source: dbEntry.source || 'database',
-    };
-  }
-
-  return null;
+  return {
+    word: entry.word || cleanWord,
+    phonetic: entry.phonetic || '',
+    meaning: entry.meaning || '',
+    english_meaning: entry.english_meaning || '',
+    englishMeaning: entry.english_meaning || '',
+    example: entry.example || '',
+    pos: entry.pos || 'từ vựng',
+    source: entry.source || 'database',
+  };
 }
 
 // Gắn vào window.HiDict cho tương thích ngược

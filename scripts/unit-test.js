@@ -125,6 +125,35 @@ clearRecentSearches();
 const afterClear = getRecentSearches();
 assert(Array.isArray(afterClear) && afterClear.length === 0, 'dictionaryService clears all recent searches');
 
+// Verify CKEY-only AI fallback & multi-layer cache architecture (no legacy providers, no hardcoded keys)
+const dictApiSrc = fs.readFileSync(path.resolve(rootDir, 'functions/api/dictionary.js'), 'utf8');
+const aiLookupApiSrc = fs.readFileSync(path.resolve(rootDir, 'functions/api/ai-lookup.js'), 'utf8');
+const dictSvcSrc = fs.readFileSync(path.resolve(rootDir, 'src/services/dictionaryService.js'), 'utf8');
+assert(
+  dictApiSrc.includes('https://api.xah.io/v1/chat/completions') && dictApiSrc.includes('deepseek-v4.1-flash'),
+  'functions/api/dictionary.js targets CKEY deepseek-v4.1-flash endpoint'
+);
+assert(
+  !/api\.deepseek\.com|api\.groq\.com|api\.dictionaryapi\.dev/.test(dictApiSrc) &&
+    !/api\.deepseek\.com|api\.groq\.com/.test(aiLookupApiSrc),
+  'Dictionary & AI lookup endpoints remove all legacy DeepSeek/Groq/dictionaryapi.dev fallbacks'
+);
+assert(
+  !/sk-[a-f0-9]{20,}/i.test(dictApiSrc) && !/sk-[a-f0-9]{20,}/i.test(aiLookupApiSrc) && !/sk-[a-f0-9]{20,}/i.test(dictSvcSrc),
+  'No hardcoded CKEY API keys exist in dictionary source files'
+);
+assert(
+  dictApiSrc.includes('caches.default') &&
+    dictApiSrc.includes('DICTIONARY_KV') &&
+    dictApiSrc.includes('lookup_dictionary_word_v2') &&
+    dictApiSrc.includes('dictionary_ai_cache'),
+  'functions/api/dictionary.js enforces Edge Cache -> KV -> App DB -> DB AI Cache layers'
+);
+assert(
+  !dictSvcSrc.includes('/api/ai-lookup') && dictSvcSrc.includes('inFlightLookups'),
+  'dictionaryService removes secondary /api/ai-lookup fallback and deduplicates concurrent lookups'
+);
+
 // 4. Route Integrity Validation
 console.log('\n4. Checking Route Mapping Integrity:');
 const appPath = path.resolve(rootDir, 'src/App.jsx');

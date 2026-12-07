@@ -1,19 +1,22 @@
 // functions/api/dictionary.js
 // Cloudflare Pages Function: GET/POST /api/dictionary
-// Tra cứu từ điển kết hợp Cloudflare KV & Edge Cache
+// Luồng tra cứu tối ưu hit-cache:
+// 1. Cloudflare Edge Cache (caches.default)
+// 2. Cloudflare KV (DICTIONARY_KV)
+// 3. App Database (Supabase public.words -> public.dictionary_ai_cache)
+// 4. Fallback AI duy nhất: CKEY.VN (https://api.xah.io/v1/chat/completions - deepseek-v4.1-flash)
+//    -> tự động backfill ngược lên Edge Cache + KV + Supabase dictionary_ai_cache
 import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
 import { getCorsHeaders, requireSupabaseUser } from '../_security.js';
 
-const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
-const DEEPSEEK_MODEL = 'deepseek-chat';
 const CKEY_URL = 'https://api.xah.io/v1/chat/completions';
 const CKEY_DEFAULT_MODEL = 'deepseek-v4.1-flash';
-const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
+const EDGE_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 ngày
+const KV_CACHE_TTL_SECONDS = 90 * 24 * 60 * 60;  // 90 ngày
+const EDGE_CACHE_PREFIX = 'https://hivocab.internal/edge-cache/dictionary/v2/';
 
 const VALID_WORD_RE = /^[A-Za-z0-9][A-Za-z0-9\s\-'.]{0,79}$/;
 const ALLOWED_POS = new Set(['noun', 'verb', 'adjective', 'adverb', 'phrase', 'idiom', 'preposition', 'conjunction', 'pronoun', 'từ vựng']);
-
 const ALLOWED_CEFR = new Set(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
 
 function normalizeLookupWord(raw) {
@@ -27,6 +30,27 @@ function normalizeLookupWord(raw) {
         .slice(0, 80);
 }
 
+function sanitizeField(val, maxLen = 280) {
+    return String(val || '')
+        .replace(/[\r\n\t]+/g, ' ')
+        .replace(/https?:\/\/\S+/gi, '')
+        .replace(/[<>]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, maxLen);
+}
+
+function normalizePos(rawPos) {
+    const tag = sanitizeField(rawPos, 32).toLowerCase().replace(/\.$/, '');
+    if (tag === 'n') return 'noun';
+    if (tag === 'v') return 'verb';
+    if (tag === 'adj') return 'adjective';
+    if (tag === 'adv') return 'adverb';
+    if (tag === 'prep') return 'preposition';
+    if (tag === 'conj') return 'conjunction';
+    return ALLOWED_POS.has(tag) ? tag : 'từ vựng';
+}
+
 function normalizeEntryList(rawData, fallbackPos, fallbackMeaning, fallbackEnglishMeaning, fallbackExample, fallbackExampleVi) {
     const rawEntries = Array.isArray(rawData?.entries) ? rawData.entries : [];
     const seen = new Set();
@@ -36,9 +60,9 @@ function normalizeEntryList(rawData, fallbackPos, fallbackMeaning, fallbackEngli
         const m = sanitizeField(item.meaning, 280);
         if (!m || seen.has(m.toLowerCase())) continue;
         seen.add(m.toLowerCase());
-        const rPos = sanitizeField(item.pos, 32).toLowerCase();
+        const rPos = normalizePos(item.pos || fallbackPos);
         entries.push({
-            pos: ALLOWED_POS.has(rPos) ? rPos : fallbackPos,
+            pos: rPos,
             meaning: m,
             english_meaning: sanitizeField(item.english_meaning || item.definition_en, 300) || fallbackEnglishMeaning,
             example: sanitizeField(item.example, 300),
@@ -67,133 +91,166 @@ function buildSensesFromEntries(entries) {
     }));
 }
 
-async function fetchOfficialEnglishMeanings(word) {
-    const byPos = new Map();
-    let firstDef = '';
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1800);
-    try {
-        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, {
-            signal: controller.signal,
-        });
-        if (!res.ok) return { firstDef, byPos };
-        const arr = await res.json();
-        if (!Array.isArray(arr)) return { firstDef, byPos };
-        for (const entry of arr) {
-            for (const m of entry?.meanings || []) {
-                const pos = sanitizeField(m?.partOfSpeech, 32).toLowerCase();
-                const def = sanitizeField(m?.definitions?.[0]?.definition, 300);
-                if (!def) continue;
-                if (!firstDef) firstDef = def;
-                if (pos && !byPos.has(pos)) byPos.set(pos, def);
-            }
-        }
-    } catch (_) {
-        // Non-blocking fallback when Free Dictionary API doesn't have phrase/timeouts
-    } finally {
-        clearTimeout(timer);
-    }
-    return { firstDef, byPos };
-}
+function normalizeCachedPayload(raw, fallbackWord) {
+    if (!raw || typeof raw !== 'object') return null;
+    const basePos = normalizePos(raw.pos);
+    const baseMeaning = sanitizeField(raw.meaning || raw.viSummary || raw.entries?.[0]?.meaning, 300);
+    if (!baseMeaning) return null;
+    const baseEnMeaning = sanitizeField(raw.english_meaning || raw.entries?.[0]?.english_meaning, 300);
+    const baseExample = sanitizeField(raw.example || raw.entries?.[0]?.example, 300);
+    const baseExampleVi = sanitizeField(raw.example_vi || raw.entries?.[0]?.example_vi, 300);
+    const rawCefr = sanitizeField(raw.cefr, 8).toUpperCase();
+    const safeCefr = ALLOWED_CEFR.has(rawCefr) ? rawCefr : '';
+    const entries = normalizeEntryList(raw, basePos, baseMeaning, baseEnMeaning, baseExample, baseExampleVi);
+    const senses = Array.isArray(raw.senses) && raw.senses.length > 0 ? raw.senses : buildSensesFromEntries(entries);
 
-function sanitizeField(val, maxLen = 280) {
-    return String(val || '')
-        .replace(/[\r\n\t]+/g, ' ')
-        .replace(/https?:\/\/\S+/gi, '')
-        .replace(/[<>]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, maxLen);
+    return {
+        word: sanitizeField(raw.word, 80) || fallbackWord,
+        phonetic: sanitizeField(raw.phonetic, 80),
+        pos: entries[0]?.pos || basePos,
+        ...(safeCefr ? { cefr: safeCefr } : {}),
+        meaning: entries[0]?.meaning || baseMeaning,
+        english_meaning: entries[0]?.english_meaning || baseEnMeaning,
+        example: entries[0]?.example || baseExample,
+        example_vi: entries[0]?.example_vi || baseExampleVi,
+        entries,
+        senses,
+        viSummary: entries[0]?.meaning || baseMeaning,
+        ...(raw.updated_at ? { updated_at: raw.updated_at } : {}),
+    };
 }
 
 function extractJson(text) {
     if (!text) return null;
-    let trimmed = String(text).trim();
+    const trimmed = String(text).trim();
 
-    // 1. Thử parse trực tiếp
     try {
         return JSON.parse(trimmed);
-    } catch (_) {}
+    } catch {
+        // Continue to fallback extractors
+    }
 
-    // 2. Trích xuất từ markdown code block ```json ... ``` hoặc ``` ... ```
     const codeBlockMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
     if (codeBlockMatch && codeBlockMatch[1]) {
         const candidate = codeBlockMatch[1].trim();
         try {
             return JSON.parse(candidate);
-        } catch (_) {
+        } catch {
             try {
                 return JSON.parse(candidate.replace(/,\s*([\]}])/g, '$1'));
-            } catch (_) {}
+            } catch {
+                // Continue
+            }
         }
     }
 
-    // 3. Trích xuất qua cặp dấu ngoặc nhọn đầu tiên và cuối cùng { ... }
     const firstBrace = trimmed.indexOf('{');
     const lastBrace = trimmed.lastIndexOf('}');
     if (firstBrace !== -1 && lastBrace > firstBrace) {
         const jsonSubstring = trimmed.substring(firstBrace, lastBrace + 1);
         try {
             return JSON.parse(jsonSubstring);
-        } catch (_) {
+        } catch {
             try {
                 return JSON.parse(jsonSubstring.replace(/,\s*([\]}])/g, '$1'));
-            } catch (_) {}
+            } catch {
+                // Unparseable JSON
+            }
         }
     }
 
     return null;
 }
 
-async function fetchAI(url, apiKey, model, systemPrompt, userPrompt, timeoutMs = 15000) {
-    const attemptRequest = async (useJsonFormat) => {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-            const payload = {
-                model,
-                messages: [
-                    { role: 'system', content: systemPrompt },
-                    { role: 'user', content: userPrompt },
-                ],
-                temperature: 0.2,
-                max_tokens: 600,
-            };
-            if (useJsonFormat) {
-                payload.response_format = { type: 'json_object' };
-            }
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${apiKey}`,
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(payload),
-                signal: controller.signal,
-            });
-            clearTimeout(timer);
-            if (!res.ok) {
-                console.warn(`[Dictionary] Provider ${model} returned HTTP ${res.status} (json_format=${useJsonFormat})`);
-                return { status: res.status, data: null };
-            }
-            const json = await res.json();
-            const msg = json?.choices?.[0]?.message;
-            const content = (msg?.content || msg?.reasoning || '').trim();
-            return { status: 200, data: extractJson(content) };
-        } catch (e) {
-            clearTimeout(timer);
-            console.warn(`[Dictionary] Provider ${model} error:`, e.name === 'AbortError' ? 'timeout' : e.message);
-            return { status: 0, data: null };
-        }
-    };
+function getEdgeCacheRequest(wordLower) {
+    return new Request(`${EDGE_CACHE_PREFIX}${encodeURIComponent(wordLower)}`);
+}
 
-    const first = await attemptRequest(true);
-    if (first.data) return first.data;
-    if (first.status === 400 || first.status === 422) {
-        const retry = await attemptRequest(false);
-        if (retry.data) return retry.data;
+async function readEdgeCache(wordLower) {
+    if (typeof caches === 'undefined' || !caches.default) return null;
+    try {
+        const hit = await caches.default.match(getEdgeCacheRequest(wordLower));
+        if (!hit) return null;
+        const json = await hit.json().catch(() => null);
+        return json && typeof json === 'object' ? json : null;
+    } catch {
+        return null;
     }
-    return null;
+}
+
+async function writeEdgeCache(wordLower, payload) {
+    if (typeof caches === 'undefined' || !caches.default || !payload?.meaning) return;
+    try {
+        const res = new Response(JSON.stringify(payload), {
+            headers: {
+                'Content-Type': 'application/json',
+                'Cache-Control': `public, max-age=${EDGE_CACHE_TTL_SECONDS}`,
+            },
+        });
+        await caches.default.put(getEdgeCacheRequest(wordLower), res);
+    } catch {
+        // Non-blocking edge cache write
+    }
+}
+
+async function readSupabaseWordsDb(env, word, userToken) {
+    const supabaseUrl = String(env?.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const apiKey = String(env?.SUPABASE_ANON_KEY || '').trim();
+    if (!supabaseUrl || !apiKey) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2200);
+    try {
+        const res = await fetch(`${supabaseUrl}/rest/v1/rpc/lookup_dictionary_word_v2`, {
+            method: 'POST',
+            headers: {
+                apikey: apiKey,
+                Authorization: `Bearer ${userToken || apiKey}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ p_word: word }),
+            signal: controller.signal,
+        });
+        if (!res.ok) return null;
+        const rows = await res.json().catch(() => null);
+        if (!Array.isArray(rows) || rows.length === 0) return null;
+
+        const main = rows.find((w) => w.english_meaning && w.phonetic && w.example_sentence)
+            || rows.find((w) => w.phonetic && w.example_sentence)
+            || rows.find((w) => w.meaning)
+            || rows[0];
+        if (!main?.meaning) return null;
+
+        const seen = new Set();
+        const entries = [];
+        for (const row of rows.slice(0, 4)) {
+            const m = sanitizeField(row.meaning, 280);
+            if (!m || seen.has(m.toLowerCase())) continue;
+            seen.add(m.toLowerCase());
+            entries.push({
+                pos: normalizePos(row.pos),
+                meaning: m,
+                english_meaning: sanitizeField(row.english_meaning, 300),
+                example: sanitizeField(row.example_sentence, 300),
+                example_vi: '',
+            });
+        }
+        if (entries.length === 0) return null;
+        return normalizeCachedPayload({
+            word: main.word || word,
+            phonetic: main.phonetic || rows.find((r) => r.phonetic)?.phonetic || '',
+            pos: entries[0].pos,
+            meaning: entries[0].meaning,
+            english_meaning: entries[0].english_meaning || rows.find((r) => r.english_meaning)?.english_meaning || '',
+            example: entries[0].example || rows.find((r) => r.example_sentence)?.example_sentence || '',
+            example_vi: '',
+            entries,
+            senses: buildSensesFromEntries(entries),
+        }, word);
+    } catch {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 async function readSupabaseAiCache(env, wordLower) {
@@ -204,7 +261,7 @@ async function readSupabaseAiCache(env, wordLower) {
     const timer = setTimeout(() => controller.abort(), 2200);
     try {
         const res = await fetch(
-            `${supabaseUrl}/rest/v1/dictionary_ai_cache?word_lower=eq.${encodeURIComponent(wordLower)}&select=word,phonetic,pos,cefr,meaning,english_meaning,example,example_vi,entries,senses,provider&limit=1`,
+            `${supabaseUrl}/rest/v1/dictionary_ai_cache?word_lower=eq.${encodeURIComponent(wordLower)}&select=word,phonetic,pos,cefr,meaning,english_meaning,example,example_vi,entries,senses,provider,updated_at&limit=1`,
             {
                 headers: {
                     apikey: apiKey,
@@ -219,7 +276,7 @@ async function readSupabaseAiCache(env, wordLower) {
         const row = Array.isArray(rows) ? rows[0] : null;
         if (!row || !row.meaning) return null;
         return row;
-    } catch (_) {
+    } catch {
         return null;
     } finally {
         clearTimeout(timer);
@@ -251,12 +308,71 @@ async function writeSupabaseAiCache(env, wordLower, finalData, providerUsed) {
                 example_vi: finalData.example_vi || '',
                 entries: Array.isArray(finalData.entries) ? finalData.entries : [],
                 senses: Array.isArray(finalData.senses) ? finalData.senses : [],
-                provider: providerUsed || 'deepseek_ai',
+                provider: providerUsed || 'ckey_deepseek',
                 updated_at: new Date().toISOString(),
             }),
         });
     } catch (err) {
         console.warn('[Dictionary] Async Supabase AI cache upsert error:', err?.message || err);
+    }
+}
+
+async function fetchCkeyAI(apiKey, model, systemPrompt, userPrompt, timeoutMs = 15000) {
+    const attemptRequest = async (useJsonFormat) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const payload = {
+                model,
+                messages: [
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: userPrompt },
+                ],
+                temperature: 0.2,
+                max_tokens: 600,
+            };
+            if (useJsonFormat) {
+                payload.response_format = { type: 'json_object' };
+            }
+            const res = await fetch(CKEY_URL, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload),
+                signal: controller.signal,
+            });
+            clearTimeout(timer);
+            if (!res.ok) {
+                console.warn(`[Dictionary] CKEY ${model} returned HTTP ${res.status} (json_format=${useJsonFormat})`);
+                return { status: res.status, data: null };
+            }
+            const json = await res.json();
+            const msg = json?.choices?.[0]?.message;
+            const content = (msg?.content || msg?.reasoning || '').trim();
+            return { status: 200, data: extractJson(content) };
+        } catch (e) {
+            clearTimeout(timer);
+            console.warn(`[Dictionary] CKEY ${model} error:`, e.name === 'AbortError' ? 'timeout' : e.message);
+            return { status: 0, data: null };
+        }
+    };
+
+    const first = await attemptRequest(true);
+    if (first.data) return first.data;
+    if (first.status === 400 || first.status === 422) {
+        const retry = await attemptRequest(false);
+        if (retry.data) return retry.data;
+    }
+    return null;
+}
+
+function scheduleAsync(context, taskPromise) {
+    if (typeof context.waitUntil === 'function') {
+        context.waitUntil(taskPromise);
+    } else {
+        taskPromise.catch(() => {});
     }
 }
 
@@ -277,7 +393,9 @@ export async function onRequestPost(context) {
     try {
         const body = await request.json();
         word = body?.word || body?.term || '';
-    } catch (_) {}
+    } catch {
+        // Handled by validation below
+    }
     return handleDictionaryLookup(context, word);
 }
 
@@ -298,43 +416,47 @@ async function handleDictionaryLookup(context, rawWord) {
     if (!word || !VALID_WORD_RE.test(word)) {
         return new Response(JSON.stringify({ ok: false, error: 'Từ vựng cần tra cứu không hợp lệ.' }), {
             status: 400,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
     }
 
     const wordLower = word.toLowerCase();
-    const cacheKey = `dict:${wordLower}`;
+    const kvKey = `dict:${wordLower}`;
 
     // ─────────────────────────────────────────────────────────────
-    // 1. KIỂM TRA CLOUDFLARE KV & SUPABASE AI CACHE (TRƯỚC KHI GỌI AI)
+    // 1. TẦNG CACHE 1: CLOUDFLARE EDGE CACHE (0ms tại Edge PoP)
+    // ─────────────────────────────────────────────────────────────
+    const edgeHit = await readEdgeCache(wordLower);
+    const normalizedEdge = normalizeCachedPayload(edgeHit, word);
+    if (normalizedEdge) {
+        return new Response(JSON.stringify({ ok: true, data: normalizedEdge, source: 'edge_cache' }), {
+            status: 200,
+            headers: {
+                ...corsHeaders,
+                'Content-Type': 'application/json',
+                'Cache-Control': 'private, max-age=86400',
+                'X-Cache': 'HIT-EDGE',
+            },
+        });
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 2. TẦNG CACHE 2: CLOUDFLARE KV (DICTIONARY_KV) -> backfill Edge Cache
     // ─────────────────────────────────────────────────────────────
     if (env.DICTIONARY_KV) {
         try {
-            const kvData = await env.DICTIONARY_KV.get(cacheKey, 'json');
-            if (kvData && typeof kvData.word === 'string' && kvData.word.toLowerCase() === wordLower) {
-                const kvPos = ALLOWED_POS.has(String(kvData.pos || '').toLowerCase()) ? String(kvData.pos).toLowerCase() : 'từ vựng';
-                const kvEntries = normalizeEntryList(
-                    kvData,
-                    kvPos,
-                    kvData.meaning || kvData.viSummary || '',
-                    kvData.english_meaning || kvData.entries?.[0]?.english_meaning || '',
-                    kvData.example || '',
-                    kvData.example_vi || ''
-                );
-                const normalizedKv = {
-                    ...kvData,
-                    english_meaning: kvData.english_meaning || kvEntries[0]?.english_meaning || '',
-                    entries: kvEntries,
-                    senses: Array.isArray(kvData.senses) && kvData.senses.length > 0 ? kvData.senses : buildSensesFromEntries(kvEntries),
-                };
+            const kvData = await env.DICTIONARY_KV.get(kvKey, 'json');
+            const normalizedKv = normalizeCachedPayload(kvData, word);
+            if (normalizedKv && normalizedKv.word.toLowerCase() === wordLower) {
+                scheduleAsync(context, writeEdgeCache(wordLower, normalizedKv));
                 return new Response(JSON.stringify({ ok: true, data: normalizedKv, source: 'cloudflare_kv' }), {
                     status: 200,
                     headers: {
                         ...corsHeaders,
                         'Content-Type': 'application/json',
-                        'Cache-Control': 'private, max-age=3600',
-                        'X-Cache': 'HIT-KV'
-                    }
+                        'Cache-Control': 'private, max-age=86400',
+                        'X-Cache': 'HIT-KV',
+                    },
                 });
             }
         } catch (kvErr) {
@@ -342,56 +464,63 @@ async function handleDictionaryLookup(context, rawWord) {
         }
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // 3. TẦNG DATABASE APP: public.words -> public.dictionary_ai_cache
+    //    (backfill ngược lên Edge Cache + KV để các lượt sau HIT tức thì)
+    // ─────────────────────────────────────────────────────────────
+    const appDbHit = await readSupabaseWordsDb(env, word, auth.token);
+    if (appDbHit) {
+        scheduleAsync(context, writeEdgeCache(wordLower, appDbHit));
+        return new Response(JSON.stringify({ ok: true, data: appDbHit, source: 'database' }), {
+            status: 200,
+            headers: {
+                ...corsHeaders,
+                'Content-Type': 'application/json',
+                'Cache-Control': 'private, max-age=86400',
+                'X-Cache': 'HIT-APP-DB',
+            },
+        });
+    }
+
     const sbCached = await readSupabaseAiCache(env, wordLower);
-    if (sbCached && sbCached.meaning) {
-        const sbPos = ALLOWED_POS.has(String(sbCached.pos || '').toLowerCase()) ? String(sbCached.pos).toLowerCase() : 'từ vựng';
-        const sbEntries = normalizeEntryList(
-            sbCached,
-            sbPos,
-            sbCached.meaning,
-            sbCached.english_meaning || '',
-            sbCached.example || '',
-            sbCached.example_vi || ''
-        );
-        const normalizedSb = {
-            word: sbCached.word || word,
-            phonetic: sbCached.phonetic || '',
-            pos: sbEntries[0]?.pos || sbPos,
-            ...(sbCached.cefr ? { cefr: sbCached.cefr } : {}),
-            meaning: sbEntries[0]?.meaning || sbCached.meaning,
-            english_meaning: sbEntries[0]?.english_meaning || sbCached.english_meaning || '',
-            example: sbEntries[0]?.example || sbCached.example || '',
-            example_vi: sbEntries[0]?.example_vi || sbCached.example_vi || '',
-            entries: sbEntries,
-            senses: Array.isArray(sbCached.senses) && sbCached.senses.length > 0 ? sbCached.senses : buildSensesFromEntries(sbEntries),
-            viSummary: sbEntries[0]?.meaning || sbCached.meaning,
-        };
+    const normalizedSb = normalizeCachedPayload(sbCached, word);
+    if (normalizedSb) {
+        const backfillTasks = [writeEdgeCache(wordLower, normalizedSb)];
+        if (env.DICTIONARY_KV) {
+            backfillTasks.push(
+                env.DICTIONARY_KV.put(kvKey, JSON.stringify(normalizedSb), {
+                    expirationTtl: KV_CACHE_TTL_SECONDS,
+                }).catch(() => {})
+            );
+        }
+        scheduleAsync(context, Promise.allSettled(backfillTasks));
         return new Response(JSON.stringify({ ok: true, data: normalizedSb, source: 'database_cache' }), {
             status: 200,
             headers: {
                 ...corsHeaders,
                 'Content-Type': 'application/json',
-                'Cache-Control': 'private, max-age=3600',
-                'X-Cache': 'HIT-DB'
-            }
+                'Cache-Control': 'private, max-age=86400',
+                'X-Cache': 'HIT-DB-CACHE',
+            },
         });
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 2. FALLBACK CUỐI: GỌI DEEPSEEK AI (OFFICIAL -> CKEY DEEPSEEK -> GROQ BACKUP)
+    // 4. FALLBACK AI DUY NHẤT: CKEY.VN (deepseek-v4.1-flash)
+    //    Đã loại bỏ hoàn toàn DeepSeek Official, Groq và dictionaryapi.dev
     // ─────────────────────────────────────────────────────────────
-    const deepseekKey = env.DEEPSEEK_API_KEY || env.DEEPSEEK_KEY || (typeof process !== 'undefined' ? (process.env?.DEEPSEEK_API_KEY || process.env?.DEEPSEEK_KEY) : '');
-    const ckeyKey = env.CKEY_API_KEY || (typeof process !== 'undefined' ? process.env?.CKEY_API_KEY : '');
+    const ckeyKey = String(
+        env.CKEY_API_KEY || (typeof process !== 'undefined' ? process.env?.CKEY_API_KEY : '') || ''
+    ).trim();
     const ckeyModel = String(env.CKEY_DEEPSEEK_MODEL || CKEY_DEFAULT_MODEL).trim() || CKEY_DEFAULT_MODEL;
-    const groqKey = env.GROQ_API_KEY || (typeof process !== 'undefined' ? process.env?.GROQ_API_KEY : '');
 
-    if (!deepseekKey && !ckeyKey && !groqKey) {
+    if (!ckeyKey) {
         return new Response(JSON.stringify({
             ok: false,
-            error: 'Dịch vụ tra cứu AI tạm thời chưa khả dụng.'
+            error: 'Dịch vụ tra cứu AI chưa được cấu hình CKEY_API_KEY trên máy chủ.',
         }), {
             status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
     }
 
@@ -404,7 +533,7 @@ Return strictly raw JSON with this exact schema:
   "pos": "noun" | "verb" | "adjective" | "adverb" | "phrase" | "idiom" | "preposition" | "conjunction" | "pronoun",
   "cefr": "A1" | "A2" | "B1" | "B2" | "C1" | "C2",
   "meaning": "nghĩa tiếng Việt chính ngắn gọn, chuẩn xác",
-  "english_meaning": "Concise official-style English definition matching this sense",
+  "english_meaning": "Concise learner-dictionary English definition matching this sense",
   "example": "Authentic example sentence in English",
   "example_vi": "Bản dịch tiếng Việt của câu ví dụ",
   "entries": [
@@ -424,91 +553,49 @@ Rules:
 4. Output strictly raw JSON only, no markdown, no explanation.`;
 
     const userPrompt = `Lookup word JSON: ${JSON.stringify(word)}`;
-    const officialDictPromise = fetchOfficialEnglishMeanings(word);
-    let parsedResult = null;
-    let providerUsed = '';
-
-    // Primary-first sequential fallback (DeepSeek Official -> CKEY DeepSeek v4.1 -> Groq backup)
-    const providers = [];
-    if (deepseekKey) providers.push({ url: DEEPSEEK_URL, key: deepseekKey, model: DEEPSEEK_MODEL, provider: 'deepseek_ai', timeoutMs: 12000 });
-    if (ckeyKey) providers.push({ url: CKEY_URL, key: ckeyKey, model: ckeyModel, provider: 'ckey_deepseek', timeoutMs: 12000 });
-    if (groqKey) providers.push({ url: GROQ_URL, key: groqKey, model: GROQ_MODEL, provider: 'groq', timeoutMs: 9000 });
-
-    for (const p of providers) {
-        const data = await fetchAI(p.url, p.key, p.model, systemPrompt, userPrompt, p.timeoutMs);
-        if (data && typeof data === 'object') {
-            parsedResult = data;
-            providerUsed = p.provider;
-            break;
-        }
-    }
-
-    const officialDict = await officialDictPromise;
+    const parsedResult = await fetchCkeyAI(ckeyKey, ckeyModel, systemPrompt, userPrompt, 15000);
 
     if (!parsedResult || typeof parsedResult !== 'object') {
         return new Response(JSON.stringify({
             ok: false,
-            error: 'Không thể xử lý từ điển lúc này. Vui lòng thử lại sau.'
+            error: 'Không thể tra cứu bằng AI lúc này. Vui lòng thử lại sau.',
         }), {
             status: 502,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
     }
 
-    // Chuẩn hóa & xác thực schema kết quả trước khi lưu KV
-    const rawPos = sanitizeField(parsedResult.pos, 32).toLowerCase();
-    const safePos = ALLOWED_POS.has(rawPos) ? rawPos : 'từ vựng';
-    const rawCefr = sanitizeField(parsedResult.cefr, 8).toUpperCase();
-    const safeCefr = ALLOWED_CEFR.has(rawCefr) ? rawCefr : '';
-    const safeMeaning = sanitizeField(parsedResult.meaning, 300) || sanitizeField(parsedResult.entries?.[0]?.meaning, 300);
-    if (!safeMeaning) {
+    const finalData = normalizeCachedPayload(
+        {
+            ...parsedResult,
+            word,
+            updated_at: new Date().toISOString(),
+        },
+        word
+    );
+
+    if (!finalData) {
         return new Response(JSON.stringify({
             ok: false,
-            error: 'Kết quả tra cứu không hợp lệ. Vui lòng thử lại sau.'
+            error: 'Kết quả tra cứu không hợp lệ. Vui lòng thử lại sau.',
         }), {
             status: 502,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
     }
 
-    const safeEnglishMeaning =
-        officialDict.byPos.get(safePos) ||
-        officialDict.firstDef ||
-        sanitizeField(parsedResult.english_meaning, 300) ||
-        sanitizeField(parsedResult.entries?.[0]?.english_meaning, 300);
-    const safeExample = sanitizeField(parsedResult.example, 300) || sanitizeField(parsedResult.entries?.[0]?.example, 300);
-    const safeExampleVi = sanitizeField(parsedResult.example_vi, 300) || sanitizeField(parsedResult.entries?.[0]?.example_vi, 300);
-    const entries = normalizeEntryList(parsedResult, safePos, safeMeaning, safeEnglishMeaning, safeExample, safeExampleVi)
-        .map((e) => ({
-            ...e,
-            english_meaning: officialDict.byPos.get(e.pos) || e.english_meaning || officialDict.firstDef || '',
-        }));
-    const senses = buildSensesFromEntries(entries);
-
-    const finalData = {
-        word,
-        phonetic: sanitizeField(parsedResult.phonetic, 80),
-        pos: entries[0]?.pos || safePos,
-        ...(safeCefr ? { cefr: safeCefr } : {}),
-        meaning: entries[0]?.meaning || safeMeaning,
-        english_meaning: entries[0]?.english_meaning || safeEnglishMeaning,
-        example: entries[0]?.example || safeExample,
-        example_vi: entries[0]?.example_vi || safeExampleVi,
-        entries,
-        senses,
-        viSummary: entries[0]?.meaning || safeMeaning,
-        updated_at: new Date().toISOString()
-    };
-
     // ─────────────────────────────────────────────────────────────
-    // 3. TỰ ĐỘNG LƯU VÀO DATABASE CACHE (SUPABASE) & KV ĐỂ LẦN SAU TRA TỨC THÌ
+    // 5. GHI ĐỒNG BỘ LÊN CẢ 3 TẦNG CACHE (Supabase DB + KV + Edge Cache)
     // ─────────────────────────────────────────────────────────────
     const persistCacheTasks = async () => {
-        const tasks = [writeSupabaseAiCache(env, wordLower, finalData, providerUsed)];
+        const tasks = [
+            writeSupabaseAiCache(env, wordLower, finalData, 'ckey_deepseek'),
+            writeEdgeCache(wordLower, finalData),
+        ];
         if (env.DICTIONARY_KV) {
             tasks.push(
-                env.DICTIONARY_KV.put(cacheKey, JSON.stringify(finalData), {
-                    expirationTtl: 7776000, // 90 ngày
+                env.DICTIONARY_KV.put(kvKey, JSON.stringify(finalData), {
+                    expirationTtl: KV_CACHE_TTL_SECONDS,
                 }).catch((err) => {
                     console.warn('[Dictionary] Async KV put error:', err);
                 })
@@ -526,14 +613,14 @@ Rules:
     return new Response(JSON.stringify({
         ok: true,
         data: finalData,
-        source: providerUsed
+        source: 'ckey_deepseek',
     }), {
         status: 200,
         headers: {
             ...corsHeaders,
             'Content-Type': 'application/json',
-            'Cache-Control': 'private, no-store',
-            'X-Cache': 'MISS'
-        }
+            'Cache-Control': 'private, max-age=86400',
+            'X-Cache': 'MISS',
+        },
     });
 }
