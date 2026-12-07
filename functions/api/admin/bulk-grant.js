@@ -3,7 +3,7 @@
 // Grants or extends Pro / Premium plans in bulk for Free users, all users, or an email list.
 import { checkRateLimit, getRateLimitSubject, rateLimitResponse } from '../../_rateLimit.js';
 import { getCorsHeaders, requireSupabaseUser } from '../../_security.js';
-import { resolveEffectiveTier } from '../../_tier.js';
+import { resolveEffectiveTier } from '../_tier.js';
 import {
   findProfile,
   grantPlanToProfile,
