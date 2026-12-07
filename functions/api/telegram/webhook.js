@@ -656,7 +656,8 @@ async function handleUpdate(env, update) {
       await processCallbackQuery(env, callbackQuery);
     } catch (err) {
       console.error('[TelegramWebhook] Callback error:', err?.message || err);
-      await answerCallbackQuery(env, callbackQuery.id, 'Lỗi xử lý thao tác.', true);
+      const errDetail = String(err?.message || 'Lỗi xử lý thao tác.').slice(0, 180);
+      await answerCallbackQuery(env, callbackQuery.id, errDetail, true);
     }
   }
 }
