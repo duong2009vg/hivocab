@@ -3,6 +3,7 @@
 // Nhận thông báo thanh toán thành công từ PayOS và kích hoạt PRO
 // Xác thực chữ ký số HMAC-SHA256 chuẩn PayOS bằng Web Crypto API
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
+import { escapeHtml, notifyTelegramAdmins } from '../telegram/_client.js';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': 'https://hivocab.site',
@@ -331,6 +332,24 @@ export async function onRequestPost(context) {
             } else {
                 await notifyTask;
             }
+        }
+
+        // Thông báo cho Admin qua Telegram khi có đơn thanh toán PayOS thành công
+        const tgAlertText = [
+            '💰 <b>ĐƠN PAYOS MỚI THÀNH CÔNG!</b>',
+            '',
+            `• Số tiền: <b>${(Number(paidAmount || expectedAmount) || 0).toLocaleString('vi-VN')} ₫</b>`,
+            `• Gói: <code>${escapeHtml(order.plan_name || order.plan_id || '—')}</code>`,
+            `• Học viên: <code>${escapeHtml(order.user_email || '—')}</code>`,
+            `• Mã đơn: #<code>${escapeHtml(orderCode)}</code> (${escapeHtml(order.payment_method || 'PAYOS')})`,
+        ].join('\n');
+        const tgTask = notifyTelegramAdmins(env, tgAlertText).catch((err) =>
+            console.warn('[PayOS Webhook] Telegram notify error:', err?.message || err)
+        );
+        if (typeof context.waitUntil === 'function') {
+            context.waitUntil(tgTask);
+        } else {
+            await tgTask;
         }
 
         // 8. Phản hồi HTTP 200 thành công cho PayOS
