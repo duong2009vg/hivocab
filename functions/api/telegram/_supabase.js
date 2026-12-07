@@ -175,12 +175,34 @@ export function parseGrantPlanInput(rawPlan) {
     };
   }
 
-  // Shorthands: pro_30d, premium_90d, pro, premium
+  // Shorthands: pro_2m, premium_9m, pro_30d, premium_90d, pro, premium
   if (p === 'pro') {
-    return { tier: 'pro', planCode: 'pro_1m', days: 30, label: 'HiVocab Pro 30 ngày' };
+    return { tier: 'pro', planCode: 'pro_1m', days: 30, label: 'HiVocab Pro 1 Tháng' };
   }
   if (p === 'premium') {
-    return { tier: 'premium', planCode: 'premium_1m', days: 30, label: 'HiVocab Premium 30 ngày' };
+    return { tier: 'premium', planCode: 'premium_1m', days: 30, label: 'HiVocab Premium 1 Tháng' };
+  }
+  const monthMatch = p.match(/^(pro|premium)_(\d{1,2})m$/);
+  if (monthMatch) {
+    const tier = monthMatch[1];
+    const months = Number(monthMatch[2]);
+    if (months < 1 || months > 36) return null;
+    if (months === 12) {
+      const yearly = getServerPlan(`${tier}_1y`);
+      if (yearly) {
+        return { tier: yearly.tier, planCode: yearly.id, days: yearly.days, label: yearly.name };
+      }
+    }
+    const existing = getServerPlan(`${tier}_${months}m`);
+    if (existing) {
+      return { tier: existing.tier, planCode: existing.id, days: existing.days, label: existing.name };
+    }
+    return {
+      tier,
+      planCode: `${tier}_${months}m`,
+      days: months * 30,
+      label: `HiVocab ${tier === 'premium' ? 'Premium' : 'Pro'} ${months} Tháng`,
+    };
   }
   const match = p.match(/^(pro|premium)_(\d{1,4})d$/);
   if (match) {

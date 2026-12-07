@@ -139,8 +139,8 @@ function renderProfileCard(profile, recentOrders = []) {
   const replyMarkup = {
     inline_keyboard: [
       [
-        { text: '🎁 Cấp Pro 1M', callback_data: `grant_ask:${profile.id}:pro_1m` },
-        { text: '💎 Cấp Prem 1M', callback_data: `grant_ask:${profile.id}:premium_1m` },
+        { text: '🎁 Nâng cấp Pro', callback_data: `grant_tier:${profile.id}:pro` },
+        { text: '💎 Nâng cấp Premium', callback_data: `grant_tier:${profile.id}:premium` },
       ],
       [
         { text: '👑 Cấp Lifetime', callback_data: `grant_ask:${profile.id}:lifetime` },
@@ -391,6 +391,59 @@ async function processCallbackQuery(env, cq) {
     return;
   }
 
+  if (data.startsWith('user_view:')) {
+    const userId = data.slice('user_view:'.length);
+    const found = await findProfile(env, userId);
+    if (!found) {
+      await answerCallbackQuery(env, cq.id, 'Không tìm thấy user.', true);
+      return;
+    }
+    await answerCallbackQuery(env, cq.id);
+    const card = renderProfileCard(found.profile, found.recentOrders);
+    await editTelegramMessage(env, chatId, messageId, card.text, { reply_markup: card.replyMarkup });
+    return;
+  }
+
+  if (data.startsWith('grant_tier:')) {
+    const [, userId, tierRaw] = data.split(':');
+    const tier = tierRaw === 'premium' ? 'premium' : tierRaw === 'pro' ? 'pro' : '';
+    const found = await findProfile(env, userId);
+    if (!found || !tier) {
+      await answerCallbackQuery(env, cq.id, 'Không tìm thấy user hoặc hạng gói.', true);
+      return;
+    }
+    const tierLabel = tier === 'premium' ? '💎 PREMIUM' : '🎁 PRO';
+    const curTier = String(found.profile.tier || 'free').toUpperCase();
+    await answerCallbackQuery(env, cq.id);
+    await editTelegramMessage(
+      env,
+      chatId,
+      messageId,
+      `🗓 <b>Chọn số tháng nâng cấp ${tierLabel}</b>\n\n• User: <code>${escapeHtml(found.profile.email)}</code>\n• Gói hiện tại: <b>${escapeHtml(curTier)}</b> (hạn: ${escapeHtml(formatDateVn(found.profile.subscription_expires_at))})`,
+      {
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: '1 tháng', callback_data: `grant_ask:${userId}:${tier}_1m` },
+              { text: '2 tháng', callback_data: `grant_ask:${userId}:${tier}_2m` },
+              { text: '3 tháng', callback_data: `grant_ask:${userId}:${tier}_3m` },
+            ],
+            [
+              { text: '6 tháng', callback_data: `grant_ask:${userId}:${tier}_6m` },
+              { text: '9 tháng', callback_data: `grant_ask:${userId}:${tier}_9m` },
+              { text: '12 tháng (1 năm)', callback_data: `grant_ask:${userId}:${tier}_1y` },
+            ],
+            [
+              { text: '⬅️ Quay lại', callback_data: `user_view:${userId}` },
+              { text: '❌ Hủy', callback_data: 'cancel' },
+            ],
+          ],
+        },
+      }
+    );
+    return;
+  }
+
   if (data.startsWith('grant_ask:')) {
     const [, userId, planCode] = data.split(':');
     const planSpec = parseGrantPlanInput(planCode);
@@ -399,17 +452,29 @@ async function processCallbackQuery(env, cq) {
       await answerCallbackQuery(env, cq.id, 'Không tìm thấy user hoặc gói.', true);
       return;
     }
+    const durationText = planSpec.tier === 'lifetime' ? 'Trọn đời' : `${planSpec.days} ngày`;
+    const curTier = String(found.profile.tier || 'free').toUpperCase();
+    const backRow = planSpec.tier === 'lifetime'
+      ? [{ text: '⬅️ Quay lại', callback_data: `user_view:${userId}` }]
+      : [
+          { text: '⬅️ Chọn lại tháng', callback_data: `grant_tier:${userId}:${planSpec.tier}` },
+          { text: '👤 Hồ sơ', callback_data: `user_view:${userId}` },
+        ];
     await answerCallbackQuery(env, cq.id);
-    await sendTelegramMessage(
+    await editTelegramMessage(
       env,
       chatId,
-      `⚠️ <b>Xác nhận cấp gói</b>\n\n• User: <code>${escapeHtml(found.profile.email)}</code>\n• Gói: <b>${escapeHtml(planSpec.label)}</b>`,
+      messageId,
+      `⚠️ <b>Xác nhận chốt nâng cấp gói</b>\n\n• User: <code>${escapeHtml(found.profile.email)}</code>\n• Gói mới: <b>${escapeHtml(planSpec.label)}</b> (${escapeHtml(durationText)})\n• Hiện tại: <b>${escapeHtml(curTier)}</b> (hạn: ${escapeHtml(formatDateVn(found.profile.subscription_expires_at))})`,
       {
         reply_markup: {
-          inline_keyboard: [[
-            { text: '✅ Xác nhận cấp', callback_data: `grant_ok:${userId}:${planSpec.planCode}` },
-            { text: '❌ Hủy', callback_data: 'cancel' },
-          ]],
+          inline_keyboard: [
+            [
+              { text: '✅ Chốt cấp gói', callback_data: `grant_ok:${userId}:${planSpec.planCode}` },
+              { text: '❌ Hủy', callback_data: 'cancel' },
+            ],
+            backRow,
+          ],
         },
       }
     );
@@ -431,7 +496,12 @@ async function processCallbackQuery(env, cq) {
       env,
       chatId,
       messageId,
-      `✅ <b>Đã cấp gói thành công!</b>\n\n• User: <code>${escapeHtml(found.profile.email)}</code>\n• Gói: <b>${escapeHtml(planSpec.label)}</b>\n• Hạn mới: <b>${escapeHtml(expText)}</b>`
+      `✅ <b>Đã cấp gói thành công!</b>\n\n• User: <code>${escapeHtml(found.profile.email)}</code>\n• Gói: <b>${escapeHtml(planSpec.label)}</b>\n• Hạn mới: <b>${escapeHtml(expText)}</b>`,
+      {
+        reply_markup: {
+          inline_keyboard: [[{ text: '👤 Xem lại hồ sơ', callback_data: `user_view:${userId}` }]],
+        },
+      }
     );
     return;
   }
@@ -444,16 +514,20 @@ async function processCallbackQuery(env, cq) {
       return;
     }
     await answerCallbackQuery(env, cq.id);
-    await sendTelegramMessage(
+    await editTelegramMessage(
       env,
       chatId,
+      messageId,
       `⚠️ <b>Xác nhận thu hồi gói về FREE</b>\n\n• User: <code>${escapeHtml(found.profile.email)}</code>\n• Hiện tại: <b>${escapeHtml(found.profile.tier || 'free')}</b>`,
       {
         reply_markup: {
-          inline_keyboard: [[
-            { text: '✅ Xác nhận thu hồi', callback_data: `revoke_ok:${userId}` },
-            { text: '❌ Hủy', callback_data: 'cancel' },
-          ]],
+          inline_keyboard: [
+            [
+              { text: '✅ Xác nhận thu hồi', callback_data: `revoke_ok:${userId}` },
+              { text: '❌ Hủy', callback_data: 'cancel' },
+            ],
+            [{ text: '⬅️ Quay lại', callback_data: `user_view:${userId}` }],
+          ],
         },
       }
     );
@@ -473,7 +547,12 @@ async function processCallbackQuery(env, cq) {
       env,
       chatId,
       messageId,
-      `✅ Đã thu hồi gói của <code>${escapeHtml(found.profile.email)}</code> về <b>FREE</b>.`
+      `✅ Đã thu hồi gói của <code>${escapeHtml(found.profile.email)}</code> về <b>FREE</b>.`,
+      {
+        reply_markup: {
+          inline_keyboard: [[{ text: '👤 Xem lại hồ sơ', callback_data: `user_view:${userId}` }]],
+        },
+      }
     );
     return;
   }
