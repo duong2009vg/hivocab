@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { Sparkles, Bug, AlertTriangle, Pin } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
-import { supabase } from '../../lib/supabaseClient.js';
+import { submitUserReport } from '../../services/reportService.js';
 import { getBrowserDiagnosticLogs, getSanitizedCurrentUrl } from '../../utils/browserLogger.js';
 import { CrayonButton, CrayonChip } from '../ui/crayon/index.jsx';
 
@@ -110,8 +110,7 @@ export function BugReportModal() {
         status: 'pending',
       };
 
-      const { error } = await supabase.from('user_bug_reports').insert(payload);
-      if (error) throw error;
+      await submitUserReport(payload);
 
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('hivocab:report-submitted', { detail: payload }));

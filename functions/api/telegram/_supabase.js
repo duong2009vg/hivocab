@@ -278,13 +278,24 @@ export async function revokePlanFromProfile(env, profile) {
 }
 
 export async function getPendingBugReports(env, limit = 5) {
-  const res = await sbRequest(
-    env,
-    `/rest/v1/user_bug_reports?status=eq.pending&select=id,user_email,report_type,feature_context,description,created_at&order=created_at.desc&limit=${limit}`
-  );
+  const res = await sbRequest(env, `/rest/v1/user_bug_reports?status=eq.pending&select=id,user_email,report_type,feature_context,description,created_at&order=created_at.desc&limit=${limit}`);
   if (!res.ok) return [];
   const rows = await res.json().catch(() => []);
   return Array.isArray(rows) ? rows : [];
+}
+
+export async function createBugReport(env, reportRow) {
+  const res = await sbRequest(env, '/rest/v1/user_bug_reports', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: reportRow,
+  });
+  if (!res.ok) {
+    const msg = await res.text().catch(() => '');
+    throw new Error(`Không thể lưu báo cáo (${res.status}): ${msg.slice(0, 120)}`);
+  }
+  const rows = await res.json().catch(() => []);
+  return Array.isArray(rows) ? (rows[0] || null) : null;
 }
 
 export async function resolveBugReport(env, reportId, action = 'resolve') {

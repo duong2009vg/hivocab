@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useLandingLang } from '../../context/LandingLangContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
-import { supabase } from '../../lib/supabaseClient.js';
+import { submitUserReport } from '../../services/reportService.js';
 import { getBrowserDiagnosticLogs, getSanitizedCurrentUrl } from '../../utils/browserLogger.js';
 import LanguageSwitcher from '../common/LanguageSwitcher.jsx';
 
@@ -65,9 +65,10 @@ export function PageSupport() {
         status: 'pending',
       };
 
-      const { error } = await supabase.from('user_bug_reports').insert(payload);
-      if (error) {
-        console.warn('[PageSupport] Insert error:', error);
+      try {
+        await submitUserReport(payload);
+      } catch (err) {
+        console.warn('[PageSupport] Submit warning:', err);
       }
 
       if (isEn) {
