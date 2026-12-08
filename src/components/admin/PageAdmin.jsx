@@ -15,6 +15,7 @@ const AdminOrdersTab = lazy(() => import('./tabs/AdminOrdersTab.jsx'));
 const AdminSubscriptionsTab = lazy(() => import('./tabs/AdminSubscriptionsTab.jsx'));
 const AdminPromoCampaignTab = lazy(() => import('./tabs/AdminPromoCampaignTab.jsx'));
 const AdminContentGatingTab = lazy(() => import('./tabs/AdminContentGatingTab.jsx'));
+const AdminLearnersTab = lazy(() => import('./tabs/AdminLearnersTab.jsx'));
 const AdminUsersTab = lazy(() => import('./tabs/AdminUsersTab.jsx'));
 const AdminThptTab = lazy(() => import('./tabs/AdminThptTab.jsx'));
 const AdminReadingTab = lazy(() => import('./tabs/AdminReadingTab.jsx'));
@@ -37,6 +38,7 @@ const TAB_TITLES = {
   shadowing_dictation: 'Shadowing & Dictation Studio (AI & Credit)',
   words: 'Cơ sở Dữ liệu 66k Từ vựng',
   import: 'Nhập Từ vựng Hàng loạt CSV/JSON',
+  learners: 'Quản lý Người học & Thống kê Học tập',
   users: 'Quản lý Tài khoản & Phân quyền',
   reports: 'Báo cáo Lỗi & Phản hồi Học viên',
   system: 'Sức khỏe & Kiến trúc Hệ thống',
@@ -242,6 +244,8 @@ export function PageAdmin() {
         return <AdminWordsTab />;
       case 'import':
         return <AdminBulkImportTab />;
+      case 'learners':
+        return <AdminLearnersTab />;
       case 'users':
         return <AdminUsersTab profiles={profiles} onRefresh={loadAllAdminData} />;
       case 'reports':

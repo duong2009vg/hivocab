@@ -6,6 +6,7 @@ import { useToast } from '../../../context/ToastContext.jsx';
 import { useAuth } from '../../../providers/AuthProvider.jsx';
 import { resolveEffectiveTier } from '../../../config/plans.js';
 import GrantProModal from '../modals/GrantProModal.jsx';
+import LearnerDetailModal from '../modals/LearnerDetailModal.jsx';
 
 export function AdminUsersTab({ profiles = [], onRefresh }) {
   const { showToast } = useToast();
@@ -15,6 +16,7 @@ export function AdminUsersTab({ profiles = [], onRefresh }) {
   const [tierFilter, setTierFilter] = useState('ALL'); // 'ALL' | 'premium' | 'pro' | 'lifetime' | 'free'
   const [processingId, setProcessingId] = useState(null);
   const [grantTargetUser, setGrantTargetUser] = useState(null);
+  const [detailLearnerId, setDetailLearnerId] = useState(null);
 
   const filteredUsers = useMemo(() => {
     return profiles.filter((p) => {
@@ -232,6 +234,17 @@ export function AdminUsersTab({ profiles = [], onRefresh }) {
 
                       <td className="py-2.5 px-3.5 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {/* Inspect Learner Activity */}
+                          <button
+                            type="button"
+                            onClick={() => setDetailLearnerId(p.id)}
+                            className="px-2.5 py-1 rounded-xl text-[11px] font-black bg-[#EAF5E4] hover:bg-[#d7ebd0] text-[#2F5225] border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] active:translate-y-0.5 transition-all inline-flex items-center gap-1 cursor-pointer"
+                            title="Xem chi tiết quá trình học tập"
+                          >
+                            <span>📊</span>
+                            <span>Học tập</span>
+                          </button>
+
                           {/* Quick Grant Pro / Premium */}
                           <button
                             type="button"
@@ -296,6 +309,12 @@ export function AdminUsersTab({ profiles = [], onRefresh }) {
           onSuccess={onRefresh}
         />
       )}
+
+      <LearnerDetailModal
+        userId={detailLearnerId}
+        isOpen={Boolean(detailLearnerId)}
+        onClose={() => setDetailLearnerId(null)}
+      />
     </div>
   );
 }

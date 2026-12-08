@@ -34,6 +34,7 @@ export const ADMIN_GROUPS = [
   {
     title: 'HỆ THỐNG & VẬN HÀNH',
     items: [
+      { id: 'learners', label: 'Quản lý người học', icon: 'insights' },
       { id: 'users', label: 'Tài khoản & Quyền', icon: 'group' },
       { id: 'reports', label: 'Báo cáo lỗi & Góp ý', icon: 'bug_report' },
       { id: 'system', label: 'Sức khỏe Hệ thống', icon: 'dns' },
