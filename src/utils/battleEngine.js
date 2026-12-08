@@ -169,7 +169,7 @@ export function getRankTier(exp = 0) {
       }
       const offset = safeExp - tier.minExp;
       const divIndex = Math.min(tier.divisions - 1, Math.floor(offset / tier.stepExp));
-      const division = divIndex + 1;
+      const division = tier.divisions - divIndex;
       const divStart = tier.minExp + divIndex * tier.stepExp;
       const divEnd = divStart + tier.stepExp;
       const expInDivision = safeExp - divStart;

@@ -90,14 +90,15 @@ export async function runBattleArenaTests() {
   const lossDelta = calculateEloDelta(1000, 1000, 0);
   assert(winDelta === 12 && lossDelta === -12, 'Evenly matched ELO K=24 delta is +12 / -12');
   assert(
-    getRankTier(0).name === 'Đồng 1' &&
-      getRankTier(400).name === 'Bạc 1' &&
-      getRankTier(1000).name === 'Vàng 1' &&
-      getRankTier(1800).name === 'Kim Cương 1' &&
-      getRankTier(3050).name === 'Tinh Anh 1' &&
+    getRankTier(0).name === 'Đồng 4' &&
+      getRankTier(300).name === 'Đồng 1' &&
+      getRankTier(400).name === 'Bạc 4' &&
+      getRankTier(1000).name === 'Vàng 4' &&
+      getRankTier(1800).name === 'Kim Cương 5' &&
+      getRankTier(3050).name === 'Tinh Anh 5' &&
       getRankTier(4550).name === 'Cao Thủ' &&
       getRankTier(4550).isMaster === true,
-    'Rank tiers resolve correctly (Đồng -> Bạc -> Vàng -> Kim Cương -> Tinh Anh -> Cao Thủ)'
+    'Rank tiers resolve correctly (Đồng 4->1 -> Bạc 4->1 -> Vàng 4->1 -> Kim Cương 5->1 -> Tinh Anh 5->1 -> Cao Thủ)'
   );
 
   // 4. Solo Arcade generator
