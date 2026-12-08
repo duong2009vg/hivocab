@@ -1,16 +1,15 @@
 // Shared game rules, deck generators, damage/score formulas, and ELO math
 // Used by both BattleRoomDO (authoritative server) and Solo Arcade mode.
 
-export const START_HP = 450;
-export const MATCH_DURATION_MS = 60 * 1000;
+export const START_HP = 220;
 export const VS_INTRO_MS = 4800;
 export const AUTO_CLEANUP_MS = 5 * 60 * 1000;
 export const BOT_FALLBACK_WAIT_MS = 8000;
 export const FAST_CLASH_REVEAL_MS = 320;
 export const MISS_REVEAL_MS = 550;
 export const COUNTER_WINDOW_MS = 4500;
-export const ULTI_DAMAGE = 45;
-export const ULTI_MANA_GAIN = 22;
+export const ULTI_DAMAGE = 35;
+export const ULTI_MANA_GAIN = 25;
 export const STAGE_IDS = ['muyecun', 'pubu', 'jingyantin', 'liuhunjie', 'desert', 'louding'];
 
 export function pickRandomStageId(excludeId = '') {
@@ -39,43 +38,43 @@ export const MODE_CONFIG = Object.freeze({
   speed_blitz: {
     id: 'speed_blitz',
     label: 'Tốc Độ Phản Xạ',
-    shortDesc: 'Tối đa 45 câu đối kháng nhanh · 12s/câu',
-    totalRounds: 45,
-    roundTimeMs: 12000,
+    shortDesc: 'Tối đa 24 câu đối kháng nhanh · 10s/câu',
+    totalRounds: 24,
+    roundTimeMs: 10000,
     revealMs: 320,
     startHp: START_HP,
-    durationHint: '1 phút',
+    durationHint: '~1 phút',
   },
   audio_sniper: {
     id: 'audio_sniper',
     label: 'Nghe Tiếng Bắt Chữ',
-    shortDesc: 'Tối đa 45 câu nghe phát âm & IPA · 12s/câu',
-    totalRounds: 45,
-    roundTimeMs: 12000,
+    shortDesc: 'Tối đa 24 câu nghe phát âm & IPA · 10s/câu',
+    totalRounds: 24,
+    roundTimeMs: 10000,
     revealMs: 320,
     startHp: START_HP,
-    durationHint: '1 phút',
+    durationHint: '~1 phút',
   },
   word_duel: {
     id: 'word_duel',
     label: 'Giải Mã Sinh Tử',
-    shortDesc: 'Tối đa 20 từ đoán chữ siêu tốc · 20s/từ',
-    totalRounds: 20,
-    roundTimeMs: 20000,
+    shortDesc: 'Tối đa 12 từ đoán chữ siêu tốc · 16s/từ',
+    totalRounds: 12,
+    roundTimeMs: 16000,
     revealMs: 320,
     startHp: START_HP,
-    durationHint: '1 phút',
+    durationHint: '~1 phút',
   },
   flash_match: {
     id: 'flash_match',
     label: 'Ghép Cặp Chớp Nhoáng',
-    shortDesc: '6 đợt × 6 cặp (36 từ) · 40s/đợt',
-    totalRounds: 6,
+    shortDesc: '3 đợt × 6 cặp (18 từ) · 30s/đợt',
+    totalRounds: 3,
     pairsPerWave: 6,
-    roundTimeMs: 40000,
+    roundTimeMs: 30000,
     revealMs: 360,
     startHp: START_HP,
-    durationHint: '1 phút',
+    durationHint: '~1 phút',
   },
 });
 

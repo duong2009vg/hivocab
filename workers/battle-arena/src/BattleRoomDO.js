@@ -5,7 +5,6 @@ import {
   AUTO_CLEANUP_MS,
   COUNTER_WINDOW_MS,
   FAST_CLASH_REVEAL_MS,
-  MATCH_DURATION_MS,
   MISS_REVEAL_MS,
   START_HP,
   ULTI_DAMAGE,
@@ -189,27 +188,19 @@ export class BattleRoomDO extends DurableObject {
   async startNextRound(room) {
     const cfg = getModeConfig(room.mode);
     const nextIdx = room.currentRound + 1;
-    const now = Date.now();
 
-    if (
-      nextIdx >= room.deck.length ||
-      room.players.some((p) => p.hp <= 0) ||
-      (room.matchEndsAt && now >= room.matchEndsAt)
-    ) {
+    if (nextIdx >= room.deck.length || room.players.some((p) => p.hp <= 0)) {
       await this.finishMatch(room);
       return;
     }
 
-    if (!room.matchEndsAt) {
-      room.matchEndsAt = now + MATCH_DURATION_MS;
-    }
-
+    const now = Date.now();
     room.status = 'playing';
     room.phase = 'round_active';
     room.currentRound = nextIdx;
     room.roundWinnerUserId = null;
     room.roundStartedAt = now;
-    room.roundDeadline = Math.min(now + cfg.roundTimeMs, room.matchEndsAt);
+    room.roundDeadline = now + cfg.roundTimeMs;
     room.botActedRound = -1;
 
     for (const p of room.players) {
@@ -247,7 +238,6 @@ export class BattleRoomDO extends DurableObject {
       stageId: room.stageId || '',
       roundStartedAt: room.roundStartedAt,
       roundDeadline: room.roundDeadline,
-      matchEndsAt: room.matchEndsAt,
       question: safeQuestion,
       players: this.makePublicPlayers(room),
     });
@@ -503,11 +493,6 @@ export class BattleRoomDO extends DurableObject {
 
     if (room.status === 'vs_intro') {
       await this.startNextRound(room);
-      return;
-    }
-
-    if (room.status === 'playing' && room.matchEndsAt && now >= room.matchEndsAt - 80) {
-      await this.finishMatch(room);
       return;
     }
 

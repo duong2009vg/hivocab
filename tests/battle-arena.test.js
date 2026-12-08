@@ -30,28 +30,28 @@ export async function runBattleArenaTests() {
     }
   }
 
-  // 1. Pacing & Mode config (1-3 minute continuous First-Strike matches)
-  assert(MODE_CONFIG.speed_blitz.totalRounds === 45 && MODE_CONFIG.speed_blitz.roundTimeMs === 12000, 'speed_blitz uses up to 45 rounds x 12s for 1-3 min pacing');
-  assert(MODE_CONFIG.audio_sniper.totalRounds === 45 && MODE_CONFIG.audio_sniper.roundTimeMs === 12000, 'audio_sniper uses up to 45 rounds x 12s for 1-3 min pacing');
-  assert(MODE_CONFIG.word_duel.totalRounds === 20 && MODE_CONFIG.word_duel.roundTimeMs === 20000, 'word_duel uses up to 20 rounds x 20s for 1-3 min pacing');
-  assert(MODE_CONFIG.flash_match.totalRounds === 6 && MODE_CONFIG.flash_match.pairsPerWave === 6, 'flash_match uses 6 waves x 6 pairs = 36 words');
-  assert(START_HP === 450, 'Starting HP is 450 so continuous First-Strike matches sustain 1-3 min battles');
+  // 1. Pacing & Mode config (~1 minute natural KO First-Strike matches)
+  assert(MODE_CONFIG.speed_blitz.totalRounds === 24 && MODE_CONFIG.speed_blitz.roundTimeMs === 10000, 'speed_blitz uses up to 24 rounds x 10s for ~1 min pacing');
+  assert(MODE_CONFIG.audio_sniper.totalRounds === 24 && MODE_CONFIG.audio_sniper.roundTimeMs === 10000, 'audio_sniper uses up to 24 rounds x 10s for ~1 min pacing');
+  assert(MODE_CONFIG.word_duel.totalRounds === 12 && MODE_CONFIG.word_duel.roundTimeMs === 16000, 'word_duel uses up to 12 rounds x 16s for ~1 min pacing');
+  assert(MODE_CONFIG.flash_match.totalRounds === 3 && MODE_CONFIG.flash_match.pairsPerWave === 6, 'flash_match uses 3 waves x 6 pairs = 18 words');
+  assert(START_HP === 220, 'Starting HP is 220 so natural KO battles pace around ~1 min');
   assert(BATTLE_MODES.length === 4, 'Client BATTLE_MODES defines all 4 game modes');
 
   // 2. Deck generation & answer hiding (anti-cheat)
   const blitzDeck = buildQuestionDeck(SOLO_STARTER_WORDS, 'speed_blitz');
-  assert(blitzDeck.length === 45, 'buildQuestionDeck(speed_blitz) produces 45 questions');
+  assert(blitzDeck.length === 24, 'buildQuestionDeck(speed_blitz) produces 24 questions');
   assert(blitzDeck.every((q) => Array.isArray(q.options) && q.options.length === 4 && q.options.includes(q.correctAnswer)), 'Every speed_blitz round has 4 options including correctAnswer');
   const safeBlitz = sanitizeRoundForClient(blitzDeck[0]);
   assert(!('correctAnswer' in safeBlitz), 'sanitizeRoundForClient strips correctAnswer before sending to PvP clients');
 
   const duelDeck = buildQuestionDeck(SOLO_STARTER_WORDS, 'word_duel');
-  assert(duelDeck.length === 20, 'buildQuestionDeck(word_duel) produces 20 words');
+  assert(duelDeck.length === 12, 'buildQuestionDeck(word_duel) produces 12 words');
   const safeDuel = sanitizeRoundForClient(duelDeck[0]);
   assert(!('word' in safeDuel) && !('correctAnswer' in safeDuel) && safeDuel.pattern.includes('_'), 'sanitizeRoundForClient hides target word in word_duel');
 
   const matchDeck = buildQuestionDeck(SOLO_STARTER_WORDS, 'flash_match');
-  assert(matchDeck.length === 6 && matchDeck[0].pairs.length === 6, 'buildQuestionDeck(flash_match) produces 6 waves of 6 pairs');
+  assert(matchDeck.length === 3 && matchDeck[0].pairs.length === 6, 'buildQuestionDeck(flash_match) produces 3 waves of 6 pairs');
   const safeMatch = sanitizeRoundForClient(matchDeck[0]);
   assert(!('correctAnswer' in safeMatch) && safeMatch.leftCards.length === 6 && safeMatch.rightCards.length === 6, 'sanitizeRoundForClient preserves flash_match cards cleanly');
 
@@ -102,7 +102,7 @@ export async function runBattleArenaTests() {
 
   // 4. Solo Arcade generator
   const soloAudio = generateSoloDeck([], 'audio_sniper');
-  assert(soloAudio.length === 45 && soloAudio.every((q) => Boolean(q.audioWord) && q.options.length === 4), 'Solo Arcade works offline/guest using starter deck');
+  assert(soloAudio.length === 24 && soloAudio.every((q) => Boolean(q.audioWord) && q.options.length === 4), 'Solo Arcade works offline/guest using starter deck');
 
   return { totalTests, passedTests };
 }

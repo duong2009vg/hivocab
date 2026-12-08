@@ -2,14 +2,13 @@
 // Client-side Battle Arena constants, rank tiers, Solo Arcade generator & scoring helpers.
 // Aligned with workers/battle-arena/src/battleLogic.js so Solo & PvP follow identical rules.
 
-export const BATTLE_START_HP = 450;
-export const BATTLE_MATCH_DURATION_MS = 60 * 1000;
+export const BATTLE_START_HP = 220;
 export const BATTLE_VS_INTRO_MS = 4800;
 export const BATTLE_BOT_WAIT_MS = 8000;
 export const BATTLE_FAST_NEXT_MS = 280;
 export const BATTLE_MISS_NEXT_MS = 560;
-export const BATTLE_ULTI_DAMAGE = 45;
-export const BATTLE_ULTI_MANA_GAIN = 22;
+export const BATTLE_ULTI_DAMAGE = 35;
+export const BATTLE_ULTI_MANA_GAIN = 25;
 
 export function getComboChainMeta(streak = 0, mode = 'speed_blitz') {
   const s = Math.max(1, Number(streak) || 1);
@@ -31,9 +30,9 @@ export const BATTLE_MODES = [
     label: 'Tốc Độ Phản Xạ',
     badge: '1v1 Chuẩn',
     shortDesc: 'Trắc nghiệm đối kháng đa kênh (EN–VI, Nghe, Điền câu)',
-    detailDesc: 'Tối đa 45 câu · 12 giây/câu · 1 phút',
-    totalRounds: 45,
-    roundTimeMs: 12000,
+    detailDesc: 'Tối đa 24 câu · 10 giây/câu · ~1 phút',
+    totalRounds: 24,
+    roundTimeMs: 10000,
     revealMs: 320,
     startHp: BATTLE_START_HP,
     accentBg: 'bg-[#E7EFE3]',
@@ -45,9 +44,9 @@ export const BATTLE_MODES = [
     label: 'Nghe Tiếng Bắt Chữ',
     badge: 'Luyện Nghe',
     shortDesc: 'Nghe phát âm chuẩn + IPA, bấm chọn từ đúng nhanh nhất',
-    detailDesc: 'Tối đa 45 câu · 12 giây/câu · 1 phút',
-    totalRounds: 45,
-    roundTimeMs: 12000,
+    detailDesc: 'Tối đa 24 câu · 10 giây/câu · ~1 phút',
+    totalRounds: 24,
+    roundTimeMs: 10000,
     revealMs: 320,
     startHp: BATTLE_START_HP,
     accentBg: 'bg-[#E5F2F6]',
@@ -59,9 +58,9 @@ export const BATTLE_MODES = [
     label: 'Giải Mã Sinh Tử',
     badge: 'Đoán chữ',
     shortDesc: 'Nhìn nghĩa Việt & số chữ cái, đua mở ô chữ như Wordle',
-    detailDesc: 'Tối đa 20 từ · 20 giây/từ · 1 phút',
-    totalRounds: 20,
-    roundTimeMs: 20000,
+    detailDesc: 'Tối đa 12 từ · 16 giây/từ · ~1 phút',
+    totalRounds: 12,
+    roundTimeMs: 16000,
     revealMs: 320,
     startHp: BATTLE_START_HP,
     accentBg: 'bg-[#FCECE7]',
@@ -71,12 +70,12 @@ export const BATTLE_MODES = [
   {
     id: 'flash_match',
     label: 'Ghép Cặp Chớp Nhoáng',
-    badge: '6 Đợt × 6 cặp',
-    shortDesc: 'Nối 36 cặp từ Anh–Việt qua 6 đợt liên hoàn không sai sót',
-    detailDesc: '36 cặp (6 đợt) · 1 phút',
-    totalRounds: 6,
+    badge: '3 Đợt × 6 cặp',
+    shortDesc: 'Nối 18 cặp từ Anh–Việt qua 3 đợt liên hoàn không sai sót',
+    detailDesc: '18 cặp (3 đợt) · ~1 phút',
+    totalRounds: 3,
     pairsPerWave: 6,
-    roundTimeMs: 40000,
+    roundTimeMs: 30000,
     revealMs: 360,
     startHp: BATTLE_START_HP,
     accentBg: 'bg-[#FDF4DC]',
