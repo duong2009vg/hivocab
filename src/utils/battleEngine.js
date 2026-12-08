@@ -3,6 +3,7 @@
 // Aligned with workers/battle-arena/src/battleLogic.js so Solo & PvP follow identical rules.
 
 export const BATTLE_START_HP = 450;
+export const BATTLE_MATCH_DURATION_MS = 60 * 1000;
 export const BATTLE_VS_INTRO_MS = 4800;
 export const BATTLE_BOT_WAIT_MS = 8000;
 export const BATTLE_FAST_NEXT_MS = 280;
@@ -30,7 +31,7 @@ export const BATTLE_MODES = [
     label: 'Tốc Độ Phản Xạ',
     badge: '1v1 Chuẩn',
     shortDesc: 'Trắc nghiệm đối kháng đa kênh (EN–VI, Nghe, Điền câu)',
-    detailDesc: 'Tối đa 45 câu · 12 giây/câu · 1.5–3 phút',
+    detailDesc: 'Tối đa 45 câu · 12 giây/câu · 1 phút',
     totalRounds: 45,
     roundTimeMs: 12000,
     revealMs: 320,
@@ -44,7 +45,7 @@ export const BATTLE_MODES = [
     label: 'Nghe Tiếng Bắt Chữ',
     badge: 'Luyện Nghe',
     shortDesc: 'Nghe phát âm chuẩn + IPA, bấm chọn từ đúng nhanh nhất',
-    detailDesc: 'Tối đa 45 câu · 12 giây/câu · 1.5–3 phút',
+    detailDesc: 'Tối đa 45 câu · 12 giây/câu · 1 phút',
     totalRounds: 45,
     roundTimeMs: 12000,
     revealMs: 320,
@@ -58,7 +59,7 @@ export const BATTLE_MODES = [
     label: 'Giải Mã Sinh Tử',
     badge: 'Đoán chữ',
     shortDesc: 'Nhìn nghĩa Việt & số chữ cái, đua mở ô chữ như Wordle',
-    detailDesc: 'Tối đa 20 từ · 20 giây/từ · 1.5–3 phút',
+    detailDesc: 'Tối đa 20 từ · 20 giây/từ · 1 phút',
     totalRounds: 20,
     roundTimeMs: 20000,
     revealMs: 320,
@@ -72,7 +73,7 @@ export const BATTLE_MODES = [
     label: 'Ghép Cặp Chớp Nhoáng',
     badge: '6 Đợt × 6 cặp',
     shortDesc: 'Nối 36 cặp từ Anh–Việt qua 6 đợt liên hoàn không sai sót',
-    detailDesc: '36 cặp (6 đợt) · 1.5–3 phút',
+    detailDesc: '36 cặp (6 đợt) · 1 phút',
     totalRounds: 6,
     pairsPerWave: 6,
     roundTimeMs: 40000,
@@ -84,37 +85,8 @@ export const BATTLE_MODES = [
   },
 ];
 
-// Additional Single-Player learning modes (kept separate from BATTLE_MODES to preserve 4 PvP Worker modes)
-export const SINGLE_EXTRA_MODES = [
-  {
-    id: 'context_blade',
-    label: 'Kiếm Khí Ngữ Cảnh',
-    badge: 'Mới · Ngữ cảnh',
-    shortDesc: 'Đọc câu ví dụ tiếng Anh thực tế, chém chuẩn từ còn thiếu vào chỗ trống',
-    detailDesc: 'Tối đa 36 câu ngữ cảnh · 1.5–3 phút',
-    totalRounds: 36,
-    roundTimeMs: 14000,
-    revealMs: 320,
-    startHp: BATTLE_START_HP,
-    accentBg: 'bg-[#EDE9FE]',
-    accentBorder: 'border-[#7C3AED]',
-    accentText: 'text-[#5B21B6]',
-  },
-  {
-    id: 'survival_endless',
-    label: 'Huyết Chiến Sinh Tồn',
-    badge: 'Mới · Sinh tồn',
-    shortDesc: '50 chặng liên hoàn kiểu Survivor: trả lời đúng 3 câu liên tiếp hồi +14 HP!',
-    detailDesc: '50 chặng · Hồi HP theo chuỗi combo',
-    totalRounds: 50,
-    roundTimeMs: 11000,
-    revealMs: 280,
-    startHp: BATTLE_START_HP,
-    accentBg: 'bg-[#FFE4E6]',
-    accentBorder: 'border-[#E11D48]',
-    accentText: 'text-[#9F1239]',
-  },
-];
+// Additional Single-Player learning modes (kept empty so Single & PvP share the 4 core modes)
+export const SINGLE_EXTRA_MODES = [];
 
 export const ALL_SINGLE_MODES = [...BATTLE_MODES, ...SINGLE_EXTRA_MODES];
 
@@ -162,14 +134,67 @@ export function getModeMeta(modeId) {
   return ALL_SINGLE_MODES.find((m) => m.id === modeId) || BATTLE_MODES[0];
 }
 
-export function getRankTier(elo = 1000) {
-  const score = Number(elo) || 1000;
-  if (score >= 1900) return { name: 'Chí Tôn', emoji: '👑', color: '#D97706', bg: '#FEF3C7' };
-  if (score >= 1650) return { name: 'Kim Cương', emoji: '💎', color: '#0284C7', bg: '#E0F2FE' };
-  if (score >= 1400) return { name: 'Vàng', emoji: '🥇', color: '#CA8A04', bg: '#FEF9C3' };
-  if (score >= 1200) return { name: 'Bạc', emoji: '🥈', color: '#475569', bg: '#F1F5F9' };
-  if (score >= 1050) return { name: 'Đồng', emoji: '🥉', color: '#B45309', bg: '#FFEDD5' };
-  return { name: 'Tân Binh', emoji: '🌱', color: '#5A7E56', bg: '#E7EFE3' };
+export const ARENA_RANK_TIERS = Object.freeze([
+  { id: 'bronze', name: 'Đồng', divisions: 4, stepExp: 100, minExp: 0, color: '#B86B35', accent: '#E09A60', bg: '#FDF0E4', emoji: '🥉' },
+  { id: 'silver', name: 'Bạc', divisions: 4, stepExp: 150, minExp: 400, color: '#64748B', accent: '#CBD5E1', bg: '#F1F5F9', emoji: '🥈' },
+  { id: 'gold', name: 'Vàng', divisions: 4, stepExp: 200, minExp: 1000, color: '#CA8A04', accent: '#FACC15', bg: '#FEF6DC', emoji: '🥇' },
+  { id: 'diamond', name: 'Kim Cương', divisions: 5, stepExp: 250, minExp: 1800, color: '#0284C7', accent: '#38BDF8', bg: '#E0F4FE', emoji: '💎' },
+  { id: 'elite', name: 'Tinh Anh', divisions: 5, stepExp: 300, minExp: 3050, color: '#7C3AED', accent: '#C084FC', bg: '#F3ECFF', emoji: '⚜️' },
+  { id: 'master', name: 'Cao Thủ', divisions: 0, stepExp: 0, minExp: 4550, color: '#DE5D53', accent: '#ECA43B', bg: '#FFF0EE', emoji: '👑' },
+]);
+
+export function getRankTier(exp = 0) {
+  const safeExp = Math.max(0, Math.floor(Number(exp) || 0));
+  for (let i = ARENA_RANK_TIERS.length - 1; i >= 0; i -= 1) {
+    const tier = ARENA_RANK_TIERS[i];
+    if (safeExp >= tier.minExp) {
+      if (tier.divisions === 0) {
+        return {
+          tierId: tier.id,
+          tierName: tier.name,
+          division: null,
+          divisionsTotal: 0,
+          name: tier.name,
+          exp: safeExp,
+          tierMinExp: tier.minExp,
+          nextTierExp: null,
+          expInDivision: safeExp - tier.minExp,
+          expNeededForNext: 0,
+          progressPct: 100,
+          isMaster: true,
+          emoji: tier.emoji,
+          color: tier.color,
+          accent: tier.accent,
+          bg: tier.bg,
+        };
+      }
+      const offset = safeExp - tier.minExp;
+      const divIndex = Math.min(tier.divisions - 1, Math.floor(offset / tier.stepExp));
+      const division = divIndex + 1;
+      const divStart = tier.minExp + divIndex * tier.stepExp;
+      const divEnd = divStart + tier.stepExp;
+      const expInDivision = safeExp - divStart;
+      return {
+        tierId: tier.id,
+        tierName: tier.name,
+        division,
+        divisionsTotal: tier.divisions,
+        name: `${tier.name} ${division}`,
+        exp: safeExp,
+        tierMinExp: divStart,
+        nextTierExp: divEnd,
+        expInDivision,
+        expNeededForNext: tier.stepExp,
+        progressPct: Math.max(0, Math.min(100, Math.round((expInDivision / tier.stepExp) * 100))),
+        isMaster: false,
+        emoji: tier.emoji,
+        color: tier.color,
+        accent: tier.accent,
+        bg: tier.bg,
+      };
+    }
+  }
+  return getRankTier(0);
 }
 
 export function fisherYatesShuffle(items) {

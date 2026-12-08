@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   BATTLE_BOT_WAIT_MS,
   BATTLE_FAST_NEXT_MS,
+  BATTLE_MATCH_DURATION_MS,
   BATTLE_MISS_NEXT_MS,
   BATTLE_START_HP,
   BATTLE_ULTI_DAMAGE,
@@ -21,6 +22,7 @@ import {
   enterQuickMatchQueue,
   fetchArenaLeaderboard,
   fetchArenaTopics,
+  fetchPublicArenaTopicsFallback,
   fetchSoloWords,
   joinPrivateBattleRoom,
   recordSoloBattleXp,
@@ -50,6 +52,8 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   const [totalRounds, setTotalRounds] = useState(15);
   const [roundStartedAt, setRoundStartedAt] = useState(0);
   const [roundDeadline, setRoundDeadline] = useState(0);
+  const [matchEndsAt, setMatchEndsAt] = useState(0);
+  const [matchTimeLeftMs, setMatchTimeLeftMs] = useState(BATTLE_MATCH_DURATION_MS);
   const [timeLeftMs, setTimeLeftMs] = useState(12000);
   const [vsTimeLeftMs, setVsTimeLeftMs] = useState(BATTLE_VS_INTRO_MS);
   const [question, setQuestion] = useState(null);
@@ -71,6 +75,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   const wsRef = useRef(null);
   const soloDeckRef = useRef([]);
   const soloTimersRef = useRef([]);
+  const soloMatchClockRef = useRef(null);
   const soloStatsRef = useRef({ totalMs: 0, answers: 0, correct: 0, outcomes: {} });
   const soloEnemyHpRef = useRef(BATTLE_START_HP);
   const mutedRef = useRef(soundMuted);
@@ -101,11 +106,15 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     }
   }, []);
 
-  const clearSoloTimers = useCallback(() => {
+  const clearSoloTimers = useCallback((clearMatchClock = false) => {
     for (const t of soloTimersRef.current) {
       clearTimeout(t);
     }
     soloTimersRef.current = [];
+    if (clearMatchClock && soloMatchClockRef.current) {
+      clearTimeout(soloMatchClockRef.current);
+      soloMatchClockRef.current = null;
+    }
   }, []);
 
   const closeSocket = useCallback(() => {
@@ -125,6 +134,8 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     if (!user) {
       setSelfProfile(null);
       setLeaderboard([]);
+      const fallbackTopics = await fetchPublicArenaTopicsFallback().catch(() => []);
+      if (fallbackTopics.length) setTopics(fallbackTopics);
       return;
     }
     setIsLoadingMeta(true);
@@ -137,8 +148,11 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         setLeaderboard(lbRes.leaderboard || []);
         setSelfProfile(lbRes.self || null);
       }
-      if (topicRes?.ok) {
-        setTopics(topicRes.topics || []);
+      if (topicRes?.ok && Array.isArray(topicRes.topics) && topicRes.topics.length) {
+        setTopics(topicRes.topics);
+      } else {
+        const fallbackTopics = await fetchPublicArenaTopicsFallback().catch(() => []);
+        if (fallbackTopics.length) setTopics(fallbackTopics);
       }
     } finally {
       setIsLoadingMeta(false);
@@ -156,7 +170,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   useEffect(() => {
     return () => {
       closeSocket();
-      clearSoloTimers();
+      clearSoloTimers(true);
     };
   }, [closeSocket, clearSoloTimers]);
 
@@ -174,6 +188,9 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       }
       const rem = Math.max(0, roundDeadline - now);
       setTimeLeftMs(rem);
+      if (matchEndsAt > 0) {
+        setMatchTimeLeftMs(Math.max(0, matchEndsAt - now));
+      }
       const sec = Math.ceil(rem / 1000);
       if (sec <= 3 && sec >= 1 && sec !== lastSecondTick && !roundFeedback) {
         lastSecondTick = sec;
@@ -182,7 +199,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     }, 100);
 
     return () => clearInterval(timer);
-  }, [phase, roundDeadline, roundFeedback, triggerSfx]);
+  }, [phase, roundDeadline, matchEndsAt, roundFeedback, triggerSfx]);
 
   // Offer Bot sparring after 8s in Quick Match queue
   useEffect(() => {
@@ -249,6 +266,10 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         setTotalRounds(msg.totalRounds || 45);
         setRoundStartedAt(msg.roundStartedAt || Date.now());
         setRoundDeadline(msg.roundDeadline || Date.now() + 12000);
+        if (msg.matchEndsAt) {
+          setMatchEndsAt(msg.matchEndsAt);
+          setMatchTimeLeftMs(Math.max(0, msg.matchEndsAt - Date.now()));
+        }
         setTimeLeftMs(Math.max(1000, (msg.roundDeadline || Date.now() + 12000) - Date.now()));
         setQuestion(msg.question || null);
         if (Array.isArray(msg.players)) setPlayers(msg.players);
@@ -646,7 +667,8 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       clearSoloTimers();
       const deck = soloDeckRef.current;
       if (finishOverride || roundIdx >= deck.length) {
-        // Finish solo match (either K.O. or all rounds complete)
+        // Finish solo match (either K.O., 60s match clock, or all rounds complete)
+        clearSoloTimers(true);
         setPhase('finished');
         let resolvedWon = finishOverride ? Boolean(finishOverride.won) : true;
         setPlayers((prev) => {
@@ -654,14 +676,26 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
           const avgMs = soloStatsRef.current.answers
             ? Math.round(soloStatsRef.current.totalMs / soloStatsRef.current.answers)
             : 0;
-          const xpDelta = Math.max(15, Math.min(180, Math.round((self?.score || 0) / 25)));
-          if (user) {
-            recordSoloBattleXp(xpDelta);
-          }
-          const updatedSelf = { ...self, avgResponseMs: avgMs, eloDelta: 0, xpDelta };
           if (!finishOverride) {
             resolvedWon = (self?.hp || 0) > 0 && (self?.hp || 0) >= soloEnemyHpRef.current;
           }
+          const expBefore = Math.max(0, Number(selfProfile?.xp) || 0);
+          const xpDelta = resolvedWon ? 20 : 0;
+          const expAfter = expBefore + xpDelta;
+          if (user && xpDelta > 0) {
+            recordSoloBattleXp(xpDelta);
+          }
+          setSelfProfile((prevProf) =>
+            prevProf ? { ...prevProf, xp: expAfter } : prevProf
+          );
+          const updatedSelf = {
+            ...self,
+            avgResponseMs: avgMs,
+            eloDelta: 0,
+            xpDelta,
+            expBefore,
+            expAfter,
+          };
           setWinnerUserId(resolvedWon ? self?.userId || myUserId : 'bot:solo_rival');
           return [updatedSelf];
         });
@@ -718,8 +752,15 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       setFlashMatchedIds([]);
 
       if (roundIdx === 0) {
+        const endAt = now + BATTLE_MATCH_DURATION_MS;
+        setMatchEndsAt(endAt);
+        setMatchTimeLeftMs(BATTLE_MATCH_DURATION_MS);
+        if (soloMatchClockRef.current) clearTimeout(soloMatchClockRef.current);
+        soloMatchClockRef.current = setTimeout(() => {
+          startSoloRound(deck.length, modeId, null);
+        }, BATTLE_MATCH_DURATION_MS);
         triggerSfx('fight_start');
-        emitCombatEvent({ type: 'fight_start', sublabel: 'TỰ LUYỆN!' });
+        emitCombatEvent({ type: 'fight_start', sublabel: 'TỰ LUYỆN · 1 PHÚT!' });
       }
 
       if (round.audioWord && !mutedRef.current) {
@@ -771,7 +812,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       setMatchType('solo');
       setTopicName(tMeta?.name || 'Kho Từ Vựng Chung HiVocab');
 
-      const words = await fetchSoloWords(tId);
+      const words = await fetchSoloWords(tId, tMeta?.wordCount || 0);
       const deck = generateSoloDeck(words, mode);
       soloDeckRef.current = deck;
       soloStatsRef.current = { totalMs: 0, answers: 0, correct: 0, outcomes: {} };
@@ -801,7 +842,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       setPhase('map_roll');
       const launchTimer = setTimeout(() => {
         startSoloRound(0, mode);
-      }, 3450);
+      }, 4150);
       soloTimersRef.current.push(launchTimer);
     },
     [clearSoloTimers, closeSocket, myUserId, roomStageId, selfProfile, selectedMode, selectedTopicId, startSoloRound, topics, user]
@@ -1276,6 +1317,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     currentRound,
     totalRounds,
     timeLeftMs,
+    matchTimeLeftMs,
     vsTimeLeftMs,
     question,
     roundFeedback,

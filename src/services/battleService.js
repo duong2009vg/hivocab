@@ -74,9 +74,19 @@ export function recordSoloBattleXp(xpEarned = 30) {
   }).catch(() => null);
 }
 
-export async function fetchSoloWords(topicId = null) {
+export async function fetchSoloWords(topicId = null, wordCount = 0) {
   try {
     if (topicId) {
+      const total = Number(wordCount) || 0;
+      const randomOffset = total > 90 ? Math.floor(Math.random() * (total - 90)) : 0;
+      if (randomOffset > 0) {
+        const { data: sliced } = await supabase
+          .from('words')
+          .select('id, word, phonetic, meaning, example_sentence')
+          .eq('topic_id', topicId)
+          .range(randomOffset, randomOffset + 89);
+        if (Array.isArray(sliced) && sliced.length >= 4) return sliced;
+      }
       const { data } = await supabase
         .from('words')
         .select('id, word, phonetic, meaning, example_sentence')
@@ -94,6 +104,28 @@ export async function fetchSoloWords(topicId = null) {
     if (Array.isArray(data) && data.length >= 4) return data;
   } catch (_) {}
   return [];
+}
+
+export async function fetchPublicArenaTopicsFallback() {
+  try {
+    const { data } = await supabase
+      .from('topics')
+      .select('id, name, icon, category, word_count, is_public, user_id')
+      .order('word_count', { ascending: false, nullsFirst: false })
+      .limit(300);
+    return (Array.isArray(data) ? data : [])
+      .filter((t) => (Number(t.word_count) || 0) >= 6)
+      .map((t) => ({
+        id: t.id,
+        name: t.name,
+        icon: t.icon || 'folder',
+        category: t.category || 'General English',
+        wordCount: Number(t.word_count) || 0,
+        isMine: false,
+      }));
+  } catch (_) {
+    return [];
+  }
 }
 
 export function buildBattleWebSocketUrl(roomId, ticket) {

@@ -129,24 +129,42 @@ async function fetchBattleWords(env, auth, topicId = null) {
   const serviceRoleKey = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
   if (topicId && UUID_RE.test(topicId)) {
-    // Respect RLS with the user's own JWT for custom/selected topics
-    const [topicRes, wordsRes] = await Promise.all([
-      fetch(`${supabaseUrl}/rest/v1/topics?id=eq.${encodeURIComponent(topicId)}&select=id,name&limit=1`, {
+    // Respect RLS with the user's own JWT for custom/selected topics.
+    // For large topics (CAM, IELTS Vol, SAT), pick a random offset slice so every match samples random lessons.
+    const topicRes = await fetch(
+      `${supabaseUrl}/rest/v1/topics?id=eq.${encodeURIComponent(topicId)}&select=id,name,word_count&limit=1`,
+      {
         headers: { Authorization: `Bearer ${auth.token}`, apikey: supabaseAnonKey },
-      }),
-      fetch(
+      }
+    );
+    const topicRow = topicRes.ok ? (await topicRes.json().catch(() => []))[0] : null;
+    const totalCount = Number(topicRow?.word_count) || 0;
+    const randomOffset = totalCount > 90 ? Math.floor(Math.random() * (totalCount - 90)) : 0;
+
+    let wordsRes = await fetch(
+      `${supabaseUrl}/rest/v1/words?topic_id=eq.${encodeURIComponent(topicId)}&select=id,word,phonetic,meaning,example_sentence&limit=90&offset=${randomOffset}`,
+      {
+        headers: { Authorization: `Bearer ${auth.token}`, apikey: supabaseAnonKey },
+      }
+    );
+    let wordsRows = wordsRes.ok ? await wordsRes.json().catch(() => []) : [];
+    let usable = (Array.isArray(wordsRows) ? wordsRows : []).filter(
+      (w) => w?.word && w?.meaning && String(w.word).trim().length <= 36
+    );
+
+    if (randomOffset > 0 && usable.length < 4) {
+      wordsRes = await fetch(
         `${supabaseUrl}/rest/v1/words?topic_id=eq.${encodeURIComponent(topicId)}&select=id,word,phonetic,meaning,example_sentence&limit=90`,
         {
           headers: { Authorization: `Bearer ${auth.token}`, apikey: supabaseAnonKey },
         }
-      ),
-    ]);
+      );
+      wordsRows = wordsRes.ok ? await wordsRes.json().catch(() => []) : [];
+      usable = (Array.isArray(wordsRows) ? wordsRows : []).filter(
+        (w) => w?.word && w?.meaning && String(w.word).trim().length <= 36
+      );
+    }
 
-    const topicRow = topicRes.ok ? (await topicRes.json().catch(() => []))[0] : null;
-    const wordsRows = wordsRes.ok ? await wordsRes.json().catch(() => []) : [];
-    const usable = (Array.isArray(wordsRows) ? wordsRows : []).filter(
-      (w) => w?.word && w?.meaning && String(w.word).trim().length <= 36
-    );
     if (topicRow && usable.length >= 4) {
       return {
         topicId: topicRow.id,
@@ -331,7 +349,7 @@ export async function onRequest(context) {
     const supabaseAnonKey = String(env.SUPABASE_ANON_KEY || '').trim();
     try {
       const res = await fetch(
-        `${supabaseUrl}/rest/v1/topics?select=id,name,icon,category,word_count,is_public,user_id&order=word_count.desc.nullslast&limit=60`,
+        `${supabaseUrl}/rest/v1/topics?select=id,name,icon,category,word_count,is_public,user_id&order=word_count.desc.nullslast&limit=300`,
         {
           headers: { Authorization: `Bearer ${auth.token}`, apikey: supabaseAnonKey },
         }

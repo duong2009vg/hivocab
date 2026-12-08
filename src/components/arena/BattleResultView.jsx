@@ -1,19 +1,24 @@
 // src/components/arena/BattleResultView.jsx
-// Post-Match Winner Showcase & Vocabulary Mistake Vault built 100% with Official HiVocab Crayon One UI.
-import React from 'react';
-import { RotateCcw, ArrowLeft, Volume2, BookmarkPlus, CheckCircle2, XCircle, Zap, Flame } from 'lucide-react';
+// Post-Match Rank & EXP Showcase + Vocabulary Mistake Vault built 100% with Official HiVocab Crayon One UI.
+import React, { useEffect, useState } from 'react';
+import {
+  RotateCcw,
+  ArrowLeft,
+  Volume2,
+  BookmarkPlus,
+  CheckCircle2,
+  XCircle,
+  Zap,
+  Flame,
+  TrendingUp,
+  TrendingDown,
+} from 'lucide-react';
 import { useModal } from '../../context/ModalContext.jsx';
+import { getRankTier } from '../../utils/battleEngine.js';
 import { getCharacterById, getOpponentCharacter } from './CharacterRoster.js';
-import { PixelIcon } from './PixelSprites.jsx';
+import { ArenaRankBadge, PixelIcon } from './PixelSprites.jsx';
 import BvnFaceImg from './BvnFaceImg.jsx';
 import { CrayonButton, CrayonCard, CrayonChip } from '../ui/crayon/index.jsx';
-
-function computeGrade(accuracyPct, hp) {
-  if (hp >= 150 && accuracyPct >= 85) return { rank: 'S', bg: '#ECA43B', text: '#3D352E' };
-  if (accuracyPct >= 70) return { rank: 'A', bg: '#557A46', text: '#FFFFFF' };
-  if (accuracyPct >= 50) return { rank: 'B', bg: '#2A7BA0', text: '#FFFFFF' };
-  return { rank: 'C', bg: '#DE5D53', text: '#FFFFFF' };
-}
 
 export default function BattleResultView({ arena, selectedCharacter, onRollRandomStage }) {
   const { openModal } = useModal();
@@ -21,33 +26,54 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
   const opp = arena.oppPlayer;
 
   const isDraw = !arena.isSolo && arena.winnerUserId === null;
-  const isWin = arena.isSolo ? (self?.hp || 0) > 0 : arena.winnerUserId === arena.myUserId;
+  const isWin = arena.isSolo ? (self?.hp || 0) > 0 && arena.winnerUserId === arena.myUserId : arena.winnerUserId === arena.myUserId;
 
   const stampTitle = arena.isSolo
     ? isWin
-      ? 'HOÀN THÀNH!'
-      : 'HẾT SINH LỰC!'
+      ? 'CHIẾN THẮNG!'
+      : 'THẤT BẠI!'
     : isDraw
       ? 'HÒA KỊCH TÍNH!'
       : isWin
         ? 'CHIẾN THẮNG!'
         : 'BẠI TRẬN!';
 
-  const headline = arena.isSolo
-    ? isWin
-      ? 'Hoàn thành bài tự luyện xuất sắc!'
-      : 'Bạn đã dừng bước — Lưu từ sai & thử lại nhé!'
-    : isDraw
-      ? 'Trận đấu bất phân thắng bại!'
-      : isWin
-        ? 'Chiến thắng vang dội 1vs1!'
-        : 'Suýt nữa hạ gục đối thủ — Tái đấu ngay!';
+  const bannerColors = isDraw
+    ? { bg: '#FDF4DC', text: '#3D352E', accent: '#ECA43B' }
+    : isWin
+      ? { bg: '#557A46', text: '#FFFFFF', accent: '#557A46' }
+      : { bg: '#DE5D53', text: '#FFFFFF', accent: '#DE5D53' };
 
   const totalWords = arena.reviewWords?.length || 0;
   const accuracyPct = totalWords
     ? Math.min(100, Math.round(((self?.correctCount || 0) / totalWords) * 100))
     : 0;
-  const grade = computeGrade(accuracyPct, self?.hp || 0);
+
+  // Rank & EXP calculation (before -> after match)
+  const fallbackExpAfter = Math.max(0, Number(arena.selfProfile?.xp) || 0);
+  const expDelta = Number(self?.xpDelta ?? (arena.isSolo ? (isWin ? 20 : 0) : isDraw ? 10 : isWin ? 40 : -20));
+  const expAfter = Math.max(0, Number(self?.expAfter ?? fallbackExpAfter));
+  const expBefore = Math.max(0, Number(self?.expBefore ?? Math.max(0, expAfter - expDelta)));
+
+  const tierBefore = getRankTier(expBefore);
+  const tierAfter = getRankTier(expAfter);
+  const rankChanged = tierBefore.name !== tierAfter.name;
+  const promoted = rankChanged && expAfter > expBefore;
+  const demoted = rankChanged && expAfter < expBefore;
+
+  const [barPct, setBarPct] = useState(
+    rankChanged ? (promoted ? 0 : 100) : tierBefore.progressPct
+  );
+
+  useEffect(() => {
+    const startPct = rankChanged ? (promoted ? 0 : 100) : tierBefore.progressPct;
+    setBarPct(startPct);
+    const t = setTimeout(() => {
+      setBarPct(tierAfter.progressPct);
+    }, 180);
+    return () => clearTimeout(t);
+  }, [expBefore, expAfter, rankChanged, promoted, tierBefore.progressPct, tierAfter.progressPct]);
+
   const myChar = getCharacterById(selectedCharacter?.id);
   const isBotOpp =
     arena.matchType === 'bot' ||
@@ -65,15 +91,21 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
 
   return (
     <div className="relative min-h-[100dvh] w-full overflow-x-clip font-['Quicksand',sans-serif]">
-      <div className="relative z-10 max-w-4xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] space-y-5">
-        {/* Crayon Winner Showcase Card */}
-        <CrayonCard variant="elevated" padding="lg" className="bg-[#FAF5EB] text-center space-y-4" style={{ backgroundColor: '#FAF5EB' }}>
-          <div className="flex items-center justify-center gap-3 sm:gap-8">
+      <div className="relative z-10 max-w-3xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] space-y-5">
+        {/* Redesigned Crayon Win/Lose + Rank EXP Showcase Card */}
+        <CrayonCard
+          variant="elevated"
+          padding="lg"
+          className="bg-[#FAF5EB] text-center space-y-4"
+          style={{ backgroundColor: '#FAF5EB' }}
+        >
+          {/* Outcome Header + Portraits */}
+          <div className="flex items-center justify-center gap-3 sm:gap-7">
             <div
-              className={`w-20 h-20 sm:w-28 sm:h-28 rounded-2xl bg-white border-2 overflow-hidden flex items-center justify-center ${
+              className={`w-16 h-16 sm:w-24 sm:h-24 rounded-2xl bg-white border-2 overflow-hidden flex items-center justify-center shrink-0 ${
                 isWin || isDraw
                   ? 'border-[#3D352E] shadow-[0_4px_0_#3D352E]'
-                  : 'border-[#3D352E]/40 opacity-70'
+                  : 'border-[#3D352E]/40 opacity-75'
               }`}
             >
               <BvnFaceImg
@@ -82,23 +114,26 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="flex flex-col items-center">
+
+            <div className="flex flex-col items-center gap-1.5 min-w-0">
               <span
-                className="font-crayon text-xl sm:text-3xl font-extrabold px-4 py-1.5 rounded-2xl border-2 border-[#3D352E] shadow-[0_4px_0_#3D352E]"
-                style={{ backgroundColor: grade.bg, color: grade.text }}
+                className="font-crayon text-xl sm:text-3xl font-extrabold px-5 py-1.5 rounded-2xl border-2 border-[#3D352E] shadow-[0_4px_0_#3D352E] tracking-wide"
+                style={{ backgroundColor: bannerColors.bg, color: bannerColors.text }}
               >
-                HẠNG {grade.rank}
-              </span>
-              <span className="font-crayon text-xs sm:text-sm font-extrabold text-[#DE5D53] mt-2 tracking-wide">
                 {stampTitle}
               </span>
+              <CrayonChip tone="neutral" className="text-[11px] py-0.5 px-2.5 max-w-[200px] sm:max-w-xs truncate">
+                <PixelIcon name="trophy" size={13} />
+                <span className="truncate">{arena.topicName}</span>
+              </CrayonChip>
             </div>
+
             {opp && (
               <div
-                className={`w-20 h-20 sm:w-28 sm:h-28 rounded-2xl bg-white border-2 overflow-hidden flex items-center justify-center ${
+                className={`w-16 h-16 sm:w-24 sm:h-24 rounded-2xl bg-white border-2 overflow-hidden flex items-center justify-center shrink-0 ${
                   !isWin || isDraw
                     ? 'border-[#3D352E] shadow-[0_4px_0_#3D352E]'
-                    : 'border-[#3D352E]/40 opacity-70'
+                    : 'border-[#3D352E]/40 opacity-75'
                 }`}
               >
                 <BvnFaceImg
@@ -111,55 +146,124 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
             )}
           </div>
 
-          <div>
-            <CrayonChip tone="neutral" className="mb-1.5">
-              <PixelIcon name="trophy" size={14} />
-              <span>{arena.topicName}</span>
-            </CrayonChip>
-            <h1 className="font-crayon text-xl sm:text-3xl font-extrabold text-[#3D352E]">{headline}</h1>
-            {selectedCharacter?.quote && (
-              <p className="text-xs font-bold text-[#6E6259] italic mt-1">
-                {selectedCharacter.name}: “{selectedCharacter.quote}”
-              </p>
-            )}
+          {/* Dedicated Rank Badge & Animated EXP Gain/Loss Panel */}
+          <div
+            className="max-w-xl mx-auto rounded-2xl border-2 border-[#3D352E] shadow-[0_4px_0_#3D352E] p-3.5 sm:p-4 text-left space-y-3"
+            style={{ backgroundColor: tierAfter.bg || '#FFFDF6' }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] flex items-center justify-center shrink-0">
+                  <ArenaRankBadge
+                    tierId={tierAfter.tierId}
+                    division={tierAfter.division}
+                    color={tierAfter.color}
+                    bg={tierAfter.bg}
+                    size={46}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[10.5px] font-black uppercase tracking-wider text-[#6E6259]">
+                    Hạng hiện tại
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className="font-crayon text-xl sm:text-2xl font-extrabold leading-tight"
+                      style={{ color: tierAfter.color }}
+                    >
+                      {tierAfter.name}
+                    </span>
+                    {promoted && (
+                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#557A46] text-white border border-[#3D352E] text-[10px] font-black">
+                        <TrendingUp className="w-3 h-3" /> THĂNG HẠNG!
+                      </span>
+                    )}
+                    {demoted && (
+                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#DE5D53] text-white border border-[#3D352E] text-[10px] font-black">
+                        <TrendingDown className="w-3 h-3" /> GIẢM HẠNG
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] font-extrabold text-[#5E5147] mt-0.5">
+                    Tổng: {expAfter.toLocaleString('vi-VN')} EXP
+                  </div>
+                </div>
+              </div>
+
+              {/* EXP Delta Pill (+XX EXP or -XX EXP) */}
+              <div
+                className={`px-3.5 py-1.5 rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] font-crayon text-base sm:text-xl font-extrabold shrink-0 ${
+                  expDelta > 0
+                    ? 'bg-[#EAF3E7] text-[#2C4F20]'
+                    : expDelta < 0
+                      ? 'bg-[#FFF0EE] text-[#A93630]'
+                      : 'bg-white text-[#5E5147]'
+                }`}
+              >
+                {expDelta > 0 ? `+${expDelta}` : expDelta} EXP
+              </div>
+            </div>
+
+            {/* EXP Progress Bar */}
+            <div className="space-y-1">
+              <div className="h-4 w-full rounded-full bg-white border-2 border-[#3D352E] overflow-hidden p-[2px]">
+                <div
+                  className="h-full rounded-full transition-all duration-700 ease-out"
+                  style={{
+                    width: `${Math.max(4, Math.min(100, barPct))}%`,
+                    backgroundColor: expDelta < 0 ? '#DE5D53' : tierAfter.color || '#557A46',
+                  }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[11px] font-extrabold text-[#5E5147] px-0.5">
+                {tierAfter.isMaster ? (
+                  <>
+                    <span>👑 Hạng Cao Thủ — Tính trực tiếp theo EXP</span>
+                    <span className="text-[#DE5D53] font-black">{expAfter.toLocaleString('vi-VN')} EXP</span>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      Tiến độ lên bậc tiếp theo:{' '}
+                      <strong className="text-[#3D352E]">
+                        {tierAfter.expInDivision}/{tierAfter.expNeededForNext} EXP
+                      </strong>
+                    </span>
+                    <span className="font-black" style={{ color: tierAfter.color }}>
+                      {tierAfter.progressPct}%
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* 4 Unified Crayon Stat Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 max-w-2xl mx-auto">
+          {/* 3 Compact Match Stats */}
+          <div className="grid grid-cols-3 gap-2 max-w-xl mx-auto">
             <CrayonCard variant="compact" padding="sm">
-              <div className="text-[11px] font-bold text-[#6E6259]">Điểm số</div>
-              <div className="font-crayon text-lg sm:text-xl font-extrabold text-[#DE5D53] mt-0.5">
+              <div className="text-[10.5px] font-bold text-[#6E6259]">Điểm số</div>
+              <div className="font-crayon text-base sm:text-xl font-extrabold text-[#DE5D53] mt-0.5">
                 {self?.score || 0}
               </div>
             </CrayonCard>
             <CrayonCard variant="compact" padding="sm">
-              <div className="text-[11px] font-bold text-[#6E6259]">Tốc độ / Chính xác</div>
-              <div className="font-crayon text-lg sm:text-xl font-extrabold text-[#2A7BA0] flex items-center justify-center gap-1 mt-0.5">
-                <Zap className="w-4 h-4" />
+              <div className="text-[10.5px] font-bold text-[#6E6259]">Tốc độ / Chính xác</div>
+              <div className="font-crayon text-base sm:text-xl font-extrabold text-[#2A7BA0] flex items-center justify-center gap-1 mt-0.5">
+                <Zap className="w-3.5 h-3.5" />
                 {self?.avgResponseMs ? `${(self.avgResponseMs / 1000).toFixed(1)}s` : `${accuracyPct}%`}
               </div>
             </CrayonCard>
             <CrayonCard variant="compact" padding="sm">
-              <div className="text-[11px] font-bold text-[#6E6259]">Chuỗi Hit cao nhất</div>
-              <div className="font-crayon text-lg sm:text-xl font-extrabold text-[#ECA43B] flex items-center justify-center gap-1 mt-0.5">
-                <Flame className="w-4 h-4" />
+              <div className="text-[10.5px] font-bold text-[#6E6259]">Chuỗi Hit</div>
+              <div className="font-crayon text-base sm:text-xl font-extrabold text-[#ECA43B] flex items-center justify-center gap-1 mt-0.5">
+                <Flame className="w-3.5 h-3.5" />
                 x{self?.maxCombo || 0}
-              </div>
-            </CrayonCard>
-            <CrayonCard variant="compact" padding="sm">
-              <div className="text-[11px] font-bold text-[#6E6259]">
-                {arena.isSolo ? 'XP nhận được' : 'Biến động ELO'}
-              </div>
-              <div className="font-crayon text-lg sm:text-xl font-extrabold text-[#557A46] mt-0.5">
-                {arena.isSolo
-                  ? `+${self?.xpDelta || 25} XP`
-                  : `${(self?.eloDelta || 0) >= 0 ? '+' : ''}${self?.eloDelta || 0}`}
               </div>
             </CrayonCard>
           </div>
 
           {opp && (
-            <CrayonCard variant="compact" padding="sm" className="max-w-lg mx-auto flex items-center justify-between gap-2 text-xs sm:text-sm font-black">
+            <CrayonCard variant="compact" padding="sm" className="max-w-xl mx-auto flex items-center justify-between gap-2 text-xs sm:text-sm font-black">
               <span className="text-[#557A46] truncate">
                 {self?.displayName}: {self?.score || 0} đ ({self?.hp} HP)
               </span>
@@ -173,7 +277,7 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
           <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1">
             <CrayonButton variant="primary" size="md" onClick={handleRematch}>
               <RotateCcw className="w-4 h-4" />
-              <span>{arena.isSolo ? 'Tự luyện lại (Mở hòm Map)' : 'Tìm trận mới'}</span>
+              <span>{arena.isSolo ? 'Tự luyện lại' : 'Tìm trận mới'}</span>
             </CrayonButton>
 
             <CrayonButton variant="outline" size="md" onClick={arena.leaveMatch}>

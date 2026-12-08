@@ -499,6 +499,8 @@ export default function BattleMatchArena({
   const modeMeta = getModeMeta(arena.selectedMode);
   const self = arena.selfPlayer;
   const opp = arena.oppPlayer;
+  const matchSec = Math.max(0, Math.ceil((arena.matchTimeLeftMs ?? 60000) / 1000));
+  const matchClockText = `${Math.floor(matchSec / 60)}:${String(matchSec % 60).padStart(2, '0')}`;
   const timeSec = Math.max(0, Math.ceil((arena.timeLeftMs || 0) / 1000));
   const timePct = Math.max(
     0,
@@ -573,14 +575,15 @@ export default function BattleMatchArena({
 
             <div className="shrink-0 flex flex-col items-center">
               <div
-                className={`min-w-[44px] sm:min-w-[52px] h-7 sm:h-8 px-2 rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center ${
-                  timeSec <= 3
+                title={`Thời gian trận đấu còn lại: ${matchClockText} (câu này: ${timeSec}s)`}
+                className={`min-w-[50px] sm:min-w-[58px] h-7 sm:h-8 px-2.5 rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center ${
+                  matchSec <= 10
                     ? 'bg-[#DE5D53] text-white animate-pulse'
                     : 'bg-white/95 text-[#3D352E]'
                 }`}
               >
                 <span className="text-xs sm:text-sm leading-none font-black tabular-nums">
-                  {timeSec}s
+                  {matchClockText}
                 </span>
               </div>
             </div>

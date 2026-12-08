@@ -54,6 +54,7 @@ export default {
       });
       const lbData = await lbRes.json().catch(() => null);
       const elo = lbData?.profile?.elo || 1000;
+      const xp = lbData?.profile?.xp || 0;
 
       const claimRes = await mmStub.fetch('https://do/queue/claim-or-create', {
         method: 'POST',
@@ -71,7 +72,7 @@ export default {
       }
 
       const roomStub = env.BATTLE_ROOM.get(env.BATTLE_ROOM.idFromName(claimData.roomId));
-      const playerObj = { ...body.user, elo };
+      const playerObj = { ...body.user, elo, xp };
 
       if (claimData.matched) {
         const joinRes = await roomStub.fetch('https://do/join', {
@@ -166,6 +167,7 @@ export default {
       });
       const lbData = await lbRes.json().catch(() => null);
       const elo = lbData?.profile?.elo || 1000;
+      const xp = lbData?.profile?.xp || 0;
 
       const regRes = await mmStub.fetch('https://do/room/register-private', {
         method: 'POST',
@@ -185,7 +187,7 @@ export default {
           matchType: 'private',
           topicId: body.topicId || null,
           topicName: body.topicName || 'Kho Từ Vựng Chung HiVocab',
-          host: { ...body.user, elo },
+          host: { ...body.user, elo, xp },
           words: body.words || [],
         }),
       });
@@ -225,12 +227,13 @@ export default {
       });
       const lbData = await lbRes.json().catch(() => null);
       const elo = lbData?.profile?.elo || 1000;
+      const xp = lbData?.profile?.xp || 0;
 
       const roomStub = env.BATTLE_ROOM.get(env.BATTLE_ROOM.idFromName(resolved.roomId));
       const joinRes = await roomStub.fetch('https://do/join', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ player: { ...body.user, elo } }),
+        body: JSON.stringify({ player: { ...body.user, elo, xp } }),
       });
       const joinData = await joinRes.json().catch(() => null);
       if (!joinRes.ok || !joinData?.ok) {

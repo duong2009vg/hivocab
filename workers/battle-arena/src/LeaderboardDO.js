@@ -91,7 +91,7 @@ export class LeaderboardDO extends DurableObject {
       winStreak: Number(row.win_streak) || 0,
       bestWinStreak: Number(row.best_win_streak) || 0,
       matchesPlayed: Number(row.matches_played) || 0,
-      tier: getRankTier(row.elo),
+      tier: getRankTier(row.xp),
       ...(rank !== null ? { rank } : {}),
     };
   }
@@ -115,17 +115,17 @@ export class LeaderboardDO extends DurableObject {
       }
 
       const rows = this.ctx.storage.sql
-        .exec('SELECT * FROM battle_ratings ORDER BY elo DESC, xp DESC, wins DESC LIMIT ?', limit)
+        .exec('SELECT * FROM battle_ratings ORDER BY xp DESC, elo DESC, wins DESC LIMIT ?', limit)
         .toArray();
       const leaderboard = rows.map((row, idx) => this.formatRow(row, idx + 1));
 
       if (selfProfile) {
         const rankRow = this.ctx.storage.sql
           .exec(
-            'SELECT COUNT(*) + 1 AS rk FROM battle_ratings WHERE elo > ? OR (elo = ? AND xp > ?)',
-            selfProfile.elo,
-            selfProfile.elo,
-            selfProfile.xp
+            'SELECT COUNT(*) + 1 AS rk FROM battle_ratings WHERE xp > ? OR (xp = ? AND elo > ?)',
+            selfProfile.xp,
+            selfProfile.xp,
+            selfProfile.elo
           )
           .toArray()[0];
         selfProfile.rank = Number(rankRow?.rk || 1);
@@ -154,16 +154,29 @@ export class LeaderboardDO extends DurableObject {
             { status: 429 }
           );
         }
-        const earnedXp = Math.max(10, Math.min(150, Number(p.xpEarned) || 20));
+        const earnedXp = Math.max(0, Math.min(60, Number(p.xpEarned) || 20));
+        const expBefore = Math.max(0, Number(profile.xp) || 0);
+        const expAfter = expBefore + earnedXp;
         this.ctx.storage.sql.exec(
-          'UPDATE battle_ratings SET xp = xp + ?, last_solo_xp_at = ?, updated_at = ? WHERE user_id = ?',
-          earnedXp,
+          'UPDATE battle_ratings SET xp = ?, last_solo_xp_at = ?, updated_at = ? WHERE user_id = ?',
+          expAfter,
           now,
           now,
           profile.userId
         );
         const updated = this.ensureProfile(p);
-        return Response.json({ ok: true, deltas: { [profile.userId]: { eloDelta: 0, xpDelta: earnedXp, eloAfter: updated.elo } } });
+        return Response.json({
+          ok: true,
+          deltas: {
+            [profile.userId]: {
+              eloDelta: 0,
+              xpDelta: earnedXp,
+              expBefore,
+              expAfter,
+              eloAfter: updated.elo,
+            },
+          },
+        });
       }
 
       if (players.length < 2) {
@@ -187,18 +200,21 @@ export class LeaderboardDO extends DurableObject {
         // Gentle cap vs Bot so climbing high ranks still requires PvP humans
         const cappedDelta = outcome === 1 && prof.elo >= 1200 ? Math.min(4, Math.max(1, rawDelta)) : rawDelta;
         const nextElo = Math.max(800, prof.elo + cappedDelta);
-        const xpGain = outcome === 1 ? 45 : outcome === 0.5 ? 25 : 15;
+        const expBefore = Math.max(0, Number(prof.xp) || 0);
+        const rawExpDelta = outcome === 1 ? 25 : outcome === 0.5 ? 5 : -10;
+        const expAfter = Math.max(0, expBefore + rawExpDelta);
+        const actualExpDelta = expAfter - expBefore;
         const nextStreak = outcome === 1 ? prof.winStreak + 1 : 0;
         const nextBest = Math.max(prof.bestWinStreak, nextStreak);
 
         this.ctx.storage.sql.exec(
           `UPDATE battle_ratings
-           SET elo = ?, xp = xp + ?,
+           SET elo = ?, xp = ?,
                wins = wins + ?, losses = losses + ?, draws = draws + ?,
                win_streak = ?, best_win_streak = ?, matches_played = matches_played + 1, updated_at = ?
            WHERE user_id = ?`,
           nextElo,
-          xpGain,
+          expAfter,
           outcome === 1 ? 1 : 0,
           outcome === 0 ? 1 : 0,
           outcome === 0.5 ? 1 : 0,
@@ -207,7 +223,13 @@ export class LeaderboardDO extends DurableObject {
           now,
           prof.userId
         );
-        deltas[prof.userId] = { eloDelta: cappedDelta, xpDelta: xpGain, eloAfter: nextElo };
+        deltas[prof.userId] = {
+          eloDelta: cappedDelta,
+          xpDelta: actualExpDelta,
+          expBefore,
+          expAfter,
+          eloAfter: nextElo,
+        };
         return Response.json({ ok: true, deltas });
       }
 
@@ -229,18 +251,21 @@ export class LeaderboardDO extends DurableObject {
 
       for (const item of updates) {
         const nextElo = Math.max(800, item.prof.elo + item.delta);
-        const xpGain = item.s === 1 ? 65 : item.s === 0.5 ? 35 : 20;
+        const expBefore = Math.max(0, Number(item.prof.xp) || 0);
+        const rawExpDelta = item.s === 1 ? 40 : item.s === 0.5 ? 10 : -20;
+        const expAfter = Math.max(0, expBefore + rawExpDelta);
+        const actualExpDelta = expAfter - expBefore;
         const nextStreak = item.s === 1 ? item.prof.winStreak + 1 : 0;
         const nextBest = Math.max(item.prof.bestWinStreak, nextStreak);
 
         this.ctx.storage.sql.exec(
           `UPDATE battle_ratings
-           SET elo = ?, xp = xp + ?,
+           SET elo = ?, xp = ?,
                wins = wins + ?, losses = losses + ?, draws = draws + ?,
                win_streak = ?, best_win_streak = ?, matches_played = matches_played + 1, updated_at = ?
            WHERE user_id = ?`,
           nextElo,
-          xpGain,
+          expAfter,
           item.s === 1 ? 1 : 0,
           item.s === 0 ? 1 : 0,
           item.s === 0.5 ? 1 : 0,
@@ -249,7 +274,13 @@ export class LeaderboardDO extends DurableObject {
           now,
           item.prof.userId
         );
-        deltas[item.prof.userId] = { eloDelta: item.delta, xpDelta: xpGain, eloAfter: nextElo };
+        deltas[item.prof.userId] = {
+          eloDelta: item.delta,
+          xpDelta: actualExpDelta,
+          expBefore,
+          expAfter,
+          eloAfter: nextElo,
+        };
       }
 
       return Response.json({ ok: true, deltas });

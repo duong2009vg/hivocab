@@ -219,20 +219,30 @@ export default function BattleArena3DCanvas({
     return -Math.min(3.4, halfW * 0.42);
   };
 
+  const getBattleRestX = (cam) => {
+    const aspect = cam?.aspect || 16 / 9;
+    if (aspect >= 1.0) return P2_REST_X;
+    const camZ = 12.2;
+    const halfH = Math.tan(THREE.MathUtils.degToRad((cam?.fov || 52) / 2)) * camZ;
+    const halfW = halfH * aspect;
+    // Keep both fighters well inside narrow mobile portrait edges with generous left/right margin
+    return Math.min(P2_REST_X, Math.max(1.1, halfW * 0.52));
+  };
+
   const resetCameraToRest = () => {
     const s = stateRef.current;
+    const isMobilePortrait = (s.camera?.aspect || 16 / 9) < 0.95;
     if (s.previewMode) {
       s.camPosTarget.set(0, 1.32, 4.4);
       s.camLookTarget.set(0, 1.0, 0);
     } else if (s.lobbyMode) {
       // Straight centered camera; on tall narrow mobile screens shift lookAt down slightly so hero stands cleanly above the mobile bottom menu!
-      const isMobilePortrait = (s.camera?.aspect || 16 / 9) < 0.95;
       s.camPosTarget.set(0, 2.35, isMobilePortrait ? 10.6 : 9.8);
       s.camLookTarget.set(0, isMobilePortrait ? 0.25 : 0.9, 0);
     } else {
       // Lower lookAt Y shifts both fighters higher into the upper half — completely clear of the bottom quiz pop-up!
-      s.camPosTarget.set(0, 2.65, 10.8);
-      s.camLookTarget.set(0, 0.15, 0);
+      s.camPosTarget.set(0, 2.65, isMobilePortrait ? 12.2 : 10.8);
+      s.camLookTarget.set(0, isMobilePortrait ? -0.1 : 0.15, 0);
     }
     s.camRollTarget = 0;
   };
@@ -519,6 +529,15 @@ export default function BattleArena3DCanvas({
         const isMobilePortrait = (camera.aspect || 16 / 9) < 0.95;
         s.camPosTarget.set(0, 2.35, isMobilePortrait ? 10.6 : 9.8);
         s.camLookTarget.set(0, isMobilePortrait ? 0.25 : 0.9, 0);
+      } else if (!s.previewMode) {
+        const bx = getBattleRestX(camera);
+        s.p1.restX = -bx;
+        s.p2.restX = bx;
+        if (!s.p1.currentStep && !s.p1.queue.length) s.p1.x = -bx;
+        if (!s.p2.currentStep && !s.p2.queue.length) s.p2.x = bx;
+        const isMobilePortrait = (camera.aspect || 16 / 9) < 0.95;
+        s.camPosTarget.set(0, 2.65, isMobilePortrait ? 12.2 : 10.8);
+        s.camLookTarget.set(0, isMobilePortrait ? -0.1 : 0.15, 0);
       }
     };
 
@@ -887,32 +906,25 @@ export default function BattleArena3DCanvas({
         />
       )}
 
-      {/* Authentic R2 Portrait Ultimate Cut-In Strip (reusing face_big.png!) */}
+      {/* Pure Visual Ultimate Portrait Cut-In Strip (no text overlay) */}
       {cutInState && !reduceFlash && (
         <div
           key={cutInState.id}
           className="absolute inset-x-0 top-[24%] z-30 pointer-events-none overflow-hidden"
         >
           <div
-            className="relative flex items-center justify-between px-4 sm:px-10 py-2.5 sm:py-3.5 bg-[#0B0E14]/92 border-y-[3px] shadow-[0_0_32px_rgba(0,0,0,0.85)] -skew-y-2"
+            className="relative flex items-center justify-center px-6 py-2 sm:py-3 bg-[#0B0E14]/85 border-y-[3px] shadow-[0_0_32px_rgba(0,0,0,0.85)] -skew-y-2"
             style={{ borderColor: cutInState.accent }}
           >
             {cutInState.faceUrl && (
               <img
                 src={cutInState.faceUrl}
-                alt={cutInState.shortName}
+                alt=""
+                aria-hidden="true"
                 crossOrigin="anonymous"
                 className="h-16 sm:h-24 w-auto object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]"
               />
             )}
-            <div className="text-right min-w-0 pl-3">
-              <div className="font-bvn text-lg sm:text-3xl font-bold text-[#F4D06F] tracking-wider drop-shadow-[2px_2px_0_#000] truncate">
-                {cutInState.ultiName}
-              </div>
-              <div className="text-[11px] sm:text-xs font-black text-white/95 uppercase tracking-widest mt-0.5">
-                {cutInState.shortName} · TUYỆT CHIÊU TỐI THƯỢNG
-              </div>
-            </div>
           </div>
         </div>
       )}

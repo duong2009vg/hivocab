@@ -176,8 +176,10 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
   const [showDiceModal, setShowDiceModal] = useState(false);
   const p1 = arena.selfPlayer;
   const p2 = arena.oppPlayer;
-  const t1 = getRankTier(p1?.elo || 1000);
-  const t2 = getRankTier(p2?.elo || 1000);
+  const p1Exp = Math.max(0, Number(p1?.xp ?? arena.selfProfile?.xp) || 0);
+  const p2Exp = Math.max(0, Number(p2?.xp) || 0);
+  const t1 = getRankTier(p1Exp);
+  const t2 = getRankTier(p2Exp);
   const modeMeta = getModeMeta(arena.selectedMode);
   const isBotOpp =
     arena.matchType === 'bot' ||
@@ -195,7 +197,7 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
     setShowDiceModal(false);
     const t = setTimeout(() => {
       setShowDiceModal(true);
-    }, 1150);
+    }, 650);
     return () => clearTimeout(t);
   }, [arena.roomId, stage.id]);
 
@@ -220,7 +222,7 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
           <CrayonCard variant="compact" padding="md" className="sm:col-span-3 flex flex-col items-center gap-2">
             <div className="w-full flex items-center justify-between">
               <CrayonChip tone="primary" active className="text-[10.5px] py-0.5 px-2.5">P1</CrayonChip>
-              <span className="text-xs font-black text-[#557A46]">{p1?.elo || 1000} ELO</span>
+              <span className="text-xs font-black text-[#557A46]">{p1Exp.toLocaleString('vi-VN')} EXP</span>
             </div>
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] overflow-hidden">
               <BvnFaceImg characterId={myChar.id} variant="big" className="w-full h-full object-cover" />
@@ -229,7 +231,7 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
               {p1?.displayName || 'Bạn'} · <span className="text-[#557A46]">{myChar.shortName}</span>
             </div>
             <CrayonChip tone="neutral" className="text-[11px]">
-              <PixelRankCrest color={t1.color} bg={t1.bg} size={15} />
+              <PixelRankCrest tierId={t1.tierId} division={t1.division} color={t1.color} bg={t1.bg} size={20} />
               <span>{t1.name}</span>
             </CrayonChip>
           </CrayonCard>
@@ -248,7 +250,7 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
               <CrayonChip tone="coral" active className="text-[10.5px] py-0.5 px-2.5">
                 {isBotOpp ? 'CPU' : 'P2'}
               </CrayonChip>
-              <span className="text-xs font-black text-[#DE5D53]">{p2?.elo || 1000} ELO</span>
+              <span className="text-xs font-black text-[#DE5D53]">{p2Exp.toLocaleString('vi-VN')} EXP</span>
             </div>
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] overflow-hidden">
               <BvnFaceImg characterId={oppChar.id} variant="big" flip className="w-full h-full object-cover" />
@@ -257,7 +259,7 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
               {p2?.displayName || 'Đối thủ'} · <span className="text-[#DE5D53]">{oppChar.shortName}</span>
             </div>
             <CrayonChip tone="neutral" className="text-[11px]">
-              <PixelRankCrest color={t2.color} bg={t2.bg} size={15} />
+              <PixelRankCrest tierId={t2.tierId} division={t2.division} color={t2.color} bg={t2.bg} size={20} />
               <span>{t2.name}</span>
             </CrayonChip>
           </CrayonCard>

@@ -89,7 +89,16 @@ export async function runBattleArenaTests() {
   const winDelta = calculateEloDelta(1000, 1000, 1);
   const lossDelta = calculateEloDelta(1000, 1000, 0);
   assert(winDelta === 12 && lossDelta === -12, 'Evenly matched ELO K=24 delta is +12 / -12');
-  assert(getRankTier(1950).name === 'Chí Tôn' && getRankTier(1000).name === 'Tân Binh', 'Rank tiers resolve correctly');
+  assert(
+    getRankTier(0).name === 'Đồng 1' &&
+      getRankTier(400).name === 'Bạc 1' &&
+      getRankTier(1000).name === 'Vàng 1' &&
+      getRankTier(1800).name === 'Kim Cương 1' &&
+      getRankTier(3050).name === 'Tinh Anh 1' &&
+      getRankTier(4550).name === 'Cao Thủ' &&
+      getRankTier(4550).isMaster === true,
+    'Rank tiers resolve correctly (Đồng -> Bạc -> Vàng -> Kim Cương -> Tinh Anh -> Cao Thủ)'
+  );
 
   // 4. Solo Arcade generator
   const soloAudio = generateSoloDeck([], 'audio_sniper');

@@ -2,6 +2,7 @@
 // Used by both BattleRoomDO (authoritative server) and Solo Arcade mode.
 
 export const START_HP = 450;
+export const MATCH_DURATION_MS = 60 * 1000;
 export const VS_INTRO_MS = 4800;
 export const AUTO_CLEANUP_MS = 5 * 60 * 1000;
 export const BOT_FALLBACK_WAIT_MS = 8000;
@@ -43,7 +44,7 @@ export const MODE_CONFIG = Object.freeze({
     roundTimeMs: 12000,
     revealMs: 320,
     startHp: START_HP,
-    durationHint: '1.5–3 phút',
+    durationHint: '1 phút',
   },
   audio_sniper: {
     id: 'audio_sniper',
@@ -53,7 +54,7 @@ export const MODE_CONFIG = Object.freeze({
     roundTimeMs: 12000,
     revealMs: 320,
     startHp: START_HP,
-    durationHint: '1.5–3 phút',
+    durationHint: '1 phút',
   },
   word_duel: {
     id: 'word_duel',
@@ -63,7 +64,7 @@ export const MODE_CONFIG = Object.freeze({
     roundTimeMs: 20000,
     revealMs: 320,
     startHp: START_HP,
-    durationHint: '1.5–3 phút',
+    durationHint: '1 phút',
   },
   flash_match: {
     id: 'flash_match',
@@ -74,7 +75,7 @@ export const MODE_CONFIG = Object.freeze({
     roundTimeMs: 40000,
     revealMs: 360,
     startHp: START_HP,
-    durationHint: '1.5–3 phút',
+    durationHint: '1 phút',
   },
 });
 
@@ -389,12 +390,65 @@ export function calculateEloDelta(playerElo = 1000, opponentElo = 1000, actualSc
   return Math.round(kFactor * (actualScore - expected));
 }
 
-export function getRankTier(elo = 1000) {
-  const score = Number(elo) || 1000;
-  if (score >= 1900) return { name: 'Chí Tôn', emoji: '👑', color: '#D97706', bg: '#FEF3C7' };
-  if (score >= 1650) return { name: 'Kim Cương', emoji: '💎', color: '#0284C7', bg: '#E0F2FE' };
-  if (score >= 1400) return { name: 'Vàng', emoji: '🥇', color: '#CA8A04', bg: '#FEF9C3' };
-  if (score >= 1200) return { name: 'Bạc', emoji: '🥈', color: '#475569', bg: '#F1F5F9' };
-  if (score >= 1050) return { name: 'Đồng', emoji: '🥉', color: '#B45309', bg: '#FFEDD5' };
-  return { name: 'Tân Binh', emoji: '🌱', color: '#5A7E56', bg: '#E7EFE3' };
+export const ARENA_RANK_TIERS = Object.freeze([
+  { id: 'bronze', name: 'Đồng', divisions: 4, stepExp: 100, minExp: 0, color: '#B86B35', accent: '#E09A60', bg: '#FDF0E4', emoji: '🥉' },
+  { id: 'silver', name: 'Bạc', divisions: 4, stepExp: 150, minExp: 400, color: '#64748B', accent: '#CBD5E1', bg: '#F1F5F9', emoji: '🥈' },
+  { id: 'gold', name: 'Vàng', divisions: 4, stepExp: 200, minExp: 1000, color: '#CA8A04', accent: '#FACC15', bg: '#FEF6DC', emoji: '🥇' },
+  { id: 'diamond', name: 'Kim Cương', divisions: 5, stepExp: 250, minExp: 1800, color: '#0284C7', accent: '#38BDF8', bg: '#E0F4FE', emoji: '💎' },
+  { id: 'elite', name: 'Tinh Anh', divisions: 5, stepExp: 300, minExp: 3050, color: '#7C3AED', accent: '#C084FC', bg: '#F3ECFF', emoji: '⚜️' },
+  { id: 'master', name: 'Cao Thủ', divisions: 0, stepExp: 0, minExp: 4550, color: '#DE5D53', accent: '#ECA43B', bg: '#FFF0EE', emoji: '👑' },
+]);
+
+export function getRankTier(exp = 0) {
+  const safeExp = Math.max(0, Math.floor(Number(exp) || 0));
+  for (let i = ARENA_RANK_TIERS.length - 1; i >= 0; i -= 1) {
+    const tier = ARENA_RANK_TIERS[i];
+    if (safeExp >= tier.minExp) {
+      if (tier.divisions === 0) {
+        return {
+          tierId: tier.id,
+          tierName: tier.name,
+          division: null,
+          divisionsTotal: 0,
+          name: tier.name,
+          exp: safeExp,
+          tierMinExp: tier.minExp,
+          nextTierExp: null,
+          expInDivision: safeExp - tier.minExp,
+          expNeededForNext: 0,
+          progressPct: 100,
+          isMaster: true,
+          emoji: tier.emoji,
+          color: tier.color,
+          accent: tier.accent,
+          bg: tier.bg,
+        };
+      }
+      const offset = safeExp - tier.minExp;
+      const divIndex = Math.min(tier.divisions - 1, Math.floor(offset / tier.stepExp));
+      const division = divIndex + 1;
+      const divStart = tier.minExp + divIndex * tier.stepExp;
+      const divEnd = divStart + tier.stepExp;
+      const expInDivision = safeExp - divStart;
+      return {
+        tierId: tier.id,
+        tierName: tier.name,
+        division,
+        divisionsTotal: tier.divisions,
+        name: `${tier.name} ${division}`,
+        exp: safeExp,
+        tierMinExp: divStart,
+        nextTierExp: divEnd,
+        expInDivision,
+        expNeededForNext: tier.stepExp,
+        progressPct: Math.max(0, Math.min(100, Math.round((expInDivision / tier.stepExp) * 100))),
+        isMaster: false,
+        emoji: tier.emoji,
+        color: tier.color,
+        accent: tier.accent,
+        bg: tier.bg,
+      };
+    }
+  }
+  return getRankTier(0);
 }

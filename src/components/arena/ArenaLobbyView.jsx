@@ -35,32 +35,28 @@ import {
 
 const LEVEL_PRESETS = [
   {
-    id: 'all',
-    label: 'Tất cả cấp độ',
+    id: 'mixed',
+    label: 'Mixed',
     badge: 'MIX',
-    desc: 'Tổng hợp đa dạng từ vựng chung HiVocab',
-    keywords: [],
+    desc: 'Ngẫu nhiên 1 chủ đề bất kỳ trong thư viện',
   },
   {
-    id: 'basic',
-    label: 'Cơ bản (A1–B1)',
-    badge: 'LV.1',
-    desc: 'Từ vựng nền tảng giao tiếp & căn bản',
-    keywords: ['a1', 'a2', 'b1', 'cơ bản', 'co ban', 'basic', 'giao tiếp', 'starter', 'thcs', 'ket', 'pet'],
+    id: 'a1_a2',
+    label: 'A1 – A2',
+    badge: 'A1–A2',
+    desc: '60 Common Words · Ngẫu nhiên chủ đề',
   },
   {
-    id: 'intermediate',
-    label: 'Trung cấp (B2 / THPT)',
-    badge: 'LV.2',
-    desc: 'Ôn thi THPT Quốc gia & từ vựng B2',
-    keywords: ['b2', 'thpt', 'trung cấp', 'toeic', 'trung hoc', 'intermediate', 'ôn thi'],
+    id: 'b1_b2',
+    label: 'B1 – B2',
+    badge: 'B1–B2',
+    desc: 'Cam, Vol & THPT · Ngẫu nhiên bài học',
   },
   {
-    id: 'advanced',
-    label: 'Nâng cao (C1–C2 / IELTS)',
-    badge: 'LV.3',
-    desc: 'IELTS, SAT & học thuật nâng cao C1–C2',
-    keywords: ['c1', 'c2', 'ielts', 'sat', 'academic', 'nâng cao', 'advanced', 'toefl', 'gre'],
+    id: 'c1_c2',
+    label: 'C1 – C2',
+    badge: 'C1–C2',
+    desc: 'Thư mục SAT · Ngẫu nhiên chủ đề',
   },
 ];
 
@@ -76,16 +72,58 @@ const FROSTED_PRIMARY_STYLE = {
   WebkitBackdropFilter: 'blur(10px)',
 };
 
-function resolveTopicIdForLevel(levelId, topics) {
-  if (!levelId || levelId === 'all' || !Array.isArray(topics) || !topics.length) return '';
-  const preset = LEVEL_PRESETS.find((l) => l.id === levelId);
-  if (!preset?.keywords?.length) return '';
-  const matches = topics.filter((t) => {
-    const hay = `${t.name || ''} ${t.category || ''}`.toLowerCase();
-    return preset.keywords.some((kw) => hay.includes(kw));
-  });
-  if (!matches.length) return '';
-  const pick = matches[Math.floor(Math.random() * matches.length)];
+function matchesTopicLevel(topic, levelId) {
+  if (!topic) return false;
+  if (!levelId || levelId === 'mixed') return true;
+  const cat = String(topic.category || '').trim().toLowerCase();
+  const name = String(topic.name || '').trim().toLowerCase();
+  if (levelId === 'a1_a2') {
+    return cat === 'common words' || cat.includes('common word') || name.includes('common word');
+  }
+  if (levelId === 'b1_b2') {
+    return (
+      cat === 'cam' ||
+      cat.includes('cambridge') ||
+      cat === 'ielts actual tests' ||
+      cat.includes('actual') ||
+      cat.includes('vol') ||
+      cat.includes('thpt') ||
+      cat.includes('đgnl') ||
+      cat.includes('dgnl') ||
+      /^cam\s*\d+/i.test(name) ||
+      /\bvol\s*\d+/i.test(name) ||
+      name.includes('thpt') ||
+      name.includes('đgnl')
+    );
+  }
+  if (levelId === 'c1_c2') {
+    return cat === 'sat' || cat.includes('sat') || /\bsat\b/i.test(name);
+  }
+  return true;
+}
+
+function formatFolderLabel(category) {
+  if (category === 'Common Words') return '60 Common Words';
+  if (category === 'IELTS Actual Tests') return 'IELTS Actual Tests (Vol)';
+  return category || 'Khác';
+}
+
+function resolveTopicIdForSelection(selectedValue, levelId, topics) {
+  const list = Array.isArray(topics) ? topics : [];
+  if (!list.length) return '';
+
+  if (typeof selectedValue === 'string' && selectedValue.startsWith('folder:')) {
+    const folderName = selectedValue.slice('folder:'.length);
+    const inFolder = list.filter((t) => (t.category || 'Khác') === folderName);
+    if (!inFolder.length) return '';
+    return inFolder[Math.floor(Math.random() * inFolder.length)]?.id || '';
+  }
+
+  if (selectedValue) return selectedValue;
+
+  const matches = list.filter((t) => matchesTopicLevel(t, levelId));
+  const pool = matches.length ? matches : list;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
   return pick?.id || '';
 }
 
@@ -102,7 +140,7 @@ export default function ArenaLobbyView({
   onRequireLogin,
 }) {
   const [activeModal, setActiveModal] = useState(null);
-  const [selectedLevel, setSelectedLevel] = useState('all');
+  const [selectedLevel, setSelectedLevel] = useState('mixed');
   const [pvpSubTab, setPvpSubTab] = useState('create');
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [isJoining, setIsJoining] = useState(false);
@@ -118,8 +156,8 @@ export default function ArenaLobbyView({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const myElo = arena.selfProfile?.elo || 1000;
-  const myTier = getRankTier(myElo);
+  const myExp = Math.max(0, Number(arena.selfProfile?.xp) || 0);
+  const myTier = getRankTier(myExp);
   const myName =
     arena.selfProfile?.displayName ||
     user?.user_metadata?.full_name ||
@@ -131,15 +169,26 @@ export default function ArenaLobbyView({
     : BATTLE_MODES[0].id;
 
   const filteredTopicsForLevel = useMemo(() => {
-    if (selectedLevel === 'all') return arena.topics || [];
-    const preset = LEVEL_PRESETS.find((l) => l.id === selectedLevel);
-    if (!preset?.keywords?.length) return arena.topics || [];
-    const filtered = (arena.topics || []).filter((t) => {
-      const hay = `${t.name || ''} ${t.category || ''}`.toLowerCase();
-      return preset.keywords.some((kw) => hay.includes(kw));
-    });
-    return filtered.length ? filtered : arena.topics || [];
+    const list = arena.topics || [];
+    if (selectedLevel === 'mixed') return list;
+    const filtered = list.filter((t) => matchesTopicLevel(t, selectedLevel));
+    return filtered.length ? filtered : list;
   }, [arena.topics, selectedLevel]);
+
+  const topicFolders = useMemo(() => {
+    const map = new Map();
+    for (const t of arena.topics || []) {
+      const cat = t.category || 'Khác';
+      map.set(cat, (map.get(cat) || 0) + 1);
+    }
+    return Array.from(map.entries())
+      .map(([category, count]) => ({
+        category,
+        label: formatFolderLabel(category),
+        count,
+      }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }, [arena.topics]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -169,7 +218,7 @@ export default function ArenaLobbyView({
       onRequireLogin?.('Đăng nhập để ghép cặp PvP và lưu điểm xếp hạng ELO!');
       return;
     }
-    const chosenTopic = arena.selectedTopicId || resolveTopicIdForLevel(selectedLevel, arena.topics);
+    const chosenTopic = resolveTopicIdForSelection(arena.selectedTopicId, selectedLevel, arena.topics);
     launchMode(() => arena.startQuickMatch(activePvpMode, chosenTopic || ''));
   };
 
@@ -179,7 +228,8 @@ export default function ArenaLobbyView({
       onRequireLogin?.('Đăng nhập để tạo phòng mời bạn bè thi đấu!');
       return;
     }
-    launchMode(() => arena.startPrivateRoom(activePvpMode, arena.selectedTopicId || ''));
+    const chosenTopic = resolveTopicIdForSelection(arena.selectedTopicId, selectedLevel, arena.topics);
+    launchMode(() => arena.startPrivateRoom(activePvpMode, chosenTopic || ''));
   };
 
   const handleJoinCode = async (e) => {
@@ -200,7 +250,7 @@ export default function ArenaLobbyView({
   };
 
   const handleStartSingle = (modeId) => {
-    const chosenTopic = arena.selectedTopicId || resolveTopicIdForLevel(selectedLevel, arena.topics);
+    const chosenTopic = resolveTopicIdForSelection(arena.selectedTopicId, selectedLevel, arena.topics);
     launchMode(() => arena.startSoloPractice(modeId, chosenTopic || ''));
   };
 
@@ -261,9 +311,18 @@ export default function ArenaLobbyView({
             style={FROSTED_CREAM_STYLE}
             className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] text-xs"
           >
-            <PixelRankCrest color={myTier.color} bg={myTier.bg} size={17} />
-            <span className="font-extrabold text-[#3D352E] truncate max-w-[120px]">{myName}</span>
-            <span className="font-black text-[#557A46]">{myElo} ELO</span>
+            <PixelRankCrest
+              tierId={myTier.tierId}
+              division={myTier.division}
+              color={myTier.color}
+              bg={myTier.bg}
+              size={22}
+            />
+            <span className="font-extrabold text-[#3D352E] truncate max-w-[110px]">{myName}</span>
+            <span className="font-black" style={{ color: myTier.color }}>
+              {myTier.name}
+            </span>
+            <span className="font-bold text-[#5E5147]">{myExp.toLocaleString('vi-VN')} EXP</span>
           </div>
 
           <button
@@ -410,11 +469,11 @@ export default function ArenaLobbyView({
                 SINGLE
               </div>
               <div className="text-[9.5px] sm:text-[10px] font-bold text-[#5E5147] truncate">
-                Tự luyện (6 chế độ)
+                Tự luyện ({ALL_SINGLE_MODES.length} chế độ)
               </div>
             </div>
             <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#FDF4DC] text-[#A86214] border border-[#3D352E]/40 shrink-0">
-              6
+              {ALL_SINGLE_MODES.length}
             </span>
           </button>
 
@@ -541,12 +600,12 @@ export default function ArenaLobbyView({
 
               <div className="pt-1">
                 <select
-                  aria-label="Chọn bộ từ cụ thể theo cấp độ"
+                  aria-label="Chọn thư mục hoặc bộ từ cụ thể theo cấp độ"
                   value={arena.selectedTopicId}
                   onChange={(e) => arena.setSelectedTopicId(e.target.value)}
                   className="w-full bg-white text-[#3D352E] border-2 border-[#3D352E] rounded-2xl px-3.5 py-2.5 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-[#557A46]/30"
                 >
-                  <option value="">🌐 Tự động ghép theo Level đã chọn (Kho từ chung)</option>
+                  <option value="">🎲 Tự động bốc ngẫu nhiên theo Level đã chọn</option>
                   {filteredTopicsForLevel.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.isMine ? '⭐ ' : '📚 '}
@@ -641,48 +700,100 @@ export default function ArenaLobbyView({
             />
 
             {pvpSubTab === 'create' ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {BATTLE_MODES.map((m) => {
-                    const selected = activePvpMode === m.id;
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => arena.setSelectedMode(m.id)}
-                        className={`p-2.5 rounded-2xl border-2 text-left flex items-center gap-2 transition-all cursor-pointer ${
-                          selected
-                            ? 'bg-[#EAF3E7] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
-                            : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
-                        }`}
-                      >
-                        <div className="w-7 h-7 rounded-xl bg-[#FAF5EB] border border-[#3D352E]/35 flex items-center justify-center shrink-0">
-                          <PixelModeIcon modeId={m.id} size={18} />
-                        </div>
-                        <span className="text-xs font-black text-[#3D352E] truncate">{m.label}</span>
-                      </button>
-                    );
-                  })}
+              <div className="space-y-3.5">
+                <div className="space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-[#557A46]">
+                    1. Chọn Cấp Độ Từ Vựng (Level)
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {LEVEL_PRESETS.map((lv) => {
+                      const active = selectedLevel === lv.id;
+                      return (
+                        <button
+                          key={lv.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedLevel(lv.id);
+                            arena.setSelectedTopicId('');
+                          }}
+                          className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
+                              : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-black text-[#3D352E] truncate">{lv.label}</span>
+                            <CrayonChip tone={active ? 'coral' : 'neutral'} className="text-[9.5px] px-2 py-0">
+                              {lv.badge}
+                            </CrayonChip>
+                          </div>
+                          <div className="text-[10.5px] font-bold text-[#6E6259] mt-0.5 line-clamp-1">
+                            {lv.desc}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-black text-[#557A46] uppercase tracking-wider block">
-                    Chủ đề từ vựng của phòng
+                    2. Chọn Thư Mục Hoặc Chủ Đề Mong Muốn
                   </label>
                   <select
-                    aria-label="Chọn bộ từ cho phòng riêng"
+                    aria-label="Chọn thư mục hoặc bộ từ cho phòng riêng"
                     value={arena.selectedTopicId}
                     onChange={(e) => arena.setSelectedTopicId(e.target.value)}
                     className="w-full bg-white text-[#3D352E] border-2 border-[#3D352E] rounded-2xl px-3.5 py-2.5 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-[#557A46]/30"
                   >
-                    <option value="">🌐 Kho Từ Chung (IELTS &amp; THPT)</option>
-                    {arena.topics.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.isMine ? '⭐ ' : '📚 '}
-                        {t.name} ({t.wordCount || '?'} từ)
-                      </option>
-                    ))}
+                    <option value="">🎲 Tự động bốc ngẫu nhiên theo Level đã chọn</option>
+                    {topicFolders.length > 0 && (
+                      <optgroup label="📁 Chọn cả thư mục (bốc ngẫu nhiên chủ đề / bài)">
+                        {topicFolders.map((f) => (
+                          <option key={`folder:${f.category}`} value={`folder:${f.category}`}>
+                            📁 {f.label} ({f.count} chủ đề)
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="📚 Hoặc chọn 1 chủ đề cụ thể">
+                      {filteredTopicsForLevel.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.isMine ? '⭐ ' : '📚 '}
+                          {t.name} ({t.wordCount || '?'} từ)
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-black text-[#557A46] uppercase tracking-wider">
+                    3. Chọn Chế Độ Thi Đấu 1v1
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {BATTLE_MODES.map((m) => {
+                      const selected = activePvpMode === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => arena.setSelectedMode(m.id)}
+                          className={`p-2.5 rounded-2xl border-2 text-left flex items-center gap-2 transition-all cursor-pointer ${
+                            selected
+                              ? 'bg-[#EAF3E7] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
+                              : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
+                          }`}
+                        >
+                          <div className="w-7 h-7 rounded-xl bg-[#FAF5EB] border border-[#3D352E]/35 flex items-center justify-center shrink-0">
+                            <PixelModeIcon modeId={m.id} size={18} />
+                          </div>
+                          <span className="text-xs font-black text-[#3D352E] truncate">{m.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <div className="flex justify-end pt-2 border-t-2 border-[#E5D8CD]">
@@ -758,23 +869,65 @@ export default function ArenaLobbyView({
               </button>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-black text-[#557A46] uppercase tracking-wider block">
-                Bộ từ vựng luyện tập
-              </label>
+            <div className="space-y-2">
+              <div className="text-[11px] font-black uppercase tracking-wider text-[#557A46]">
+                1. Chọn Cấp Độ Từ Vựng (Level)
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {LEVEL_PRESETS.map((lv) => {
+                  const active = selectedLevel === lv.id;
+                  return (
+                    <button
+                      key={lv.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedLevel(lv.id);
+                        arena.setSelectedTopicId('');
+                      }}
+                      className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
+                          : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-black text-[#3D352E] truncate">{lv.label}</span>
+                        <CrayonChip tone={active ? 'coral' : 'neutral'} className="text-[9.5px] px-2 py-0">
+                          {lv.badge}
+                        </CrayonChip>
+                      </div>
+                      <div className="text-[10.5px] font-bold text-[#6E6259] mt-0.5 line-clamp-1">
+                        {lv.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
               <select
-                aria-label="Chọn bộ từ tự luyện"
+                aria-label="Chọn thư mục hoặc bộ từ tự luyện"
                 value={arena.selectedTopicId}
                 onChange={(e) => arena.setSelectedTopicId(e.target.value)}
                 className="w-full bg-white text-[#3D352E] border-2 border-[#3D352E] rounded-2xl px-3.5 py-2.5 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-[#557A46]/30"
               >
-                <option value="">🌐 Kho Từ Chung HiVocab</option>
-                {arena.topics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.isMine ? '⭐ ' : '📚 '}
-                    {t.name} ({t.wordCount || '?'} từ)
-                  </option>
-                ))}
+                <option value="">🎲 Tự động bốc ngẫu nhiên theo Level đã chọn</option>
+                {topicFolders.length > 0 && (
+                  <optgroup label="📁 Chọn cả thư mục (bốc ngẫu nhiên chủ đề / bài)">
+                    {topicFolders.map((f) => (
+                      <option key={`folder:${f.category}`} value={`folder:${f.category}`}>
+                        📁 {f.label} ({f.count} chủ đề)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label="📚 Hoặc chọn 1 chủ đề cụ thể">
+                  {filteredTopicsForLevel.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.isMine ? '⭐ ' : '📚 '}
+                      {t.name} ({t.wordCount || '?'} từ)
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </div>
 
@@ -977,8 +1130,8 @@ export default function ArenaLobbyView({
               <div className="flex items-center gap-2">
                 <PixelIcon name="trophy" size={22} />
                 <div>
-                  <h3 className="font-crayon text-base font-extrabold text-[#3D352E]">Bảng Xếp Hạng ELO</h3>
-                  <div className="text-[11px] font-bold text-[#6E6259]">Top học viên PvP HiVocab</div>
+                  <h3 className="font-crayon text-base font-extrabold text-[#3D352E]">Bảng Xếp Hạng Rank</h3>
+                  <div className="text-[11px] font-bold text-[#6E6259]">Đồng → Bạc → Vàng → Kim Cương → Tinh Anh → Cao Thủ</div>
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
@@ -1025,6 +1178,8 @@ export default function ArenaLobbyView({
               <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
                 {arena.leaderboard.map((row) => {
                   const isMe = row.userId === user.id;
+                  const rowExp = Math.max(0, Number(row.xp) || 0);
+                  const rowTier = getRankTier(rowExp);
                   return (
                     <div
                       key={row.userId}
@@ -1034,18 +1189,27 @@ export default function ArenaLobbyView({
                           : 'bg-white border-[#3D352E]/25'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span className="w-7 h-7 rounded-full bg-[#ECA43B] text-[#3D352E] border border-[#3D352E] text-xs font-black flex items-center justify-center shrink-0">
                           {row.rank === 1 ? <PixelIcon name="crown" size={14} /> : row.rank}
                         </span>
+                        <PixelRankCrest
+                          tierId={rowTier.tierId}
+                          division={rowTier.division}
+                          color={rowTier.color}
+                          bg={rowTier.bg}
+                          size={28}
+                        />
                         <div className="min-w-0">
                           <div className="text-xs font-black text-[#3D352E] truncate">{row.displayName}</div>
                           <div className="text-[10.5px] font-bold text-[#6E6259]">
-                            {row.tier?.name} · {row.wins}W-{row.losses}L
+                            <span style={{ color: rowTier.color }} className="font-black">{rowTier.name}</span> · {row.wins}W-{row.losses}L
                           </div>
                         </div>
                       </div>
-                      <span className="font-crayon text-sm font-extrabold text-[#557A46]">{row.elo} ELO</span>
+                      <span className="font-crayon text-sm font-extrabold text-[#557A46] shrink-0">
+                        {rowExp.toLocaleString('vi-VN')} EXP
+                      </span>
                     </div>
                   );
                 })}

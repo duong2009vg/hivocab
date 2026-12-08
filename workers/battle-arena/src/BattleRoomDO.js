@@ -5,6 +5,7 @@ import {
   AUTO_CLEANUP_MS,
   COUNTER_WINDOW_MS,
   FAST_CLASH_REVEAL_MS,
+  MATCH_DURATION_MS,
   MISS_REVEAL_MS,
   START_HP,
   ULTI_DAMAGE,
@@ -90,6 +91,7 @@ export class BattleRoomDO extends DurableObject {
       characterId: p.characterId || 'ichigo',
       isPro: Boolean(p.isPro),
       elo: p.elo || 1000,
+      xp: Number(p.xp) || 0,
       hp: p.hp,
       maxHp: room.startHp,
       mana: Math.max(0, Math.min(100, Number(p.mana) || 0)),
@@ -187,19 +189,27 @@ export class BattleRoomDO extends DurableObject {
   async startNextRound(room) {
     const cfg = getModeConfig(room.mode);
     const nextIdx = room.currentRound + 1;
+    const now = Date.now();
 
-    if (nextIdx >= room.deck.length || room.players.some((p) => p.hp <= 0)) {
+    if (
+      nextIdx >= room.deck.length ||
+      room.players.some((p) => p.hp <= 0) ||
+      (room.matchEndsAt && now >= room.matchEndsAt)
+    ) {
       await this.finishMatch(room);
       return;
     }
 
-    const now = Date.now();
+    if (!room.matchEndsAt) {
+      room.matchEndsAt = now + MATCH_DURATION_MS;
+    }
+
     room.status = 'playing';
     room.phase = 'round_active';
     room.currentRound = nextIdx;
     room.roundWinnerUserId = null;
     room.roundStartedAt = now;
-    room.roundDeadline = now + cfg.roundTimeMs;
+    room.roundDeadline = Math.min(now + cfg.roundTimeMs, room.matchEndsAt);
     room.botActedRound = -1;
 
     for (const p of room.players) {
@@ -237,6 +247,7 @@ export class BattleRoomDO extends DurableObject {
       stageId: room.stageId || '',
       roundStartedAt: room.roundStartedAt,
       roundDeadline: room.roundDeadline,
+      matchEndsAt: room.matchEndsAt,
       question: safeQuestion,
       players: this.makePublicPlayers(room),
     });
@@ -455,6 +466,8 @@ export class BattleRoomDO extends DurableObject {
           avgResponseMs: avgMs,
           eloDelta: eloDeltas[p.userId]?.eloDelta || 0,
           xpDelta: eloDeltas[p.userId]?.xpDelta || 0,
+          expBefore: eloDeltas[p.userId]?.expBefore ?? p.xp ?? 0,
+          expAfter: eloDeltas[p.userId]?.expAfter ?? p.xp ?? 0,
           eloAfter: eloDeltas[p.userId]?.eloAfter || p.elo,
         };
       }),
@@ -490,6 +503,11 @@ export class BattleRoomDO extends DurableObject {
 
     if (room.status === 'vs_intro') {
       await this.startNextRound(room);
+      return;
+    }
+
+    if (room.status === 'playing' && room.matchEndsAt && now >= room.matchEndsAt - 80) {
+      await this.finishMatch(room);
       return;
     }
 

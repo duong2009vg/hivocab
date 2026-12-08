@@ -6,9 +6,9 @@ import { ARENA_STAGES, getStageById } from './CharacterRoster.js';
 import { playBattleSfx } from '../../services/sound.js';
 import { CrayonCard } from '../ui/crayon/index.jsx';
 
-const REEL_LENGTH = 42;
-const TARGET_SLOT = 32;
-const SPIN_DURATION_MS = 2500;
+const REEL_LENGTH = 72;
+const TARGET_SLOT = 58;
+const SPIN_DURATION_MS = 3200;
 const CARD_GAP = 8;
 
 const STAGE_ACCENTS = {
@@ -62,19 +62,21 @@ export default function MapRouletteSpinner({ targetStageId, soundMuted = false }
     const stepW = cardW + CARD_GAP;
     const halfView = viewport.clientWidth / 2;
 
-    const jitter = (Math.random() - 0.5) * cardW * 0.44;
+    const jitter = (Math.random() - 0.5) * cardW * 0.4;
     const startOffset = halfView - (1.5 * stepW + cardW / 2);
     const targetOffset = halfView - (TARGET_SLOT * stepW + cardW / 2 + jitter);
     const travel = targetOffset - startOffset;
 
     let rafId = 0;
     let lastTickSlot = -1;
+    let lastTickAt = 0;
     const startTime = performance.now();
 
     const tick = (now) => {
       const elapsed = now - startTime;
       const rawT = Math.min(1, elapsed / SPIN_DURATION_MS);
-      const eased = 1 - Math.pow(1 - rawT, 4.15);
+      // Fast initial spin -> smooth gradual deceleration -> suspenseful stop on TARGET_SLOT
+      const eased = 1 - Math.pow(1 - rawT, 4.75);
       const currentX = startOffset + travel * eased;
 
       track.style.transform = `translate3d(${currentX.toFixed(2)}px, 0, 0)`;
@@ -86,7 +88,8 @@ export default function MapRouletteSpinner({ targetStageId, soundMuted = false }
 
       if (slotUnderNeedle !== lastTickSlot) {
         lastTickSlot = slotUnderNeedle;
-        if (!soundMuted && rawT < 0.99) {
+        if (!soundMuted && rawT < 0.99 && now - lastTickAt >= 48) {
+          lastTickAt = now;
           playBattleSfx('ui_select');
         }
       }
@@ -123,7 +126,7 @@ export default function MapRouletteSpinner({ targetStageId, soundMuted = false }
       >
         <div className="text-center">
           <h2 className="font-crayon text-lg sm:text-2xl font-extrabold text-[#3D352E] leading-tight">
-            {locked ? targetStage.name : 'Đang chọn map...'}
+            {locked ? `Đã chọn: ${targetStage.name}` : 'Đang chọn map...'}
           </h2>
         </div>
 
