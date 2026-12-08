@@ -91,7 +91,7 @@ export function useBilingualHub(enabled = true) {
   const [newsCategories, setNewsCategories] = useState([]);
   const [newsArticles, setNewsArticles] = useState([]);
   const [newsLoading, setNewsLoading] = useState(true);
-  const [selectedNewsCategory, setSelectedNewsCategory] = useState('all');
+  const [selectedNewsCategory, setSelectedNewsCategory] = useState(null);
   const [newsSearchQuery, setNewsSearchQuery] = useState('');
 
   const refreshLastReading = useCallback(() => {
@@ -210,12 +210,20 @@ export function useBilingualHub(enabled = true) {
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const openNewsShelf = useCallback((categoryId = 'all') => {
-    setSelectedNewsCategory(categoryId || 'all');
-    setNewsSearchQuery('');
-    setActiveShelf('news');
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const openNewsShelf = useCallback(
+    (categoryId) => {
+      const targetId =
+        categoryId && categoryId !== 'all'
+          ? categoryId
+          : newsCategories[0]?.id || null;
+      if (!targetId) return;
+      setSelectedNewsCategory(targetId);
+      setNewsSearchQuery('');
+      setActiveShelf('news');
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [newsCategories]
+  );
 
   const closeShelfDetail = useCallback(() => {
     setActiveShelf('home');
@@ -279,9 +287,10 @@ export function useBilingualHub(enabled = true) {
   }, [tests, selectedBook, isUserPro]);
 
   const filteredNewsArticles = useMemo(() => {
+    if (!selectedNewsCategory) return [];
     const q = newsSearchQuery.trim().toLowerCase();
     return newsArticles.filter((a) => {
-      if (selectedNewsCategory !== 'all' && a.categoryId !== selectedNewsCategory) return false;
+      if (a.categoryId !== selectedNewsCategory) return false;
       if (!q) return true;
       const hay = `${a.title || ''} ${a.titleVi || ''} ${a.topicLabel || ''} bài ${a.index}`.toLowerCase();
       return hay.includes(q);
@@ -289,7 +298,7 @@ export function useBilingualHub(enabled = true) {
   }, [newsArticles, selectedNewsCategory, newsSearchQuery]);
 
   const newsCategoryCounts = useMemo(() => {
-    const counts = { all: newsArticles.length };
+    const counts = {};
     for (const a of newsArticles) {
       counts[a.categoryId] = (counts[a.categoryId] || 0) + 1;
     }

@@ -38,6 +38,8 @@ import {
   updateUserYoutubeVideoCues,
   loadStudioProgress,
   saveShadowingCueScore,
+  saveShadowingWatchProgress,
+  removeShadowingWatchProgress,
   stopStudioAudio,
   translateShadowingTexts,
   prewarmStudioBackend,
@@ -49,6 +51,59 @@ import { awardActivityXp } from '../../services/xpService.js';
 import { XP_SOURCES, calculateStudioScoreXp, getVietnamDateKey } from '../../utils/xpConfig.js';
 import StudioVoiceRecorder from './StudioVoiceRecorder.jsx';
 import ChannelVideoRow from './ChannelVideoRow.jsx';
+import ShadowingHeroBillboard from './ShadowingHeroBillboard.jsx';
+
+function getClipProgressInfo(clip, progress) {
+  if (!clip) {
+    return {
+      watched: null,
+      checkedCount: 0,
+      totalCues: 0,
+      cueIndex: 0,
+      currentTime: 0,
+      updatedAt: 0,
+      isCompleted: false,
+      isInProgress: false,
+      progressPct: 0,
+    };
+  }
+  const watched = progress?.shadowingWatched?.[clip.id] || null;
+  const checkedMap = progress?.shadowingChecked?.[clip.id] || {};
+  const checkedCount = Object.keys(checkedMap).length;
+  const totalCues = Number(clip.cue_count || clip.cues?.length || watched?.totalCues || 0);
+  const cueIndex = Math.max(0, Number(watched?.cueIndex || 0));
+  const currentTime = Math.max(0, Number(watched?.currentTime || 0));
+  const updatedAt = Number(watched?.updatedAt || 0);
+  const isCompleted =
+    Boolean(watched?.completed) || (totalCues > 0 && checkedCount >= totalCues);
+  const isInProgress = !isCompleted && (Boolean(watched) || checkedCount > 0);
+  const progressPct =
+    totalCues > 0
+      ? isCompleted
+        ? 100
+        : Math.min(
+            98,
+            Math.max(
+              Math.round((checkedCount / totalCues) * 100),
+              cueIndex > 0 ? Math.round(((cueIndex + 1) / totalCues) * 100) : isInProgress ? 6 : 0
+            )
+          )
+      : isInProgress
+        ? 12
+        : 0;
+
+  return {
+    watched,
+    checkedCount,
+    totalCues,
+    cueIndex,
+    currentTime,
+    updatedAt,
+    isCompleted,
+    isInProgress,
+    progressPct,
+  };
+}
 
 function getClipChannelName(clip) {
   return (
@@ -110,6 +165,7 @@ export function ShadowingTab({
   const [deletingClipId, setDeletingClipId] = useState('');
   const allClips = useMemo(() => [...customClips, ...(clips || [])], [customClips, clips]);
   const [selectedClipId, setSelectedClipId] = useState('');
+  const [randomHeroId, setRandomHeroId] = useState('');
   const [sourceFilter, setSourceFilter] = useState('all'); // 'all' | 'custom'
   const [channelFilter, setChannelFilter] = useState('all');
   const [loadedCuesById, setLoadedCuesById] = useState({});
@@ -307,17 +363,64 @@ export function ShadowingTab({
     clipRef.current = selectedClip;
   }, [selectedClip]);
 
-  // Reset per-clip UI state when switching clip
+  // Reset per-clip UI state when switching clip and restore saved cue position if resuming
   useEffect(() => {
-    setActiveCueIdx(0);
+    const clip = selectedClip;
+    if (!clip) {
+      setActiveCueIdx(0);
+      setYtError('');
+      setDictInputs({});
+      setDictChecked({});
+      sampleEndRef.current = null;
+      lastPolledTimeRef.current = 0;
+      setSamplePlaying(false);
+      setDictHinted({});
+      return;
+    }
+
+    const latestProgress = loadStudioProgress();
+    const savedWatch = latestProgress.shadowingWatched?.[clip.id];
+    const restoredCue = Math.max(0, Number(savedWatch?.cueIndex || 0));
+    const restoredTime = Math.max(0, Number(savedWatch?.currentTime || 0));
+
+    setActiveCueIdx(restoredCue);
     setYtError('');
     setDictInputs({});
     setDictChecked({});
     sampleEndRef.current = null;
-    lastPolledTimeRef.current = 0;
+    lastPolledTimeRef.current = restoredTime;
     setSamplePlaying(false);
     setDictHinted({});
+
+    const updated = saveShadowingWatchProgress(clip.id, {
+      cueIndex: restoredCue,
+      totalCues: clip.cue_count || clip.cues?.length || savedWatch?.totalCues || 0,
+      currentTime: restoredTime,
+      completed: Boolean(savedWatch?.completed),
+    });
+    setProgress(updated);
   }, [selectedClip?.id]);
+
+  // Clamp restored cue index once cues finish loading and persist watch progress as user advances cues
+  useEffect(() => {
+    if (!selectedClip?.id || !cues.length) return;
+    if (activeCueIdx >= cues.length) {
+      setActiveCueIdx(cues.length - 1);
+      return;
+    }
+    const cueStart = Number(cues[activeCueIdx]?.start || 0);
+    const checkedCount = Object.keys(progress.shadowingChecked?.[selectedClip.id] || {}).length;
+    const isCompleted = cues.length > 0 && checkedCount >= cues.length;
+    const updated = saveShadowingWatchProgress(selectedClip.id, {
+      cueIndex: activeCueIdx,
+      totalCues: cues.length,
+      currentTime: Math.max(lastPolledTimeRef.current || 0, cueStart),
+      completed: isCompleted,
+    });
+    setProgress(updated);
+    // Intentionally sync on clip open, cues load, or cue change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedClip?.id, cues.length, activeCueIdx]);
 
   // Always keep the active cue pinned at the top of the cue list and smoothly glide as video plays
   useEffect(() => {
@@ -385,13 +488,19 @@ export function ShadowingTab({
 
         const startSec = Math.floor(Number(selectedClip.start_seconds || 0));
         const endSec = Math.ceil(Number(selectedClip.end_seconds || 0));
+        const savedWatch = loadStudioProgress().shadowingWatched?.[selectedClip.id];
+        const resumeOffset = Math.max(0, Math.floor(Number(savedWatch?.currentTime || 0)));
+        const initialStartSec =
+          resumeOffset > 1 && (endSec <= startSec || startSec + resumeOffset < endSec - 2)
+            ? startSec + resumeOffset
+            : startSec;
 
         ytPlayerRef.current = new window.YT.Player(mountDiv, {
           width: '100%',
           height: '100%',
           videoId,
           playerVars: {
-            start: startSec,
+            start: initialStartSec,
             ...(endSec > startSec ? { end: endSec } : {}),
             playsinline: 1,
             controls: 1,
@@ -664,6 +773,7 @@ export function ShadowingTab({
       const activeLimit = Number.isFinite(next?.limit) && next.limit >= 1 ? next.limit : videoLimit;
       setVideoLimit(activeLimit);
       setCustomClips(nextClips);
+      setProgress(removeShadowingWatchProgress(clip.id));
       if (selectedClipId === clip.id) {
         setSelectedClipId('');
       }
@@ -726,6 +836,66 @@ export function ShadowingTab({
     }));
   }, [filteredClips]);
 
+  // Seed a random spotlight clip ID once clips are available (re-picks only if empty or deleted)
+  useEffect(() => {
+    if (!filteredClips.length) {
+      if (randomHeroId) setRandomHeroId('');
+      return;
+    }
+    if (!randomHeroId || !filteredClips.some((c) => c.id === randomHeroId)) {
+      const randomIdx = Math.floor(Math.random() * filteredClips.length);
+      setRandomHeroId(filteredClips[randomIdx].id);
+    }
+  }, [filteredClips, randomHeroId]);
+
+  const handleShuffleHero = useCallback(() => {
+    if (filteredClips.length <= 1) return;
+    const candidates = filteredClips.filter((c) => c.id !== randomHeroId);
+    if (!candidates.length) return;
+    const next = candidates[Math.floor(Math.random() * candidates.length)];
+    setRandomHeroId(next.id);
+  }, [filteredClips, randomHeroId]);
+
+  // All in-progress YouTube clips sorted by most recently watched first
+  const continueWatchingClips = useMemo(() => {
+    return allClips
+      .map((clip) => ({ clip, info: getClipProgressInfo(clip, progress) }))
+      .filter(({ info }) => info.isInProgress)
+      .sort((a, b) => b.info.updatedAt - a.info.updatedAt)
+      .map(({ clip }) => clip);
+  }, [allClips, progress]);
+
+  // Featured Hero selection:
+  // 1) Most recent in-progress YouTube clip matching current view (resuming where user left off)
+  // 2) Otherwise a random clip from the current library
+  const heroSelection = useMemo(() => {
+    if (!filteredClips.length) return null;
+    const inProgressMatches = filteredClips
+      .map((clip) => ({ clip, info: getClipProgressInfo(clip, progress) }))
+      .filter(({ info }) => info.isInProgress)
+      .sort((a, b) => b.info.updatedAt - a.info.updatedAt);
+
+    if (inProgressMatches.length > 0) {
+      return {
+        clip: inProgressMatches[0].clip,
+        info: inProgressMatches[0].info,
+        isResuming: true,
+      };
+    }
+
+    const picked = filteredClips.find((c) => c.id === randomHeroId) || filteredClips[0];
+    return {
+      clip: picked,
+      info: getClipProgressInfo(picked, progress),
+      isResuming: false,
+    };
+  }, [filteredClips, progress, randomHeroId]);
+
+  const handleOpenClip = useCallback((clipId, mode = 'shadowing') => {
+    setPracticeMode(mode);
+    setSelectedClipId(clipId);
+  }, []);
+
   const activeCue = cues[activeCueIdx] || cues[0] || null;
   const activeDictValue = dictInputs[activeCueIdx] || '';
   const activeDictReport = dictChecked[activeCueIdx] || null;
@@ -739,116 +909,41 @@ export function ShadowingTab({
 
   const handleClosePlayer = () => {
     stopStudioAudio();
+    let liveLocalTime = lastPolledTimeRef.current || 0;
     if (ytPlayerRef.current) {
       try {
+        const absTime = ytPlayerRef.current.getCurrentTime?.();
+        if (Number.isFinite(absTime) && selectedClip) {
+          liveLocalTime = Math.max(0, absTime - Number(selectedClip.start_seconds || 0));
+        }
         ytPlayerRef.current.stopVideo?.();
       } catch (_) {}
+    }
+    if (selectedClip?.id) {
+      const totalCues = cues.length || selectedClip.cue_count || 0;
+      const checkedCount = Object.keys(progress.shadowingChecked?.[selectedClip.id] || {}).length;
+      const updated = saveShadowingWatchProgress(selectedClip.id, {
+        cueIndex: activeCueIdx,
+        totalCues,
+        currentTime: liveLocalTime,
+        completed: totalCues > 0 && checkedCount >= totalCues,
+      });
+      setProgress(updated);
     }
     setSelectedClipId('');
   };
 
   return (
     <div className="space-y-4">
-      {/* STEP 1: YouTube Thumbnail Video Library Grid (shown when no video is opened) */}
+      {/* STEP 1: Netflix-inspired Cozy Crayon Video Library (Hero Billboard + Open Channel Rails) */}
       {!selectedClip ? (
-        <div className="space-y-4">
-          {/* Library Toolbar */}
-          <div className="bg-[#fffcf7] border-2 border-[#3D352E] rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-[2.5px_2.5px_0px_#3D352E] space-y-3">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              <span className="text-[11px] sm:text-xs font-black uppercase tracking-wide text-[#786F66] shrink-0 mr-1">
-                Thư viện Video ({filteredClips.length}):
-              </span>
-              {['all', 'custom'].map((srcKey) => (
-                <button
-                  key={srcKey}
-                  type="button"
-                  onClick={() => {
-                    setSourceFilter(srcKey);
-                    setChannelFilter('all');
-                  }}
-                  className={`px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-extrabold border-2 transition-all cursor-pointer shrink-0 ${
-                    sourceFilter === srcKey
-                      ? 'bg-[#4D6B53] text-white border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E]'
-                      : 'bg-white text-[#554D42] border-[#E8DEC8] hover:border-[#3D352E]'
-                  }`}
-                >
-                  {srcKey === 'all' ? 'Tất cả' : isPremium ? `Cá nhân (${usedVideoCount} · ∞)` : `Cá nhân (${usedVideoCount}/${videoLimit})`}
-                </button>
-              ))}
-            </div>
-
-            {availableChannels.length > 0 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 pt-0.5 border-t border-[#E8DEC8]">
-                <span className="text-[11px] font-black uppercase tracking-wide text-[#786F66] shrink-0 mr-1">
-                  Kênh:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setChannelFilter('all')}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border-2 transition-all cursor-pointer shrink-0 ${
-                    channelFilter === 'all'
-                      ? 'bg-[#3D352E] text-white border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E]'
-                      : 'bg-white text-[#554D42] border-[#E8DEC8] hover:border-[#3D352E]'
-                  }`}
-                >
-                  Tất cả kênh ({sourceClips.length})
-                </button>
-                {availableChannels.map((ch) => (
-                  <button
-                    key={ch.name}
-                    type="button"
-                    onClick={() => setChannelFilter(ch.name)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border-2 transition-all cursor-pointer shrink-0 ${
-                      channelFilter === ch.name
-                        ? 'bg-[#D96B43] text-white border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E]'
-                        : 'bg-white text-[#554D42] border-[#E8DEC8] hover:border-[#3D352E]'
-                    }`}
-                  >
-                    {ch.name} ({ch.count})
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Compact Quota & Usage Hint Always Visible */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#FAF5EB] border border-[#E8DEC8] text-[11px] font-bold text-[#554D42]">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Info className="w-3.5 h-3.5 text-[#4D6B53] shrink-0" />
-                <span>
-                  {isUserAuthenticated ? (
-                    isPremium ? (
-                      <>
-                        Đã lưu <strong className="text-[#2E2823]">{usedVideoCount}</strong> video YouTube cá nhân (<strong className="text-[#6B21A8]">Premium · Không giới hạn</strong>).
-                      </>
-                    ) : (
-                      <>
-                        Đã lưu <strong className="text-[#2E2823]">{usedVideoCount}/{videoLimit}</strong> video YouTube cá nhân (Free/Pro tối đa {videoLimit} video · <button type="button" onClick={() => openModal('pricingModal', { defaultTier: 'premium', reason: 'youtube_limit' })} className="text-[#6B21A8] underline cursor-pointer">Premium không giới hạn</button>).
-                      </>
-                    )
-                  ) : (
-                    <>
-                      Mỗi tài khoản Free/Pro được lưu tối đa <strong className="text-[#2E2823]">{videoLimit} video YouTube cá nhân</strong> (Premium không giới hạn; video mẫu hệ thống dùng miễn phí).
-                    </>
-                  )}
-                </span>
-              </div>
-              {!showAddForm && (
-                <button
-                  type="button"
-                  onClick={() => setShowAddForm(true)}
-                  className="text-[11px] font-black text-[#D96B43] hover:underline shrink-0 cursor-pointer"
-                >
-                  Xem hướng dẫn thêm video →
-                </button>
-              )}
-            </div>
-
-            {/* Add Custom YouTube Form + Step-by-step Guide */}
-            {showAddForm && (
-              <form
-                onSubmit={handleImportYoutube}
-                className="bg-[#FAF5EB] border-2 border-[#3D352E] rounded-2xl p-3 sm:p-4 space-y-3"
-              >
+        <div className="space-y-5 sm:space-y-6">
+          {/* Collapsible Add Custom YouTube Form + Step-by-step Guide */}
+          {showAddForm && (
+            <form
+              onSubmit={handleImportYoutube}
+              className="bg-[#FFFDF9] border-2 border-[#382E2B] rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-[3px_4px_0px_#382E2B] space-y-3"
+            >
                 {/* Step-by-step user guide & dynamic video limit explanation */}
                 <div className="bg-white border-2 border-[#3D352E]/80 rounded-xl p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -983,18 +1078,106 @@ export function ShadowingTab({
                 )}
               </form>
             )}
+
+          {/* Featured Hero Video Billboard (Resumes in-progress YouTube clip or picks random spotlight) */}
+          {heroSelection?.clip && (
+            <ShadowingHeroBillboard
+              clip={heroSelection.clip}
+              channelName={getClipChannelName(heroSelection.clip)}
+              isResuming={heroSelection.isResuming}
+              progressInfo={heroSelection.info}
+              canShuffle={!heroSelection.isResuming && filteredClips.length > 1}
+              onPlayShadowing={(id) => handleOpenClip(id, 'shadowing')}
+              onPlayDictation={(id) => handleOpenClip(id, 'dictation')}
+              onShuffle={handleShuffleHero}
+            />
+          )}
+
+          {/* Slim Netflix-style Category & Channel Filter Strip */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 max-w-full">
+                {['all', 'custom'].map((srcKey) => (
+                  <button
+                    key={srcKey}
+                    type="button"
+                    onClick={() => {
+                      setSourceFilter(srcKey);
+                      setChannelFilter('all');
+                    }}
+                    className={`px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold border-2 transition-all cursor-pointer shrink-0 ${
+                      sourceFilter === srcKey
+                        ? 'bg-[#4D6B53] text-white border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B]'
+                        : 'bg-[#FFFDF9] text-[#554D42] border-[#E3D7C5] hover:border-[#382E2B]'
+                    }`}
+                  >
+                    {srcKey === 'all'
+                      ? `Tất cả (${allClips.length})`
+                      : isPremium
+                        ? `Cá nhân (${usedVideoCount} · ∞)`
+                        : `Cá nhân (${usedVideoCount}/${videoLimit})`}
+                  </button>
+                ))}
+
+                {availableChannels.length > 1 && (
+                  <>
+                    <span className="h-4 w-px bg-[#D8C8B4] mx-1 shrink-0" aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => setChannelFilter('all')}
+                      className={`px-2.5 py-1.5 rounded-full text-[11px] font-extrabold border-2 transition-all cursor-pointer shrink-0 ${
+                        channelFilter === 'all'
+                          ? 'bg-[#382E2B] text-white border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B]'
+                          : 'bg-[#FFFDF9] text-[#554D42] border-[#E3D7C5] hover:border-[#382E2B]'
+                      }`}
+                    >
+                      Tất cả kênh
+                    </button>
+                    {availableChannels.map((ch) => (
+                      <button
+                        key={ch.name}
+                        type="button"
+                        onClick={() => setChannelFilter(ch.name)}
+                        className={`px-2.5 py-1.5 rounded-full text-[11px] font-extrabold border-2 transition-all cursor-pointer shrink-0 ${
+                          channelFilter === ch.name
+                            ? 'bg-[#D95D39] text-white border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B]'
+                            : 'bg-[#FFFDF9] text-[#554D42] border-[#E3D7C5] hover:border-[#382E2B]'
+                        }`}
+                      >
+                        {ch.name} ({ch.count})
+                      </button>
+                    ))}
+                  </>
+                )}
+              </div>
+
+              {!showAddForm && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddForm(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-black text-[#6E6259] hover:text-[#D95D39] shrink-0 cursor-pointer transition-colors"
+                >
+                  <Info className="w-3.5 h-3.5 text-[#4D6B53] shrink-0" />
+                  <span>
+                    {isUserAuthenticated && !isPremium
+                      ? `Đã lưu ${usedVideoCount}/${videoLimit} video cá nhân · Hướng dẫn`
+                      : 'Hướng dẫn thêm video YouTube'}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* YouTube Thumbnail Video Cards Grid */}
+          {/* Horizontal Netflix-style Channel Swimlane Rows */}
           {filteredClips.length === 0 ? (
-            <div className="bg-[#fffcf7] border-2 border-dashed border-[#3D352E]/40 rounded-2xl p-6 text-center space-y-2.5">
+            <div className="bg-[#FFFDF9] border-2 border-dashed border-[#382E2B]/40 rounded-3xl p-8 text-center space-y-2.5">
               <Video className="w-8 h-8 text-[#4D6B53]/60 mx-auto" />
-              <p className="text-sm font-black text-[#2E2823]">
+              <p className="text-sm font-black text-[#382E2B]">
                 {sourceFilter === 'custom'
                   ? 'Bạn chưa thêm video YouTube cá nhân nào'
                   : 'Không có video nào ở mục này'}
               </p>
-              <p className="text-xs font-semibold text-[#68594D] max-w-md mx-auto">
+              <p className="text-xs font-semibold text-[#6E6259] max-w-md mx-auto">
                 {sourceFilter === 'custom'
                   ? `Mỗi tài khoản được thêm tối đa ${videoLimit} video YouTube có phụ đề tiếng Anh để luyện Shadowing & Dictation.`
                   : 'Hãy chuyển sang mục Tất cả hoặc thêm video YouTube của riêng bạn.'}
@@ -1003,7 +1186,7 @@ export function ShadowingTab({
                 <button
                   type="button"
                   onClick={() => setShowAddForm(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D96B43] hover:bg-[#C85A3F] text-white text-xs font-black border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D95D39] hover:bg-[#BF4D2C] text-white text-xs font-black border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Thêm video YouTube đầu tiên</span>
@@ -1011,7 +1194,19 @@ export function ShadowingTab({
               )}
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-6">
+              {sourceFilter === 'all' && channelFilter === 'all' && continueWatchingClips.length > 1 && (
+                <ChannelVideoRow
+                  key="__continue_watching__"
+                  channelName="Tiếp tục luyện tập"
+                  variant="resume"
+                  clips={continueWatchingClips}
+                  progress={progress}
+                  deletingClipId={deletingClipId}
+                  onSelectClip={(id) => handleOpenClip(id, 'shadowing')}
+                  onDeleteClip={handleDeletePersonalClip}
+                />
+              )}
               {channelGroups.map((group) => (
                 <ChannelVideoRow
                   key={group.name}
@@ -1019,7 +1214,7 @@ export function ShadowingTab({
                   clips={group.clips}
                   progress={progress}
                   deletingClipId={deletingClipId}
-                  onSelectClip={setSelectedClipId}
+                  onSelectClip={(id) => handleOpenClip(id, 'shadowing')}
                   onDeleteClip={handleDeletePersonalClip}
                 />
               ))}

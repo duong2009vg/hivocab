@@ -182,13 +182,17 @@ export function PageBilingualReading({ onReadingModeChange }) {
   const handleOpenNewsFromHub = useCallback(
     (article) => {
       if (!article?.id) return;
-      const list = hub.filteredNewsArticles?.length > 0 ? hub.filteredNewsArticles : hub.newsArticles;
+      const sameBookArticles =
+        hub.filteredNewsArticles?.length > 0
+          ? hub.filteredNewsArticles
+          : hub.newsArticles.filter((a) => a.categoryId === article.categoryId);
+      const bookTitle = article.topicLabel || article.topicName || 'Báo Song Ngữ';
       const newsTests = [];
-      for (let i = 0; i < list.length; i += 20) {
-        const chunk = list.slice(i, i + 20);
+      for (let i = 0; i < sameBookArticles.length; i += 20) {
+        const chunk = sameBookArticles.slice(i, i + 20);
         newsTests.push({
-          id: `news-group-${i}`,
-          name: `Bài báo ${chunk[0]?.index || i + 1} – ${chunk[chunk.length - 1]?.index || i + chunk.length}`,
+          id: `news-group-${article.categoryId || 'book'}-${i}`,
+          name: `${bookTitle} (${i + 1} – ${i + chunk.length})`,
           passages: chunk,
         });
       }
@@ -196,9 +200,9 @@ export function PageBilingualReading({ onReadingModeChange }) {
       if (typeof window !== 'undefined') {
         window._bilingualEntryOrigin = 'hub';
         window._currentTopicId = null;
-        window._currentTopicName = article.topicName || 'Báo Song Ngữ Chọn Lọc';
+        window._currentTopicName = bookTitle;
         window._currentTestId = null;
-        window._currentTestName = article.topicLabel || 'Báo Song Ngữ';
+        window._currentTestName = bookTitle;
         window._currentPassageId = article.id;
         window._currentPassageIsPro = false;
         window._camHierarchy = { tests: newsTests };
@@ -207,9 +211,9 @@ export function PageBilingualReading({ onReadingModeChange }) {
       saveLastBilingualReading({
         passageId: article.id,
         topicId: null,
-        topicName: article.topicName || 'Báo Song Ngữ Chọn Lọc',
+        topicName: bookTitle,
         testId: null,
-        testName: article.topicLabel || 'Báo Song Ngữ',
+        testName: bookTitle,
         passageNumber: article.index,
         title: article.title,
         titleVi: article.titleVi || null,

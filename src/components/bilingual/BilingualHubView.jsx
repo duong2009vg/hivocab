@@ -1,14 +1,12 @@
 // src/components/bilingual/BilingualHubView.jsx
-// Thư viện Đọc Song Ngữ 2 Tầng - Thiết kế Kệ Sách Cổ Kính & Bìa Sách Bìa Cứng (Cozy Crayon)
+// Thư viện Đọc Song Ngữ tối giản - Các cuốn sách đứng gọn trên đường kẻ kệ sách (Cozy Crayon)
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import {
   Search,
   BookOpen,
   PenTool,
   Lock,
-  Sparkles,
   FileText,
-  Play,
   AlertTriangle,
   X,
   ChevronLeft,
@@ -138,113 +136,105 @@ function getPassagePreview(contentEn) {
   return cleaned.length > 160 ? `${cleaned.slice(0, 160).trim()}...` : cleaned;
 }
 
-// Kệ sách gỗ cổ điển cho từng tầng
-function WoodenShelfTier({
-  plaqueLabel,
-  badgeText,
-  rightAction,
-  booksLoading,
-  children,
-}) {
+// Hàng sách tối giản: chỉ giữ các cuốn sách đứng trực tiếp trên đường kẻ kệ
+function MinimalBookShelf({ ariaLabel, booksLoading, children }) {
   const shelfScrollRef = useRef(null);
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(false);
+
+  const checkOverflow = useCallback(() => {
+    const el = shelfScrollRef.current;
+    if (!el) return;
+    const hasOverflow = el.scrollWidth > el.clientWidth + 4;
+    if (!hasOverflow) {
+      setCanLeft(false);
+      setCanRight(false);
+      return;
+    }
+    setCanLeft(el.scrollLeft > 4);
+    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    checkOverflow();
+    const el = shelfScrollRef.current;
+    if (!el) return;
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(checkOverflow);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', checkOverflow);
+    const t = setTimeout(checkOverflow, 150);
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', checkOverflow);
+      clearTimeout(t);
+    };
+  }, [checkOverflow, children, booksLoading]);
 
   const handleScrollShelf = (dir) => {
     if (!shelfScrollRef.current) return;
-    shelfScrollRef.current.scrollBy({ left: dir * 340, behavior: 'smooth' });
+    shelfScrollRef.current.scrollBy({ left: dir * 360, behavior: 'smooth' });
   };
 
   return (
-    <section className="rounded-2xl overflow-hidden border-[3px] border-[#3D352E] shadow-[5px_6px_0px_#3D352E] bg-[#382010]">
-      {/* 1. Wooden Top Beam + Brass Plaque */}
-      <div className="antique-folder-beam px-3.5 sm:px-6 py-2.5 border-b-[3px] border-[#3D352E] flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="brass-plaque px-3 sm:px-3.5 py-1.5 rounded-lg border-2 border-[#3D352E] flex items-center gap-2 min-w-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#3D352E] shrink-0" />
-            <span className="font-display font-extrabold text-xs sm:text-sm text-[#302A24] tracking-wide truncate">
-              {plaqueLabel}
-            </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#3D352E] shrink-0" />
-          </div>
-          {badgeText && (
-            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-[#241308]/75 border border-[#E6C98A]/40 text-[11px] font-black text-[#FEF3C7] shrink-0">
-              {badgeText}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="hidden sm:flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => handleScrollShelf(-1)}
-              title="Kéo kệ sang trái"
-              aria-label="Kéo kệ sang trái"
-              className="w-8 h-8 rounded-lg bg-[#FAF5EB] hover:bg-[#FEF3C7] text-[#302A24] border-2 border-[#3D352E] cursor-pointer flex items-center justify-center active:scale-[0.96]"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => handleScrollShelf(1)}
-              title="Kéo kệ sang phải"
-              aria-label="Kéo kệ sang phải"
-              className="w-8 h-8 rounded-lg bg-[#FAF5EB] hover:bg-[#FEF3C7] text-[#302A24] border-2 border-[#3D352E] cursor-pointer flex items-center justify-center active:scale-[0.96]"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-          {rightAction}
-        </div>
-      </div>
-
-      {/* 2. Recessed Wooden Cavity with Books */}
-      <div className="flex items-stretch">
-        <div className="w-3 sm:w-5 antique-pilaster antique-pilaster-flute border-r-[3px] border-[#3D352E] shrink-0" />
-
-        <div
-          ref={shelfScrollRef}
-          className="flex-1 min-w-0 antique-recess-cavity px-3.5 sm:px-6 pb-4 relative overflow-x-auto shelf-scrollbar"
+    <section aria-label={ariaLabel} className="relative">
+      {canLeft && (
+        <button
+          type="button"
+          onClick={() => handleScrollShelf(-1)}
+          title="Lướt sang trái"
+          aria-label="Lướt sang trái"
+          className="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-[#FFFDF9] hover:bg-[#FEF3C7] text-[#382E2B] border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] active:translate-y-0.5 transition-all absolute left-0 top-1/2 -translate-y-1/2 -translate-x-2 z-30 cursor-pointer"
         >
-          {/* Top cabinet brass accent */}
-          <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2">
-            <div className="w-16 h-1.5 bg-[#D4AF37]/80 border-x border-b border-[#3D352E] rounded-b-full shadow-[0_4px_14px_rgba(244,180,26,0.65)]" />
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+      )}
+
+      {canRight && (
+        <button
+          type="button"
+          onClick={() => handleScrollShelf(1)}
+          title="Lướt sang phải"
+          aria-label="Lướt sang phải"
+          className="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-[#FFFDF9] hover:bg-[#FEF3C7] text-[#382E2B] border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] active:translate-y-0.5 transition-all absolute right-0 top-1/2 -translate-y-1/2 translate-x-2 z-30 cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      )}
+
+      <div
+        ref={shelfScrollRef}
+        onScroll={checkOverflow}
+        className="w-full overflow-x-auto no-scrollbar px-1 sm:px-2"
+      >
+        {booksLoading ? (
+          <div className="flex items-end gap-3.5 sm:gap-4 pt-6 min-h-[230px]">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div
+                key={i}
+                className="w-[154px] sm:w-[168px] h-[208px] rounded-tr-xl rounded-tl-[3px] bg-[#E8DEC9]/70 border-2 border-[#382E2B]/20 animate-pulse shrink-0"
+              />
+            ))}
           </div>
-
-          {booksLoading ? (
-            <div className="flex items-end gap-3.5 min-h-[214px]">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div
-                  key={i}
-                  className="w-[152px] sm:w-[164px] h-[206px] rounded-r-xl rounded-l-sm bg-white/10 border-2 border-[#E6C98A]/30 animate-pulse shrink-0"
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="flex items-end gap-3.5 sm:gap-4 min-w-max min-h-[214px] relative z-10 pt-1">
-              {/* Left Wooden Bookend */}
-              <div className="hidden sm:flex flex-col items-center justify-end select-none shrink-0">
-                <div className="w-5 h-12 rounded-t-lg bg-[#5B371E] border-2 border-[#3D352E] shadow-md" />
-                <div className="w-7 h-2 bg-[#D4AF37] border border-[#3D352E]" />
-              </div>
-
-              {children}
-            </div>
-          )}
-        </div>
-
-        <div className="w-3 sm:w-5 antique-pilaster antique-pilaster-flute border-l-[3px] border-[#3D352E] shrink-0" />
+        ) : (
+          <div className="flex items-end gap-3.5 sm:gap-4 min-w-max pt-6 pb-0 min-h-[230px]">
+            {children}
+          </div>
+        )}
       </div>
 
-      {/* 3. Wooden Shelf Plank Base */}
-      <div>
-        <div className="h-2.5 w-full antique-shelf-top-plane border-t-2 border-[#241308]" />
-        <div className="antique-shelf-front-plank h-5 border-t border-[#3D352E]" />
+      {/* Đường kẻ kệ sách đỡ trực tiếp dưới chân các cuốn sách */}
+      <div aria-hidden="true" className="w-full">
+        <div className="w-full h-[3.5px] bg-[#382E2B] rounded-full" />
+        <div className="mx-2 h-[5px] bg-[#DFD2BD] rounded-b-full" />
       </div>
     </section>
   );
 }
 
-// Bìa sách cứng chuẩn phong cách Lộ trình & Chủ đề HiVocab
+// Bìa sách cứng đứng gọn trên đường kẻ kệ
 function HardcoverBookTile({
   code,
   topRightBadge,
@@ -270,7 +260,7 @@ function HardcoverBookTile({
           onClick();
         }
       }}
-      className="book-cover-item group relative w-[154px] sm:w-[168px] min-h-[208px] rounded-r-xl rounded-l-sm border-[2.5px] border-[#3D352E] shadow-[4px_4px_0px_#1A0E06] hover:shadow-[6px_6px_0px_#1A0E06] cursor-pointer flex flex-col justify-between p-2.5 sm:p-3 text-[#FAF5EB] select-none shrink-0"
+      className="book-cover-item group relative w-[154px] sm:w-[168px] min-h-[208px] rounded-tr-xl rounded-br-[3px] rounded-tl-[3px] rounded-bl-[2px] border-2 border-b-0 border-[#382E2B] shadow-[3px_0px_0px_#382E2B] hover:shadow-[5px_4px_0px_#382E2B] cursor-pointer flex flex-col justify-between p-2.5 sm:p-3 text-[#FAF5EB] select-none shrink-0"
       style={{
         background: `linear-gradient(155deg, ${cover}, ${coverDark})`,
       }}
@@ -353,28 +343,26 @@ export function BilingualHubView({
   filterMode,
   onFilterModeChange,
   bookStats,
-  lastReading,
-  onResumeLastReading,
   onOpenPassage,
   onOpenProModal,
   // Tier 2 News
   newsCategories = [],
   newsArticles = [],
   newsLoading = false,
-  selectedNewsCategory = 'all',
-  onSelectNewsCategory,
+  selectedNewsCategory = null,
   newsSearchQuery = '',
   onNewsSearchChange,
   filteredNewsArticles = [],
   newsCategoryCounts = {},
   onOpenNewsArticle,
 }) {
+  const newsBooks = newsCategories.filter((c) => c && c.id && c.id !== 'all');
   const activeNewsCategoryMeta =
-    newsCategories.find((c) => c.id === selectedNewsCategory) ||
-    newsCategories[0] || {
-      id: 'all',
-      name: 'Tuyển Tập Bài Báo Song Ngữ',
-      subtitle: 'Tổng hợp trọn bộ báo song ngữ Anh–Việt',
+    newsBooks.find((c) => c.id === selectedNewsCategory) ||
+    newsBooks[0] || {
+      id: 'edu',
+      name: 'Báo Song Ngữ',
+      subtitle: 'Tuyển tập bài báo song ngữ Anh–Việt',
       cover: '#3A5A40',
       coverDark: '#233A28',
       accentColor: '#F6E2A5',
@@ -385,67 +373,15 @@ export function BilingualHubView({
       id="page-bilingual-reading"
       className="page active min-h-screen bg-[#FAF5EB] font-sans antialiased text-[#382E2B] lg:pl-[var(--sidebar-w,244px)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-12"
     >
-      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9 space-y-6">
         {activeShelf === 'home' ? (
           /* ========================================================================= */
-          /* MÀN HÌNH CHÍNH: KỆ SÁCH ĐỌC SONG NGỮ 2 TẦNG                               */
+          /* MÀN HÌNH CHÍNH: CHỈ GIỮ CÁC CUỐN SÁCH ĐỨNG TRÊN ĐƯỜNG KẺ KỆ              */
           /* ========================================================================= */
-          <div className="space-y-6 animate-fadeIn">
-            {/* Compact Top Stats Strip (same style as PageExercises) */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b-2 border-[#3D352E]">
-              <div className="inline-flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]">
-                <span className="text-xs font-black px-2.5 py-1 rounded-xl bg-[#FEF3C7] text-[#302A24]">
-                  Tầng 1: {books.length || 10} Tập Vol IELTS
-                </span>
-                <span className="text-xs font-black px-2.5 py-1 rounded-xl bg-[#EAF5E4] text-[#4D6B53]">
-                  Tầng 2: {newsArticles.length || 112} Bài Báo Song Ngữ
-                </span>
-              </div>
-            </div>
-
-            {/* Recently Read Resume Card */}
-            {lastReading?.passageId && (
-              <section className="bg-[#FFFDF9] rounded-3xl p-4 sm:p-5 border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-[#D96B43]">
-                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                      <span>Vừa đọc gần đây</span>
-                    </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAF3E7] border border-[#3D352E]/30 text-[#5C5248]">
-                      {lastReading.isNewsArticle
-                        ? lastReading.topicName || 'Báo Song Ngữ'
-                        : getVolBookMeta(lastReading.topicName).titleVi}
-                    </span>
-                  </div>
-                  <h2 className="font-['Playfair_Display',serif] font-bold text-base sm:text-lg text-[#302A24] truncate">
-                    {lastReading.titleVi || lastReading.title}
-                  </h2>
-                  {lastReading.titleVi && (
-                    <p className="text-xs font-bold text-[#5C5248] truncate">{lastReading.title}</p>
-                  )}
-                  <p className="text-xs font-semibold text-[#786F66] truncate">
-                    {lastReading.isNewsArticle
-                      ? `${lastReading.testName || 'Báo Song Ngữ'} · Bài số ${lastReading.passageNumber || ''}`
-                      : `${lastReading.testName || 'Test'} · Passage ${lastReading.passageNumber || ''}`}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={onResumeLastReading}
-                  className="w-full sm:w-auto shrink-0 py-2.5 px-5 rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white font-['Comfortaa',sans-serif] font-bold text-xs border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current shrink-0" />
-                  <span>Đọc tiếp bài này</span>
-                </button>
-              </section>
-            )}
-
-            {/* TẦNG 1: BỘ ĐỀ READING IELTS VOL 1 - VOL 10 */}
-            <WoodenShelfTier
-              plaqueLabel="Tầng 1 · Bộ Sách Đề Reading IELTS (Vol 1 – Vol 10)"
-              badgeText={`${books.length || 10} tập sách`}
+          <div className="space-y-10 sm:space-y-12 animate-fadeIn">
+            {/* HÀNG 1: CÁC CUỐN SÁCH IELTS READING (VOL 1 – VOL 10) */}
+            <MinimalBookShelf
+              ariaLabel="Bộ sách Đề Reading IELTS"
               booksLoading={booksLoading && books.length === 0}
             >
               {books.map((book, idx) => {
@@ -468,32 +404,20 @@ export function BilingualHubView({
                   />
                 );
               })}
-            </WoodenShelfTier>
+            </MinimalBookShelf>
 
-            {/* TẦNG 2: BÀI BÁO SONG NGỮ (NGUỒN CEP / PTE HELPER) */}
-            <WoodenShelfTier
-              plaqueLabel="Tầng 2 · Tuyển Tập Bài Báo Song Ngữ Anh–Việt"
-              badgeText={`${newsArticles.length || 112} bài báo`}
+            {/* HÀNG 2: CÁC CUỐN SÁCH BÁO SONG NGỮ PHÂN LOẠI THEO CHUYÊN MỤC */}
+            <MinimalBookShelf
+              ariaLabel="Tuyển tập sách Báo Song Ngữ"
               booksLoading={newsLoading && newsArticles.length === 0}
-              rightAction={
-                <button
-                  type="button"
-                  onClick={() => onOpenNewsShelf('all')}
-                  className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#382010]/85 hover:bg-[#241308] text-[#FAF5EB] border border-[#D4AF37]/50 text-[11px] sm:text-xs font-bold cursor-pointer flex items-center gap-1 transition-all shrink-0 active:scale-[0.98]"
-                >
-                  <span>Mở tất cả bài báo</span>
-                  <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                </button>
-              }
             >
-              {newsCategories.map((cat) => {
+              {newsBooks.map((cat) => {
                 const count = newsCategoryCounts[cat.id] || 0;
                 return (
                   <HardcoverBookTile
                     key={cat.id}
-                    code={cat.id === 'all' ? 'TRỌN BỘ' : 'CHỦ ĐỀ'}
+                    code="BÁO SONG NGỮ"
                     topRightBadge={`${count} BÀI`}
-                    titleSecondary={cat.id === 'all' ? 'Báo Song Ngữ' : 'Chuyên mục'}
                     titlePrimary={cat.name}
                     subtitle={cat.subtitle}
                     footerLeft="Miễn phí"
@@ -504,7 +428,7 @@ export function BilingualHubView({
                   />
                 );
               })}
-            </WoodenShelfTier>
+            </MinimalBookShelf>
           </div>
         ) : activeShelf === 'vol' ? (
           /* ========================================================================= */
@@ -817,7 +741,7 @@ export function BilingualHubView({
           </div>
         ) : (
           /* ========================================================================= */
-          /* TẦNG 2 CHI TIẾT: TUYỂN TẬP BÀI BÁO SONG NGỮ (GIAO DIỆN HIVOCAB)          */
+          /* THƯ MỤC CUỐN SÁCH BÁO SONG NGỮ ĐANG MỞ (CHỈ CÁC BÀI THUỘC CUỐN NÀY)      */
           /* ========================================================================= */
           <div className="space-y-5 animate-fadeIn">
             <div
@@ -838,7 +762,7 @@ export function BilingualHubView({
 
                 <div className="min-w-0">
                   <div className="text-[10px] font-black tracking-widest text-[#F4D98A] uppercase truncate">
-                    TẦNG 2 · BÀI BÁO SONG NGỮ ANH–VIỆT
+                    BÁO SONG NGỮ · THƯ MỤC SÁCH
                   </div>
                   <h2 className="font-heading font-black text-base sm:text-lg leading-tight truncate">
                     {activeNewsCategoryMeta.name}
@@ -857,15 +781,15 @@ export function BilingualHubView({
               </div>
             </div>
 
-            {/* Search + News Category Filter Pills */}
-            <section className="bg-[#FFFDF9] rounded-3xl p-4 border-2 border-[#3D352E] shadow-[3px_3px_0px_#3D352E] space-y-3">
+            {/* Search scoped to this book folder */}
+            <section className="bg-[#FFFDF9] rounded-3xl p-4 border-2 border-[#3D352E] shadow-[3px_3px_0px_#3D352E]">
               <div className="relative w-full">
                 <Search className="w-4 h-4 text-[#786F66] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={newsSearchQuery}
                   onChange={(e) => onNewsSearchChange(e.target.value)}
-                  placeholder="Tìm bài báo song ngữ theo tiêu đề tiếng Việt hoặc tiếng Anh..."
+                  placeholder={`Tìm bài báo trong "${activeNewsCategoryMeta.name}"...`}
                   className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-[#FAF5EB] border-2 border-[#3D352E]/60 focus:border-[#3D352E] focus:outline-none text-xs sm:text-sm font-bold text-[#302A24] placeholder:text-[#8E8377]"
                 />
                 {newsSearchQuery && (
@@ -879,33 +803,6 @@ export function BilingualHubView({
                   </button>
                 )}
               </div>
-
-              {newsCategories.length > 0 && (
-                <ScrollablePillStrip
-                  className="gap-1.5 pt-0.5 pb-0.5"
-                  fadeBgColor="#FFFDF9"
-                  ariaLabel="Chuyên mục bài báo song ngữ"
-                >
-                  {newsCategories.map((cat) => {
-                    const count = newsCategoryCounts[cat.id] || 0;
-                    const isActive = selectedNewsCategory === cat.id;
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => onSelectNewsCategory(cat.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 border transition-all cursor-pointer ${
-                          isActive
-                            ? 'bg-[#382E2B] text-white border-[#382E2B]'
-                            : 'bg-white text-[#6E6359] border-[#E2D8C5] hover:border-[#3D352E]'
-                        }`}
-                      >
-                        {cat.name} ({count})
-                      </button>
-                    );
-                  })}
-                </ScrollablePillStrip>
-              )}
             </section>
 
             {/* Articles Grid */}
@@ -916,7 +813,7 @@ export function BilingualHubView({
                   Không tìm thấy bài báo phù hợp
                 </h3>
                 <p className="text-xs font-semibold text-[#786F66]">
-                  Thử đổi từ khóa tìm kiếm hoặc chọn chuyên mục khác nhé.
+                  Thử đổi từ khóa tìm kiếm hoặc quay lại kệ sách để chọn cuốn khác nhé.
                 </p>
               </div>
             ) : (
@@ -935,7 +832,7 @@ export function BilingualHubView({
                             className={`px-3 py-1 text-xs font-['Comfortaa',sans-serif] font-bold text-[#302A24] ${colorTheme.badgeBg} rounded-xl border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] flex items-center gap-1.5`}
                           >
                             <Newspaper className="w-3.5 h-3.5 text-[#302A24] shrink-0" />
-                            <span>Bài #{article.index}</span>
+                            <span>Bài #{idx + 1}</span>
                           </span>
                           <span className="px-2.5 py-0.5 text-[11px] font-bold rounded-full border bg-[#EAF5E4] text-[#4D6B53] border-[#8FB383] shrink-0">
                             {article.topicLabel}

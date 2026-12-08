@@ -711,7 +711,7 @@ export async function translateShadowingTexts(texts = []) {
 
 export function loadStudioProgress() {
   if (typeof window === 'undefined') {
-    return { dictation: {}, pronunciation: {}, shadowingChecked: {} };
+    return { dictation: {}, pronunciation: {}, shadowingChecked: {}, shadowingWatched: {} };
   }
   try {
     const parsed = JSON.parse(window.localStorage.getItem(STUDIO_PROGRESS_KEY) || '{}');
@@ -720,9 +720,11 @@ export function loadStudioProgress() {
       pronunciation: parsed?.pronunciation && typeof parsed.pronunciation === 'object' ? parsed.pronunciation : {},
       shadowingChecked:
         parsed?.shadowingChecked && typeof parsed.shadowingChecked === 'object' ? parsed.shadowingChecked : {},
+      shadowingWatched:
+        parsed?.shadowingWatched && typeof parsed.shadowingWatched === 'object' ? parsed.shadowingWatched : {},
     };
   } catch (_) {
-    return { dictation: {}, pronunciation: {}, shadowingChecked: {} };
+    return { dictation: {}, pronunciation: {}, shadowingChecked: {}, shadowingWatched: {} };
   }
 }
 
@@ -758,8 +760,65 @@ export function saveShadowingCueScore(clipId, cueIndex, score) {
   const current = loadStudioProgress();
   if (!current.shadowingChecked[clipId]) current.shadowingChecked[clipId] = {};
   const prev = current.shadowingChecked[clipId][String(cueIndex)];
+  let changed = false;
   if (typeof prev !== 'number' || score > prev) {
     current.shadowingChecked[clipId][String(cueIndex)] = score;
+    changed = true;
+  }
+  const prevWatch = current.shadowingWatched[clipId] || {};
+  current.shadowingWatched[clipId] = {
+    ...prevWatch,
+    cueIndex: Math.max(0, Number(cueIndex) || 0),
+    updatedAt: Date.now(),
+  };
+  changed = true;
+  if (changed) {
+    persistStudioProgress(current);
+  }
+  return current;
+}
+
+export function saveShadowingWatchProgress(clipId, patch = {}) {
+  if (!clipId) return loadStudioProgress();
+  const current = loadStudioProgress();
+  const prev = current.shadowingWatched[clipId] || {};
+  const nextCueIndex =
+    Number.isFinite(Number(patch.cueIndex)) && Number(patch.cueIndex) >= 0
+      ? Math.floor(Number(patch.cueIndex))
+      : Number(prev.cueIndex || 0);
+  const nextTotalCues =
+    Number.isFinite(Number(patch.totalCues)) && Number(patch.totalCues) > 0
+      ? Math.floor(Number(patch.totalCues))
+      : Number(prev.totalCues || 0);
+  const nextTime =
+    Number.isFinite(Number(patch.currentTime)) && Number(patch.currentTime) >= 0
+      ? Math.round(Number(patch.currentTime) * 10) / 10
+      : Number(prev.currentTime || 0);
+
+  current.shadowingWatched[clipId] = {
+    cueIndex: nextCueIndex,
+    totalCues: nextTotalCues,
+    currentTime: nextTime,
+    completed: typeof patch.completed === 'boolean' ? patch.completed : Boolean(prev.completed),
+    updatedAt: Number(patch.updatedAt) || Date.now(),
+  };
+  persistStudioProgress(current);
+  return current;
+}
+
+export function removeShadowingWatchProgress(clipId) {
+  if (!clipId) return loadStudioProgress();
+  const current = loadStudioProgress();
+  let changed = false;
+  if (current.shadowingWatched && clipId in current.shadowingWatched) {
+    delete current.shadowingWatched[clipId];
+    changed = true;
+  }
+  if (current.shadowingChecked && clipId in current.shadowingChecked) {
+    delete current.shadowingChecked[clipId];
+    changed = true;
+  }
+  if (changed) {
     persistStudioProgress(current);
   }
   return current;
