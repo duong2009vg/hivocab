@@ -5,6 +5,20 @@ import { supabase } from '../../../lib/supabaseClient.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { getPlanDisplayName } from '../../../config/plans.js';
 
+const GIFT_PAYMENT_METHODS = new Set([
+  'MANUAL_GIFT',
+  'MANUAL_GIFT_BULK',
+  'TELEGRAM_ADMIN_GIFT',
+  'PROMO_SOCIAL_CLAIM',
+  'ADMIN_BULK_GRANT',
+]);
+
+function isGiftOrder(order) {
+  if (!order) return false;
+  if (GIFT_PAYMENT_METHODS.has(order.payment_method)) return true;
+  return order.status === 'PAID' && Number(order.amount) === 0;
+}
+
 export function AdminOrdersTab({ orders = [], onRefresh }) {
   const { showToast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
@@ -42,9 +56,9 @@ export function AdminOrdersTab({ orders = [], onRefresh }) {
         planIdLower.includes(searchTerm.toLowerCase().trim());
 
       let matchStatus = true;
-      if (statusFilter === 'PAID') matchStatus = o.status === 'PAID' && o.payment_method !== 'MANUAL_GIFT';
+      if (statusFilter === 'PAID') matchStatus = o.status === 'PAID' && !isGiftOrder(o);
       else if (statusFilter === 'PENDING') matchStatus = o.status === 'PENDING';
-      else if (statusFilter === 'MANUAL_GIFT') matchStatus = o.payment_method === 'MANUAL_GIFT';
+      else if (statusFilter === 'MANUAL_GIFT') matchStatus = isGiftOrder(o);
 
       let matchTier = true;
       if (tierFilter === 'PREMIUM') matchTier = planIdLower.startsWith('premium');
@@ -282,7 +296,7 @@ export function AdminOrdersTab({ orders = [], onRefresh }) {
               ) : (
                 filteredOrders.map((order) => {
                   const isPaid = order.status === 'PAID';
-                  const isGift = order.payment_method === 'MANUAL_GIFT';
+                  const isGift = isGiftOrder(order);
                   const isPremiumOrder = String(order.plan_id || '').toLowerCase().startsWith('premium');
 
                   return (

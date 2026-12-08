@@ -42,6 +42,24 @@ const TAB_TITLES = {
   system: 'Sức khỏe & Kiến trúc Hệ thống',
 };
 
+async function fetchAllTableRows(table, selectCols, maxRows = 5000) {
+  const rows = [];
+  const pageSize = 1000;
+  for (let from = 0; from < maxRows; from += pageSize) {
+    const to = from + pageSize - 1;
+    const { data, error } = await supabase
+      .from(table)
+      .select(selectCols)
+      .order('created_at', { ascending: false })
+      .range(from, to);
+    if (error) throw error;
+    if (!Array.isArray(data) || data.length === 0) break;
+    rows.push(...data);
+    if (data.length < pageSize) break;
+  }
+  return rows;
+}
+
 export function PageAdmin() {
   const [activeTab, setActiveTab] = useState('overview');
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -60,7 +78,9 @@ export function PageAdmin() {
   const loadAllAdminData = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      await supabase.rpc('sync_expired_subscriptions').catch(() => {});
+      try {
+        await supabase.rpc('sync_expired_subscriptions');
+      } catch (_) {}
       const [
         profRes,
         orderRes,
@@ -71,16 +91,14 @@ export function PageAdmin() {
         answerReportCountRes,
         sysErrorCountRes,
       ] = await Promise.allSettled([
-        supabase
-          .from('profiles')
-          .select('id, email, full_name, role, tier, subscription_plan, subscription_status, subscription_started_at, subscription_expires_at, created_at')
-          .order('created_at', { ascending: false })
-          .limit(250),
-        supabase
-          .from('orders')
-          .select('id, order_code, user_id, user_email, plan_id, amount, status, created_at, paid_at')
-          .order('created_at', { ascending: false })
-          .limit(250),
+        fetchAllTableRows(
+          'profiles',
+          'id, email, full_name, role, tier, subscription_plan, subscription_status, subscription_started_at, subscription_expires_at, created_at'
+        ),
+        fetchAllTableRows(
+          'orders',
+          'id, order_code, user_id, user_email, plan_id, amount, status, payment_method, payment_time, created_at, paid_at'
+        ),
         supabase.from('thpt_exams').select('id', { count: 'exact', head: true }),
         supabase.from('passages').select('id', { count: 'exact', head: true }),
         supabase.from('topics').select('word_count'),
@@ -89,11 +107,11 @@ export function PageAdmin() {
         supabase.from('system_error_logs').select('id', { count: 'exact', head: true }),
       ]);
 
-      if (profRes.status === 'fulfilled' && !profRes.value.error && profRes.value.data) {
-        setProfiles(profRes.value.data);
+      if (profRes.status === 'fulfilled' && Array.isArray(profRes.value)) {
+        setProfiles(profRes.value);
       }
-      if (orderRes.status === 'fulfilled' && !orderRes.value.error && orderRes.value.data) {
-        setOrders(orderRes.value.data);
+      if (orderRes.status === 'fulfilled' && Array.isArray(orderRes.value)) {
+        setOrders(orderRes.value);
       }
       const readCount = (result) => (
         result.status === 'fulfilled' && !result.value.error
