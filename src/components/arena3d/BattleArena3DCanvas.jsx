@@ -741,8 +741,9 @@ export default function BattleArena3DCanvas({
   useEffect(() => {
     const s = stateRef.current;
     if (!s.scene || previewMode || lobbyMode || !p2Id) return;
-    s.p2.restX = P2_REST_X;
-    if (!s.p2.currentStep && !s.p2.queue.length) s.p2.x = P2_REST_X;
+    const bx = getBattleRestX(s.camera);
+    s.p2.restX = bx;
+    if (!s.p2.currentStep && !s.p2.queue.length) s.p2.x = bx;
     mountFighter('p2', p2Id);
   }, [p2Id, previewMode, lobbyMode]);
 

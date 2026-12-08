@@ -73,8 +73,8 @@ export function BattleWaitingView({ arena, user, selectedCharacter, selectedStag
           </CrayonChip>
         </div>
 
-        {/* 1v1 Challenger Preview */}
-        <div className="relative rounded-2xl border-2 border-[#3D352E] overflow-hidden p-4 flex items-center justify-around gap-3 bg-[#EFE7DA]">
+        {/* 1v1 Challenger Preview — Symmetrical Grid with Fixed Square Portraits */}
+        <div className="relative rounded-2xl border-2 border-[#3D352E] overflow-hidden px-3 py-4 sm:p-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4 bg-[#EFE7DA]">
           <img
             src={stage.bgUrl}
             alt=""
@@ -82,31 +82,31 @@ export function BattleWaitingView({ arena, user, selectedCharacter, selectedStag
             crossOrigin="anonymous"
             className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
           />
-          <div className="absolute inset-0 bg-[#FAF5EB]/60 pointer-events-none" />
+          <div className="absolute inset-0 bg-[#FAF5EB]/65 pointer-events-none" />
 
-          <div className="relative z-10 flex flex-col items-center gap-1.5">
-            <CrayonChip tone="primary" active className="text-[10px] py-0.5 px-2.5">
+          <div className="relative z-10 flex flex-col items-center gap-1.5 min-w-0">
+            <CrayonChip tone="primary" active className="text-[10px] py-0.5 px-2.5 whitespace-nowrap">
               P1 Sẵn sàng
             </CrayonChip>
-            <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] overflow-hidden">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 aspect-square rounded-2xl bg-white border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] overflow-hidden">
               <BvnFaceImg characterId={myChar.id} variant="big" className="w-full h-full object-cover" />
             </div>
-            <span className="text-xs font-black text-[#3D352E]">{myChar.shortName}</span>
+            <span className="text-xs font-black text-[#3D352E] truncate max-w-full">{myChar.shortName}</span>
           </div>
 
-          <div className="relative z-10 flex flex-col items-center">
-            <span className="font-crayon text-2xl font-extrabold text-[#DE5D53]">VS</span>
-            <span className="text-[10.5px] font-extrabold text-[#5E5147] animate-pulse mt-1">Đang ghép...</span>
+          <div className="relative z-10 flex flex-col items-center px-1 shrink-0">
+            <span className="font-crayon text-2xl sm:text-3xl font-extrabold text-[#DE5D53] leading-none">VS</span>
+            <span className="text-[10px] font-extrabold text-[#5E5147] animate-pulse mt-1 whitespace-nowrap">Đang ghép...</span>
           </div>
 
-          <div className="relative z-10 flex flex-col items-center gap-1.5">
-            <CrayonChip tone="neutral" className="text-[10px] py-0.5 px-2.5">
+          <div className="relative z-10 flex flex-col items-center gap-1.5 min-w-0">
+            <CrayonChip tone="neutral" className="text-[10px] py-0.5 px-2.5 whitespace-nowrap">
               Đối thủ
             </CrayonChip>
-            <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-white/90 border-2 border-dashed border-[#3D352E]/60 flex items-center justify-center">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 aspect-square rounded-2xl bg-white/90 border-2 border-dashed border-[#3D352E]/60 flex items-center justify-center">
               <span className="font-crayon text-3xl font-extrabold text-[#ECA43B] animate-pulse">?</span>
             </div>
-            <span className="text-xs font-bold text-[#6E6259]">Đang tìm...</span>
+            <span className="text-xs font-bold text-[#6E6259] truncate max-w-full">Đang tìm...</span>
           </div>
         </div>
 
@@ -155,16 +155,16 @@ export function BattleWaitingView({ arena, user, selectedCharacter, selectedStag
           variant={arena.botReadyOffer ? 'secondary' : 'outline'}
           size="md"
           onClick={arena.requestBotNow}
-          className="w-full"
+          className="w-full !whitespace-normal text-center leading-snug px-3.5 py-2.5"
         >
           <BvnFaceImg
             characterId={getOpponentCharacter(myChar.id, true).id}
             variant="bar"
-            size={24}
-            className="rounded-md border border-[#3D352E]"
+            size={22}
+            className="rounded-md border border-[#3D352E] shrink-0"
           />
-          <span>
-            {arena.botReadyOffer ? 'Đấu ngay với Bot Churbito EX!' : 'Không muốn đợi? Đấu ngay với Bot Churbito'}
+          <span className="text-xs sm:text-sm">
+            {arena.botReadyOffer ? 'Đấu ngay với Bot Churbito EX!' : 'Đấu ngay với Bot Churbito'}
           </span>
         </CrayonButton>
       </CrayonCard>

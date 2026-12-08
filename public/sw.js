@@ -1,5 +1,5 @@
 // HiVocab Service Worker — PWA Cache Engine
-const CACHE_NAME = 'hivocab-shell-v48';
+const CACHE_NAME = 'hivocab-shell-v49';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',

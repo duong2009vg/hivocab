@@ -6,7 +6,7 @@
 //   * ALWAYS 2x2 answer grid on BOTH mobile & desktop so mobile never stacks >50% screen height
 //   * Full text wrapping (zero truncation) + compact Crayon support pills (Ulti, 50/50, 0.75x, x2) below answers
 import React, { useEffect, useState } from 'react';
-import { Volume2, CheckCircle2, XCircle, X, Pause } from 'lucide-react';
+import { Volume2, CheckCircle2, X, Pause } from 'lucide-react';
 import {
   BATTLE_EMOTES,
   BATTLE_POWERUPS,
@@ -663,81 +663,6 @@ export default function BattleMatchArena({
           </div>
         )}
 
-        {feel?.callout && (
-          <div key={feel.callout.id} className="px-callout-pop absolute inset-x-0 top-16 sm:top-20 text-center z-20 pointer-events-none">
-            <span
-              className={`inline-block font-crayon text-base sm:text-xl font-extrabold px-3.5 py-1 rounded-full border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] ${
-                feel.callout.tone === 'gold'
-                  ? 'bg-[#ECA43B] text-[#3D352E]'
-                  : feel.callout.tone === 'vermilion'
-                    ? 'bg-[#DE5D53] text-white'
-                    : feel.callout.tone === 'arcane'
-                      ? 'bg-[#A682BD] text-white'
-                      : 'bg-[#EAF3E7] text-[#2C4F20]'
-              }`}
-            >
-              {feel.callout.text}
-            </span>
-          </div>
-        )}
-
-        <div
-          className={`absolute inset-x-0 flex justify-around px-6 pointer-events-none z-20 ${
-            is3DMode ? 'top-[38%]' : 'bottom-3'
-          }`}
-        >
-          {arena.floatingEvents.map((ev) => (
-            <span
-              key={ev.id}
-              className={`px-damage-float text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full border-2 border-[#3D352E] bg-white shadow-[0_2px_0_#3D352E] ${
-                ev.tone === 'selfDmg'
-                  ? 'text-[#DC2626]'
-                  : ev.tone === 'dmg'
-                    ? 'text-[#DE5D53]'
-                    : 'text-[#557A46]'
-              }`}
-            >
-              {ev.text}
-            </span>
-          ))}
-        </div>
-
-        {arena.roundFeedback && (
-          <div
-            className={`absolute left-1/2 -translate-x-1/2 z-30 max-w-[92%] pointer-events-none ${
-              is3DMode ? 'top-[43%]' : 'bottom-2'
-            }`}
-          >
-            <div
-              className={`px-3 py-1 rounded-full border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] flex items-center gap-1.5 text-xs font-black ${
-                arena.roundFeedback.isCorrect
-                  ? 'bg-[#EAF3E7]/95 text-[#2C4F20]'
-                  : 'bg-[#FFF0EE]/95 text-[#A93630]'
-              }`}
-            >
-              {arena.roundFeedback.isCorrect ? (
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <XCircle className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span className="whitespace-normal break-words">
-                {arena.roundFeedback.isCorrect
-                  ? `${arena.roundFeedback.comboLabel || '1x'} ĐÒN!${
-                      arena.roundFeedback.enemyDamage ? ` -${arena.roundFeedback.enemyDamage} HP` : ''
-                    }`
-                  : arena.roundFeedback.rivalFirstStrike
-                    ? `Đối thủ nhanh hơn!${
-                        arena.roundFeedback.correctAnswer ? ` · Đáp án: ${arena.roundFeedback.correctAnswer}` : ''
-                      }`
-                    : arena.roundFeedback.lostTurn
-                      ? `Mất lượt (-${arena.roundFeedback.selfDamage || 10} HP) · Đáp án: ${arena.roundFeedback.correctAnswer}`
-                      : arena.roundFeedback.timeout
-                        ? `Hết giờ · Đáp án: ${arena.roundFeedback.correctAnswer}`
-                        : `Sai rồi · Đáp án: ${arena.roundFeedback.correctAnswer}`}
-              </span>
-            </div>
-          </div>
-        )}
       </section>
 
       {/* UNIFIED COMPACT WARM CREAM-YELLOW FROSTED CRAYON QUIZ POP-UP AT BOTTOM */}
