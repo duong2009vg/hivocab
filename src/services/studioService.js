@@ -578,7 +578,13 @@ export async function playStudioTts({ text, voice = 'af_heart', speed = 1.0, for
  * Send recorded microphone audio to OpenPronounce on Modal.com for phoneme scoring.
  * Caches identical audio blobs in memory to avoid billing Modal twice on repeat clicks.
  */
-export async function scorePronunciation({ blob, filename = 'recording.webm', expectedText, lang = 'en' } = {}) {
+export async function scorePronunciation({
+  blob,
+  filename = 'recording.webm',
+  expectedText,
+  lang = 'en',
+  onStage,
+} = {}) {
   const baseUrl = getStudioApiUrl();
   if (!baseUrl) {
     throw new Error('Chưa cấu hình URL Modal.com để chấm phát âm AI OpenPronounce.');
@@ -593,9 +599,11 @@ export async function scorePronunciation({ blob, filename = 'recording.webm', ex
   const trimmedTarget = expectedText.trim();
   const scoreKey = `${baseUrl}::${blob.size}::${blob.type || 'audio'}::${lang}::${trimmedTarget}`;
   if (pronunciationScoreCache.has(scoreKey)) {
+    if (typeof onStage === 'function') onStage('result');
     return pronunciationScoreCache.get(scoreKey);
   }
 
+  if (typeof onStage === 'function') onStage('receive');
   const uploadBlob = await convertBlobTo16kMonoWav(blob);
   const uploadType = String(uploadBlob?.type || '').toLowerCase();
   const uploadName = uploadType.includes('wav')
@@ -611,6 +619,7 @@ export async function scorePronunciation({ blob, filename = 'recording.webm', ex
   body.append('expected_text', trimmedTarget);
   body.append('lang', lang);
 
+  if (typeof onStage === 'function') onStage('analyze');
   const res = await fetchWithTimeout(`${baseUrl}/pronunciation`, { method: 'POST', body }, 60000);
   if (!res.ok) {
     let detail = '';
@@ -621,6 +630,7 @@ export async function scorePronunciation({ blob, filename = 'recording.webm', ex
     throw new Error(detail || `Lỗi OpenPronounce (HTTP ${res.status})`);
   }
 
+  if (typeof onStage === 'function') onStage('result');
   const data = await res.json();
   if (!data || typeof data.score !== 'number' || !Number.isFinite(data.score) || !data.differences) {
     throw new Error('Dữ liệu chấm phát âm trả về không hợp lệ.');

@@ -2013,7 +2013,27 @@ mark.thpt-word-highlight {
   animation-play-state: paused !important;
 }
 
+@keyframes aiProgressSheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.ai-progress-sheen {
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 253, 249, 0.42) 50%,
+    transparent 80%
+  );
+  animation: aiProgressSheen 1.45s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ai-progress-sheen,
   .px-fighter-idle,
   .px-fighter-victory,
   .px-vs-pulse,

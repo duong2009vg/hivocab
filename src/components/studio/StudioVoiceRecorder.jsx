@@ -16,6 +16,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { convertBlobTo16kMonoWav, encodeFloat32ChunksTo16kMonoWav } from '../../utils/audioWavEncoder.js';
 import { buildLocalPronunciationResult } from '../../utils/studioCore.js';
 import PronunciationResultCard from './PronunciationResultCard.jsx';
+import DeepAiScoringProgress from './DeepAiScoringProgress.jsx';
 
 const RECORDER_MIME_CANDIDATES = [
   'audio/webm;codecs=opus',
@@ -65,6 +66,9 @@ export function StudioVoiceRecorder({
   const [recordedUrl, setRecordedUrl] = useState('');
   const [liveTranscript, setLiveTranscript] = useState('');
   const [scoring, setScoring] = useState(false);
+  const [scoringProgress, setScoringProgress] = useState(0);
+  const [scoringCompleted, setScoringCompleted] = useState(false);
+  const [scoringOrigin, setScoringOrigin] = useState('recorder');
   const [samplePlaying, setSamplePlaying] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -95,6 +99,32 @@ export function StudioVoiceRecorder({
   const pendingAutoScoreRef = useRef(null);
   const liveTranscriptRef = useRef('');
   const expectedTextRef = useRef(expectedText);
+  const scoringTimerRef = useRef(null);
+  const scoringSnapTimerRef = useRef(null);
+  const scoringRunTokenRef = useRef(0);
+  const scoringProgressRef = useRef(0);
+  const scoringStageRef = useRef('receive');
+
+  const stopScoringProgressTimers = () => {
+    if (scoringTimerRef.current) {
+      clearInterval(scoringTimerRef.current);
+      scoringTimerRef.current = null;
+    }
+    if (scoringSnapTimerRef.current) {
+      clearTimeout(scoringSnapTimerRef.current);
+      scoringSnapTimerRef.current = null;
+    }
+  };
+
+  const resetScoringState = () => {
+    scoringRunTokenRef.current += 1;
+    stopScoringProgressTimers();
+    scoringProgressRef.current = 0;
+    scoringStageRef.current = 'receive';
+    setScoring(false);
+    setScoringProgress(0);
+    setScoringCompleted(false);
+  };
 
   // Direct Web Audio PCM WAV capture (immune to iOS Safari MediaRecorder container bugs)
   const usingPcmModeRef = useRef(false);
@@ -194,6 +224,7 @@ export function StudioVoiceRecorder({
       stopStudioAudio();
     }
     pendingAutoScoreRef.current = null;
+    resetScoringState();
     setRecordedBlob(null);
     setRecordedUrl('');
     setResult(null);
@@ -239,6 +270,8 @@ export function StudioVoiceRecorder({
 
   useEffect(() => {
     return () => {
+      scoringRunTokenRef.current += 1;
+      stopScoringProgressTimers();
       cleanupRecording();
     };
   }, []);
@@ -254,6 +287,7 @@ export function StudioVoiceRecorder({
   }, [recordedUrl]);
 
   const clearAudio = () => {
+    resetScoringState();
     if (recordedUrl) {
       try {
         URL.revokeObjectURL(recordedUrl);
@@ -278,7 +312,7 @@ export function StudioVoiceRecorder({
     return data;
   };
 
-  const handleScoreModal = async (blobOverride = null) => {
+  const handleScoreModal = async (blobOverride = null, origin = 'recorder') => {
     const targetBlob = blobOverride || recordedBlob;
     if (!targetBlob || !expectedTextRef.current) return;
     if (!getStudioApiUrl()) {
@@ -286,9 +320,44 @@ export function StudioVoiceRecorder({
       setError('Chưa gắn URL Modal.com AI Server. Vui lòng thiết lập tại Admin → Shadowing & Dictation.');
       return;
     }
+
+    const runToken = ++scoringRunTokenRef.current;
+    stopScoringProgressTimers();
+    scoringStageRef.current = 'receive';
+    scoringProgressRef.current = 6;
+    const startedAt = Date.now();
+
+    setScoringOrigin(origin);
     setScoring(true);
+    setScoringCompleted(false);
+    setScoringProgress(6);
     setError('');
     setQuotaBlocked(false);
+
+    scoringTimerRef.current = setInterval(() => {
+      if (scoringRunTokenRef.current !== runToken) return;
+      const cur = scoringProgressRef.current;
+      const elapsed = Date.now() - startedAt;
+      const stage = scoringStageRef.current;
+      let next = cur;
+
+      if (cur < 34) {
+        const allowAdvanceToAnalyze = stage !== 'receive' || elapsed >= 1100;
+        const cap = allowAdvanceToAnalyze ? 35 : 32.5;
+        next = Math.min(cap, cur + Math.max(1.35, (36 - cur) * 0.14));
+      } else if (cur < 76) {
+        const target = stage === 'result' ? 86 : 75.5;
+        const step = stage === 'result' ? 4.5 : Math.max(0.45, (77.5 - cur) * 0.045);
+        next = Math.min(target, cur + step);
+      } else if (cur < 95) {
+        const step = stage === 'result' ? 1.8 : Math.max(0.14, (95.5 - cur) * 0.028);
+        next = Math.min(95, cur + step);
+      }
+
+      scoringProgressRef.current = next;
+      setScoringProgress(Math.round(next));
+    }, 90);
+
     try {
       const cachedHit = isPronunciationScoreCached({
         blob: targetBlob,
@@ -298,10 +367,15 @@ export function StudioVoiceRecorder({
 
       if (!cachedHit) {
         const quotaRes = await consumeAiShadowingQuota(tier);
+        if (scoringRunTokenRef.current !== runToken) return;
         if (quotaRes) {
           setAiQuota(quotaRes);
         }
         if (quotaRes && !quotaRes.allowed) {
+          stopScoringProgressTimers();
+          setScoring(false);
+          setScoringProgress(0);
+          setScoringCompleted(false);
           setQuotaBlocked(true);
           setError(
             quotaRes.message ||
@@ -317,15 +391,42 @@ export function StudioVoiceRecorder({
         blob: targetBlob,
         expectedText: expectedTextRef.current,
         lang: 'en',
+        onStage: (stage) => {
+          if (scoringRunTokenRef.current !== runToken) return;
+          scoringStageRef.current = stage;
+          if (stage === 'result' && scoringProgressRef.current < 84) {
+            scoringProgressRef.current = 84;
+            setScoringProgress(84);
+          }
+        },
       });
+      if (scoringRunTokenRef.current !== runToken) return;
+
+      // Hoàn tất -> thanh tiến độ vọt thẳng lên 100% trước khi hiện bảng điểm chi tiết
+      stopScoringProgressTimers();
+      scoringProgressRef.current = 100;
+      setScoringProgress(100);
+      setScoringCompleted(true);
+
+      await new Promise((resolve) => {
+        scoringSnapTimerRef.current = setTimeout(resolve, cachedHit ? 280 : 420);
+      });
+      if (scoringRunTokenRef.current !== runToken) return;
+
       setResult(data);
       if (typeof onScored === 'function') {
         onScored(data);
       }
-    } catch (err) {
-      setError(err?.message || 'Chấm phát âm AI thất bại.');
-    } finally {
       setScoring(false);
+      setScoringCompleted(false);
+      setScoringProgress(0);
+    } catch (err) {
+      if (scoringRunTokenRef.current !== runToken) return;
+      stopScoringProgressTimers();
+      setScoring(false);
+      setScoringCompleted(false);
+      setScoringProgress(0);
+      setError(err?.message || 'Chấm phát âm AI thất bại.');
     }
   };
 
@@ -402,6 +503,7 @@ export function StudioVoiceRecorder({
   };
 
   const startRecording = async () => {
+    resetScoringState();
     // Only pre-warm Modal for Pro & Premium learners; Free learners wake Modal solely on clicking "Chấm sâu AI"
     if (canPrewarmStudioAi) {
       prewarmStudioBackend({ allowed: true });
@@ -617,6 +719,15 @@ export function StudioVoiceRecorder({
   };
 
   const hasServer = Boolean(getStudioApiUrl());
+  const resultHasVoice = Boolean(
+    result &&
+      (String(result.transcribe || '').trim() ||
+        (Array.isArray(result.differences?.heard_phones) && result.differences.heard_phones.length > 0))
+  );
+  const isResultFreeWithCallout = Boolean(
+    result && result.engine === 'local-browser' && resultHasVoice
+  );
+  const showCardInlineProgress = scoring && scoringOrigin === 'card' && isResultFreeWithCallout;
 
   return (
     <div className={`space-y-3 ${compact ? '' : 'bg-[#FAF5EB] border-2 border-[#3D352E] rounded-2xl p-3 sm:p-3.5'}`}>
@@ -675,13 +786,19 @@ export function StudioVoiceRecorder({
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
-              onClick={() => handleScoreModal()}
+              onClick={() => handleScoreModal(null, 'recorder')}
               disabled={scoring}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4D6B53] hover:bg-[#3f5844] text-white text-xs sm:text-sm font-black border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-60 min-h-[42px] sm:min-h-0"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4D6B53] hover:bg-[#3f5844] text-white text-xs sm:text-sm font-black border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-80 min-h-[42px] sm:min-h-0"
               title="AI nghe kỹ từng âm để chỉ ra lỗi sai và hướng dẫn cách sửa miệng/lưỡi"
             >
               {scoring ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : <Sparkles className="w-4 h-4 shrink-0" />}
-              <span>{scoring ? 'Đang chấm sâu AI…' : 'Chấm sâu AI'}</span>
+              <span className="tabular-nums">
+                {scoring
+                  ? scoringCompleted
+                    ? 'Hoàn tất · 100%'
+                    : `AI đang chấm · ${scoringProgress}%`
+                  : 'Chấm sâu AI'}
+              </span>
             </button>
 
             <button
@@ -748,6 +865,11 @@ export function StudioVoiceRecorder({
         )}
       </div>
 
+      {/* 3-Phase Deep AI Scoring Progress Bar right beneath recorder controls */}
+      {scoring && !showCardInlineProgress && (
+        <DeepAiScoringProgress progress={scoringProgress} completed={scoringCompleted} />
+      )}
+
       {/* Live Web Speech preview while recording */}
       {isRecording && liveTranscript && (
         <div className="text-xs font-bold text-[#4D6B53] bg-[#EEF5EC] border border-[#4D6B53]/40 rounded-xl px-3 py-2">
@@ -795,8 +917,11 @@ export function StudioVoiceRecorder({
           recordedUrl={recordedUrl}
           onPlaySample={isCustomSampleMode ? onPlaySample : undefined}
           samplePlaying={effectiveSamplePlaying}
-          onRequestDeepAi={() => handleScoreModal()}
+          onRequestDeepAi={() => handleScoreModal(null, 'card')}
           scoringDeepAi={scoring}
+          scoringProgress={scoringProgress}
+          scoringCompleted={scoringCompleted}
+          showInlineDeepAiProgress={showCardInlineProgress}
         />
       )}
     </div>
