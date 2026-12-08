@@ -27,6 +27,9 @@ if (typeof window !== 'undefined') {
 
 const container = document.getElementById('root');
 if (container) {
+  if (typeof window !== 'undefined') {
+    window.__hiAppBooted = true;
+  }
   const root = ReactDOM.createRoot(container);
   root.render(<App />);
 }
