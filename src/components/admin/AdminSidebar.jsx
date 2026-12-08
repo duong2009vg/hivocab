@@ -28,7 +28,7 @@ export const ADMIN_GROUPS = [
       { id: 'reading', label: 'Đọc Song ngữ IELTS', icon: 'menu_book' },
       { id: 'shadowing_dictation', label: 'Shadowing & Dictation', icon: 'record_voice_over' },
       { id: 'words', label: 'Từ điển 66k Từ', icon: 'translate' },
-      { id: 'import', label: 'Nhập liệu CSV/JSON', icon: 'upload_file' },
+      { id: 'import', label: 'Thêm từ hàng loạt', icon: 'upload_file' },
     ],
   },
   {

@@ -37,7 +37,7 @@ const TAB_TITLES = {
   reading: 'Bài đọc Song ngữ Cambridge IELTS',
   shadowing_dictation: 'Shadowing & Dictation Studio (AI & Credit)',
   words: 'Cơ sở Dữ liệu 66k Từ vựng',
-  import: 'Nhập Từ vựng Hàng loạt CSV/JSON',
+  import: 'Thêm Từ vựng Hàng loạt (Prompt AI & Excel)',
   learners: 'Quản lý Người học & Thống kê Học tập',
   users: 'Quản lý Tài khoản & Phân quyền',
   reports: 'Báo cáo Lỗi & Phản hồi Học viên',
@@ -243,7 +243,7 @@ export function PageAdmin() {
       case 'words':
         return <AdminWordsTab />;
       case 'import':
-        return <AdminBulkImportTab />;
+        return <AdminBulkImportTab onRefresh={loadAllAdminData} />;
       case 'learners':
         return <AdminLearnersTab />;
       case 'users':
