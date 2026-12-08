@@ -801,7 +801,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       setPhase('map_roll');
       const launchTimer = setTimeout(() => {
         startSoloRound(0, mode);
-      }, 2700);
+      }, 3450);
       soloTimersRef.current.push(launchTimer);
     },
     [clearSoloTimers, closeSocket, myUserId, roomStageId, selfProfile, selectedMode, selectedTopicId, startSoloRound, topics, user]

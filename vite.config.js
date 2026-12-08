@@ -149,6 +149,12 @@ export default defineConfig({
             if (id.includes('xlsx')) {
               return 'vendor-xlsx';
             }
+            if (id.includes('three.core')) {
+              return 'vendor-three-core';
+            }
+            if (id.includes('three')) {
+              return 'vendor-three-render';
+            }
             return 'vendor';
           }
         },

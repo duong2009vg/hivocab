@@ -1,9 +1,9 @@
 // src/components/arena/ArenaLobbyView.jsx
-// Full-Screen Bleach vs Naruto (BVN) Main Menu:
-// - Full-bleed customizable BVN background covering 100% viewport
-// - Left: Live animated BVN character with nameplate directly beneath feet
-// - Right: Angled menu stack (PLAY NOW, 1VS1, SINGLE, CHARACTER, SETTING)
-// - Unified Dark-Gold BVN Pop-up Modals (Play Now Level picker + random map spin, 1vs1, Single, Settings + BG changer, Leaderboard)
+// Full-Screen HiVocab Crayon One UI Battle Arena Main Menu:
+// - Full-bleed live 3D Cel-Shaded Diorama covering 100% viewport
+// - Compact Frosted Warm-Cream Glass Menu Buttons tucked neatly to the RIGHT side (sm:640px+)
+// - Mobile (<640px): Compact 2-Column Frosted Glass Bottom Dock leaving full upper stage for Hero
+// - All 5 Pop-up Modals built with official HiVocab Crayon One UI (CrayonCard, CrayonButton, CrayonChip, CrayonTabs, CrayonInput)
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -22,9 +22,16 @@ import {
   getRankTier,
 } from '../../utils/battleEngine.js';
 import { ARENA_STAGES } from './CharacterRoster.js';
-import { getArenaBgmVolume, playBattleSfx, setArenaBgmVolume } from '../../services/sound.js';
+import { playBattleSfx } from '../../services/sound.js';
 import { PixelModeIcon, PixelRankCrest, PixelIcon } from './PixelSprites.jsx';
-import BvnBattleCanvas from './BvnBattleCanvas.jsx';
+import ArenaStageCanvas from '../arena3d/ArenaStageCanvas.jsx';
+import {
+  CrayonButton,
+  CrayonCard,
+  CrayonChip,
+  CrayonInput,
+  CrayonTabs,
+} from '../ui/crayon/index.jsx';
 
 const LEVEL_PRESETS = [
   {
@@ -57,6 +64,18 @@ const LEVEL_PRESETS = [
   },
 ];
 
+const FROSTED_CREAM_STYLE = {
+  backgroundColor: 'rgba(255, 253, 246, 0.72)',
+  backdropFilter: 'blur(10px)',
+  WebkitBackdropFilter: 'blur(10px)',
+};
+
+const FROSTED_PRIMARY_STYLE = {
+  backgroundColor: 'rgba(85, 122, 70, 0.88)',
+  backdropFilter: 'blur(10px)',
+  WebkitBackdropFilter: 'blur(10px)',
+};
+
 function resolveTopicIdForLevel(levelId, topics) {
   if (!levelId || levelId === 'all' || !Array.isArray(topics) || !topics.length) return '';
   const preset = LEVEL_PRESETS.find((l) => l.id === levelId);
@@ -82,20 +101,22 @@ export default function ArenaLobbyView({
   onExitGame,
   onRequireLogin,
 }) {
-  // Active unified pop-up: null | 'play_now' | 'one_vs_one' | 'single' | 'settings' | 'leaderboard'
   const [activeModal, setActiveModal] = useState(null);
   const [selectedLevel, setSelectedLevel] = useState('all');
-  const [pvpSubTab, setPvpSubTab] = useState('create'); // 'create' | 'join'
+  const [pvpSubTab, setPvpSubTab] = useState('create');
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [isJoining, setIsJoining] = useState(false);
   const [previewTrigger, setPreviewTrigger] = useState(null);
-  const [bgmVolume, setBgmVolumeState] = useState(() => getArenaBgmVolume());
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+  );
 
-  const handleBgmVolumeChange = (val01) => {
-    const clamped = Math.max(0, Math.min(1, Number(val01) || 0));
-    setBgmVolumeState(clamped);
-    setArenaBgmVolume(clamped);
-  };
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onResize = () => setIsMobileViewport(window.innerWidth < 640);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const myElo = arena.selfProfile?.elo || 1000;
   const myTier = getRankTier(myElo);
@@ -188,47 +209,72 @@ export default function ArenaLobbyView({
     setPreviewTrigger({ id: `tap-${Date.now()}`, clip: 'attack1' });
   };
 
+  const is3DMode = (feel?.graphicsMode || '3d') !== '2d';
+
+  const frostedBtnCls =
+    'w-full px-3 py-2 text-left cursor-pointer flex items-center justify-between gap-2 rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all text-[#3D352E]';
+
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden flex flex-col justify-between">
-      {/* FULL-SCREEN GAME BACKGROUND (100% viewport) */}
-      {lobbyBg?.bgUrl && (
-        <img
-          src={lobbyBg.bgUrl}
-          alt=""
-          aria-hidden="true"
-          crossOrigin="anonymous"
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-          style={{ imageRendering: 'pixelated' }}
-        />
-      )}
-      {/* Balanced dramatic vignette so fighter pops on left & angled menu pops on right */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#090C14]/70 via-[#0B0F1A]/35 to-[#090C14]/82 pointer-events-none" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#090C14]/88 via-transparent to-[#090C14]/70 pointer-events-none" />
-
-      {/* TOP UTILITY STRIP */}
-      <header className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-3 sm:pt-4 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            type="button"
-            onClick={onExitGame}
-            className="bvn-btn-ghost px-3 py-1.5 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#F4D06F]" />
-            Về HiVocab
-          </button>
+    <div className="relative h-[100dvh] w-full overflow-hidden flex flex-col justify-between font-['Quicksand',sans-serif]">
+      {/* FULL-SCREEN LIVE 3D DIORAMA OR 2D STAGE */}
+      {is3DMode ? (
+        <div className="absolute inset-0 w-full h-full">
+          <ArenaStageCanvas
+            graphicsMode="3d"
+            lobbyMode
+            p1Id={selectedCharacter.id}
+            stageId={lobbyBg.id}
+            previewTrigger={previewTrigger}
+            previewLabel={selectedCharacter.name}
+            onHeroClick={handleTapHero}
+            reduceShake={feel?.reduceShake}
+            reduceFlash={feel?.reduceFlash}
+          />
         </div>
+      ) : (
+        lobbyBg?.bgUrl && (
+          <img
+            src={lobbyBg.bgUrl}
+            alt=""
+            aria-hidden="true"
+            crossOrigin="anonymous"
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+            style={{ imageRendering: 'pixelated' }}
+          />
+        )
+      )}
 
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-lg bg-[#0B0E14]/80 border border-white/15 backdrop-blur-[2px] text-xs">
-            <PixelRankCrest color={myTier.color} bg={myTier.bg} size={18} />
-            <span className="font-black text-white truncate max-w-[120px]">{myName}</span>
-            <span className="font-bvn font-bold text-[#F4D06F]">{myElo} ELO</span>
+      {/* TOP UTILITY STRIP — Official HiVocab Crayon Frosted Pills */}
+      <header className="relative z-20 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={onExitGame}
+          style={FROSTED_CREAM_STYLE}
+          className="px-3.5 py-1.5 text-xs font-extrabold rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 text-[#3D352E] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-all"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 text-[#DE5D53]" />
+          <span>Về HiVocab</span>
+        </button>
+
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <div
+            style={FROSTED_CREAM_STYLE}
+            className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] text-xs"
+          >
+            <PixelRankCrest color={myTier.color} bg={myTier.bg} size={17} />
+            <span className="font-extrabold text-[#3D352E] truncate max-w-[120px]">{myName}</span>
+            <span className="font-black text-[#557A46]">{myElo} ELO</span>
           </div>
 
           <button
             type="button"
             onClick={() => openMenuModal('leaderboard')}
-            className="px-btn px-btn-gold px-3 py-1.5 text-xs font-black inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            style={{
+              backgroundColor: 'rgba(236, 164, 59, 0.88)',
+              backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
+            }}
+            className="px-3.5 py-1.5 text-xs font-extrabold rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 text-[#3D352E] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-all"
           >
             <Trophy className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Bảng Xếp Hạng</span>
@@ -237,203 +283,214 @@ export default function ArenaLobbyView({
         </div>
       </header>
 
-      {/* MAIN SPLIT CONTENT: Left Live Character + Name Below Feet | Right 5 BVN Menu Buttons */}
-      <div className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-2 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-center min-h-0">
-        {/* LEFT: LIVE HERO CHARACTER ON OPEN STAGE + NAME UNDERNEATH FEET */}
-        <section className="lg:col-span-6 h-full max-h-[320px] sm:max-h-[440px] lg:max-h-[560px] flex flex-col items-center justify-end relative">
-          {/* Transparent Live Animated Character Standing Directly Over Full-Screen Map */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={handleTapHero}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') handleTapHero();
-            }}
-            title="Nhấn vào nhân vật để thử chiêu!"
-            className="w-full flex-1 min-h-[160px] sm:min-h-[240px] max-w-[460px] cursor-pointer relative"
-          >
-            <BvnBattleCanvas
-              previewMode
-              transparentBg
-              p1Id={selectedCharacter.id}
-              stageId={lobbyBg.id}
-              previewTrigger={previewTrigger}
-              previewLabel={selectedCharacter.name}
-            />
-          </div>
-
-          {arena.errorMsg && (
+      {/* MAIN CONTENT: Compact Frosted Glass Menu Tucked Neatly on RIGHT (sm:640px+) | Bottom 2-Col Dock on Phones */}
+      <div className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-2 pb-[calc(0.65rem+env(safe-area-inset-bottom))] flex flex-col justify-end sm:flex-row sm:items-center sm:justify-end min-h-0 pointer-events-none">
+        {!is3DMode && (
+          <div className="flex-1 flex items-end justify-center">
             <div
-              role="alert"
-              className="mt-2 w-full max-w-md bvn-modal-surface border-[#E66946] px-3.5 py-2 text-xs font-bold text-[#FCA5A5] flex items-center justify-between gap-2"
+              role="button"
+              tabIndex={0}
+              onClick={handleTapHero}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') handleTapHero();
+              }}
+              title="Nhấn vào nhân vật để thử chiêu!"
+              className="pointer-events-auto w-full h-[220px] sm:h-[340px] max-w-[380px] cursor-pointer relative"
             >
-              <span className="truncate">{arena.errorMsg}</span>
-              <button
-                type="button"
-                onClick={() => arena.setErrorMsg('')}
-                className="underline font-black text-white cursor-pointer shrink-0"
-              >
-                Đóng
-              </button>
+              <ArenaStageCanvas
+                graphicsMode="2d"
+                previewMode
+                transparentBg
+                p1Id={selectedCharacter.id}
+                stageId={lobbyBg.id}
+                previewTrigger={previewTrigger}
+                previewLabel={selectedCharacter.name}
+              />
             </div>
-          )}
-        </section>
+          </div>
+        )}
 
-        {/* RIGHT: REDESIGNED ANGLED BVN MENU STACK (4 CORE + SETTING) */}
-        <section className="lg:col-span-6 flex flex-col justify-center">
-          <nav aria-label="Menu chính Đấu trường" className="space-y-2.5 sm:space-y-3 max-w-xl w-full ml-auto">
-            {/* 1. PLAY NOW */}
-            <div className="lg:ml-8">
-              <button
-                type="button"
-                data-active={activeModal === 'play_now'}
-                onClick={() => openMenuModal('play_now')}
-                className="bvn-menu-btn w-full bg-[#151B28]/92 px-5 py-3 text-left cursor-pointer flex items-center justify-between gap-3"
-              >
-                <span className="bvn-menu-slash" aria-hidden="true" />
-                <div className="relative z-10 flex items-center justify-between w-full gap-3">
-                  <div>
-                    <div className="font-bvn text-lg sm:text-2xl font-bold text-white leading-tight">
-                      PLAY NOW
-                    </div>
-                    <div className="text-[11px] sm:text-xs font-bold text-[#E2E8F0]">
-                      Chơi ngay · Chọn Level &amp; Quay map ngẫu nhiên
-                    </div>
-                  </div>
-                  <span className="font-bvn text-xs font-bold px-2 py-0.5 rounded bg-[#0E1118]/80 text-[#F4D06F]">
-                    ▸
-                  </span>
-                </div>
-              </button>
-            </div>
+        {arena.errorMsg && (
+          <div
+            role="alert"
+            className="pointer-events-auto mb-2 sm:mb-0 sm:mr-4 max-w-sm bg-[#FFF0EE] border-2 border-[#DE5D53] rounded-2xl shadow-[0_3px_0_#3D352E] px-3.5 py-2 text-xs font-extrabold text-[#A93630] flex items-center justify-between gap-2"
+          >
+            <span className="truncate">{arena.errorMsg}</span>
+            <button
+              type="button"
+              onClick={() => arena.setErrorMsg('')}
+              className="underline font-black text-[#3D352E] cursor-pointer shrink-0"
+            >
+              Đóng
+            </button>
+          </div>
+        )}
 
-            {/* 2. 1VS1 */}
-            <div className="lg:ml-5 lg:mr-2">
-              <button
-                type="button"
-                data-active={activeModal === 'one_vs_one'}
-                onClick={() => openMenuModal('one_vs_one')}
-                className="bvn-menu-btn w-full bg-[#151B28]/92 px-5 py-3 text-left cursor-pointer flex items-center justify-between gap-3"
-              >
-                <span className="bvn-menu-slash" aria-hidden="true" />
-                <div className="relative z-10 flex items-center justify-between w-full gap-3">
-                  <div>
-                    <div className="font-bvn text-lg sm:text-2xl font-bold text-white leading-tight">
-                      1VS1
-                    </div>
-                    <div className="text-[11px] sm:text-xs font-bold text-[#E2E8F0]">
-                      Tạo phòng riêng &amp; Nhập mã tham gia cùng bạn bè
-                    </div>
-                  </div>
-                  <span className="font-bvn text-xs font-bold px-2 py-0.5 rounded bg-[#0E1118]/80 text-[#F4D06F]">
-                    ▸
-                  </span>
-                </div>
-              </button>
+        {/* RIGHT-ALIGNED COMPACT FROSTED GLASS CRAYON MENU (guaranteed 250px right stack on desktop, 2-col bottom dock on phone!) */}
+        <nav
+          aria-label="Menu chính Đấu trường"
+          style={
+            isMobileViewport
+              ? {
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: '6px',
+                  width: '100%',
+                  maxWidth: '420px',
+                  marginLeft: 'auto',
+                  marginRight: 'auto',
+                }
+              : {
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                  width: '250px',
+                  maxWidth: '250px',
+                  marginLeft: 'auto',
+                  flexShrink: 0,
+                }
+          }
+          className="pointer-events-auto"
+        >
+          {/* 1. PLAY NOW — Frosted HiVocab Primary Sage Glass */}
+          <button
+            type="button"
+            data-active={activeModal === 'play_now'}
+            onClick={() => openMenuModal('play_now')}
+            style={{
+              ...FROSTED_PRIMARY_STYLE,
+              ...(isMobileViewport ? { gridColumn: 'span 2 / span 2' } : {}),
+            }}
+            className={`${frostedBtnCls} text-white py-2.5`}
+          >
+            <div className="min-w-0">
+              <div className="font-crayon text-sm sm:text-[15px] font-extrabold text-white leading-tight">
+                PLAY NOW
+              </div>
+              <div className="text-[10px] font-bold text-white/90 truncate">
+                Ghép nhanh 1v1 · Quay map
+              </div>
             </div>
+            <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-white/20 text-white border border-white/40 shrink-0">
+              ▸
+            </span>
+          </button>
 
-            {/* 3. SINGLE */}
-            <div className="lg:ml-2 lg:mr-5">
-              <button
-                type="button"
-                data-active={activeModal === 'single'}
-                onClick={() => openMenuModal('single')}
-                className="bvn-menu-btn w-full bg-[#151B28]/92 px-5 py-3 text-left cursor-pointer flex items-center justify-between gap-3"
-              >
-                <span className="bvn-menu-slash" aria-hidden="true" />
-                <div className="relative z-10 flex items-center justify-between w-full gap-3">
-                  <div>
-                    <div className="font-bvn text-lg sm:text-2xl font-bold text-white leading-tight">
-                      SINGLE
-                    </div>
-                    <div className="text-[11px] sm:text-xs font-bold text-[#E2E8F0]">
-                      Tự luyện từ vựng (6 chế độ chuyên sâu)
-                    </div>
-                  </div>
-                  <span className="font-bvn text-xs font-bold px-2 py-0.5 rounded bg-[#0E1118]/80 text-[#F4D06F]">
-                    6 MODES
-                  </span>
-                </div>
-              </button>
+          {/* 2. 1VS1 */}
+          <button
+            type="button"
+            data-active={activeModal === 'one_vs_one'}
+            onClick={() => openMenuModal('one_vs_one')}
+            style={FROSTED_CREAM_STYLE}
+            className={frostedBtnCls}
+          >
+            <div className="min-w-0">
+              <div className="font-crayon text-xs sm:text-sm font-extrabold text-[#3D352E] leading-tight">
+                1VS1
+              </div>
+              <div className="text-[9.5px] sm:text-[10px] font-bold text-[#5E5147] truncate">
+                Đấu cùng bạn bè
+              </div>
             </div>
+            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#FAF5EB] text-[#3D352E] border border-[#3D352E]/40 shrink-0">
+              ▸
+            </span>
+          </button>
 
-            {/* 4. CHARACTER */}
-            <div className="lg:mr-8">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!arena.soundMuted) playBattleSfx('ui_select');
-                  onOpenCharacter();
-                }}
-                className="bvn-menu-btn w-full bg-[#151B28]/92 px-5 py-3 text-left cursor-pointer flex items-center justify-between gap-3"
-              >
-                <span className="bvn-menu-slash" aria-hidden="true" />
-                <div className="relative z-10 flex items-center justify-between w-full gap-3">
-                  <div>
-                    <div className="font-bvn text-lg sm:text-2xl font-bold text-white leading-tight">
-                      CHARACTER
-                    </div>
-                    <div className="text-[11px] sm:text-xs font-bold text-[#E2E8F0]">
-                      Nhân vật · Chọn chiến binh ({selectedCharacter.shortName})
-                    </div>
-                  </div>
-                  <span className="font-bvn text-xs font-bold px-2 py-0.5 rounded bg-[#0E1118]/80 text-[#38BDF8]">
-                    16 FIGHTERS
-                  </span>
-                </div>
-              </button>
+          {/* 3. SINGLE */}
+          <button
+            type="button"
+            data-active={activeModal === 'single'}
+            onClick={() => openMenuModal('single')}
+            style={FROSTED_CREAM_STYLE}
+            className={frostedBtnCls}
+          >
+            <div className="min-w-0">
+              <div className="font-crayon text-xs sm:text-sm font-extrabold text-[#3D352E] leading-tight">
+                SINGLE
+              </div>
+              <div className="text-[9.5px] sm:text-[10px] font-bold text-[#5E5147] truncate">
+                Tự luyện (6 chế độ)
+              </div>
             </div>
+            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#FDF4DC] text-[#A86214] border border-[#3D352E]/40 shrink-0">
+              6
+            </span>
+          </button>
 
-            {/* 5. SETTING (Audio + Effects + Background Switcher) */}
-            <div className="lg:-ml-2 lg:mr-11">
-              <button
-                type="button"
-                data-active={activeModal === 'settings'}
-                onClick={() => openMenuModal('settings')}
-                className="bvn-menu-btn w-full bg-[#121724]/92 px-5 py-2.5 text-left cursor-pointer flex items-center justify-between gap-3"
-              >
-                <span className="bvn-menu-slash" aria-hidden="true" />
-                <div className="relative z-10 flex items-center justify-between w-full gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <Settings className="w-4 h-4 text-[#F4D06F] shrink-0" />
-                    <div>
-                      <div className="font-bvn text-base sm:text-xl font-bold text-white leading-tight">
-                        SETTING
-                      </div>
-                      <div className="text-[11px] font-bold text-[#CBD5E1]">
-                        Âm thanh, hiệu ứng &amp; Đổi hình nền ({lobbyBg.name})
-                      </div>
-                    </div>
-                  </div>
-                  <span className="font-bvn text-[11px] font-bold px-2 py-0.5 rounded bg-[#0E1118]/80 text-[#CBD5E1]">
-                    BG · SFX
-                  </span>
-                </div>
-              </button>
+          {/* 4. CHARACTER */}
+          <button
+            type="button"
+            onClick={() => {
+              if (!arena.soundMuted) playBattleSfx('ui_select');
+              onOpenCharacter();
+            }}
+            style={FROSTED_CREAM_STYLE}
+            className={frostedBtnCls}
+          >
+            <div className="min-w-0">
+              <div className="font-crayon text-xs sm:text-sm font-extrabold text-[#3D352E] leading-tight">
+                CHARACTER
+              </div>
+              <div className="text-[9.5px] sm:text-[10px] font-bold text-[#5E5147] truncate">
+                {selectedCharacter.shortName}
+              </div>
             </div>
-          </nav>
-        </section>
+            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#EAF3E7] text-[#2C4F20] border border-[#557A46]/50 shrink-0">
+              16
+            </span>
+          </button>
+
+          {/* 5. SETTING — pairs cleanly beside CHARACTER in mobile 2x2 grid */}
+          <button
+            type="button"
+            data-active={activeModal === 'settings'}
+            onClick={() => openMenuModal('settings')}
+            style={FROSTED_CREAM_STYLE}
+            className={`${frostedBtnCls} py-2`}
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Settings className="w-3.5 h-3.5 text-[#DE5D53] shrink-0" />
+              <div className="min-w-0">
+                <div className="font-crayon text-xs sm:text-sm font-extrabold text-[#3D352E] leading-tight">
+                  SETTING
+                </div>
+                <div className="text-[9.5px] sm:text-[10px] font-bold text-[#5E5147] truncate">
+                  {lobbyBg.name}
+                </div>
+              </div>
+            </div>
+            <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-full bg-[#FAF5EB] text-[#5E5147] border border-[#3D352E]/40 shrink-0">
+              BG
+            </span>
+          </button>
+        </nav>
       </div>
 
       {/* =====================================================================
-          UNIFIED BVN DARK-GOLD POP-UP MODALS
+          OFFICIAL HIVOCAB CRAYON ONE UI POP-UP MODALS
          ===================================================================== */}
 
-      {/* 1. PLAY NOW POP-UP: Choose Level -> Choose Mode -> Random Map Spin */}
+      {/* 1. PLAY NOW POP-UP */}
       {activeModal === 'play_now' && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Chơi ngay - Chọn Level và Chế độ"
-          className="fixed inset-0 z-50 bg-[#05070D]/80 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#3D352E]/50 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4"
         >
-          <div className="w-full max-w-xl bvn-modal-surface p-4 sm:p-5 space-y-4 max-h-[92dvh] overflow-y-auto">
-            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <CrayonCard
+            variant="elevated"
+            padding="lg"
+            className="w-full max-w-xl bg-[#FAF5EB] space-y-4 max-h-[90dvh] overflow-y-auto"
+            style={{ backgroundColor: '#FAF5EB' }}
+          >
+            <div className="flex items-center justify-between gap-2 border-b-2 border-[#E5D8CD] pb-3">
               <div>
-                <div className="font-bvn text-lg sm:text-xl font-bold text-[#F4D06F] tracking-wide">
-                  PLAY NOW · CHỌN LEVEL
-                </div>
-                <p className="text-xs font-semibold text-[#94A3B8]">
+                <h3 className="font-crayon text-lg sm:text-xl font-extrabold text-[#3D352E]">
+                  Play Now · Chọn Level
+                </h3>
+                <p className="text-xs font-bold text-[#6E6259]">
                   Chọn cấp độ từ vựng &amp; chế độ thi đấu 1v1
                 </p>
               </div>
@@ -441,15 +498,14 @@ export default function ArenaLobbyView({
                 type="button"
                 onClick={() => setActiveModal(null)}
                 aria-label="Đóng pop-up Chơi ngay"
-                className="bvn-btn-ghost p-2 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-white hover:bg-[#FAEBE1] border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Step 1: Level Selector */}
             <div className="space-y-2">
-              <div className="text-[11px] font-black uppercase tracking-wider text-[#38BDF8]">
+              <div className="text-[11px] font-black uppercase tracking-wider text-[#557A46]">
                 1. Chọn Cấp Độ Từ Vựng (Level)
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -463,15 +519,19 @@ export default function ArenaLobbyView({
                         setSelectedLevel(lv.id);
                         arena.setSelectedTopicId('');
                       }}
-                      className={`p-2.5 text-left cursor-pointer ${active ? 'bvn-card-active' : 'bvn-card'}`}
+                      className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                        active
+                          ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
+                          : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-black truncate">{lv.label}</span>
-                        <span className="font-bvn text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#0B0E14] text-[#F4D06F] shrink-0">
+                        <span className="text-xs font-black text-[#3D352E] truncate">{lv.label}</span>
+                        <CrayonChip tone={active ? 'coral' : 'neutral'} className="text-[9.5px] px-2 py-0">
                           {lv.badge}
-                        </span>
+                        </CrayonChip>
                       </div>
-                      <div className="text-[10.5px] font-semibold text-[#94A3B8] mt-0.5 line-clamp-1">
+                      <div className="text-[10.5px] font-bold text-[#6E6259] mt-0.5 line-clamp-1">
                         {lv.desc}
                       </div>
                     </button>
@@ -479,13 +539,12 @@ export default function ArenaLobbyView({
                 })}
               </div>
 
-              {/* Optional fine-grained topic dropdown (min-w-0 w-full prevents overflow!) */}
               <div className="pt-1">
                 <select
                   aria-label="Chọn bộ từ cụ thể theo cấp độ"
                   value={arena.selectedTopicId}
                   onChange={(e) => arena.setSelectedTopicId(e.target.value)}
-                  className="bvn-select"
+                  className="w-full bg-white text-[#3D352E] border-2 border-[#3D352E] rounded-2xl px-3.5 py-2.5 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-[#557A46]/30"
                 >
                   <option value="">🌐 Tự động ghép theo Level đã chọn (Kho từ chung)</option>
                   {filteredTopicsForLevel.map((t) => (
@@ -498,9 +557,8 @@ export default function ArenaLobbyView({
               </div>
             </div>
 
-            {/* Step 2: Battle Mode Selector */}
             <div className="space-y-2">
-              <div className="text-[11px] font-black uppercase tracking-wider text-[#38BDF8]">
+              <div className="text-[11px] font-black uppercase tracking-wider text-[#557A46]">
                 2. Chọn Chế Độ Thi Đấu 1v1
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -511,16 +569,18 @@ export default function ArenaLobbyView({
                       key={m.id}
                       type="button"
                       onClick={() => arena.setSelectedMode(m.id)}
-                      className={`p-2.5 text-left flex items-center gap-2.5 cursor-pointer ${
-                        selected ? 'bvn-card-active' : 'bvn-card'
+                      className={`p-2.5 rounded-2xl border-2 text-left flex items-center gap-2.5 transition-all cursor-pointer ${
+                        selected
+                          ? 'bg-[#EAF3E7] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
+                          : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
                       }`}
                     >
-                      <div className="w-8 h-8 rounded-lg bg-[#0B0E14] border border-white/15 flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-xl bg-[#FAF5EB] border border-[#3D352E]/35 flex items-center justify-center shrink-0">
                         <PixelModeIcon modeId={m.id} size={20} />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-black text-white truncate">{m.label}</div>
-                        <div className="text-[10px] font-semibold text-[#94A3B8] truncate">{m.detailDesc}</div>
+                        <div className="text-xs font-black text-[#3D352E] truncate">{m.label}</div>
+                        <div className="text-[10px] font-bold text-[#6E6259] truncate">{m.detailDesc}</div>
                       </div>
                     </button>
                   );
@@ -528,35 +588,35 @@ export default function ArenaLobbyView({
               </div>
             </div>
 
-            {/* Launch CTA */}
-            <div className="flex justify-end pt-2 border-t border-white/10">
-              <button
-                type="button"
-                onClick={handlePlayNowStart}
-                className="px-btn px-btn-primary w-full sm:w-auto px-6 py-2.5 text-sm font-black cursor-pointer shrink-0 whitespace-nowrap"
-              >
+            <div className="flex justify-end pt-2 border-t-2 border-[#E5D8CD]">
+              <CrayonButton variant="primary" size="md" onClick={handlePlayNowStart} className="w-full sm:w-auto">
                 ⚔️ Tìm Đối Thủ Ngay
-              </button>
+              </CrayonButton>
             </div>
-          </div>
+          </CrayonCard>
         </div>
       )}
 
-      {/* 2. 1VS1 POP-UP: Create Private Room / Join by Code */}
+      {/* 2. 1VS1 POP-UP */}
       {activeModal === 'one_vs_one' && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Phòng đấu 1vs1 cùng bạn bè"
-          className="fixed inset-0 z-50 bg-[#05070D]/80 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#3D352E]/50 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4"
         >
-          <div className="w-full max-w-lg bvn-modal-surface p-4 sm:p-5 space-y-4 max-h-[92dvh] overflow-y-auto">
-            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <CrayonCard
+            variant="elevated"
+            padding="lg"
+            className="w-full max-w-lg bg-[#FAF5EB] space-y-4 max-h-[90dvh] overflow-y-auto"
+            style={{ backgroundColor: '#FAF5EB' }}
+          >
+            <div className="flex items-center justify-between gap-2 border-b-2 border-[#E5D8CD] pb-3">
               <div>
-                <div className="font-bvn text-lg sm:text-xl font-bold text-[#F4D06F]">
-                  1VS1 · ĐẤU CÙNG BẠN BÈ
-                </div>
-                <p className="text-xs font-semibold text-[#94A3B8]">
+                <h3 className="font-crayon text-lg sm:text-xl font-extrabold text-[#3D352E]">
+                  1vs1 · Đấu cùng bạn bè
+                </h3>
+                <p className="text-xs font-bold text-[#6E6259]">
                   Tạo phòng nhận mã 6 ký tự hoặc nhập mã bạn bè gửi
                 </p>
               </div>
@@ -564,63 +624,56 @@ export default function ArenaLobbyView({
                 type="button"
                 onClick={() => setActiveModal(null)}
                 aria-label="Đóng pop-up 1vs1"
-                className="bvn-btn-ghost p-2 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-white hover:bg-[#FAEBE1] border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Unified Tab Switch */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setPvpSubTab('create')}
-                className={`py-2.5 px-3 text-center font-bvn text-sm font-bold cursor-pointer ${
-                  pvpSubTab === 'create' ? 'bvn-card-active' : 'bvn-card'
-                }`}
-              >
-                TẠO PHÒNG MỚI
-              </button>
-              <button
-                type="button"
-                onClick={() => setPvpSubTab('join')}
-                className={`py-2.5 px-3 text-center font-bvn text-sm font-bold cursor-pointer ${
-                  pvpSubTab === 'join' ? 'bvn-card-active' : 'bvn-card'
-                }`}
-              >
-                NHẬP MÃ PHÒNG
-              </button>
-            </div>
+            <CrayonTabs
+              value={pvpSubTab}
+              onChange={setPvpSubTab}
+              ariaLabel="Chế độ phòng 1vs1"
+              tabs={[
+                { id: 'create', label: 'Tạo phòng mới' },
+                { id: 'join', label: 'Nhập mã phòng' },
+              ]}
+            />
 
             {pvpSubTab === 'create' ? (
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {BATTLE_MODES.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => arena.setSelectedMode(m.id)}
-                      className={`p-2.5 text-left flex items-center gap-2 cursor-pointer ${
-                        activePvpMode === m.id ? 'bvn-card-active' : 'bvn-card'
-                      }`}
-                    >
-                      <div className="w-7 h-7 rounded bg-[#0B0E14] border border-white/15 flex items-center justify-center shrink-0">
-                        <PixelModeIcon modeId={m.id} size={18} />
-                      </div>
-                      <span className="text-xs font-black text-white truncate">{m.label}</span>
-                    </button>
-                  ))}
+                  {BATTLE_MODES.map((m) => {
+                    const selected = activePvpMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => arena.setSelectedMode(m.id)}
+                        className={`p-2.5 rounded-2xl border-2 text-left flex items-center gap-2 transition-all cursor-pointer ${
+                          selected
+                            ? 'bg-[#EAF3E7] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
+                            : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
+                        }`}
+                      >
+                        <div className="w-7 h-7 rounded-xl bg-[#FAF5EB] border border-[#3D352E]/35 flex items-center justify-center shrink-0">
+                          <PixelModeIcon modeId={m.id} size={18} />
+                        </div>
+                        <span className="text-xs font-black text-[#3D352E] truncate">{m.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-[#38BDF8] uppercase tracking-wider block">
+                  <label className="text-[11px] font-black text-[#557A46] uppercase tracking-wider block">
                     Chủ đề từ vựng của phòng
                   </label>
                   <select
                     aria-label="Chọn bộ từ cho phòng riêng"
                     value={arena.selectedTopicId}
                     onChange={(e) => arena.setSelectedTopicId(e.target.value)}
-                    className="bvn-select"
+                    className="w-full bg-white text-[#3D352E] border-2 border-[#3D352E] rounded-2xl px-3.5 py-2.5 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-[#557A46]/30"
                   >
                     <option value="">🌐 Kho Từ Chung (IELTS &amp; THPT)</option>
                     {arena.topics.map((t) => (
@@ -632,43 +685,40 @@ export default function ArenaLobbyView({
                   </select>
                 </div>
 
-                <div className="flex justify-end pt-2 border-t border-white/10">
-                  <button
-                    type="button"
-                    onClick={handleCreatePrivateRoom}
-                    className="px-btn px-btn-sage w-full sm:w-auto px-5 py-2 text-sm font-black cursor-pointer shrink-0"
-                  >
+                <div className="flex justify-end pt-2 border-t-2 border-[#E5D8CD]">
+                  <CrayonButton variant="primary" size="md" onClick={handleCreatePrivateRoom} className="w-full sm:w-auto">
                     Mở Phòng 1vs1
-                  </button>
+                  </CrayonButton>
                 </div>
               </div>
             ) : (
               <form onSubmit={handleJoinCode} className="space-y-3.5">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#CBD5E1]">
-                  <KeyRound className="w-4 h-4 text-[#F4D06F]" />
+                <div className="flex items-center gap-2 text-xs font-bold text-[#5E5147]">
+                  <KeyRound className="w-4 h-4 text-[#DE5D53] shrink-0" />
                   <span>Nhập mã phòng 6 ký tự từ bạn bè để vào ngay sàn đấu</span>
                 </div>
                 <div className="flex min-w-0 gap-2">
-                  <input
+                  <CrayonInput
                     type="text"
                     maxLength={8}
                     value={joinCodeInput}
                     onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
                     placeholder="VD: HV8K2M"
                     aria-label="Mã phòng bạn bè"
-                    className="bvn-input flex-1 font-bvn text-base uppercase tracking-[0.2em]"
+                    className="flex-1 px-4 py-2 text-sm font-black uppercase tracking-[0.2em]"
                   />
-                  <button
+                  <CrayonButton
                     type="submit"
+                    variant="secondary"
+                    size="sm"
                     disabled={!joinCodeInput.trim() || isJoining}
-                    className="px-btn px-btn-cerulean disabled:opacity-45 px-5 py-2 text-sm font-black cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     {isJoining ? 'Đang vào...' : 'Tham gia'}
-                  </button>
+                  </CrayonButton>
                 </div>
               </form>
             )}
-          </div>
+          </CrayonCard>
         </div>
       )}
 
@@ -678,18 +728,23 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Chọn chế độ Tự luyện từ vựng"
-          className="fixed inset-0 z-50 bg-[#05070D]/80 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#3D352E]/50 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4"
         >
-          <div className="w-full max-w-2xl bvn-modal-surface p-4 sm:p-5 space-y-4 max-h-[92dvh] overflow-y-auto">
-            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <CrayonCard
+            variant="elevated"
+            padding="lg"
+            className="w-full max-w-2xl bg-[#FAF5EB] space-y-4 max-h-[90dvh] overflow-y-auto"
+            style={{ backgroundColor: '#FAF5EB' }}
+          >
+            <div className="flex items-center justify-between gap-2 border-b-2 border-[#E5D8CD] pb-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-[#F4D06F]" />
+                <Sparkles className="w-5 h-5 text-[#ECA43B] shrink-0" />
                 <div>
-                  <div className="font-bvn text-lg sm:text-xl font-bold text-[#F4D06F]">
-                    SINGLE · TỰ LUYỆN TỪ VỰNG
-                  </div>
-                  <p className="text-xs font-semibold text-[#94A3B8]">
-                    Chọn bộ từ vựng &amp; chế độ luyện tập — Bản đồ thi đấu quay ngẫu nhiên!
+                  <h3 className="font-crayon text-lg sm:text-xl font-extrabold text-[#3D352E]">
+                    Single · Tự luyện từ vựng
+                  </h3>
+                  <p className="text-xs font-bold text-[#6E6259]">
+                    Chọn bộ từ vựng &amp; chế độ — Map thi đấu quay ngẫu nhiên mở hòm!
                   </p>
                 </div>
               </div>
@@ -697,21 +752,21 @@ export default function ArenaLobbyView({
                 type="button"
                 onClick={() => setActiveModal(null)}
                 aria-label="Đóng pop-up Tự luyện"
-                className="bvn-btn-ghost p-2 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-white hover:bg-[#FAEBE1] border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[11px] font-black text-[#38BDF8] uppercase tracking-wider block">
+              <label className="text-[11px] font-black text-[#557A46] uppercase tracking-wider block">
                 Bộ từ vựng luyện tập
               </label>
               <select
                 aria-label="Chọn bộ từ tự luyện"
                 value={arena.selectedTopicId}
                 onChange={(e) => arena.setSelectedTopicId(e.target.value)}
-                className="bvn-select"
+                className="w-full bg-white text-[#3D352E] border-2 border-[#3D352E] rounded-2xl px-3.5 py-2.5 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-[#557A46]/30"
               >
                 <option value="">🌐 Kho Từ Chung HiVocab</option>
                 {arena.topics.map((t) => (
@@ -729,74 +784,68 @@ export default function ArenaLobbyView({
                   key={m.id}
                   type="button"
                   onClick={() => handleStartSingle(m.id)}
-                  className="bvn-card p-3 text-left flex items-start gap-3 cursor-pointer hover:border-[#F4D06F]"
+                  className="bg-white hover:bg-[#FDF4DC] border-2 border-[#3D352E] rounded-2xl shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 p-3 text-left flex items-start gap-2.5 transition-all cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-[#0B0E14] border border-white/20 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#FAF5EB] border border-[#3D352E]/35 flex items-center justify-center shrink-0">
                     <PixelModeIcon modeId={m.id} size={22} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-black text-white truncate">{m.label}</span>
-                      <span className="font-bvn text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-[#0B0E14] text-[#F4D06F] border border-[#F4D06F]/30 shrink-0">
+                      <span className="text-xs font-black text-[#3D352E] truncate">{m.label}</span>
+                      <CrayonChip tone="primary" className="text-[9.5px] px-2 py-0 shrink-0">
                         {m.badge}
-                      </span>
+                      </CrayonChip>
                     </div>
-                    <div className="text-[11px] font-semibold text-[#94A3B8] mt-0.5 line-clamp-2">
+                    <div className="text-[11px] font-bold text-[#6E6259] mt-0.5 line-clamp-2">
                       {m.shortDesc}
                     </div>
                   </div>
                 </button>
               ))}
             </div>
-          </div>
+          </CrayonCard>
         </div>
       )}
 
-      {/* 4. SETTING POP-UP: Audio + Effects + Main Menu Background Switcher */}
+      {/* 4. SETTING POP-UP */}
       {activeModal === 'settings' && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Cài đặt Đấu trường và Background"
-          className="fixed inset-0 z-50 bg-[#05070D]/80 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#3D352E]/50 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4"
         >
-          <div className="w-full max-w-lg bvn-modal-surface p-4 sm:p-5 space-y-4 max-h-[92dvh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <CrayonCard
+            variant="elevated"
+            padding="lg"
+            className="w-full max-w-lg bg-[#FAF5EB] space-y-4 max-h-[90dvh] overflow-y-auto"
+            style={{ backgroundColor: '#FAF5EB' }}
+          >
+            <div className="flex items-center justify-between border-b-2 border-[#E5D8CD] pb-3">
               <div className="flex items-center gap-2">
-                <Settings className="w-5 h-5 text-[#F4D06F]" />
-                <h3 className="font-bvn text-lg font-bold text-[#F4D06F]">CÀI ĐẶT ĐẤU TRƯỜNG</h3>
+                <Settings className="w-5 h-5 text-[#DE5D53]" />
+                <h3 className="font-crayon text-lg font-extrabold text-[#3D352E]">
+                  Cài đặt Đấu trường
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
                 aria-label="Đóng cài đặt"
-                className="bvn-btn-ghost p-2 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-white hover:bg-[#FAEBE1] border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Audio & Accessibility Toggles */}
             {feel && (
-              <div className="bvn-card p-3.5 space-y-3 text-xs font-extrabold">
-                <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-[#38BDF8]">
+              <CrayonCard variant="compact" padding="sm" className="space-y-3 text-xs font-extrabold text-[#3D352E]">
+                <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-[#557A46]">
                   <Volume2 className="w-3.5 h-3.5" />
                   <span>Âm thanh &amp; Hiệu ứng chiến đấu</span>
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-[#E2E8F0]">Nhạc nền sảnh ({Math.round(bgmVolume * 100)}%)</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={Math.round(bgmVolume * 100)}
-                    onChange={(e) => handleBgmVolumeChange(Number(e.target.value) / 100)}
-                    aria-label="Âm lượng nhạc nền sảnh"
-                    className="w-32 accent-[#38BDF8] cursor-pointer"
-                  />
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[#E2E8F0]">Âm lượng SFX ({Math.round(feel.sfxVolume * 100)}%)</span>
+                  <span>Âm lượng SFX ({Math.round(feel.sfxVolume * 100)}%)</span>
                   <input
                     type="range"
                     min="0"
@@ -804,38 +853,67 @@ export default function ArenaLobbyView({
                     value={Math.round(feel.sfxVolume * 100)}
                     onChange={(e) => feel.setSfxVolume(Number(e.target.value) / 100)}
                     aria-label="Âm lượng hiệu ứng SFX"
-                    className="w-32 accent-[#F4D06F] cursor-pointer"
+                    className="w-28 sm:w-32 accent-[#557A46] cursor-pointer"
                   />
                 </div>
-                <label className="flex items-center justify-between cursor-pointer text-[#E2E8F0]">
+                <label className="flex items-center justify-between cursor-pointer">
                   <span>Giảm rung màn hình</span>
                   <input
                     type="checkbox"
                     checked={feel.reduceShake}
                     onChange={(e) => feel.setReduceShake(e.target.checked)}
-                    className="w-4 h-4 accent-[#F4D06F]"
+                    className="w-4 h-4 accent-[#557A46]"
                   />
                 </label>
-                <label className="flex items-center justify-between cursor-pointer text-[#E2E8F0]">
+                <label className="flex items-center justify-between cursor-pointer">
                   <span>Giảm chớp sáng &amp; Cut-In</span>
                   <input
                     type="checkbox"
                     checked={feel.reduceFlash}
                     onChange={(e) => feel.setReduceFlash(e.target.checked)}
-                    className="w-4 h-4 accent-[#F4D06F]"
+                    className="w-4 h-4 accent-[#557A46]"
                   />
                 </label>
-              </div>
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5D8CD]">
+                  <div>
+                    <div>Chế độ đồ họa Đấu trường</div>
+                    <div className="text-[10px] font-bold text-[#6E6259]">
+                      3D Cel-Shaded mới hoặc 2D BVN cổ điển
+                    </div>
+                  </div>
+                  <div className="inline-flex rounded-full overflow-hidden border-2 border-[#3D352E] shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => feel.setGraphicsMode?.('3d')}
+                      className={`px-3 py-1 text-[11px] font-black cursor-pointer ${
+                        is3DMode ? 'bg-[#557A46] text-white' : 'bg-white text-[#6E6259]'
+                      }`}
+                    >
+                      3D Toon
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => feel.setGraphicsMode?.('2d')}
+                      className={`px-3 py-1 text-[11px] font-black cursor-pointer ${
+                        !is3DMode ? 'bg-[#3D352E] text-white' : 'bg-white text-[#6E6259]'
+                      }`}
+                    >
+                      2D BVN
+                    </button>
+                  </div>
+                </div>
+              </CrayonCard>
             )}
 
-            {/* Background Selector (6 real BVN maps for Main Menu background!) */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#38BDF8]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#557A46]">
                   <ImageIcon className="w-3.5 h-3.5" />
                   <span>Đổi Background Sảnh Chính ({ARENA_STAGES.length})</span>
                 </div>
-                <span className="text-[11px] font-bold text-[#F4D06F]">{lobbyBg.name}</span>
+                <CrayonChip tone="coral" className="text-[10px] px-2.5 py-0.5">
+                  {lobbyBg.name}
+                </CrayonChip>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -849,12 +927,14 @@ export default function ArenaLobbyView({
                         if (!arena.soundMuted) playBattleSfx('ui_select');
                         onSelectLobbyBg?.(bg.id);
                       }}
-                      className={`p-1.5 text-left cursor-pointer flex flex-col gap-1.5 ${
-                        active ? 'bvn-card-active' : 'bvn-card'
+                      className={`p-1.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col gap-1.5 transition-all ${
+                        active
+                          ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
+                          : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
                       }`}
                     >
                       <div
-                        className="w-full h-14 rounded-md overflow-hidden border border-white/20"
+                        className="w-full h-14 rounded-xl overflow-hidden border border-[#3D352E]/35"
                         style={{ background: bg.swatchBg }}
                       >
                         <img
@@ -865,47 +945,48 @@ export default function ArenaLobbyView({
                           className="w-full h-full object-cover"
                         />
                       </div>
-                      <span className="text-[11px] font-black text-white truncate px-0.5">{bg.name}</span>
+                      <span className="text-[11px] font-black text-[#3D352E] truncate px-0.5">{bg.name}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setActiveModal(null)}
-              className="px-btn px-btn-primary w-full py-2.5 text-sm font-black cursor-pointer"
-            >
+            <CrayonButton variant="primary" size="md" onClick={() => setActiveModal(null)} className="w-full">
               Lưu &amp; Đóng
-            </button>
-          </div>
+            </CrayonButton>
+          </CrayonCard>
         </div>
       )}
 
-      {/* 5. LEADERBOARD POP-UP (Unified BVN Dark-Gold UI) */}
+      {/* 5. LEADERBOARD POP-UP */}
       {activeModal === 'leaderboard' && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Bảng Xếp Hạng Đấu Trường"
-          className="fixed inset-0 z-50 bg-[#05070D]/80 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#3D352E]/50 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4"
         >
-          <div className="w-full max-w-md bvn-modal-surface p-4 sm:p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <CrayonCard
+            variant="elevated"
+            padding="lg"
+            className="w-full max-w-md bg-[#FAF5EB] space-y-4 max-h-[90dvh] overflow-y-auto"
+            style={{ backgroundColor: '#FAF5EB' }}
+          >
+            <div className="flex items-center justify-between border-b-2 border-[#E5D8CD] pb-3">
               <div className="flex items-center gap-2">
                 <PixelIcon name="trophy" size={22} />
                 <div>
-                  <h3 className="font-bvn text-base font-bold text-[#F4D06F]">BẢNG XẾP HẠNG ELO</h3>
-                  <div className="text-[11px] font-semibold text-[#94A3B8]">Top học viên PvP HiVocab</div>
+                  <h3 className="font-crayon text-base font-extrabold text-[#3D352E]">Bảng Xếp Hạng ELO</h3>
+                  <div className="text-[11px] font-bold text-[#6E6259]">Top học viên PvP HiVocab</div>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={arena.loadLobbyMeta}
                   title="Làm mới"
-                  className="bvn-btn-ghost p-2 cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-white hover:bg-[#FAEBE1] border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${arena.isLoadingMeta ? 'animate-spin' : ''}`} />
                 </button>
@@ -913,7 +994,7 @@ export default function ArenaLobbyView({
                   type="button"
                   onClick={() => setActiveModal(null)}
                   aria-label="Đóng BXH"
-                  className="bvn-btn-ghost p-2 cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-white hover:bg-[#FAEBE1] border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -921,25 +1002,25 @@ export default function ArenaLobbyView({
             </div>
 
             {!user ? (
-              <div className="bvn-card p-5 text-center space-y-3">
-                <p className="text-xs font-bold text-[#CBD5E1]">
+              <CrayonCard variant="compact" padding="md" className="text-center space-y-3">
+                <p className="text-xs font-bold text-[#5E5147]">
                   Đăng nhập để lưu điểm ELO, mở khóa huy hiệu xếp hạng và tranh Top 1v1!
                 </p>
-                <button
-                  type="button"
+                <CrayonButton
+                  variant="primary"
+                  size="sm"
                   onClick={() => {
                     setActiveModal(null);
                     onRequireLogin?.('Đăng nhập để tham gia PvP & xem Bảng xếp hạng!');
                   }}
-                  className="px-btn px-btn-primary px-4 py-2 text-xs font-black cursor-pointer"
                 >
                   Đăng nhập ngay
-                </button>
-              </div>
+                </CrayonButton>
+              </CrayonCard>
             ) : arena.leaderboard.length === 0 ? (
-              <div className="bvn-card p-5 text-center text-xs font-bold text-[#94A3B8]">
+              <CrayonCard variant="compact" padding="md" className="text-center text-xs font-bold text-[#6E6259]">
                 Chưa có trận PvP nào được ghi nhận hôm nay.
-              </div>
+              </CrayonCard>
             ) : (
               <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
                 {arena.leaderboard.map((row) => {
@@ -947,28 +1028,30 @@ export default function ArenaLobbyView({
                   return (
                     <div
                       key={row.userId}
-                      className={`flex items-center justify-between gap-2.5 p-2.5 ${
-                        isMe ? 'bvn-card-active' : 'bvn-card'
+                      className={`flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border-2 ${
+                        isMe
+                          ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_2px_0_#3D352E]'
+                          : 'bg-white border-[#3D352E]/25'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-7 h-7 rounded-lg bg-[#F4D06F] text-[#0B0E14] font-bvn text-xs font-bold flex items-center justify-center shrink-0">
+                        <span className="w-7 h-7 rounded-full bg-[#ECA43B] text-[#3D352E] border border-[#3D352E] text-xs font-black flex items-center justify-center shrink-0">
                           {row.rank === 1 ? <PixelIcon name="crown" size={14} /> : row.rank}
                         </span>
                         <div className="min-w-0">
-                          <div className="text-xs font-black text-white truncate">{row.displayName}</div>
-                          <div className="text-[10.5px] font-semibold text-[#94A3B8]">
+                          <div className="text-xs font-black text-[#3D352E] truncate">{row.displayName}</div>
+                          <div className="text-[10.5px] font-bold text-[#6E6259]">
                             {row.tier?.name} · {row.wins}W-{row.losses}L
                           </div>
                         </div>
                       </div>
-                      <span className="font-bvn text-sm font-bold text-[#F4D06F]">{row.elo} ELO</span>
+                      <span className="font-crayon text-sm font-extrabold text-[#557A46]">{row.elo} ELO</span>
                     </div>
                   );
                 })}
               </div>
             )}
-          </div>
+          </CrayonCard>
         </div>
       )}
     </div>

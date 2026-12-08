@@ -1,20 +1,21 @@
 // src/components/arena/BattleResultView.jsx
-// Post-Match BVN WinnerStage Showcase & Vocabulary Mistake Vault with FSRS-6 saver.
+// Post-Match Winner Showcase & Vocabulary Mistake Vault built 100% with Official HiVocab Crayon One UI.
 import React from 'react';
 import { RotateCcw, ArrowLeft, Volume2, BookmarkPlus, CheckCircle2, XCircle, Zap, Flame } from 'lucide-react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { getCharacterById, getOpponentCharacter } from './CharacterRoster.js';
 import { PixelIcon } from './PixelSprites.jsx';
 import BvnFaceImg from './BvnFaceImg.jsx';
+import { CrayonButton, CrayonCard, CrayonChip } from '../ui/crayon/index.jsx';
 
 function computeGrade(accuracyPct, hp) {
-  if (hp >= 150 && accuracyPct >= 85) return { rank: 'S', bg: '#F4D06F', text: '#0B0E14' };
-  if (accuracyPct >= 70) return { rank: 'A', bg: '#22C55E', text: '#0B0E14' };
-  if (accuracyPct >= 50) return { rank: 'B', bg: '#38BDF8', text: '#0B0E14' };
-  return { rank: 'C', bg: '#E66946', text: '#FFFFFF' };
+  if (hp >= 150 && accuracyPct >= 85) return { rank: 'S', bg: '#ECA43B', text: '#3D352E' };
+  if (accuracyPct >= 70) return { rank: 'A', bg: '#557A46', text: '#FFFFFF' };
+  if (accuracyPct >= 50) return { rank: 'B', bg: '#2A7BA0', text: '#FFFFFF' };
+  return { rank: 'C', bg: '#DE5D53', text: '#FFFFFF' };
 }
 
-export default function BattleResultView({ arena, selectedCharacter, lobbyBg, onRollRandomStage }) {
+export default function BattleResultView({ arena, selectedCharacter, onRollRandomStage }) {
   const { openModal } = useModal();
   const self = arena.selfPlayer;
   const opp = arena.oppPlayer;
@@ -63,214 +64,205 @@ export default function BattleResultView({ arena, selectedCharacter, lobbyBg, on
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden">
-      {lobbyBg?.bgUrl && (
-        <img
-          src={lobbyBg.bgUrl}
-          alt=""
-          aria-hidden="true"
-          crossOrigin="anonymous"
-          className="fixed inset-0 w-full h-full object-cover opacity-35 pointer-events-none select-none"
-          style={{ imageRendering: 'pixelated' }}
-        />
-      )}
-      <div className="fixed inset-0 bg-[#090C14]/82 pointer-events-none" />
-
-      <div className="relative z-10 max-w-4xl mx-auto px-3.5 sm:px-6 py-5 pb-14 space-y-5">
-      {/* BVN Winner Showcase Card */}
-      <section className="bvn-modal-surface p-5 sm:p-7 text-center space-y-4">
-        <div className="flex items-center justify-center gap-4 sm:gap-8">
-          <div
-            className={`w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-[#0B0E14] border-2 overflow-hidden flex items-center justify-center ${
-              isWin || isDraw ? 'border-[#F4D06F] shadow-[0_0_20px_rgba(244,208,111,0.35)]' : 'border-white/25 opacity-65'
-            }`}
-          >
-            <BvnFaceImg
-              characterId={myChar.id}
-              variant={isWin || isDraw ? 'win' : 'big'}
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="flex flex-col items-center">
-            <span
-              className="font-bvn text-2xl sm:text-3xl font-bold px-4 py-1.5 rounded-xl border-2 border-[#0B0E14] shadow-[4px_4px_0_#000]"
-              style={{ backgroundColor: grade.bg, color: grade.text }}
-            >
-              HẠNG {grade.rank}
-            </span>
-            <span className="font-bvn text-sm font-bold text-[#F4D06F] mt-2 tracking-wider">{stampTitle}</span>
-          </div>
-          {opp && (
+    <div className="relative min-h-[100dvh] w-full overflow-x-clip font-['Quicksand',sans-serif]">
+      <div className="relative z-10 max-w-4xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] space-y-5">
+        {/* Crayon Winner Showcase Card */}
+        <CrayonCard variant="elevated" padding="lg" className="bg-[#FAF5EB] text-center space-y-4" style={{ backgroundColor: '#FAF5EB' }}>
+          <div className="flex items-center justify-center gap-3 sm:gap-8">
             <div
-              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-[#0B0E14] border-2 overflow-hidden flex items-center justify-center ${
-                !isWin || isDraw ? 'border-[#E66946]' : 'border-white/25 opacity-65'
+              className={`w-20 h-20 sm:w-28 sm:h-28 rounded-2xl bg-white border-2 overflow-hidden flex items-center justify-center ${
+                isWin || isDraw
+                  ? 'border-[#3D352E] shadow-[0_4px_0_#3D352E]'
+                  : 'border-[#3D352E]/40 opacity-70'
               }`}
             >
               <BvnFaceImg
-                characterId={oppChar.id}
-                variant={!isWin || isDraw ? 'win' : 'big'}
-                flip
+                characterId={myChar.id}
+                variant={isWin || isDraw ? 'win' : 'big'}
                 className="w-full h-full object-cover"
               />
             </div>
-          )}
-        </div>
-
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-lg bg-[#0E1118] border border-white/20 text-xs font-black text-[#F4D06F] mb-1.5">
-            <PixelIcon name="trophy" size={16} />
-            <span>{arena.topicName}</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">{headline}</h1>
-          {selectedCharacter?.quote && (
-            <p className="text-xs font-semibold text-[#CBD5E1] italic mt-1">
-              {selectedCharacter.name}: “{selectedCharacter.quote}”
-            </p>
-          )}
-        </div>
-
-        {/* 4 Unified BVN Stat Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-2xl mx-auto">
-          <div className="bvn-card p-3">
-            <div className="text-[11px] font-bold text-[#94A3B8]">Điểm số</div>
-            <div className="font-bvn text-xl font-bold text-[#F4D06F] mt-0.5">{self?.score || 0}</div>
-          </div>
-          <div className="bvn-card p-3">
-            <div className="text-[11px] font-bold text-[#94A3B8]">Tốc độ / Chính xác</div>
-            <div className="font-bvn text-xl font-bold text-[#38BDF8] flex items-center justify-center gap-1 mt-0.5">
-              <Zap className="w-4 h-4" />
-              {self?.avgResponseMs ? `${(self.avgResponseMs / 1000).toFixed(1)}s` : `${accuracyPct}%`}
+            <div className="flex flex-col items-center">
+              <span
+                className="font-crayon text-xl sm:text-3xl font-extrabold px-4 py-1.5 rounded-2xl border-2 border-[#3D352E] shadow-[0_4px_0_#3D352E]"
+                style={{ backgroundColor: grade.bg, color: grade.text }}
+              >
+                HẠNG {grade.rank}
+              </span>
+              <span className="font-crayon text-xs sm:text-sm font-extrabold text-[#DE5D53] mt-2 tracking-wide">
+                {stampTitle}
+              </span>
             </div>
-          </div>
-          <div className="bvn-card p-3">
-            <div className="text-[11px] font-bold text-[#94A3B8]">Chuỗi Hit cao nhất</div>
-            <div className="font-bvn text-xl font-bold text-[#E66946] flex items-center justify-center gap-1 mt-0.5">
-              <Flame className="w-4 h-4" />
-              x{self?.maxCombo || 0}
-            </div>
-          </div>
-          <div className="bvn-card p-3">
-            <div className="text-[11px] font-bold text-[#94A3B8]">
-              {arena.isSolo ? 'XP nhận được' : 'Biến động ELO'}
-            </div>
-            <div className="font-bvn text-xl font-bold text-[#22C55E] mt-0.5">
-              {arena.isSolo
-                ? `+${self?.xpDelta || 25} XP`
-                : `${(self?.eloDelta || 0) >= 0 ? '+' : ''}${self?.eloDelta || 0}`}
-            </div>
-          </div>
-        </div>
-
-        {/* Head-to-head Comparison */}
-        {opp && (
-          <div className="max-w-lg mx-auto bvn-card px-4 py-2.5 flex items-center justify-between text-xs sm:text-sm font-black">
-            <span className="text-[#86EFAC]">
-              {self?.displayName}: {self?.score || 0} đ ({self?.hp} HP)
-            </span>
-            <span className="font-bvn text-xs font-bold text-[#F4D06F]">VS</span>
-            <span className="text-[#FCA5A5]">
-              {opp.displayName}: {opp.score || 0} đ ({opp.hp} HP)
-            </span>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-          <button
-            type="button"
-            onClick={handleRematch}
-            className="px-btn px-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-black cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
-            {arena.isSolo ? 'Tự luyện lại (Map mới)' : 'Tìm trận mới'}
-          </button>
-
-          <button
-            type="button"
-            onClick={arena.leaveMatch}
-            className="bvn-btn-ghost inline-flex items-center gap-2 px-5 py-2.5 text-sm font-black cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4 text-[#F4D06F]" />
-            Về Menu chính
-          </button>
-        </div>
-      </section>
-
-      {/* Post-Match Mistake Vault (Unified Dark-Gold BVN UI) */}
-      <section className="bvn-modal-surface p-4 sm:p-6 space-y-3.5">
-        <div>
-          <h2 className="font-bvn text-base sm:text-lg font-bold text-[#F4D06F]">
-            KHO TỪ VỰNG VỪA HỌC ({arena.reviewWords.length} TỪ)
-          </h2>
-          <p className="text-xs font-semibold text-[#94A3B8] mt-0.5">
-            Nghe lại phát âm chuẩn và lưu ngay các từ cần nhớ vào Sổ từ FSRS-6
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {arena.reviewWords.map((item, idx) => {
-            const myOutcome = item.byUser?.[arena.myUserId];
-            const wrongOrUnanswered = myOutcome && !myOutcome.isCorrect;
-
-            return (
+            {opp && (
               <div
-                key={`${idx}-${item.word}`}
-                className={`rounded-xl p-3.5 border-2 flex items-start justify-between gap-3 ${
-                  wrongOrUnanswered
-                    ? 'bg-[#2A1519]/90 border-[#E66946]'
-                    : 'bvn-card'
+                className={`w-20 h-20 sm:w-28 sm:h-28 rounded-2xl bg-white border-2 overflow-hidden flex items-center justify-center ${
+                  !isWin || isDraw
+                    ? 'border-[#3D352E] shadow-[0_4px_0_#3D352E]'
+                    : 'border-[#3D352E]/40 opacity-70'
                 }`}
               >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-black text-sm sm:text-base text-white">{item.word}</span>
-                    {item.phonetic && <span className="text-xs font-bold text-[#38BDF8]">{item.phonetic}</span>}
-                    {myOutcome &&
-                      (myOutcome.isCorrect ? (
-                        <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0" />
-                      ) : (
-                        <XCircle className="w-4 h-4 text-[#F87171] shrink-0" />
-                      ))}
-                  </div>
-                  <p className="text-xs sm:text-sm font-bold text-[#E2E8F0]">{item.meaning}</p>
-                  {item.example && (
-                    <p className="text-[11px] font-medium text-[#94A3B8] italic line-clamp-2">{item.example}</p>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => arena.speakWord(item.word, 0.9)}
-                    title="Nghe phát âm"
-                    aria-label={`Nghe phát âm từ ${item.word}`}
-                    className="bvn-btn-ghost w-8 h-8 flex items-center justify-center cursor-pointer"
-                  >
-                    <Volume2 className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openModal('saveWordToTopic', {
-                        wordData: {
-                          word: item.word,
-                          phonetic: item.phonetic || '',
-                          meaning: item.meaning || '',
-                          example_sentence: item.example || '',
-                        },
-                      })
-                    }
-                    title="Lưu vào Sổ từ"
-                    aria-label={`Lưu từ ${item.word} vào Sổ từ`}
-                    className="px-btn px-btn-sage w-8 h-8 flex items-center justify-center cursor-pointer"
-                  >
-                    <BookmarkPlus className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <BvnFaceImg
+                  characterId={oppChar.id}
+                  variant={!isWin || isDraw ? 'win' : 'big'}
+                  flip
+                  className="w-full h-full object-cover"
+                />
               </div>
-            );
-          })}
-        </div>
-      </section>
+            )}
+          </div>
+
+          <div>
+            <CrayonChip tone="neutral" className="mb-1.5">
+              <PixelIcon name="trophy" size={14} />
+              <span>{arena.topicName}</span>
+            </CrayonChip>
+            <h1 className="font-crayon text-xl sm:text-3xl font-extrabold text-[#3D352E]">{headline}</h1>
+            {selectedCharacter?.quote && (
+              <p className="text-xs font-bold text-[#6E6259] italic mt-1">
+                {selectedCharacter.name}: “{selectedCharacter.quote}”
+              </p>
+            )}
+          </div>
+
+          {/* 4 Unified Crayon Stat Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 max-w-2xl mx-auto">
+            <CrayonCard variant="compact" padding="sm">
+              <div className="text-[11px] font-bold text-[#6E6259]">Điểm số</div>
+              <div className="font-crayon text-lg sm:text-xl font-extrabold text-[#DE5D53] mt-0.5">
+                {self?.score || 0}
+              </div>
+            </CrayonCard>
+            <CrayonCard variant="compact" padding="sm">
+              <div className="text-[11px] font-bold text-[#6E6259]">Tốc độ / Chính xác</div>
+              <div className="font-crayon text-lg sm:text-xl font-extrabold text-[#2A7BA0] flex items-center justify-center gap-1 mt-0.5">
+                <Zap className="w-4 h-4" />
+                {self?.avgResponseMs ? `${(self.avgResponseMs / 1000).toFixed(1)}s` : `${accuracyPct}%`}
+              </div>
+            </CrayonCard>
+            <CrayonCard variant="compact" padding="sm">
+              <div className="text-[11px] font-bold text-[#6E6259]">Chuỗi Hit cao nhất</div>
+              <div className="font-crayon text-lg sm:text-xl font-extrabold text-[#ECA43B] flex items-center justify-center gap-1 mt-0.5">
+                <Flame className="w-4 h-4" />
+                x{self?.maxCombo || 0}
+              </div>
+            </CrayonCard>
+            <CrayonCard variant="compact" padding="sm">
+              <div className="text-[11px] font-bold text-[#6E6259]">
+                {arena.isSolo ? 'XP nhận được' : 'Biến động ELO'}
+              </div>
+              <div className="font-crayon text-lg sm:text-xl font-extrabold text-[#557A46] mt-0.5">
+                {arena.isSolo
+                  ? `+${self?.xpDelta || 25} XP`
+                  : `${(self?.eloDelta || 0) >= 0 ? '+' : ''}${self?.eloDelta || 0}`}
+              </div>
+            </CrayonCard>
+          </div>
+
+          {opp && (
+            <CrayonCard variant="compact" padding="sm" className="max-w-lg mx-auto flex items-center justify-between gap-2 text-xs sm:text-sm font-black">
+              <span className="text-[#557A46] truncate">
+                {self?.displayName}: {self?.score || 0} đ ({self?.hp} HP)
+              </span>
+              <span className="font-crayon text-xs font-extrabold text-[#DE5D53] shrink-0">VS</span>
+              <span className="text-[#DE5D53] truncate">
+                {opp.displayName}: {opp.score || 0} đ ({opp.hp} HP)
+              </span>
+            </CrayonCard>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1">
+            <CrayonButton variant="primary" size="md" onClick={handleRematch}>
+              <RotateCcw className="w-4 h-4" />
+              <span>{arena.isSolo ? 'Tự luyện lại (Mở hòm Map)' : 'Tìm trận mới'}</span>
+            </CrayonButton>
+
+            <CrayonButton variant="outline" size="md" onClick={arena.leaveMatch}>
+              <ArrowLeft className="w-4 h-4 text-[#DE5D53]" />
+              <span>Về Menu chính</span>
+            </CrayonButton>
+          </div>
+        </CrayonCard>
+
+        {/* Post-Match Vocabulary Vault */}
+        <CrayonCard variant="elevated" padding="lg" className="bg-[#FAF5EB] space-y-3.5" style={{ backgroundColor: '#FAF5EB' }}>
+          <div>
+            <h2 className="font-crayon text-base sm:text-lg font-extrabold text-[#3D352E]">
+              Kho từ vựng vừa học ({arena.reviewWords.length} từ)
+            </h2>
+            <p className="text-xs font-bold text-[#6E6259] mt-0.5">
+              Nghe lại phát âm chuẩn và lưu ngay các từ cần nhớ vào Sổ từ FSRS-6
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
+            {arena.reviewWords.map((item, idx) => {
+              const myOutcome = item.byUser?.[arena.myUserId];
+              const wrongOrUnanswered = myOutcome && !myOutcome.isCorrect;
+
+              return (
+                <div
+                  key={`${idx}-${item.word}`}
+                  className={`rounded-2xl p-3.5 border-2 flex items-start justify-between gap-3 ${
+                    wrongOrUnanswered
+                      ? 'bg-[#FFF0EE] border-[#DE5D53] shadow-[0_3px_0_#DE5D53]'
+                      : 'bg-white border-[#3D352E] shadow-[0_3px_0_#3D352E]'
+                  }`}
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-black text-sm sm:text-base text-[#3D352E]">{item.word}</span>
+                      {item.phonetic && (
+                        <span className="text-xs font-bold text-[#2A7BA0]">{item.phonetic}</span>
+                      )}
+                      {myOutcome &&
+                        (myOutcome.isCorrect ? (
+                          <CheckCircle2 className="w-4 h-4 text-[#557A46] shrink-0" />
+                        ) : (
+                          <XCircle className="w-4 h-4 text-[#DE5D53] shrink-0" />
+                        ))}
+                    </div>
+                    <p className="text-xs sm:text-sm font-bold text-[#5E5147]">{item.meaning}</p>
+                    {item.example && (
+                      <p className="text-[11px] font-semibold text-[#6E6259] italic line-clamp-2">
+                        {item.example}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => arena.speakWord(item.word, 0.9)}
+                      title="Nghe phát âm"
+                      aria-label={`Nghe phát âm từ ${item.word}`}
+                      className="w-8 h-8 rounded-full bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E] flex items-center justify-center cursor-pointer"
+                    >
+                      <Volume2 className="w-3.5 h-3.5 text-[#2A7BA0]" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openModal('saveWordToTopic', {
+                          wordData: {
+                            word: item.word,
+                            phonetic: item.phonetic || '',
+                            meaning: item.meaning || '',
+                            example_sentence: item.example || '',
+                          },
+                        })
+                      }
+                      title="Lưu vào Sổ từ"
+                      aria-label={`Lưu từ ${item.word} vào Sổ từ`}
+                      className="w-8 h-8 rounded-full bg-[#557A46] hover:bg-[#496A3B] text-white border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E] flex items-center justify-center cursor-pointer"
+                    >
+                      <BookmarkPlus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </CrayonCard>
       </div>
     </div>
   );

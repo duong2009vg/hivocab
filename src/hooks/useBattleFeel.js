@@ -38,6 +38,7 @@ function readInitialSettings() {
       return {
         reduceShake: Boolean(parsed.reduceShake),
         reduceFlash: Boolean(parsed.reduceFlash),
+        graphicsMode: parsed.graphicsMode === '2d' ? '2d' : '3d',
         sfxVolume:
           typeof parsed.sfxVolume === 'number'
             ? Math.max(0, Math.min(1, parsed.sfxVolume))
@@ -48,6 +49,7 @@ function readInitialSettings() {
   return {
     reduceShake: Boolean(prefersReduced),
     reduceFlash: Boolean(prefersReduced),
+    graphicsMode: '3d',
     sfxVolume: getArenaAudioVolume(),
   };
 }
@@ -321,6 +323,10 @@ export function useBattleFeel() {
     setSettings((prev) => ({ ...prev, reduceFlash: Boolean(val) }));
   }, []);
 
+  const setGraphicsMode = useCallback((mode) => {
+    setSettings((prev) => ({ ...prev, graphicsMode: mode === '2d' ? '2d' : '3d' }));
+  }, []);
+
   const setSfxVolume = useCallback((vol) => {
     const clamped = Math.max(0, Math.min(1, Number(vol) || 0));
     setSettings((prev) => ({ ...prev, sfxVolume: clamped }));
@@ -343,9 +349,11 @@ export function useBattleFeel() {
     isHitStopped,
     reduceShake: settings.reduceShake,
     reduceFlash: settings.reduceFlash,
+    graphicsMode: settings.graphicsMode || '3d',
     sfxVolume: settings.sfxVolume,
     setReduceShake,
     setReduceFlash,
+    setGraphicsMode,
     setSfxVolume,
     triggerCombatEvent,
     resetCombatVisuals,

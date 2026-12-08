@@ -8,7 +8,7 @@ import { useBattleArena } from '../../hooks/useBattleArena.js';
 import { useBattleFeel } from '../../hooks/useBattleFeel.js';
 import { getCharacterById, getStageById, pickRandomStage } from '../arena/CharacterRoster.js';
 import { loadBvnManifest } from '../../services/bvnAssetLoader.js';
-import { preloadBvnSfx, startLobbyBgm, stopLobbyBgm } from '../../services/sound.js';
+import { preloadBvnSfx, stopLobbyBgm } from '../../services/sound.js';
 import ArenaLobbyView from '../arena/ArenaLobbyView.jsx';
 import CharacterSelectView from '../arena/CharacterSelectView.jsx';
 import { BattleWaitingView, BattleVsScreen, MapDiceRollerModal } from '../arena/BattleWaitingAndVsView.jsx';
@@ -75,11 +75,7 @@ export function PageArena({ onMatchStateChange } = {}) {
   }, []);
 
   useEffect(() => {
-    if (phase === 'lobby') {
-      startLobbyBgm();
-    } else {
-      stopLobbyBgm();
-    }
+    stopLobbyBgm();
   }, [phase]);
 
   const selectedCharacter = getCharacterById(selectedCharacterId);
@@ -154,11 +150,12 @@ export function PageArena({ onMatchStateChange } = {}) {
   };
 
   return (
-    <main className="min-h-screen w-full bvn-shell text-[#FAF5EB]">
+    <main className="min-h-[100dvh] w-full bvn-shell font-nunito text-[#3D352E]">
       {arena.phase === 'lobby' && lobbyScreen === 'character' && (
         <CharacterSelectView
           selectedCharacterId={selectedCharacter.id}
           lobbyBg={lobbyBg}
+          graphicsMode={feel.graphicsMode}
           onSelectCharacter={handleEquipCharacter}
           onBack={() => setLobbyScreen('main')}
           soundMuted={arena.soundMuted}

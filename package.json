@@ -45,6 +45,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "lucide-react": "^1.66.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "three": "^0.187.0"
   }
 }
