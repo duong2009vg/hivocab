@@ -174,7 +174,12 @@ export function disposeObject3D(root) {
     for (const m of mats) {
       if (!m || m.userData?.shared) continue;
       materials.add(m);
-      if (m.map && m.map !== cachedGradient3 && m.map !== cachedGradient4) {
+      if (
+        m.map &&
+        m.map !== cachedGradient3 &&
+        m.map !== cachedGradient4 &&
+        !m.map.userData?.shared
+      ) {
         textures.add(m.map);
       }
     }

@@ -553,6 +553,8 @@ export default function BattleMatchArena({
           stageId={activeStage.id}
           combatEvent={arena.combatEvent}
           comboCount={self?.combo || 0}
+          p1Mana={self?.mana ?? 0}
+          p2Mana={opp?.mana ?? 0}
           doubleStrikeActive={arena.doubleStrikeActive}
           reduceShake={feel?.reduceShake}
           reduceFlash={feel?.reduceFlash}

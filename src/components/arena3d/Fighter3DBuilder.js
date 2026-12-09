@@ -69,6 +69,39 @@ export function createFighter3DController(fighterId = 'ichigo') {
   auraRing.position.y = 0.06;
   root.add(auraRing);
 
+  // 100% Mana Charged Aura: rising cel-shaded chakra/reiatsu wisps + inner pulse ring
+  const chargedAuraGroup = new THREE.Group();
+  chargedAuraGroup.visible = false;
+  const chargedRingMat = new THREE.MeshBasicMaterial({
+    color: spec.accent,
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const chargedRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.96, 24), chargedRingMat);
+  chargedRing.rotation.x = -Math.PI / 2;
+  chargedRing.position.y = 0.07;
+  chargedAuraGroup.add(chargedRing);
+
+  const chargedWisps = [];
+  const wispGeo = new THREE.ConeGeometry(0.14, 0.78, 4);
+  for (let i = 0; i < 6; i += 1) {
+    const ang = (i / 6) * Math.PI * 2;
+    const wMat = new THREE.MeshBasicMaterial({
+      color: i % 2 === 0 ? spec.accent : 0xfffdf7,
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const wMesh = new THREE.Mesh(wispGeo, wMat);
+    wMesh.position.set(Math.cos(ang) * 0.62, 0.42, Math.sin(ang) * 0.42);
+    chargedAuraGroup.add(wMesh);
+    chargedWisps.push({ mesh: wMesh, mat: wMat, baseAng: ang, phase: i * 1.05 });
+  }
+  root.add(chargedAuraGroup);
+
   const spritePivot = new THREE.Group();
   root.add(spritePivot);
 
@@ -100,8 +133,10 @@ export function createFighter3DController(fighterId = 'ichigo') {
 
   let pack = null;
   let texture = null;
+  let ghostTexture = null;
   let disposed = false;
   let lastFrameKey = '';
+  let lastFrameSnap = null;
   let pixelScale = 0.042;
 
   loadFighterPack(fighterId).then((loaded) => {
@@ -117,6 +152,16 @@ export function createFighter3DController(fighterId = 'ichigo') {
     texture.generateMipmaps = false;
     texture.flipY = true;
     texture.needsUpdate = true;
+
+    // Shared un-offset texture for crisp Shunpo silhouette afterimages (never disposed per ghost)
+    ghostTexture = new THREE.Texture(pack.sheet);
+    ghostTexture.colorSpace = THREE.SRGBColorSpace;
+    ghostTexture.magFilter = THREE.NearestFilter;
+    ghostTexture.minFilter = THREE.NearestFilter;
+    ghostTexture.generateMipmaps = false;
+    ghostTexture.flipY = true;
+    ghostTexture.userData.shared = true;
+    ghostTexture.needsUpdate = true;
 
     spriteMat.map = texture;
     spriteMat.needsUpdate = true;
@@ -157,7 +202,20 @@ export function createFighter3DController(fighterId = 'ichigo') {
 
     const anchorOffsetX = (fr.w / 2 - fr.ax) * pixelScale * facing;
     const anchorOffsetY = (fr.ay - fr.h / 2) * pixelScale;
-    spriteMesh.position.set(anchorOffsetX, Math.max(worldH * 0.46, anchorOffsetY), 0);
+    const posY = Math.max(worldH * 0.46, anchorOffsetY);
+    spriteMesh.position.set(anchorOffsetX, posY, 0);
+
+    lastFrameSnap = {
+      texture: ghostTexture,
+      u0,
+      uSpan,
+      v0,
+      vSpan,
+      scaleX: facing * worldW,
+      scaleY: worldH,
+      offsetX: anchorOffsetX,
+      offsetY: posY,
+    };
   }
 
   return {
@@ -167,6 +225,25 @@ export function createFighter3DController(fighterId = 'ichigo') {
     root,
     shadowDisc,
     auraRing,
+    getGhostSnapshot() {
+      return lastFrameSnap && ghostTexture ? lastFrameSnap : null;
+    },
+    setChargedAura(active, t) {
+      chargedAuraGroup.visible = Boolean(active);
+      if (!active) return;
+      chargedRing.rotation.z = t * 2.8;
+      chargedRing.scale.setScalar(1 + Math.sin(t * 9) * 0.1);
+      chargedRingMat.opacity = 0.56 + Math.sin(t * 10) * 0.18;
+      for (let i = 0; i < chargedWisps.length; i += 1) {
+        const w = chargedWisps[i];
+        const cycle = (t * 2.2 + w.phase) % 1;
+        const ang = w.baseAng + t * 1.4;
+        const radius = 0.66 - cycle * 0.16;
+        w.mesh.position.set(Math.cos(ang) * radius, 0.22 + cycle * 1.55, Math.sin(ang) * 0.35);
+        w.mesh.scale.set(1 - cycle * 0.45, 0.7 + Math.sin(cycle * Math.PI) * 0.75, 1);
+        w.mat.opacity = Math.sin(cycle * Math.PI) * 0.68;
+      }
+    },
     setHitFlash(active) {
       if (active) spriteMat.color.setRGB(2.4, 2.4, 2.4);
       else spriteMat.color.setHex(0xffffff);
@@ -202,6 +279,7 @@ export function createFighter3DController(fighterId = 'ichigo') {
     dispose() {
       disposed = true;
       if (texture) texture.dispose();
+      if (ghostTexture) ghostTexture.dispose();
       if (spriteMesh.customDepthMaterial) spriteMesh.customDepthMaterial.dispose();
       disposeObject3D(root);
     },

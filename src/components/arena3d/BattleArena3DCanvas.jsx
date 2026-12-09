@@ -54,6 +54,8 @@ export default function BattleArena3DCanvas({
   combatEvent = null,
   previewTrigger = null,
   comboCount = 0,
+  p1Mana = 0,
+  p2Mana = 0,
   doubleStrikeActive = false,
   reduceShake = false,
   reduceFlash = false,
@@ -73,6 +75,7 @@ export default function BattleArena3DCanvas({
     'linear-gradient(180deg, #86dfd1 0%, #52b5b2 44%, #448f5c 45%, #377a4d 100%)'
   );
   const [cutInState, setCutInState] = useState(null);
+  const [dramaticState, setDramaticState] = useState(null);
   const [screenFlashAlpha, setScreenFlashAlpha] = useState(0);
 
   const stateRef = useRef({
@@ -107,6 +110,9 @@ export default function BattleArena3DCanvas({
     lastEventId: null,
     lastPreviewId: null,
     cutInTimer: null,
+    dramaticTimer: null,
+    p1Mana: 0,
+    p2Mana: 0,
   });
 
   stateRef.current.previewMode = previewMode;
@@ -114,9 +120,22 @@ export default function BattleArena3DCanvas({
   stateRef.current.transparentBg = transparentBg;
   stateRef.current.reduceShake = reduceShake;
   stateRef.current.reduceFlash = reduceFlash;
+  stateRef.current.p1Mana = Number(p1Mana) || 0;
+  stateRef.current.p2Mana = Number(p2Mana) || 0;
   stateRef.current.p1Meta = getCharacterById(p1Id);
   stateRef.current.p2Meta = getCharacterById(p2Id);
   stateRef.current.stageMeta = getStageById(stageId);
+
+  const triggerDramaticSpeedlines = (accent = '#ECA43B', durationMs = 620) => {
+    const s = stateRef.current;
+    if (s.reduceFlash) return;
+    if (s.dramaticTimer) clearTimeout(s.dramaticTimer);
+    setDramaticState({ id: Date.now(), accent });
+    s.dramaticTimer = setTimeout(() => {
+      setDramaticState(null);
+      s.dramaticTimer = null;
+    }, durationMs);
+  };
 
   const showCutInBanner = (charMeta, durationMs = 760) => {
     const s = stateRef.current;
@@ -187,7 +206,12 @@ export default function BattleArena3DCanvas({
   };
 
   // Combat impact helper
-  const applyDefenderImpact = (defender, attackerFacing, accent, { isSuper = false, knock = 0.65, withSmoke = false } = {}) => {
+  const applyDefenderImpact = (
+    defender,
+    attackerFacing,
+    accent,
+    { isSuper = false, knock = 0.65, withSmoke = false, elementKind = 'crescent_slash', fromX = null } = {}
+  ) => {
     const s = stateRef.current;
     s.hitStop = isSuper ? 0.085 : 0.042;
     s.trauma = Math.min(1, s.trauma + (isSuper ? 0.68 : 0.34));
@@ -206,6 +230,13 @@ export default function BattleArena3DCanvas({
     defender.flashTimer = s.reduceFlash ? 0 : 0.18;
 
     s.vfx?.spawnImpactBurst(defender.x, 1.12, 0.15, accent, { isSuper, withSmoke });
+    s.vfx?.spawnElementalHit(defender.x, 1.08, 0.15, accent, elementKind, { isSuper, fromX });
+    if (knock >= 0.5 || isSuper) {
+      s.vfx?.spawnGroundDust(defender.x, 0, -attackerFacing, isSuper ? 6 : 4);
+    }
+    if (isSuper || knock >= 0.85) {
+      s.vfx?.spawnGroundCrack(defender.x, 0, accent, isSuper);
+    }
   };
 
   const getLobbyRestX = (cam) => {
@@ -260,6 +291,8 @@ export default function BattleArena3DCanvas({
     if (mode === 'ultimate') {
       attacker.auraTimer = 1.35;
       showCutInBanner(attackerMeta, 780);
+      triggerDramaticSpeedlines(accent, 820);
+      s.vfx?.spawnGroundDust(attacker.x, 0, attacker.facing, 6);
       s.camPosTarget.set(defender.restX * 0.25, 2.05, 6.7);
       s.camLookTarget.set(defender.restX * 0.35, 1.08, 0);
 
@@ -274,21 +307,39 @@ export default function BattleArena3DCanvas({
               at: 0.22,
               fn: () => {
                 s.vfx?.spawnSlashArc(attacker.x, 1.1, 0, attacker.facing, accent, true);
-                applyDefenderImpact(defender, attacker.facing, accent, { isSuper: false, knock: 0.45, withSmoke: true });
+                applyDefenderImpact(defender, attacker.facing, accent, {
+                  isSuper: false,
+                  knock: 0.45,
+                  withSmoke: true,
+                  elementKind: projKind,
+                  fromX: attacker.x,
+                });
               },
             },
             {
               at: 0.5,
               fn: () => {
                 s.vfx?.spawnSlashArc(attacker.x, 1.25, 0, attacker.facing, '#F97316', true);
-                applyDefenderImpact(defender, attacker.facing, '#F97316', { isSuper: true, knock: 0.85, withSmoke: true });
+                applyDefenderImpact(defender, attacker.facing, accent, {
+                  isSuper: true,
+                  knock: 0.85,
+                  withSmoke: true,
+                  elementKind: projKind,
+                  fromX: attacker.x,
+                });
               },
             },
             {
               at: 0.78,
               fn: () => {
                 s.vfx?.spawnSlashArc(attacker.x, 1.15, 0, attacker.facing, '#FDE047', true);
-                applyDefenderImpact(defender, attacker.facing, '#FDE047', { isSuper: true, knock: 1.25, withSmoke: true });
+                applyDefenderImpact(defender, attacker.facing, accent, {
+                  isSuper: true,
+                  knock: 1.25,
+                  withSmoke: true,
+                  elementKind: projKind,
+                  fromX: attacker.x,
+                });
               },
             },
           ],
@@ -310,6 +361,7 @@ export default function BattleArena3DCanvas({
             {
               at: 0.42,
               fn: () => {
+                s.vfx?.spawnGroundDust(attacker.x, 0, attacker.facing, 3);
                 s.vfx?.spawnProjectile({
                   x: attacker.x + attacker.facing * 0.65,
                   y: 1.15,
@@ -324,6 +376,8 @@ export default function BattleArena3DCanvas({
                       isSuper: false,
                       knock: 0.85,
                       withSmoke: true,
+                      elementKind: projKind,
+                      fromX: attacker.x,
                     }),
                 });
               },
@@ -336,6 +390,7 @@ export default function BattleArena3DCanvas({
     }
 
     if (mode === 'combo_3hit') {
+      s.vfx?.spawnGroundDust(attacker.x, 0, attacker.facing, 4);
       attacker.queue.push(
         { type: 'move', clip: 'dash', targetX: meleeX, speed: 13.5, ghosts: true },
         {
@@ -347,7 +402,11 @@ export default function BattleArena3DCanvas({
               at: 0.45,
               fn: () => {
                 s.vfx?.spawnSlashArc(attacker.x, 1.12, 0, attacker.facing, accent, false);
-                applyDefenderImpact(defender, attacker.facing, accent, { knock: 0.35 });
+                applyDefenderImpact(defender, attacker.facing, accent, {
+                  knock: 0.35,
+                  elementKind: projKind,
+                  fromX: attacker.x,
+                });
               },
             },
           ],
@@ -361,7 +420,11 @@ export default function BattleArena3DCanvas({
               at: 0.45,
               fn: () => {
                 s.vfx?.spawnSlashArc(attacker.x, 1.05, 0, attacker.facing, '#F59E0B', false);
-                applyDefenderImpact(defender, attacker.facing, '#F59E0B', { knock: 0.5 });
+                applyDefenderImpact(defender, attacker.facing, accent, {
+                  knock: 0.5,
+                  elementKind: projKind,
+                  fromX: attacker.x,
+                });
               },
             },
           ],
@@ -375,7 +438,13 @@ export default function BattleArena3DCanvas({
               at: 0.5,
               fn: () => {
                 s.vfx?.spawnSlashArc(attacker.x, 1.2, 0, attacker.facing, '#F97316', true);
-                applyDefenderImpact(defender, attacker.facing, '#F97316', { isSuper: true, knock: 1.05, withSmoke: true });
+                applyDefenderImpact(defender, attacker.facing, accent, {
+                  isSuper: true,
+                  knock: 1.05,
+                  withSmoke: true,
+                  elementKind: projKind,
+                  fromX: attacker.x,
+                });
               },
             },
           ],
@@ -386,6 +455,7 @@ export default function BattleArena3DCanvas({
     }
 
     // Default Shunpo 2-Hit Blitz
+    s.vfx?.spawnGroundDust(attacker.x, 0, attacker.facing, 4);
     attacker.queue.push(
       { type: 'move', clip: 'dash', targetX: meleeX, speed: 15.0, ghosts: true },
       {
@@ -397,7 +467,11 @@ export default function BattleArena3DCanvas({
             at: 0.42,
             fn: () => {
               s.vfx?.spawnSlashArc(attacker.x, 1.1, 0, attacker.facing, accent, false);
-              applyDefenderImpact(defender, attacker.facing, accent, { knock: 0.4 });
+              applyDefenderImpact(defender, attacker.facing, accent, {
+                knock: 0.4,
+                elementKind: projKind,
+                fromX: attacker.x,
+              });
             },
           },
         ],
@@ -574,6 +648,11 @@ export default function BattleArena3DCanvas({
         actor.rig.auraRing.material.opacity = 0;
       }
 
+      // 100% Mana Charged Aura pulsing beneath fighter feet during battle
+      const isBattle = !s.previewMode && !s.lobbyMode;
+      const actorMana = actor === s.p1 ? s.p1Mana : s.p2Mana;
+      actor.rig.setChargedAura?.(isBattle && actorMana >= 100 && !actor.koMode, t);
+
       actor.knockX += (0 - actor.knockX) * Math.min(1, dt * 8.5);
 
       const viewMode = s.previewMode ? 'preview' : s.lobbyMode ? 'lobby' : 'battle';
@@ -599,9 +678,15 @@ export default function BattleArena3DCanvas({
         if (step.type === 'move') {
           if (step.ghosts) {
             actor.ghostTimer += dt;
-            if (actor.ghostTimer >= 0.045) {
+            if (actor.ghostTimer >= 0.042) {
               actor.ghostTimer = 0;
-              s.vfx?.spawnDashGhost(actor.x, 0, 0, actor.rig.spec.accent);
+              s.vfx?.spawnDashGhost(
+                actor.x,
+                0,
+                0,
+                actor.rig.spec.accent,
+                actor.rig.getGhostSnapshot?.()
+              );
             }
           }
           const dx = step.targetX - actor.x;
@@ -712,6 +797,7 @@ export default function BattleArena3DCanvas({
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
       if (s.cutInTimer) clearTimeout(s.cutInTimer);
+      if (s.dramaticTimer) clearTimeout(s.dramaticTimer);
       s.vfx?.dispose();
       s.stage?.dispose();
       s.p1.rig?.dispose();
@@ -786,6 +872,9 @@ export default function BattleArena3DCanvas({
     if (type === 'p1_crit' || type === 'p1_combo') {
       const pattern = s.moveCycle % 2 === 0 ? 'combo_3hit' : 'skill_ranged';
       s.moveCycle += 1;
+      if ((combatEvent.combo || comboCount) >= 4) {
+        triggerDramaticSpeedlines(s.p1Meta?.accent || '#ECA43B', 540);
+      }
       queueMoveSequence(s.p1, s.p2, s.p1Meta, pattern);
       return;
     }
@@ -821,6 +910,8 @@ export default function BattleArena3DCanvas({
       s.camPosTarget.set(0.5, 2.0, 6.9);
       s.camLookTarget.set(0.3, 0.9, 0);
       s.vfx?.spawnImpactBurst(s.p2.x, 1.0, 0, s.p1Meta?.accent || '#F4D06F', { isSuper: true, withSmoke: true });
+      s.vfx?.spawnGroundCrack(s.p2.x, 0, s.p1Meta?.accent || '#F4D06F', true);
+      triggerDramaticSpeedlines(s.p1Meta?.accent || '#F4D06F', 760);
       return;
     }
     if (type === 'ko_lose') {
@@ -836,6 +927,8 @@ export default function BattleArena3DCanvas({
       s.camPosTarget.set(-0.5, 2.0, 6.9);
       s.camLookTarget.set(-0.3, 0.9, 0);
       s.vfx?.spawnImpactBurst(s.p1.x, 1.0, 0, s.p2Meta?.accent || '#E66946', { isSuper: true, withSmoke: true });
+      s.vfx?.spawnGroundCrack(s.p1.x, 0, s.p2Meta?.accent || '#E66946', true);
+      triggerDramaticSpeedlines(s.p2Meta?.accent || '#E66946', 760);
     }
   }, [combatEvent, comboCount, doubleStrikeActive]);
 
@@ -899,6 +992,40 @@ export default function BattleArena3DCanvas({
         className="block w-full h-full select-none"
       />
 
+      {/* Dramatic Arena Dim Vignette + Horizontal Anime Speedlines (Ulti / Combo 4x+ / KO — pure visual, zero text) */}
+      {dramaticState && !reduceFlash && (
+        <div
+          key={dramaticState.id}
+          className="absolute inset-0 pointer-events-none z-15 overflow-hidden"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(11,14,20,0.08) 32%, rgba(11,14,20,0.48) 100%)',
+          }}
+        >
+          <svg
+            viewBox="0 0 1000 600"
+            preserveAspectRatio="none"
+            className="w-full h-full opacity-75"
+            aria-hidden="true"
+          >
+            {[38, 74, 118, 165, 214, 386, 434, 482, 526, 562].map((y, idx) => (
+              <g key={y}>
+                <polygon
+                  points={`0,${y - 4} ${140 + (idx % 3) * 75},${y} 0,${y + 4}`}
+                  fill={idx % 2 === 0 ? dramaticState.accent : '#FFFDF7'}
+                  opacity={idx % 2 === 0 ? 0.72 : 0.85}
+                />
+                <polygon
+                  points={`1000,${y - 4} ${860 - (idx % 3) * 75},${y} 1000,${y + 4}`}
+                  fill={idx % 2 === 0 ? dramaticState.accent : '#FFFDF7'}
+                  opacity={idx % 2 === 0 ? 0.72 : 0.85}
+                />
+              </g>
+            ))}
+          </svg>
+        </div>
+      )}
+
       {/* Screen Impact Flash */}
       {screenFlashAlpha > 0.01 && !reduceFlash && (
         <div
@@ -946,7 +1073,16 @@ export default function BattleArena3DCanvas({
               className="pointer-events-auto absolute -top-44 w-36 h-44 bg-transparent cursor-pointer focus:outline-none"
             />
           )}
-          <div className="mt-2 whitespace-nowrap font-bvn text-sm sm:text-lg lg:text-xl font-extrabold text-[#3D352E] tracking-tight leading-tight px-3.5 py-1 rounded-full bg-[#FAF5EB]/90 backdrop-blur-[4px] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]">
+          <div
+            className="mt-2 whitespace-nowrap font-bvn text-sm sm:text-lg lg:text-xl font-extrabold text-[#3D352E] tracking-tight leading-tight px-4 py-1 rounded-full border-[1.5px] border-white/80"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.28)',
+              backdropFilter: 'blur(12px) saturate(1.25)',
+              WebkitBackdropFilter: 'blur(12px) saturate(1.25)',
+              boxShadow: '0 4px 14px rgba(61, 53, 46, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.78)',
+              textShadow: '0 1px 2px rgba(255, 255, 255, 0.85)',
+            }}
+          >
             {previewLabel}
           </div>
         </div>
