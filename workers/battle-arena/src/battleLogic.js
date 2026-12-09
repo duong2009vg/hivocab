@@ -91,12 +91,55 @@ export function fisherYatesShuffle(items) {
   return arr;
 }
 
+export function cleanBattleWord(raw) {
+  let text = String(raw || '');
+  // Strip any parenthetical/bracketed POS or tense notes attached to English word entries
+  for (let i = 0; i < 4; i += 1) {
+    const next = text
+      .replace(/\([^()]*\)/g, ' ')
+      .replace(/\[[^[\]]*\]/g, ' ')
+      .replace(/\{[^{}]*\}/g, ' ');
+    if (next === text) break;
+    text = next;
+  }
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+const GRAMMAR_PREFIX_RE =
+  /^(?:(?:v[ti]?|n|adj|adv|prep|conj|pron|det|interj|art|aux|num|phr\.?\s*v|phrasal\s*verb|idiom|slang|formal|informal|uk|us)\s*[.:/-]\s*|(?:thì\s+)?(?:hiện tại đơn|hiện tại tiếp diễn|hiện tại hoàn thành(?: tiếp diễn)?|quá khứ đơn|quá khứ tiếp diễn|quá khứ hoàn thành(?: tiếp diễn)?|quá khứ phân từ|phân từ\s*(?:1|2|một|hai|hiện tại|quá khứ)|tương lai đơn|tương lai gần|tương lai tiếp diễn|tương lai hoàn thành|dạng\s+(?:quá khứ|phân từ|nguyên mẫu|số nhiều|số ít|bị động|so sánh)|động từ\s*(?:bất quy tắc|nguyên mẫu|khuyết thiếu|nội|ngoại)?|danh\s*động\s*từ|danh\s*từ(?:\s*(?:đếm được|không đếm được|số nhiều|số ít))?|tính\s*từ|trạng\s*từ|giới\s*từ|liên\s*từ|đại\s*từ|thán\s*từ|cụm\s*động\s*từ|thành\s*ngữ)\s*[:–—-]\s*)/i;
+
+const PURE_GRAMMAR_ONLY_RE =
+  /^(?:(?:thì\s+)?(?:hiện tại đơn|hiện tại tiếp diễn|hiện tại hoàn thành(?: tiếp diễn)?|quá khứ đơn|quá khứ tiếp diễn|quá khứ hoàn thành(?: tiếp diễn)?|quá khứ phân từ|phân từ\s*(?:1|2|một|hai|hiện tại|quá khứ)|tương lai đơn|tương lai gần|tương lai tiếp diễn|tương lai hoàn thành|động từ bất quy tắc|động từ nguyên mẫu|danh động từ|danh từ|động từ|tính từ|trạng từ|giới từ|liên từ|đại từ|thán từ|cụm động từ|thành ngữ|số nhiều|số ít|so sánh hơn|so sánh nhất|bị động|chủ động|v1|v2|v3|v-?ing|v-?ed|past simple|past participle|present simple|present participle|future simple|gerund|infinitive|noun|verb|adjective|adverb|preposition|conjunction|idiom|phrasal verb)(?:\s+(?:của|of)\s+[\p{L}\p{N}\s'’-]+)?)$/iu;
+
 export function cleanBattleMeaning(raw) {
-  const text = String(raw || '')
-    .replace(/^(\([a-zA-Z\s.,/]+\)|\[[a-zA-Z\s.,/]+\])\s*/, '')
+  let text = String(raw || '');
+  // 1. Strip ALL parenthetical/bracketed grammar, tense, POS, or usage tags anywhere in the string
+  for (let i = 0; i < 4; i += 1) {
+    const next = text
+      .replace(/\([^()]*\)/g, ' ')
+      .replace(/\[[^[\]]*\]/g, ' ')
+      .replace(/\{[^{}]*\}/g, ' ');
+    if (next === text) break;
+    text = next;
+  }
+  text = text.replace(/\s+/g, ' ').trim();
+  // 2. Strip leading POS / Vietnamese tense prefixes repeatedly (e.g. "v. hiện tại đơn: đi")
+  for (let i = 0; i < 4; i += 1) {
+    const next = text.replace(GRAMMAR_PREFIX_RE, '').trim();
+    if (next === text) break;
+    text = next;
+  }
+  // 3. Clean dangling separators and collapse whitespace
+  text = text
+    .replace(/^[\s:;,\-–—/•·|]+/, '')
+    .replace(/[\s:;,\-–—/•·|]+$/, '')
+    .replace(/\s+([,;:.!?])/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
-  return text.slice(0, 120);
+  if (!text || PURE_GRAMMAR_ONLY_RE.test(text)) {
+    return '';
+  }
+  return text.slice(0, 90);
 }
 
 export function isSingleWordTarget(word) {
@@ -121,7 +164,7 @@ export function normalizeWordPool(rawWords) {
   const seen = new Set();
   const clean = [];
   for (const row of rawWords || []) {
-    const word = String(row?.word || '').trim().replace(/\s+/g, ' ');
+    const word = cleanBattleWord(row?.word);
     const meaning = cleanBattleMeaning(row?.meaning);
     if (!word || !meaning || word.length > 36) continue;
     const key = word.toLowerCase();
@@ -197,7 +240,7 @@ export function buildQuestionDeck(rawPool, mode = 'speed_blitz') {
         roundIndex: w,
         kind: 'flash_match',
         leftCards: fisherYatesShuffle(
-          pairs.map((p) => ({ pairId: p.pairId, text: p.word, phonetic: p.phonetic }))
+          pairs.map((p) => ({ pairId: p.pairId, text: p.word }))
         ),
         rightCards: fisherYatesShuffle(
           pairs.map((p) => ({ pairId: p.pairId, text: p.meaning }))
@@ -232,7 +275,7 @@ export function buildQuestionDeck(rawPool, mode = 'speed_blitz') {
     return rounds;
   }
 
-  // speed_blitz & audio_sniper: 15 rounds
+  // speed_blitz & audio_sniper: STRICTLY meaning-matching (EN->VI, VI->EN) or audio-to-word (no sentence_cloze)
   const rounds = [];
   for (let i = 0; i < cfg.totalRounds; i++) {
     const target = pool[i % pool.length];
@@ -241,11 +284,9 @@ export function buildQuestionDeck(rawPool, mode = 'speed_blitz') {
     if (mode === 'audio_sniper') {
       qType = 'audio_to_word';
     } else {
-      const clozeText = buildSentenceBlank(target.example_sentence, target.word);
-      const pattern = i % 4;
+      const pattern = i % 3;
       if (pattern === 1) qType = 'vi_to_en';
-      else if (pattern === 2 && clozeText) qType = 'sentence_cloze';
-      else if (pattern === 3) qType = 'audio_to_word';
+      else if (pattern === 2) qType = 'audio_to_word';
       else qType = 'en_to_vi';
     }
 
@@ -259,9 +300,6 @@ export function buildQuestionDeck(rawPool, mode = 'speed_blitz') {
     if (qType === 'vi_to_en') {
       promptTitle = target.meaning;
       promptSubtitle = 'Chọn từ tiếng Anh tương ứng';
-    } else if (qType === 'sentence_cloze') {
-      promptTitle = buildSentenceBlank(target.example_sentence, target.word);
-      promptSubtitle = `Nghĩa gợi ý: ${target.meaning}`;
     } else if (qType === 'audio_to_word') {
       promptTitle = 'Nghe phát âm và chọn từ đúng';
       promptSubtitle = target.phonetic || 'Bấm nút loa để nghe lại';
@@ -450,4 +488,128 @@ export function getRankTier(exp = 0) {
     }
   }
   return getRankTier(0);
+}
+
+// 6-Tier Rank-Scaled Bot AI profiles (speed scales proportionally with player Rank,
+// while always preserving a fair human reading-time floor so players can read & check options).
+export const BOT_RANK_PROFILES = Object.freeze({
+  bronze: {
+    accuracy: 0.56,
+    minDelayMs: 4800,
+    maxDelayMs: 7400,
+    wordDuelMinMs: 9500,
+    wordDuelMaxMs: 13500,
+    flashMatchMinMs: 18500,
+    flashMatchMaxMs: 25000,
+  },
+  silver: {
+    accuracy: 0.64,
+    minDelayMs: 4200,
+    maxDelayMs: 6500,
+    wordDuelMinMs: 8500,
+    wordDuelMaxMs: 12000,
+    flashMatchMinMs: 16500,
+    flashMatchMaxMs: 22500,
+  },
+  gold: {
+    accuracy: 0.72,
+    minDelayMs: 3600,
+    maxDelayMs: 5600,
+    wordDuelMinMs: 7400,
+    wordDuelMaxMs: 10600,
+    flashMatchMinMs: 14500,
+    flashMatchMaxMs: 19800,
+  },
+  diamond: {
+    accuracy: 0.79,
+    minDelayMs: 3100,
+    maxDelayMs: 4800,
+    wordDuelMinMs: 6500,
+    wordDuelMaxMs: 9400,
+    flashMatchMinMs: 12800,
+    flashMatchMaxMs: 17400,
+  },
+  elite: {
+    accuracy: 0.85,
+    minDelayMs: 2600,
+    maxDelayMs: 4100,
+    wordDuelMinMs: 5700,
+    wordDuelMaxMs: 8200,
+    flashMatchMinMs: 11200,
+    flashMatchMaxMs: 15200,
+  },
+  master: {
+    accuracy: 0.9,
+    minDelayMs: 2200,
+    maxDelayMs: 3500,
+    wordDuelMinMs: 5000,
+    wordDuelMaxMs: 7200,
+    flashMatchMinMs: 9800,
+    flashMatchMaxMs: 13400,
+  },
+});
+
+export function getBotProfileForRank(playerXp = 0) {
+  const tier = getRankTier(playerXp);
+  const base = BOT_RANK_PROFILES[tier.tierId] || BOT_RANK_PROFILES.bronze;
+
+  // Smooth fine-tuning across sub-divisions (4 -> 1 or 5 -> 1) within the same rank tier
+  let divNorm = 0.5;
+  if (!tier.isMaster && tier.divisionsTotal > 1 && tier.division != null) {
+    divNorm = (tier.divisionsTotal - tier.division) / (tier.divisionsTotal - 1);
+  }
+  const shift = divNorm - 0.5; // -0.5 (lowest division) .. +0.5 (division 1)
+
+  return {
+    tierId: tier.tierId,
+    tierName: tier.tierName,
+    rankName: tier.name,
+    xp: tier.exp,
+    accuracy: Number(Math.max(0.52, Math.min(0.92, base.accuracy + shift * 0.03)).toFixed(3)),
+    minDelayMs: Math.max(2200, Math.round(base.minDelayMs - shift * 220)),
+    maxDelayMs: Math.max(3500, Math.round(base.maxDelayMs - shift * 260)),
+    wordDuelMinMs: Math.max(5000, Math.round(base.wordDuelMinMs - shift * 350)),
+    wordDuelMaxMs: Math.max(7200, Math.round(base.wordDuelMaxMs - shift * 450)),
+    flashMatchMinMs: Math.max(9800, Math.round(base.flashMatchMinMs - shift * 600)),
+    flashMatchMaxMs: Math.max(13400, Math.round(base.flashMatchMaxMs - shift * 800)),
+  };
+}
+
+export function computeBotReactionDelayMs(bot, round, mode = 'speed_blitz', roundTimeMs = 10000, randFn = Math.random) {
+  const r = Math.max(0, Math.min(1, Number(randFn()) || 0));
+
+  if (mode === 'flash_match') {
+    const minMs = Math.max(9800, Number(bot?.flashMatchMinMs) || 16500);
+    const maxMs = Math.max(minMs + 1200, Number(bot?.flashMatchMaxMs) || 22500);
+    const pairTextLen = (round?.pairs || []).reduce(
+      (sum, p) => sum + String(p?.word || '').length + String(p?.meaning || '').length,
+      0
+    );
+    const readBonus = pairTextLen > 120 ? Math.min(1800, Math.round((pairTextLen - 120) * 12)) : 0;
+    const raw = minMs + Math.floor(r * (maxMs - minMs)) + readBonus;
+    return Math.min(Math.max(9800, roundTimeMs - 2000), Math.max(9800, raw));
+  }
+
+  if (mode === 'word_duel') {
+    const minMs = Math.max(5000, Number(bot?.wordDuelMinMs) || 8500);
+    const maxMs = Math.max(minMs + 1000, Number(bot?.wordDuelMaxMs) || 12000);
+    const meaningLen = String(round?.meaning || '').length;
+    const readBonus = meaningLen > 24 ? Math.min(1000, Math.round((meaningLen - 24) * 18)) : 0;
+    const raw = minMs + Math.floor(r * (maxMs - minMs)) + readBonus;
+    return Math.min(Math.max(5000, roundTimeMs - 1600), Math.max(5000, raw));
+  }
+
+  // Standard 4-choice quiz (speed_blitz / audio_sniper):
+  // Always include reading-time floor + audio playback buffer so human players can read prompt & check options
+  const minMs = Math.max(2200, Number(bot?.minDelayMs) || 4200);
+  const maxMs = Math.max(minMs + 800, Number(bot?.maxDelayMs) || 6500);
+  const promptLen = String(round?.promptTitle || '').length;
+  const optionsLen = (round?.options || []).reduce((sum, opt) => sum + String(opt || '').length, 0);
+  const totalChars = promptLen + optionsLen;
+  const textReadBonus = totalChars > 55 ? Math.min(900, Math.round((totalChars - 55) * 10)) : 0;
+  const audioBonus = round?.kind === 'audio_to_word' || mode === 'audio_sniper' ? 650 : 0;
+  const hardFloor = 2200 + audioBonus + Math.round(textReadBonus * 0.6);
+
+  const raw = minMs + Math.floor(r * (maxMs - minMs)) + textReadBonus + audioBonus;
+  return Math.min(Math.max(hardFloor, roundTimeMs - 1200), Math.max(hardFloor, raw));
 }

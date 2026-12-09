@@ -12,6 +12,8 @@ import {
   VS_INTRO_MS,
   buildQuestionDeck,
   calculateHitOutcome,
+  computeBotReactionDelayMs,
+  getBotProfileForRank,
   getComboChainMeta,
   getModeConfig,
   pickRandomStageId,
@@ -26,21 +28,26 @@ function sanitizeCharId(id, fallback = 'ichigo') {
   return SAFE_CHAR_RE.test(s) ? s : fallback;
 }
 
-function createBotOpponent(playerElo = 1000, hostCharId = 'ichigo') {
-  const tierLevel = playerElo >= 1500 ? 'Cao thủ' : playerElo >= 1200 ? 'Nhanh nhẹn' : 'Thân thiện';
+function createBotOpponent(playerXp = 0, playerElo = 1000, hostCharId = 'ichigo') {
+  const profile = getBotProfileForRank(playerXp);
   const candidates = BOT_CHARACTER_POOL.filter((c) => c !== hostCharId);
   const botCharId = candidates[Math.floor(Math.random() * candidates.length)] || 'naruto';
   return {
     userId: 'bot:churbito',
     isBot: true,
-    displayName: `Bé Hổ Churbito (${tierLevel})`,
+    displayName: `Bé Hổ Churbito (${profile.tierName})`,
     avatarUrl: '/mascot/mascot_cozy.png',
     characterId: botCharId,
     isPro: true,
-    elo: Math.max(950, Math.min(1450, playerElo)),
-    accuracy: playerElo >= 1500 ? 0.84 : playerElo >= 1200 ? 0.74 : 0.65,
-    minDelayMs: playerElo >= 1500 ? 2100 : playerElo >= 1200 ? 2800 : 3500,
-    maxDelayMs: playerElo >= 1500 ? 5200 : playerElo >= 1200 ? 6400 : 7600,
+    elo: Math.max(950, Math.min(1650, Number(playerElo) || 1000)),
+    xp: profile.xp,
+    accuracy: profile.accuracy,
+    minDelayMs: profile.minDelayMs,
+    maxDelayMs: profile.maxDelayMs,
+    wordDuelMinMs: profile.wordDuelMinMs,
+    wordDuelMaxMs: profile.wordDuelMaxMs,
+    flashMatchMinMs: profile.flashMatchMinMs,
+    flashMatchMaxMs: profile.flashMatchMaxMs,
   };
 }
 
@@ -136,6 +143,7 @@ export class BattleRoomDO extends DurableObject {
       characterId: sanitizeCharId(player.characterId, player.isBot ? 'naruto' : 'ichigo'),
       isPro: Boolean(player.isPro),
       elo: Number(player.elo) || 1000,
+      xp: Math.max(0, Number(player.xp) || 0),
       hp: START_HP,
       mana: 0,
       score: 0,
@@ -155,8 +163,12 @@ export class BattleRoomDO extends DurableObject {
         double_strike: 1,
       },
       accuracy: player.accuracy || 0.72,
-      minDelayMs: player.minDelayMs || 2800,
-      maxDelayMs: player.maxDelayMs || 6500,
+      minDelayMs: player.minDelayMs || 3600,
+      maxDelayMs: player.maxDelayMs || 5600,
+      wordDuelMinMs: player.wordDuelMinMs || 7400,
+      wordDuelMaxMs: player.wordDuelMaxMs || 10600,
+      flashMatchMinMs: player.flashMatchMinMs || 14500,
+      flashMatchMaxMs: player.flashMatchMaxMs || 19800,
     };
   }
 
@@ -211,17 +223,11 @@ export class BattleRoomDO extends DurableObject {
       p.doubleStrikeRound = -1;
     }
 
-    // Schedule bot reaction time if a bot is in this match
+    // Schedule rank-scaled bot reaction time with human reading-time safety floor
     const bot = room.players.find((p) => p.isBot);
     let nextAlarm = room.roundDeadline;
     if (bot) {
-      const botSpan = Math.max(800, bot.maxDelayMs - bot.minDelayMs);
-      const botDelay =
-        room.mode === 'flash_match'
-          ? Math.min(cfg.roundTimeMs - 2500, 14000 + Math.floor(Math.random() * 14000))
-          : room.mode === 'word_duel'
-            ? Math.min(cfg.roundTimeMs - 2000, 6500 + Math.floor(Math.random() * 8500))
-            : Math.min(cfg.roundTimeMs - 1500, bot.minDelayMs + Math.floor(Math.random() * botSpan));
+      const botDelay = computeBotReactionDelayMs(bot, room.deck[nextIdx], room.mode, cfg.roundTimeMs);
       room.botActionAt = now + botDelay;
       nextAlarm = Math.min(room.roundDeadline, room.botActionAt);
     } else {
@@ -638,7 +644,9 @@ export class BattleRoomDO extends DurableObject {
 
     if (msg?.type === 'request_bot') {
       if (room.status === 'waiting' && room.players.length === 1) {
-        const botPlayer = this.createPlayerRecord(createBotOpponent(player.elo, player.characterId));
+        const botPlayer = this.createPlayerRecord(
+          createBotOpponent(player.xp, player.elo, player.characterId)
+        );
         room.players.push(botPlayer);
         room.matchType = 'bot';
         await this.startVsIntro(room);

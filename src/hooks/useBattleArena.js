@@ -1270,7 +1270,12 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
 
   return {
     phase,
-    isMatchActive: phase === 'waiting' || phase === 'vs_intro' || phase === 'map_roll' || phase === 'playing',
+    isMatchActive:
+      phase === 'waiting' ||
+      phase === 'vs_intro' ||
+      phase === 'map_roll' ||
+      phase === 'playing' ||
+      phase === 'finished',
     selectedMode,
     setSelectedMode,
     selectedTopicId,

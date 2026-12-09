@@ -34,30 +34,10 @@ import {
 } from '../ui/crayon/index.jsx';
 
 const LEVEL_PRESETS = [
-  {
-    id: 'mixed',
-    label: 'Mixed',
-    badge: 'MIX',
-    desc: 'Ngẫu nhiên 1 chủ đề bất kỳ trong thư viện',
-  },
-  {
-    id: 'a1_a2',
-    label: 'A1 – A2',
-    badge: 'A1–A2',
-    desc: '60 Common Words · Ngẫu nhiên chủ đề',
-  },
-  {
-    id: 'b1_b2',
-    label: 'B1 – B2',
-    badge: 'B1–B2',
-    desc: 'Cam, Vol & THPT · Ngẫu nhiên bài học',
-  },
-  {
-    id: 'c1_c2',
-    label: 'C1 – C2',
-    badge: 'C1–C2',
-    desc: 'Thư mục SAT · Ngẫu nhiên chủ đề',
-  },
+  { id: 'mixed', label: 'Mixed' },
+  { id: 'a1_a2', label: 'A1 – A2' },
+  { id: 'b1_b2', label: 'B1 – B2' },
+  { id: 'c1_c2', label: 'C1 – C2' },
 ];
 
 const FROSTED_CREAM_STYLE = {
@@ -567,7 +547,7 @@ export default function ArenaLobbyView({
               <div className="text-[11px] font-black uppercase tracking-wider text-[#557A46]">
                 1. Chọn Cấp Độ Từ Vựng (Level)
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {LEVEL_PRESETS.map((lv) => {
                   const active = selectedLevel === lv.id;
                   return (
@@ -578,21 +558,13 @@ export default function ArenaLobbyView({
                         setSelectedLevel(lv.id);
                         arena.setSelectedTopicId('');
                       }}
-                      className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                      className={`px-3 py-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
-                          : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
+                          ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_3px_0_#3D352E] text-[#3D352E]'
+                          : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E] text-[#5E5147]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-black text-[#3D352E] truncate">{lv.label}</span>
-                        <CrayonChip tone={active ? 'coral' : 'neutral'} className="text-[9.5px] px-2 py-0">
-                          {lv.badge}
-                        </CrayonChip>
-                      </div>
-                      <div className="text-[10.5px] font-bold text-[#6E6259] mt-0.5 line-clamp-1">
-                        {lv.desc}
-                      </div>
+                      <span className="font-crayon text-sm font-extrabold">{lv.label}</span>
                     </button>
                   );
                 })}
@@ -705,7 +677,7 @@ export default function ArenaLobbyView({
                   <div className="text-[11px] font-black uppercase tracking-wider text-[#557A46]">
                     1. Chọn Cấp Độ Từ Vựng (Level)
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {LEVEL_PRESETS.map((lv) => {
                       const active = selectedLevel === lv.id;
                       return (
@@ -716,21 +688,13 @@ export default function ArenaLobbyView({
                             setSelectedLevel(lv.id);
                             arena.setSelectedTopicId('');
                           }}
-                          className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                          className={`px-3 py-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer ${
                             active
-                              ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
-                              : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
+                              ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_3px_0_#3D352E] text-[#3D352E]'
+                              : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E] text-[#5E5147]'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-xs font-black text-[#3D352E] truncate">{lv.label}</span>
-                            <CrayonChip tone={active ? 'coral' : 'neutral'} className="text-[9.5px] px-2 py-0">
-                              {lv.badge}
-                            </CrayonChip>
-                          </div>
-                          <div className="text-[10.5px] font-bold text-[#6E6259] mt-0.5 line-clamp-1">
-                            {lv.desc}
-                          </div>
+                          <span className="font-crayon text-sm font-extrabold">{lv.label}</span>
                         </button>
                       );
                     })}
@@ -873,7 +837,7 @@ export default function ArenaLobbyView({
               <div className="text-[11px] font-black uppercase tracking-wider text-[#557A46]">
                 1. Chọn Cấp Độ Từ Vựng (Level)
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {LEVEL_PRESETS.map((lv) => {
                   const active = selectedLevel === lv.id;
                   return (
@@ -884,21 +848,13 @@ export default function ArenaLobbyView({
                         setSelectedLevel(lv.id);
                         arena.setSelectedTopicId('');
                       }}
-                      className={`p-2.5 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                      className={`px-3 py-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer ${
                         active
-                          ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_3px_0_#3D352E]'
-                          : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E]'
+                          ? 'bg-[#FDF4DC] border-[#3D352E] shadow-[0_3px_0_#3D352E] text-[#3D352E]'
+                          : 'bg-white border-[#3D352E]/25 hover:border-[#3D352E] text-[#5E5147]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-black text-[#3D352E] truncate">{lv.label}</span>
-                        <CrayonChip tone={active ? 'coral' : 'neutral'} className="text-[9.5px] px-2 py-0">
-                          {lv.badge}
-                        </CrayonChip>
-                      </div>
-                      <div className="text-[10.5px] font-bold text-[#6E6259] mt-0.5 line-clamp-1">
-                        {lv.desc}
-                      </div>
+                      <span className="font-crayon text-sm font-extrabold">{lv.label}</span>
                     </button>
                   );
                 })}

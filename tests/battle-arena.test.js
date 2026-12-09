@@ -8,12 +8,18 @@ import {
   calculateHitOutcome,
   calculateEloDelta,
   getRankTier,
+  cleanBattleMeaning,
+  cleanBattleWord,
+  getBotProfileForRank,
+  computeBotReactionDelayMs,
 } from '../workers/battle-arena/src/battleLogic.js';
 import {
   BATTLE_MODES,
   SOLO_STARTER_WORDS,
   generateSoloDeck,
   calculateRoundScoreAndDamage,
+  cleanBattleMeaning as clientCleanBattleMeaning,
+  cleanBattleWord as clientCleanBattleWord,
 } from '../src/utils/battleEngine.js';
 
 export async function runBattleArenaTests() {
@@ -101,9 +107,65 @@ export async function runBattleArenaTests() {
     'Rank tiers resolve correctly (Đồng 4->1 -> Bạc 4->1 -> Vàng 4->1 -> Kim Cương 5->1 -> Tinh Anh 5->1 -> Cao Thủ)'
   );
 
-  // 4. Solo Arcade generator
+  // 4. Solo Arcade generator & strict meaning/audio-only channels
   const soloAudio = generateSoloDeck([], 'audio_sniper');
   assert(soloAudio.length === 24 && soloAudio.every((q) => Boolean(q.audioWord) && q.options.length === 4), 'Solo Arcade works offline/guest using starter deck');
+
+  const allowedBlitzKinds = new Set(['en_to_vi', 'vi_to_en', 'audio_to_word']);
+  const soloBlitz = generateSoloDeck(SOLO_STARTER_WORDS, 'speed_blitz');
+  assert(
+    blitzDeck.every((q) => allowedBlitzKinds.has(q.kind)) &&
+      soloBlitz.every((q) => allowedBlitzKinds.has(q.kind)),
+    'speed_blitz (Worker & Solo) only uses en_to_vi, vi_to_en, audio_to_word (never sentence_cloze)'
+  );
+
+  // 5. Strict meaning & word sanitizer (strips grammar/tense/POS labels like "(hiện tại đơn)")
+  assert(
+    cleanBattleMeaning('(hiện tại đơn) chạy nhanh [động từ]') === 'chạy nhanh' &&
+      clientCleanBattleMeaning('(hiện tại đơn) chạy nhanh [động từ]') === 'chạy nhanh',
+    'cleanBattleMeaning strips Vietnamese tense & POS brackets anywhere in string'
+  );
+  assert(
+    cleanBattleMeaning('v. hiện tại đơn: đi học (thường ngày)') === 'đi học' &&
+      cleanBattleMeaning('hiện tại đơn') === '' &&
+      cleanBattleMeaning('quá khứ phân từ của go') === '' &&
+      cleanBattleMeaning('danh từ') === '',
+    'cleanBattleMeaning strips tense prefixes and drops pure grammar-only labels'
+  );
+  assert(
+    cleanBattleWord('go (v)') === 'go' &&
+      clientCleanBattleWord('went [quá khứ đơn]') === 'went',
+    'cleanBattleWord strips POS/tense notes attached to English words'
+  );
+
+  // 6. 6-tier Rank-scaled Bot AI speed & fair human reading-time floor
+  const botBronze = getBotProfileForRank(0);
+  const botSilver = getBotProfileForRank(400);
+  const botGold = getBotProfileForRank(1000);
+  const botDiamond = getBotProfileForRank(1800);
+  const botElite = getBotProfileForRank(3050);
+  const botMaster = getBotProfileForRank(4550);
+  assert(
+    botBronze.minDelayMs > botSilver.minDelayMs &&
+      botSilver.minDelayMs > botGold.minDelayMs &&
+      botGold.minDelayMs > botDiamond.minDelayMs &&
+      botDiamond.minDelayMs > botElite.minDelayMs &&
+      botElite.minDelayMs > botMaster.minDelayMs &&
+      botBronze.accuracy < botMaster.accuracy,
+    'Bot reaction speed & accuracy scale monotonically across all 6 ranks (Đồng -> Cao Thủ)'
+  );
+  const fastestMasterQuizMs = computeBotReactionDelayMs(botMaster, blitzDeck[0], 'speed_blitz', 10000, () => 0);
+  const fastestMasterAudioMs = computeBotReactionDelayMs(
+    botMaster,
+    { kind: 'audio_to_word', promptTitle: 'Nghe phát âm và chọn từ đúng', options: ['resilient', 'ubiquitous', 'mitigate', 'pragmatic'] },
+    'audio_sniper',
+    10000,
+    () => 0
+  );
+  assert(
+    fastestMasterQuizMs >= 2200 && fastestMasterAudioMs >= 2850,
+    'Even Cao Thủ bot respects human reading-time & audio playback floor (>=2.2s quiz, >=2.85s audio)'
+  );
 
   return { totalTests, passedTests };
 }

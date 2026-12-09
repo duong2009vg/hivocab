@@ -29,7 +29,7 @@ export const BATTLE_MODES = [
     id: 'speed_blitz',
     label: 'Tốc Độ Phản Xạ',
     badge: '1v1 Chuẩn',
-    shortDesc: 'Trắc nghiệm đối kháng đa kênh (EN–VI, Nghe, Điền câu)',
+    shortDesc: 'Trắc nghiệm đối kháng chọn nghĩa Anh–Việt & Nghe chọn từ',
     detailDesc: 'Tối đa 24 câu · 10 giây/câu · ~1 phút',
     totalRounds: 24,
     roundTimeMs: 10000,
@@ -205,12 +205,51 @@ export function fisherYatesShuffle(items) {
   return arr;
 }
 
+export function cleanBattleWord(raw) {
+  let text = String(raw || '');
+  for (let i = 0; i < 4; i += 1) {
+    const next = text
+      .replace(/\([^()]*\)/g, ' ')
+      .replace(/\[[^[\]]*\]/g, ' ')
+      .replace(/\{[^{}]*\}/g, ' ');
+    if (next === text) break;
+    text = next;
+  }
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+const GRAMMAR_PREFIX_RE =
+  /^(?:(?:v[ti]?|n|adj|adv|prep|conj|pron|det|interj|art|aux|num|phr\.?\s*v|phrasal\s*verb|idiom|slang|formal|informal|uk|us)\s*[.:/-]\s*|(?:thì\s+)?(?:hiện tại đơn|hiện tại tiếp diễn|hiện tại hoàn thành(?: tiếp diễn)?|quá khứ đơn|quá khứ tiếp diễn|quá khứ hoàn thành(?: tiếp diễn)?|quá khứ phân từ|phân từ\s*(?:1|2|một|hai|hiện tại|quá khứ)|tương lai đơn|tương lai gần|tương lai tiếp diễn|tương lai hoàn thành|dạng\s+(?:quá khứ|phân từ|nguyên mẫu|số nhiều|số ít|bị động|so sánh)|động từ\s*(?:bất quy tắc|nguyên mẫu|khuyết thiếu|nội|ngoại)?|danh\s*động\s*từ|danh\s*từ(?:\s*(?:đếm được|không đếm được|số nhiều|số ít))?|tính\s*từ|trạng\s*từ|giới\s*từ|liên\s*từ|đại\s*từ|thán\s*từ|cụm\s*động\s*từ|thành\s*ngữ)\s*[:–—-]\s*)/i;
+
+const PURE_GRAMMAR_ONLY_RE =
+  /^(?:(?:thì\s+)?(?:hiện tại đơn|hiện tại tiếp diễn|hiện tại hoàn thành(?: tiếp diễn)?|quá khứ đơn|quá khứ tiếp diễn|quá khứ hoàn thành(?: tiếp diễn)?|quá khứ phân từ|phân từ\s*(?:1|2|một|hai|hiện tại|quá khứ)|tương lai đơn|tương lai gần|tương lai tiếp diễn|tương lai hoàn thành|động từ bất quy tắc|động từ nguyên mẫu|danh động từ|danh từ|động từ|tính từ|trạng từ|giới từ|liên từ|đại từ|thán từ|cụm động từ|thành ngữ|số nhiều|số ít|so sánh hơn|so sánh nhất|bị động|chủ động|v1|v2|v3|v-?ing|v-?ed|past simple|past participle|present simple|present participle|future simple|gerund|infinitive|noun|verb|adjective|adverb|preposition|conjunction|idiom|phrasal verb)(?:\s+(?:của|of)\s+[\p{L}\p{N}\s'’-]+)?)$/iu;
+
 export function cleanBattleMeaning(raw) {
-  return String(raw || '')
-    .replace(/^(\([a-zA-Z\s.,/]+\)|\[[a-zA-Z\s.,/]+\])\s*/, '')
+  let text = String(raw || '');
+  for (let i = 0; i < 4; i += 1) {
+    const next = text
+      .replace(/\([^()]*\)/g, ' ')
+      .replace(/\[[^[\]]*\]/g, ' ')
+      .replace(/\{[^{}]*\}/g, ' ');
+    if (next === text) break;
+    text = next;
+  }
+  text = text.replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < 4; i += 1) {
+    const next = text.replace(GRAMMAR_PREFIX_RE, '').trim();
+    if (next === text) break;
+    text = next;
+  }
+  text = text
+    .replace(/^[\s:;,\-–—/•·|]+/, '')
+    .replace(/[\s:;,\-–—/•·|]+$/, '')
+    .replace(/\s+([,;:.!?])/g, '$1')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120);
+    .trim();
+  if (!text || PURE_GRAMMAR_ONLY_RE.test(text)) {
+    return '';
+  }
+  return text.slice(0, 90);
 }
 
 export function buildSentenceBlank(sentence, targetWord) {
@@ -294,7 +333,7 @@ export function generateSoloDeck(rawWords, mode = 'speed_blitz') {
   const deduped = [];
   const seen = new Set();
   for (const row of [...(rawWords || []), ...SOLO_STARTER_WORDS]) {
-    const word = String(row?.word || '').trim().replace(/\s+/g, ' ');
+    const word = cleanBattleWord(row?.word);
     const meaning = cleanBattleMeaning(row?.meaning);
     if (!word || !meaning || word.length > 36) continue;
     const low = word.toLowerCase();
@@ -336,7 +375,7 @@ export function generateSoloDeck(rawWords, mode = 'speed_blitz') {
       waves.push({
         roundIndex: w,
         kind: 'flash_match',
-        leftCards: fisherYatesShuffle(pairs.map((p) => ({ pairId: p.pairId, text: p.word, phonetic: p.phonetic }))),
+        leftCards: fisherYatesShuffle(pairs.map((p) => ({ pairId: p.pairId, text: p.word }))),
         rightCards: fisherYatesShuffle(pairs.map((p) => ({ pairId: p.pairId, text: p.meaning }))),
         pairs,
         pairCount: pairs.length,
@@ -371,30 +410,19 @@ export function generateSoloDeck(rawWords, mode = 'speed_blitz') {
     return rounds;
   }
 
-  // Prioritize sentences with blanks for context_blade, mixed channels for speed_blitz & survival_endless
-  const orderedPool =
-    mode === 'context_blade'
-      ? [
-          ...pool.filter((item) => Boolean(buildSentenceBlank(item.example_sentence, item.word))),
-          ...pool.filter((item) => !buildSentenceBlank(item.example_sentence, item.word)),
-        ]
-      : pool;
-
+  // Strictly meaning-matching (EN->VI, VI->EN) and audio-to-word across all modes (no sentence_cloze)
   const rounds = [];
   for (let i = 0; i < meta.totalRounds; i++) {
-    const target = orderedPool[i % orderedPool.length];
+    const target = pool[i % pool.length];
     let qType = 'en_to_vi';
-    const cloze = buildSentenceBlank(target.example_sentence, target.word);
 
     if (mode === 'audio_sniper') {
       qType = 'audio_to_word';
-    } else if (mode === 'context_blade') {
-      qType = cloze ? 'sentence_cloze' : 'vi_to_en';
     } else {
-      const step = i % 4;
+      const step = i % 3;
       if (step === 1) qType = 'vi_to_en';
-      else if (step === 2 && cloze) qType = 'sentence_cloze';
-      else if (step === 3) qType = 'audio_to_word';
+      else if (step === 2) qType = 'audio_to_word';
+      else qType = 'en_to_vi';
     }
 
     const field = qType === 'en_to_vi' ? 'meaning' : 'word';
@@ -414,9 +442,6 @@ export function generateSoloDeck(rawWords, mode = 'speed_blitz') {
     if (qType === 'vi_to_en') {
       promptTitle = target.meaning;
       promptSubtitle = 'Chọn từ tiếng Anh tương ứng';
-    } else if (qType === 'sentence_cloze') {
-      promptTitle = buildSentenceBlank(target.example_sentence, target.word);
-      promptSubtitle = `Nghĩa gợi ý: ${target.meaning}`;
     } else if (qType === 'audio_to_word') {
       promptTitle = 'Nghe phát âm và chọn từ đúng';
       promptSubtitle = target.phonetic || 'Bấm nút loa để nghe lại';

@@ -493,8 +493,10 @@ export default function BattleMatchArena({
   feel,
   selectedCharacter,
   selectedStage,
+  resultOverlay = null,
 }) {
   const [pauseOpen, setPauseOpen] = useState(false);
+  const isFinished = arena.phase === 'finished';
 
   const modeMeta = getModeMeta(arena.selectedMode);
   const self = arena.selfPlayer;
@@ -517,6 +519,10 @@ export default function BattleMatchArena({
   const activeStage = getStageById(selectedStage?.id);
 
   useEffect(() => {
+    if (isFinished) {
+      setPauseOpen(false);
+      return undefined;
+    }
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -525,7 +531,7 @@ export default function BattleMatchArena({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [isFinished]);
 
   const is3DMode = (feel?.graphicsMode || '3d') !== '2d';
 
@@ -598,15 +604,17 @@ export default function BattleMatchArena({
               />
             </div>
 
-            <button
-              type="button"
-              onClick={() => setPauseOpen(true)}
-              aria-label="Mở menu tạm dừng và cài đặt"
-              title="Tạm dừng & Cài đặt (Esc)"
-              className="shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 hover:bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer active:translate-y-[1px]"
-            >
-              <Pause className="w-3.5 h-3.5" />
-            </button>
+            {!isFinished && (
+              <button
+                type="button"
+                onClick={() => setPauseOpen(true)}
+                aria-label="Mở menu tạm dừng và cài đặt"
+                title="Tạm dừng & Cài đặt (Esc)"
+                className="shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/95 hover:bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer active:translate-y-[1px]"
+              >
+                <Pause className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </header>
 
@@ -667,7 +675,8 @@ export default function BattleMatchArena({
 
       </section>
 
-      {/* UNIFIED COMPACT WARM CREAM-YELLOW FROSTED CRAYON QUIZ POP-UP AT BOTTOM */}
+      {/* UNIFIED COMPACT WARM CREAM-YELLOW FROSTED CRAYON QUIZ POP-UP AT BOTTOM (hidden once match ends so live 3D map frames Result Overlay) */}
+      {!isFinished && (
       <section
         data-testid="bvn-quiz-dock"
         className={
@@ -719,9 +728,13 @@ export default function BattleMatchArena({
           <DockActionBar arena={arena} myChar={myChar} />
         </div>
       </section>
+      )}
+
+      {/* Centered In-Game Victory/Defeat Result Pop-up floating over live 3D Stage */}
+      {resultOverlay}
 
       {/* Pause & Settings Modal (Official HiVocab Crayon One UI) */}
-      {pauseOpen && (
+      {!isFinished && pauseOpen && (
         <div
           role="dialog"
           aria-modal="true"

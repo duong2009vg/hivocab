@@ -199,21 +199,23 @@ export function PageArena({ onMatchStateChange } = {}) {
           subtitle="Tự luyện đấu trường — Đang tung xúc xắc chọn sàn đấu ngẫu nhiên..."
         />
       )}
-      {arena.phase === 'playing' && (
+      {(arena.phase === 'playing' || arena.phase === 'finished') && (
         <BattleMatchArena
           arena={arena}
           feel={feel}
           selectedCharacter={selectedCharacter}
           selectedStage={matchStage}
-        />
-      )}
-      {arena.phase === 'finished' && (
-        <BattleResultView
-          arena={arena}
-          feel={feel}
-          selectedCharacter={selectedCharacter}
-          lobbyBg={lobbyBg}
-          onRollRandomStage={handleRollRandomMatchStage}
+          resultOverlay={
+            arena.phase === 'finished' ? (
+              <BattleResultView
+                arena={arena}
+                feel={feel}
+                selectedCharacter={selectedCharacter}
+                lobbyBg={lobbyBg}
+                onRollRandomStage={handleRollRandomMatchStage}
+              />
+            ) : null
+          }
         />
       )}
     </main>

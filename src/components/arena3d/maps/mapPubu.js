@@ -10,6 +10,13 @@ import { addInkedMesh, createSculptedRockGeo, makeCanvasTex, seededRand } from '
 import { addVolumetricBush, addVolumetricTree, createLeafSprigTexture } from '../art/foliageLib.js';
 import { addCarvedGorgeBridge } from '../art/archLib.js';
 import { addAnimeClouds, createAnimeWaterfall, createSoftMistParticles } from '../art/waterSkyLib.js';
+import {
+  addGrassTufts,
+  addGroundContactShadow,
+  addGroundPoolDecal,
+  addInstancedGroundScatter,
+  addStoneLantern,
+} from '../art/groundLib.js';
 
 // High-resolution weathered mossy limestone & engraved samurai armor textures
 function createLimestoneTexture(seed = 71) {
@@ -582,6 +589,171 @@ export function buildMapPubu(group) {
   // 2. Foreground Carved Timber & Stone Gorge Bridge Deck (extended forward so bottom edge never exposes empty blue)
   addCarvedGorgeBridge(group, { length: 32, depth: 7.4, zCenter: 1.0 });
 
+  // 2b. Ver 2 Final Valley Bridge Surface & Foreground Dressing (wet mist puddles, moss, battle scars, stone lanterns)
+  addGroundContactShadow(group, 0, -2.38, 28, 0.85, { opacity: 0.36, color: '#1b1610' });
+  addGroundContactShadow(group, 0, 4.15, 28, 0.9, { opacity: 0.34, color: '#1b1610' });
+
+  // Waterfall spray puddles shimmering along wet outer bridge planks (outside central combat lane)
+  addGroundPoolDecal(group, -5.2, -1.75, 2.7, 1.05, { kind: 'puddle', opacity: 0.52, seed: 701 });
+  addGroundPoolDecal(group, 4.8, -1.6, 2.4, 0.95, { kind: 'puddle', opacity: 0.48, seed: 702 });
+  addGroundPoolDecal(group, 2.2, 2.85, 2.9, 1.1, { kind: 'puddle', opacity: 0.44, seed: 703 });
+  addGroundPoolDecal(group, -3.4, 2.65, 2.1, 0.82, { kind: 'puddle', opacity: 0.38, seed: 704 });
+
+  // Etched historical clash gouges on outer bridge planks
+  const scarTex = makeCanvasTex(256, 128, (ctx) => {
+    ctx.strokeStyle = 'rgba(38, 28, 18, 0.65)';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(28, 32);
+    ctx.lineTo(136, 76);
+    ctx.lineTo(222, 92);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(64, 96);
+    ctx.lineTo(176, 42);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(232, 212, 168, 0.32)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(30, 36);
+    ctx.lineTo(136, 80);
+    ctx.stroke();
+  });
+  for (const [sx, sz, rotY] of [
+    [-4.3, 1.95, 0.24],
+    [5.35, 1.55, -0.35],
+  ]) {
+    const scar = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.1, 0.9),
+      new THREE.MeshBasicMaterial({ map: scarTex, transparent: true, opacity: 0.72, depthWrite: false })
+    );
+    scar.rotation.x = -Math.PI / 2;
+    scar.rotation.z = rotY;
+    scar.position.set(sx, 0.017, sz);
+    group.add(scar);
+  }
+
+  // Moss & cliff-fern tufts clinging along bridge timber joints and stone bollard bases
+  addGrassTufts(
+    group,
+    [
+      [-9.0, -2.05, 1.15],
+      [-7.1, -2.28, 0.95],
+      [-5.6, -2.22, 0.78],
+      [5.8, -2.24, 0.82],
+      [7.4, -2.26, 0.95],
+      [8.9, -2.02, 1.18],
+      [-8.6, 3.65, 1.12],
+      [-6.8, 3.35, 0.88],
+      [-5.4, 3.55, 0.75],
+      [5.5, 3.45, 0.8],
+      [7.1, 3.5, 0.92],
+      [8.7, 3.68, 1.15],
+    ],
+    {
+      color: 0x2f5e36,
+      tipColor: 0x5c9652,
+      inkColor: 0x182b18,
+      height: 0.34,
+      seed: 711,
+    }
+  );
+
+  // Instanced fallen canyon pine leaves & mossy bridge-edge pebbles (1 draw call each)
+  addInstancedGroundScatter(group, {
+    seed: 712,
+    count: 46,
+    geometry: 'leaf',
+    palette: [0x3d6e42, 0x568a4c, 0x7a9652, 0x4a6938],
+    xRange: [-10.5, 10.5],
+    zBands: [
+      [-2.45, -1.35],
+      [1.85, 4.1],
+    ],
+    scaleRange: [0.65, 1.35],
+    yBase: 0.018,
+    flat: true,
+    name: 'pubu_fallen_leaves',
+  });
+  addInstancedGroundScatter(group, {
+    seed: 713,
+    count: 34,
+    geometry: 'pebble',
+    palette: [0x8b906c, 0x6f7556, 0xa3a882, 0x5a684a],
+    xRange: [-10.2, 10.2],
+    zBands: [
+      [-2.45, -1.65],
+      [2.55, 4.15],
+    ],
+    scaleRange: [0.22, 0.48],
+    yBase: 0.016,
+    name: 'pubu_bridge_pebbles',
+  });
+
+  // Twin weathered mossy stone bridge lanterns framing the outer flanks
+  const bridgeLanterns = [
+    addStoneLantern(group, -6.45, 2.88, {
+      scale: 0.78,
+      stoneColor: 0xaab084,
+      darkStone: 0x777d56,
+      glowColor: 0xffe49e,
+      inkColor: 0x222618,
+    }),
+    addStoneLantern(group, 6.45, 2.88, {
+      scale: 0.78,
+      stoneColor: 0xaab084,
+      darkStone: 0x777d56,
+      glowColor: 0xffe49e,
+      inkColor: 0x222618,
+    }),
+  ];
+
+  // Outer-flank Final Valley battle relic: chipped canyon rock + tilted inked kunai stuck into timber deck
+  const relicGroup = new THREE.Group();
+  relicGroup.position.set(-7.65, 0, 2.48);
+  addInkedMesh(relicGroup, createSculptedRockGeo(0.42, { seed: 721, stretchX: 1.25, stretchY: 0.62, stretchZ: 0.95 }), 0x8b9068, {
+    position: [0.32, 0.14, 0.16],
+    map: stoneTex,
+    outline: 0.018,
+    outlineColor: 0x222618,
+    creaseAngle: 32,
+  });
+  const kunai = new THREE.Group();
+  kunai.position.set(-0.08, 0.14, -0.04);
+  kunai.rotation.set(0.18, 0.45, -0.42);
+  addInkedMesh(kunai, new THREE.ConeGeometry(0.065, 0.34, 4), 0x4b5563, {
+    position: [0, 0.02, 0],
+    rotation: [Math.PI, 0, 0],
+    outline: 0.01,
+    outlineColor: 0x16191f,
+    creases: false,
+  });
+  addInkedMesh(kunai, new THREE.CylinderGeometry(0.024, 0.024, 0.22, 6), 0xefe9db, {
+    position: [0, 0.26, 0],
+    outline: 0.008,
+    outlineColor: 0x222618,
+    creases: false,
+  });
+  addInkedMesh(kunai, new THREE.TorusGeometry(0.055, 0.015, 6, 12), 0x3f4752, {
+    position: [0, 0.41, 0],
+    outline: 0.006,
+    outlineColor: 0x16191f,
+    creases: false,
+  });
+  relicGroup.add(kunai);
+  group.add(relicGroup);
+
+  // Foreground mossy canyon rock peeking above the gorge river on the far right flank
+  addInkedMesh(group, createSculptedRockGeo(1.15, { seed: 725, stretchX: 1.35, stretchY: 0.72, stretchZ: 1.05 }), 0x7e855c, {
+    position: [8.8, -1.55, 5.4],
+    map: stoneTex,
+    outline: 0.024,
+    outlineColor: 0x222618,
+    creaseAngle: 30,
+  });
+
   // 3. 3-Layer Animated Anime Waterfall + Churning Base Foam Clouds (crest at y = 4.6 so cobalt sky crowns the top!)
   const waterfall = createAnimeWaterfall(group, { width: 28, height: 8.8, z: -14.2, yBottom: -4.2 });
 
@@ -636,6 +808,16 @@ export function buildMapPubu(group) {
     seed: 303,
   });
 
+  // 8b. Gentle foreground waterfall spray drifting across outer bridge apron (subtle depth, clear center)
+  const foreMist = createSoftMistParticles(group, {
+    count: 18,
+    area: { x: 16, yMin: 0.08, yMax: 0.92, zMin: 2.35, zMax: 4.35 },
+    drift: { x: 0.18, y: 0.16, z: 0.06 },
+    size: 0.56,
+    opacity: 0.2,
+    seed: 731,
+  });
+
   return {
     skyGradientCss: 'linear-gradient(180deg, #476bd1 0%, #6489ea 46%, #82c4e8 72%, #2c6e9e 100%)',
     fogColor: 0x78acdf,
@@ -650,8 +832,13 @@ export function buildMapPubu(group) {
     update(dt, t) {
       waterfall.update(dt, t);
       mist.update(dt, t);
+      foreMist.update(dt, t);
       riverTex.offset.y -= dt * 0.18;
       for (const fn of pillarUpdaters) fn(t);
+      bridgeLanterns.forEach((l, idx) => {
+        const pulse = 0.92 + Math.sin(t * 4.2 + idx * 1.9) * 0.08;
+        l.fireCore.scale.setScalar(pulse);
+      });
       clouds.children.forEach((c) => {
         c.position.x = ((c.position.x + dt * 0.04 + 26) % 52) - 26;
       });
