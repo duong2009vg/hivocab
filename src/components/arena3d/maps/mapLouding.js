@@ -7,6 +7,12 @@ import * as THREE from 'three';
 import { addInkedMesh, makeCanvasTex, seededRand } from '../art/toonPipeline.js';
 import { addAnimeClouds } from '../art/waterSkyLib.js';
 import { createWeatherParticles } from '../art/foliageLib.js';
+import {
+  addGroundContactShadow,
+  addGroundPoolDecal,
+  addInstancedGroundScatter,
+  addStoneLantern,
+} from '../art/groundLib.js';
 
 // High-craft glossy moonlight-lit cobalt-indigo Japanese kawara barrel roof tiles
 function createCobaltKawaraTex({ repeatX = 10, repeatY = 2.2 } = {}) {
@@ -466,6 +472,85 @@ export function buildMapLouding(group) {
     creases: false,
   });
 
+  // 7b. VER 2 MOONLIT ROOFTOP FLOOR & FOREGROUND DRESSING (3D Timber Beams, Broken Cobalt Tiles, Moonlight & Warm Lanterns!)
+  // Raised wooden veranda trim joists & weathered iron stud plates along front & back of fighting lane
+  for (const jz of [-1.75, 2.55]) {
+    addInkedMesh(group, new THREE.BoxGeometry(26, 0.09, 0.28), 0x3b261a, {
+      position: [0, 0.045, jz],
+      outline: 0.01,
+      outlineColor: 0x140c08,
+      creases: false,
+    });
+    for (let sx = -10; sx <= 10; sx += 2.5) {
+      addInkedMesh(group, new THREE.BoxGeometry(0.18, 0.03, 0.18), 0x626b82, {
+        position: [sx, 0.1, jz],
+        outline: 0,
+        creases: false,
+      });
+    }
+  }
+
+  // Contact shadow along the castle roof eaves & shimmering silver moonlight reflection pools on dew-slick planks
+  addGroundContactShadow(group, 0, -2.6, 26, 2.2, { opacity: 0.42, color: '#090d24' });
+  addGroundPoolDecal(group, -1.8, 0.7, 5.4, 2.2, {
+    kind: 'moon',
+    opacity: 0.48,
+    additive: true,
+    seed: 711,
+  });
+  addGroundPoolDecal(group, 2.4, 1.9, 4.6, 1.8, {
+    kind: 'moon',
+    opacity: 0.38,
+    additive: true,
+    seed: 712,
+  });
+
+  // Battle-damaged cobalt kawara roof tiles & splintered cedar balustrade shards scattered on deck (2 instanced draw calls!)
+  addInstancedGroundScatter(group, {
+    seed: 721,
+    count: 42,
+    geometry: 'tile',
+    palette: [0x2b47b8, 0x3b5cd4, 0x1e308a, 0x5272e0],
+    xRange: [-9.5, 9.5],
+    zBands: [
+      [-1.55, -0.95],
+      [1.1, 4.6],
+    ],
+    scaleRange: [0.75, 1.35],
+    yBase: 0.015,
+    name: 'rooftop_broken_tiles',
+  });
+  addInstancedGroundScatter(group, {
+    seed: 722,
+    count: 26,
+    geometry: 'shard',
+    palette: [0x5c3e2b, 0x452d1f, 0x734f38],
+    xRange: [-8.5, 8.5],
+    zBands: [
+      [-1.5, -1.0],
+      [1.15, 4.2],
+    ],
+    scaleRange: [0.85, 1.45],
+    yBase: 0.018,
+    name: 'rooftop_broken_wood',
+  });
+
+  // Warm amber bronze/stone rooftop lanterns at foreground corners (rich warm-vs-cool contrast against blue moon!)
+  const roofLanternL = addStoneLantern(group, -5.2, 2.75, {
+    scale: 0.88,
+    stoneColor: 0x484d66,
+    darkStone: 0x2c3045,
+    glowColor: 0xffc864,
+    inkColor: 0x0e101c,
+  });
+  const roofLanternR = addStoneLantern(group, 5.35, 2.85, {
+    scale: 0.92,
+    stoneColor: 0x484d66,
+    darkStone: 0x2c3045,
+    glowColor: 0xffc864,
+    inkColor: 0x0e101c,
+  });
+
   // Gentle drifting nocturnal fireflies / moonlight motes
   const fireflies = createWeatherParticles(group, {
     count: 34,
@@ -493,6 +578,8 @@ export function buildMapLouding(group) {
       fireflies.update(dt, t);
       lanternPivot.rotation.z = Math.sin(t * 1.8) * 0.085;
       lanternGlow.material.opacity = 0.68 + Math.sin(t * 4.5) * 0.12;
+      roofLanternL.fireCore.scale.setScalar(0.9 + Math.sin(t * 5.2) * 0.1);
+      roofLanternR.fireCore.scale.setScalar(0.9 + Math.cos(t * 4.8) * 0.1);
       moonHalo.material.opacity = 0.76 + Math.sin(t * 1.4) * 0.08;
       // Gentle breeze drift ("mây bay chậm là là")
       nightClouds.children.forEach((c, idx) => {

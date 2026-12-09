@@ -12,6 +12,15 @@ import { addInkedMesh, createCelMaterial, makeCanvasTex, seededRand } from '../a
 import { createSoriRoofGeo } from '../art/archLib.js';
 import { addVolumetricBush, addVolumetricTree, createLeafSprigTexture, createWeatherParticles } from '../art/foliageLib.js';
 import { addAnimeClouds } from '../art/waterSkyLib.js';
+import {
+  addGrassTufts,
+  addGroundContactShadow,
+  addGroundPoolDecal,
+  addInstancedGroundScatter,
+  addStoneCurbRow,
+  addStreetCrateCluster,
+  addWheelRuts,
+} from '../art/groundLib.js';
 
 function createRukongaiDirtTex() {
   const rand = seededRand(4044);
@@ -480,6 +489,105 @@ export function buildMapLiuhunjie(group) {
     radius: 0.78,
     sprigCount: 22,
     seed: 414,
+  });
+
+  // 7b. VER 2 RUKONGAI STREET GROUND & FOREGROUND DRESSING (Ox-Cart Ruts, Ditch Planks, Notice Board & Crates!)
+  addWheelRuts(group, 0.25, 28, { color: '#7d5f36', opacity: 0.44 });
+  addGroundContactShadow(group, 0, -4.4, 28, 2.5, { opacity: 0.3, color: '#2b2012' });
+  addGroundPoolDecal(group, -1.6, 1.9, 6.2, 2.4, {
+    color: 'rgba(255, 244, 200, 0.38)',
+    edgeColor: 'rgba(255, 244, 200, 0)',
+    opacity: 0.45,
+    seed: 441,
+  });
+
+  // Shallow roadside drainage stone edge + weathered wooden plank footbridges in front of shops
+  addStoneCurbRow(group, -3.15, -14, 14, {
+    blockLen: 1.45,
+    height: 0.1,
+    depth: 0.22,
+    color: 0x8f8778,
+    altColor: 0x7e7668,
+    inkColor: ink,
+  });
+  for (const bx of [-3.4, 2.95]) {
+    for (let p = 0; p < 3; p += 1) {
+      addInkedMesh(group, new THREE.BoxGeometry(1.45, 0.06, 0.24), p % 2 === 0 ? 0xa88254 : 0x997348, {
+        position: [bx, 0.05, -3.4 + p * 0.27],
+        outline: 0.008,
+        outlineColor: ink,
+        creases: false,
+      });
+    }
+  }
+
+  // Traditional Rukongai wooden town notice board (Kosatsu) framing left foreground
+  const notice = new THREE.Group();
+  notice.position.set(-5.15, 0, 2.55);
+  notice.rotation.y = 0.26;
+  for (const px of [-0.52, 0.52]) {
+    addInkedMesh(notice, new THREE.BoxGeometry(0.1, 1.45, 0.1), 0x5c4228, {
+      position: [px, 0.72, 0],
+      outline: 0.012,
+      outlineColor: ink,
+    });
+  }
+  addInkedMesh(notice, new THREE.BoxGeometry(1.16, 0.72, 0.08), 0xbfa06c, {
+    position: [0, 1.02, 0],
+    outline: 0.014,
+    outlineColor: ink,
+  });
+  // Pinned parchment notices
+  for (const [nx, ny, nw, nh] of [[-0.28, 1.06, 0.34, 0.42], [0.22, 1.02, 0.38, 0.46]]) {
+    addInkedMesh(notice, new THREE.BoxGeometry(nw, nh, 0.02), 0xf6ebd4, {
+      position: [nx, ny, 0.05],
+      outline: 0.006,
+      outlineColor: ink,
+      creases: false,
+    });
+  }
+  // Slanted protective wooden eaves over board
+  addInkedMesh(notice, new THREE.BoxGeometry(1.38, 0.1, 0.44), 0x4d3722, {
+    position: [0, 1.48, 0.04],
+    rotation: [0.24, 0, 0],
+    outline: 0.012,
+    outlineColor: ink,
+  });
+  group.add(notice);
+
+  // Foreground street sacks, crates & clay jars on right & far-left corners
+  addStreetCrateCluster(group, 5.55, 2.75, { flip: -1, scale: 0.96 });
+  addStreetCrateCluster(group, -6.5, 3.15, { scale: 0.85 });
+
+  // Wild grass & tall reeds along the rustic palisade & foreground shoulders
+  addGrassTufts(
+    group,
+    [
+      [-6.1, 2.65, 1.12],
+      [-4.2, 3.25, 0.92],
+      [-2.1, -2.95, 0.86],
+      [0.4, -3.0, 0.95],
+      [4.1, -2.95, 0.88],
+      [4.5, 3.15, 1.0],
+      [6.4, 2.8, 1.15],
+      [1.2, 3.4, 0.84],
+    ],
+    { color: 0x3b8c3b, tipColor: 0x6ec254, inkColor: 0x1e471e, height: 0.38, seed: 451 }
+  );
+
+  // Instanced cobblestones, gravel & dry straw twigs along street shoulders (1 draw call!)
+  addInstancedGroundScatter(group, {
+    seed: 461,
+    count: 74,
+    geometry: 'pebble',
+    palette: [0x948978, 0xaba08d, 0x73695b, 0xbfa97a],
+    xRange: [-11, 11],
+    zBands: [
+      [-3.0, -1.1],
+      [1.2, 5.4],
+    ],
+    scaleRange: [0.07, 0.21],
+    name: 'rukongai_cobble_scatter',
   });
 
   // 8. Stretched bright daytime clouds drifting VERY SLOWLY ("gió thổi hiu hiu") + warm village dust motes

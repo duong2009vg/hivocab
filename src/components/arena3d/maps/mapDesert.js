@@ -9,6 +9,12 @@
 import * as THREE from 'three';
 import { addInkedMesh, createCelMaterial, createSculptedRockGeo, makeCanvasTex, seededRand } from '../art/toonPipeline.js';
 import { createWeatherParticles } from '../art/foliageLib.js';
+import {
+  addGrassTufts,
+  addGroundContactShadow,
+  addGroundPoolDecal,
+  addInstancedGroundScatter,
+} from '../art/groundLib.js';
 
 function createDesertSandTex() {
   const rand = seededRand(5055);
@@ -193,20 +199,159 @@ function addTwistedDesertTree(parent, x, z) {
   return g;
 }
 
+// Sculpted 3D sand terrain with gentle wind-rippled dunes outside the flat central fighting lane (|z| <= 0.95)
+function createSculptedDesertFloorGeo() {
+  const geo = new THREE.PlaneGeometry(70, 46, 56, 40);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    const localZ = pos.getZ(i);
+    const worldZ = localZ - 6.0;
+    const laneDist = Math.max(0, Math.abs(worldZ) - 0.95);
+    const blend = Math.min(1, laneDist / 2.2);
+    const ripple =
+      Math.sin(x * 0.65 + worldZ * 1.45) * 0.085 +
+      Math.cos(x * 0.28 - worldZ * 0.72) * 0.14;
+    const sideBank = Math.max(0, (Math.abs(x) - 5.2) * 0.045) * (worldZ > 0 ? 0.55 : 0.8);
+    const y = (ripple + sideBank) * blend;
+    pos.setY(i, y);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Sunagakure storytelling prop: tilted ninja kunai planted in a foreground sand mound
+function addPlantedKunai(parent, x, z, rotY = 0.4) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.set(0.28, rotY, -0.32);
+  const ink = 0x26211c;
+
+  // Metallic leaf blade buried halfway into the sand
+  addInkedMesh(g, new THREE.ConeGeometry(0.085, 0.42, 4), 0x8d97a6, {
+    position: [0, 0.14, 0],
+    rotation: [Math.PI, 0, 0],
+    outline: 0.01,
+    outlineColor: ink,
+    creases: false,
+  });
+  // Cloth-wrapped hilt
+  addInkedMesh(g, new THREE.CylinderGeometry(0.032, 0.034, 0.28, 6), 0xede6d8, {
+    position: [0, 0.46, 0],
+    outline: 0.008,
+    outlineColor: ink,
+    creases: false,
+  });
+  // Pommel ring
+  addInkedMesh(g, new THREE.TorusGeometry(0.065, 0.016, 5, 10), 0x6b7280, {
+    position: [0, 0.65, 0],
+    outline: 0.006,
+    outlineColor: ink,
+    creases: false,
+  });
+  parent.add(g);
+  return g;
+}
+
 export function buildMapDesert(group) {
   const sandTex = createDesertSandTex();
   const rockTex = createDesertRockTex(58);
   const ink = 0x3b3126;
 
-  // 1. Wide Rippled Golden Desert Floor (extends smoothly to z = +10 so foreground bottom never breaks)
+  // 1. Wide Sculpted Wind-Rippled Golden Desert Floor (Ver 2: real 3D ripples & side dunes outside battle lane!)
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(70, 46),
+    createSculptedDesertFloorGeo(),
     createCelMaterial(0xffffff, { map: sandTex, bands: 2 })
   );
-  floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0, -6.0);
   floor.receiveShadow = true;
   group.add(floor);
+
+  // Warm sunset sunlight bands & wind-carved sand shadow streaks across the arena floor
+  addGroundPoolDecal(group, -2.4, 1.8, 7.5, 2.4, {
+    color: 'rgba(255, 238, 172, 0.42)',
+    edgeColor: 'rgba(255, 238, 172, 0)',
+    opacity: 0.46,
+    seed: 511,
+  });
+  addGroundPoolDecal(group, 3.1, -1.6, 8.2, 2.8, {
+    color: 'rgba(255, 224, 148, 0.36)',
+    edgeColor: 'rgba(255, 224, 148, 0)',
+    opacity: 0.42,
+    seed: 512,
+  });
+  addGroundContactShadow(group, 0, -7.2, 26, 2.4, { opacity: 0.28, color: '#5c462b' });
+
+  // Half-buried weathered sandstone slabs & low framing rocks along midground & foreground edges
+  const buriedSlabs = [
+    [-6.6, 2.8, 1.15, 0.42, 0.85, 0x9b8c73, 521],
+    [-4.9, 3.6, 0.72, 0.26, 0.62, 0xb09f80, 522],
+    [6.4, 2.9, 1.25, 0.46, 0.9, 0x8a7d68, 523],
+    [4.6, 3.9, 0.78, 0.28, 0.68, 0xa89778, 524],
+    [-3.4, -2.5, 0.56, 0.22, 0.5, 0xb5a27a, 525],
+    [2.9, -2.8, 0.68, 0.25, 0.58, 0xa49272, 526],
+    [-0.9, 3.8, 0.52, 0.18, 0.44, 0xb8a580, 527],
+    [1.6, 4.4, 0.64, 0.2, 0.5, 0x9e8e72, 528],
+  ];
+  for (const [sx, sz, rx, ry, rz, col, seed] of buriedSlabs) {
+    addInkedMesh(group, createSculptedRockGeo(rx, { seed, stretchX: 1.35, stretchY: ry / rx, stretchZ: rz / rx }), col, {
+      position: [sx, ry * 0.38, sz],
+      map: rockTex,
+      outline: 0.016,
+      outlineColor: ink,
+      creases: false,
+    });
+  }
+
+  // Sunagakure storytelling props: tilted kunai & weathered stone boundary marker
+  addPlantedKunai(group, -3.55, 2.35, 0.55);
+  addPlantedKunai(group, 3.85, -2.15, -0.8);
+  addInkedMesh(group, new THREE.BoxGeometry(0.44, 1.15, 0.36), 0x8f816c, {
+    position: [5.3, 0.52, 2.25],
+    rotation: [0.06, -0.35, 0.12],
+    map: rockTex,
+    outline: 0.018,
+    outlineColor: ink,
+  });
+
+  // Dry desert grass tufts & tumbleweed sprigs around rocks and foreground corners
+  addGrassTufts(
+    group,
+    [
+      [-5.6, 2.4, 1.15],
+      [-4.2, 3.2, 0.9],
+      [-2.8, -2.3, 0.85],
+      [3.3, -2.6, 0.95],
+      [5.4, 2.6, 1.2],
+      [4.1, 3.5, 0.95],
+      [-6.8, -4.4, 1.1],
+      [6.1, -4.6, 1.05],
+      [-1.4, 3.6, 0.8],
+    ],
+    {
+      color: 0xa48a4a,
+      tipColor: 0xcab06a,
+      inkColor: 0x524222,
+      height: 0.42,
+      seed: 551,
+    }
+  );
+
+  // Instanced desert gravel, pebbles & sun-bleached sandstone chips (1 draw call!)
+  addInstancedGroundScatter(group, {
+    seed: 561,
+    count: 78,
+    geometry: 'pebble',
+    palette: [0x9e8c6c, 0xb8a37c, 0x7d6e58, 0xcab68c],
+    xRange: [-11.5, 11.5],
+    zBands: [
+      [-5.2, -1.2],
+      [1.25, 5.4],
+    ],
+    scaleRange: [0.08, 0.24],
+    name: 'desert_pebble_scatter',
+  });
 
   // Subtle low stepped sandstone rim ledge along horizon line (z = -7.8)
   addInkedMesh(group, new THREE.BoxGeometry(46, 0.18, 0.55), 0x8f7d62, {
@@ -329,7 +474,7 @@ export function buildMapDesert(group) {
     creaseAngle: 28,
   });
 
-  // 5. Gentle Wind-Swept Golden Sand Wisps Drifting Across the Dunes
+  // 5. Gentle Wind-Swept Golden Sand Wisps + Low Ground-Skimming Sand Streaks
   const sand = createWeatherParticles(group, {
     count: 54,
     colors: [0xfef3c7, 0xfde68a, 0xf59e0b],
@@ -339,6 +484,17 @@ export function buildMapDesert(group) {
     sway: 0.16,
     opacity: 0.72,
     seed: 509,
+  });
+
+  const groundWind = createWeatherParticles(group, {
+    count: 34,
+    colors: [0xfef3c7, 0xf4dca0, 0xe8c47a],
+    size: [0.58, 0.045, 0.04],
+    area: { x: 24, yMin: 0.08, yMax: 0.42, zMin: -4.5, zMax: 4.8 },
+    drift: { x: -3.4, y: 0.01, z: 0.02 },
+    sway: 0.08,
+    opacity: 0.52,
+    seed: 519,
   });
 
   return {
@@ -354,6 +510,7 @@ export function buildMapDesert(group) {
     hemiIntensity: 1.28,
     update(dt, t) {
       sand.update(dt, t);
+      groundWind.update(dt, t);
       sunDisc.material.opacity = 0.88 + Math.sin(t * 1.4) * 0.06;
     },
   };

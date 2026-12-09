@@ -11,6 +11,16 @@ import * as THREE from 'three';
 import { addInkedMesh, createCelMaterial, makeCanvasTex, seededRand } from '../art/toonPipeline.js';
 import { addVolumetricBush, addVolumetricTree, createLeafSprigTexture, createWeatherParticles } from '../art/foliageLib.js';
 import { addAnimeClouds } from '../art/waterSkyLib.js';
+import {
+  addGrassTufts,
+  addGroundContactShadow,
+  addGroundPoolDecal,
+  addInstancedGroundScatter,
+  addSteppingStones,
+  addStoneCurbRow,
+  addStreetCrateCluster,
+  addWheelRuts,
+} from '../art/groundLib.js';
 
 // Warm sunlit Konoha village dirt road texture
 function createKonohaStreetTex() {
@@ -594,6 +604,122 @@ export function buildMapMuyecun(group) {
   });
   cart.add(lantern);
   group.add(cart);
+
+  // 6b. VER 2 KONOHA STREET GROUND & FOREGROUND DRESSING (Curbs, Stepping Stones, Puddle, Dappled Sun, Leaves & Props!)
+  addStoneCurbRow(group, -3.15, -14.5, 14.5, {
+    blockLen: 1.5,
+    height: 0.11,
+    depth: 0.24,
+    color: 0xa8a092,
+    altColor: 0x999183,
+    inkColor: ink,
+  });
+  addStoneCurbRow(group, 3.45, -14.5, 14.5, {
+    blockLen: 1.6,
+    height: 0.12,
+    depth: 0.26,
+    color: 0xa29a8c,
+    altColor: 0x928a7c,
+    inkColor: ink,
+  });
+
+  // Stepping flagstones leading to Yamanaka Flower Shop & Dango Sweet Shop
+  addSteppingStones(group, [
+    [-3.6, -2.55, 0.82, 0.48, 0.04],
+    [-2.85, -1.95, 0.72, 0.44, -0.06],
+    [0.55, -2.6, 0.86, 0.48, -0.04],
+    [1.25, -1.95, 0.72, 0.44, 0.05],
+    [-4.3, 2.85, 0.8, 0.5, 0.08],
+    [-3.2, 3.05, 0.74, 0.44, -0.05],
+  ]);
+
+  // Subtle wagon tracks, dappled oak sunlight pools, storefront contact shadow & sky-reflecting rain puddle!
+  addWheelRuts(group, 0.2, 26, { color: '#9c7c4e', opacity: 0.32 });
+  addGroundContactShadow(group, 0, -4.6, 28, 2.4, { opacity: 0.26, color: '#3b2c1a' });
+  addGroundPoolDecal(group, -2.8, 1.35, 5.2, 2.2, {
+    color: 'rgba(255, 248, 198, 0.46)',
+    edgeColor: 'rgba(255, 248, 198, 0)',
+    opacity: 0.55,
+    seed: 241,
+  });
+  addGroundPoolDecal(group, 2.6, 2.35, 2.65, 1.18, {
+    kind: 'puddle',
+    opacity: 0.82,
+    seed: 242,
+  });
+
+  // Roadside wooden A-frame menu stand beside Dango shop
+  const aFrame = new THREE.Group();
+  aFrame.position.set(2.35, 0, -2.75);
+  aFrame.rotation.y = -0.25;
+  addInkedMesh(aFrame, new THREE.BoxGeometry(0.54, 0.76, 0.06), 0x7c4f2a, {
+    position: [0, 0.38, 0.1],
+    rotation: [-0.18, 0, 0],
+    outline: 0.012,
+    outlineColor: ink,
+  });
+  addInkedMesh(aFrame, new THREE.BoxGeometry(0.44, 0.58, 0.02), 0xfef7e4, {
+    position: [0, 0.4, 0.135],
+    rotation: [-0.18, 0, 0],
+    outline: 0,
+    creases: false,
+  });
+  addInkedMesh(aFrame, new THREE.BoxGeometry(0.54, 0.76, 0.06), 0x6b4322, {
+    position: [0, 0.38, -0.1],
+    rotation: [0.18, 0, 0],
+    outline: 0.012,
+    outlineColor: ink,
+  });
+  group.add(aFrame);
+
+  // Foreground crate & basket framing clusters at street corners (safe |x| > 5, z > 2.6!)
+  addStreetCrateCluster(group, -5.65, 2.85, { scale: 0.92 });
+  addStreetCrateCluster(group, 5.85, 2.95, { flip: -1, scale: 0.88 });
+
+  // Lush Konoha grass tufts peeking along fence, curbs & foreground corners
+  addGrassTufts(
+    group,
+    [
+      [-6.5, 2.75, 1.05],
+      [-4.6, 3.25, 0.85],
+      [-5.2, -2.95, 0.92],
+      [-1.1, -3.0, 0.78],
+      [3.8, -2.95, 0.88],
+      [4.5, 3.2, 0.9],
+      [6.6, 2.85, 1.0],
+      [0.4, 3.35, 0.82],
+    ],
+    { color: 0x4b9940, tipColor: 0x7fd45b, inkColor: 0x224a1c, height: 0.34, seed: 251 }
+  );
+
+  // Instanced fallen Konoha leaves & tiny street pebbles (1 draw call each!)
+  addInstancedGroundScatter(group, {
+    seed: 261,
+    count: 68,
+    geometry: 'leaf',
+    palette: [0x6ec25a, 0x9ce06c, 0xf2c94c, 0xd49b38],
+    xRange: [-10.8, 10.8],
+    zBands: [
+      [-2.85, -1.05],
+      [1.05, 5.2],
+    ],
+    scaleRange: [0.85, 1.45],
+    flat: true,
+    name: 'konoha_fallen_leaves',
+  });
+  addInstancedGroundScatter(group, {
+    seed: 262,
+    count: 46,
+    geometry: 'pebble',
+    palette: [0x9e917a, 0xb8a88e, 0x7d7262],
+    xRange: [-10.5, 10.5],
+    zBands: [
+      [-3.0, -1.2],
+      [1.3, 5.2],
+    ],
+    scaleRange: [0.06, 0.16],
+    name: 'konoha_pebbles',
+  });
 
   // 7. MULTI-LAYERED DISTANT KONOHA VILLAGE SKYLINE (conical spires, domed towers, red/green roofs!)
   const bgLayer = new THREE.Group();

@@ -13,6 +13,72 @@ import { addInkedMesh, createCelMaterial, makeCanvasTex, seededRand } from '../a
 import { createSoriRoofGeo } from '../art/archLib.js';
 import { addAnimeClouds } from '../art/waterSkyLib.js';
 import { createWeatherParticles } from '../art/foliageLib.js';
+import {
+  addGrassTufts,
+  addGroundContactShadow,
+  addInstancedGroundScatter,
+  addStoneCurbRow,
+  addStoneLantern,
+} from '../art/groundLib.js';
+
+// Ornate inlaid Seireitei courtyard stone medallion centered beneath the fighting zone
+function createSeireiteiMedallionTex() {
+  return makeCanvasTex(512, 512, (ctx) => {
+    const c = 256;
+    // Outer stone border ring
+    ctx.strokeStyle = '#6f6a8a';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.arc(c, c, 232, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(c, c, 218, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner stone ring + radial flagstone joints
+    ctx.strokeStyle = '#7f7a9c';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(c, c, 148, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (let i = 0; i < 12; i += 1) {
+      const a = (i / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(c + Math.cos(a) * 148, c + Math.sin(a) * 148);
+      ctx.lineTo(c + Math.cos(a) * 232, c + Math.sin(a) * 232);
+      ctx.stroke();
+    }
+
+    // Center diamond crest + subtle weathered stone hairline cracks
+    ctx.fillStyle = 'rgba(145, 140, 178, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(c, c - 92);
+    ctx.lineTo(c + 92, c);
+    ctx.lineTo(c, c + 92);
+    ctx.lineTo(c - 92, c);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#6e698a';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    // Fine battle-worn crack lines across tiles
+    ctx.strokeStyle = 'rgba(65, 60, 86, 0.45)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(148, 170);
+    ctx.lineTo(180, 198);
+    ctx.lineTo(174, 224);
+    ctx.moveTo(352, 312);
+    ctx.lineTo(318, 336);
+    ctx.lineTo(334, 366);
+    ctx.stroke();
+  });
+}
 
 function createSeireiteiCourtyardTex() {
   return makeCanvasTex(512, 512, (ctx) => {
@@ -757,9 +823,82 @@ export function buildMapJingyantin(group) {
     outlineColor: 0x38220d,
     creaseColor: 0x4d3012,
   });
+  // Stepped carved stone plinth grounding the pillar cleanly into the courtyard floor
+  addInkedMesh(pillar, new THREE.BoxGeometry(1.52, 0.24, 1.52), 0xa8a4bc, {
+    position: [0, 0.12, 0],
+    outline: 0.016,
+    outlineColor: 0x38344a,
+  });
   group.add(pillar);
 
-  // 10. Gentle slow-drifting clouds ("gió thổi hiu hiu") + subtle floating reishi motes
+  // 9b. VER 2 GROUND & FOREGROUND RICHNESS (Seireitei Medallion, Curbs, Stone Lanterns, Moss & Sakura Petals!)
+  const medallion = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.2, 4.6),
+    new THREE.MeshBasicMaterial({
+      map: createSeireiteiMedallionTex(),
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    })
+  );
+  medallion.rotation.x = -Math.PI / 2;
+  medallion.position.set(0, 0.016, 0.15);
+  group.add(medallion);
+
+  // Carved stone drainage curbs separating main fighting court from wall & foreground promenade
+  addStoneCurbRow(group, -2.9, -15, 15, {
+    blockLen: 1.8,
+    height: 0.11,
+    depth: 0.28,
+    color: 0xa6a2ba,
+    altColor: 0x9894ae,
+    inkColor: 0x353247,
+  });
+  addStoneCurbRow(group, 3.15, -15, 15, {
+    blockLen: 1.8,
+    height: 0.1,
+    depth: 0.26,
+    color: 0xb0acc4,
+    altColor: 0xa19db6,
+    inkColor: 0x353247,
+  });
+  addGroundContactShadow(group, 0, -5.8, 30, 2.2, { opacity: 0.3, color: '#2b283d' });
+
+  // Twin traditional Seireitei Stone Lanterns (Toro) framing the courtyard edges
+  const lanternL = addStoneLantern(group, -5.1, 2.45, { scale: 0.92 });
+  const lanternR = addStoneLantern(group, 5.25, 2.65, { scale: 0.96 });
+
+  // Subtle moss & grass sprigs peeking between outer courtyard joints
+  addGrassTufts(
+    group,
+    [
+      [-5.8, 2.8, 0.72],
+      [-4.4, -2.7, 0.65],
+      [4.6, -2.75, 0.68],
+      [5.9, 2.9, 0.75],
+      [-2.1, -2.8, 0.58],
+      [3.2, 3.3, 0.62],
+    ],
+    { color: 0x5c8c58, tipColor: 0x82b87a, inkColor: 0x2c472a, height: 0.26, seed: 221 }
+  );
+
+  // Scattered Senbonzakura sakura petals & tiny stone chips resting across the lavender court (1 draw call!)
+  addInstancedGroundScatter(group, {
+    seed: 233,
+    count: 72,
+    geometry: 'petal',
+    palette: [0xfbcfe8, 0xf9a8d4, 0xfff1f2, 0xf472b6],
+    xRange: [-10.5, 10.5],
+    zBands: [
+      [-2.6, -0.95],
+      [1.0, 5.2],
+    ],
+    scaleRange: [0.85, 1.45],
+    flat: true,
+    name: 'seireitei_sakura_scatter',
+  });
+
+  // 10. Gentle slow-drifting clouds ("gió thổi hiu hiu") + floating reishi & sakura petals
   const clouds = addAnimeClouds(group, [
     [-12.5, 7.2, -26, 6.8, 2.2],
     [8.8, 6.8, -25, 6.2, 2.0],
@@ -767,13 +906,13 @@ export function buildMapJingyantin(group) {
   ]);
 
   const motes = createWeatherParticles(group, {
-    count: 32,
-    colors: [0xffffff, 0xe0f2fe, 0xd8d6f5],
-    size: [0.13, 0.13, 0.06],
-    area: { x: 22, yMin: 0.5, yMax: 5.8, zMin: -10.5, zMax: -1.5 },
-    drift: { x: 0.14, y: 0.12, z: 0.03 },
-    sway: 0.18,
-    opacity: 0.62,
+    count: 38,
+    colors: [0xffffff, 0xfbcfe8, 0xe0f2fe, 0xf9a8d4],
+    size: [0.14, 0.1, 0.06],
+    area: { x: 22, yMin: 0.4, yMax: 5.8, zMin: -10.5, zMax: 3.0 },
+    drift: { x: 0.22, y: -0.14, z: 0.04 },
+    sway: 0.22,
+    opacity: 0.72,
     seed: 505,
   });
 
@@ -790,6 +929,9 @@ export function buildMapJingyantin(group) {
     hemiIntensity: 1.35,
     update(dt, t) {
       motes.update(dt, t);
+      const glow = 0.88 + Math.sin(t * 4.5) * 0.12;
+      lanternL.fireCore.scale.setScalar(glow);
+      lanternR.fireCore.scale.setScalar(0.88 + Math.cos(t * 4.2) * 0.12);
       clouds.children.forEach((c, idx) => {
         c.position.x = ((c.position.x + dt * (0.038 + idx * 0.008) + 28) % 56) - 28;
       });
