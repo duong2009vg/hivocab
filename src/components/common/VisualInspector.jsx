@@ -477,7 +477,7 @@ ${highlightedText ? `- Đoạn chữ bôi chọn: "${highlightedText}"\n` : ''}-
           ───────────────────────────────────────────────────────────── */}
       <div
         data-inspector-ui="true"
-        className="fixed bottom-20 lg:bottom-5 right-4 z-[9999] select-none"
+        className="fixed bottom-20 lg:bottom-5 right-4 max-w-[calc(100vw-2rem)] z-[9999] select-none"
       >
         {!isCollapsed ? (
           <div className="flex items-center gap-1.5 p-1.5 bg-[#FFFDF9] rounded-2xl border-2 border-[#3D352E] shadow-[3px_3px_0px_#3D352E] transition-all">
@@ -498,7 +498,7 @@ ${highlightedText ? `- Đoạn chữ bôi chọn: "${highlightedText}"\n` : ''}-
             >
               <span className={`text-sm ${isActive ? 'animate-spin' : ''}`}>🎯</span>
               <span>{isActive ? 'Đang chọn phần tử' : 'Sửa UI trực tiếp'}</span>
-              <span className="text-[10px] opacity-75 font-mono px-1 py-0.5 rounded bg-black/10">Alt+I</span>
+              <span className="hidden sm:inline text-[10px] opacity-75 font-mono px-1 py-0.5 rounded bg-black/10">Alt+I</span>
             </button>
 
             <button

@@ -212,10 +212,10 @@ export function AddWordModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-150 select-none"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-150 select-none overflow-y-auto"
       onClick={(e) => e.target === e.currentTarget && handleClose()}
     >
-      <div className="w-full max-w-lg bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] overflow-hidden border-2 border-[#3D352E] flex flex-col max-h-[90vh] font-['Quicksand',sans-serif] text-[#3D352E]">
+      <div className="w-full max-w-lg bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] overflow-hidden border-2 border-[#3D352E] flex flex-col max-h-[90dvh] my-auto font-['Quicksand',sans-serif] text-[#3D352E]">
         {/* Header */}
         <div className="px-6 py-4 border-b-2 border-[#3D352E]/15 flex items-center justify-between shrink-0 bg-white">
           <div className="flex items-center gap-3">
@@ -316,18 +316,18 @@ export function AddWordModal() {
           </div>
 
           {/* Phonetic IPA & Part of Speech (POS) */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="min-w-0">
               <label className="block text-xs font-black text-[#786F66] uppercase tracking-wider mb-1.5">
                 Phiên âm IPA
               </label>
-              <div className="relative flex items-center">
+              <div className="relative flex items-center min-w-0">
                 <input
                   type="text"
                   value={phonetic}
                   onChange={(e) => setPhonetic(e.target.value)}
                   placeholder="/rɪˈzɪl.jənt/"
-                  className="w-full bg-white border-2 border-[#3D352E] focus:border-[#557A46] px-3.5 pr-10 py-2 rounded-2xl outline-none text-[#3D352E] text-xs sm:text-sm font-mono font-bold shadow-[0_2px_0px_#3D352E] transition-colors"
+                  className="w-full min-w-0 bg-white border-2 border-[#3D352E] focus:border-[#557A46] px-3.5 pr-10 py-2 rounded-2xl outline-none text-[#3D352E] text-base lg:text-sm font-mono font-bold shadow-[0_2px_0px_#3D352E] transition-colors"
                 />
                 {word && (
                   <button
@@ -342,7 +342,7 @@ export function AddWordModal() {
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-black text-[#786F66] uppercase tracking-wider mb-1.5">
                 Từ loại (POS)
               </label>
@@ -351,7 +351,7 @@ export function AddWordModal() {
                 value={pos}
                 onChange={(e) => setPos(e.target.value)}
                 placeholder="noun, verb, adj..."
-                className="w-full bg-white border-2 border-[#3D352E] focus:border-[#557A46] px-3.5 py-2 rounded-2xl outline-none text-[#3D352E] text-xs sm:text-sm font-bold shadow-[0_2px_0px_#3D352E] transition-colors"
+                className="w-full min-w-0 bg-white border-2 border-[#3D352E] focus:border-[#557A46] px-3.5 py-2 rounded-2xl outline-none text-[#3D352E] text-base lg:text-sm font-bold shadow-[0_2px_0px_#3D352E] transition-colors"
               />
             </div>
           </div>

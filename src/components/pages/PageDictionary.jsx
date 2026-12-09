@@ -122,7 +122,7 @@ export function PageDictionary() {
                 onChange={(e) => handleInputChange(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Nhập từ, cụm từ hoặc thành ngữ..."
-                className="w-full bg-transparent border-none p-0 text-sm font-bold text-[#3D352E] placeholder-[#786F66] focus:outline-none"
+                className="w-full min-w-0 bg-transparent border-none p-0 text-base lg:text-sm font-bold text-[#3D352E] placeholder-[#786F66] focus:outline-none"
                 type="text"
               />
               {query && (

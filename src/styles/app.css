@@ -21,6 +21,32 @@
 }
 
 @layer base {
+  html {
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+
+  body,
+  #app-root,
+  #app-shell {
+    overflow-x: clip;
+    max-width: 100%;
+    touch-action: manipulation;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="button"],
+  label {
+    touch-action: manipulation;
+  }
+
   ::selection {
     background-color: rgba(217, 138, 28, 0.24);
     color: #382E2B;
@@ -34,6 +60,20 @@
   :where(button, a, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid #4D6B53;
     outline-offset: 2px;
+  }
+}
+
+/* Chống tự động phóng to màn hình trên iOS Safari / WebView khi focus ô nhập liệu ở pop-up & trang mobile */
+@media (max-width: 1023px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  textarea,
+  select {
+    font-size: max(16px, 1rem) !important;
+  }
+
+  .page {
+    overflow-x: clip;
+    max-width: 100%;
   }
 }
 

@@ -147,11 +147,11 @@ export function BugReportModal() {
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) closeModal('bugReport');
       }}
-      className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-fade-in overflow-y-auto"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-5 sm:p-7 text-[#3D352E] space-y-4 max-h-[92vh] overflow-y-auto font-['Quicksand',sans-serif]"
+        className="w-full max-w-lg bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-5 sm:p-7 text-[#3D352E] space-y-4 max-h-[92dvh] my-auto overflow-y-auto font-['Quicksand',sans-serif]"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b-2 border-dashed border-[#3D352E]/20 pb-3.5">

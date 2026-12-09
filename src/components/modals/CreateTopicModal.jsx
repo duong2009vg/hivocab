@@ -142,10 +142,10 @@ export function CreateTopicModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[10001] flex items-center justify-center p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-200 select-none font-['Quicksand',sans-serif]"
+      className="fixed inset-0 z-[10001] flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-200 select-none font-['Quicksand',sans-serif] overflow-y-auto"
       onClick={(e) => e.target === e.currentTarget && handleClose()}
     >
-      <div className="w-full max-w-md bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] overflow-hidden border-2 border-[#3D352E] flex flex-col max-h-[92vh] text-[#3D352E]">
+      <div className="w-full max-w-md bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] overflow-hidden border-2 border-[#3D352E] flex flex-col max-h-[92dvh] my-auto text-[#3D352E]">
         {/* ── BƯỚC 1: Chọn tạo Chủ đề hay Thư mục ── */}
         {step === 'select' && (
           <div className="p-6 sm:p-7 space-y-6">

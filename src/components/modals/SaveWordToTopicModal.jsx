@@ -190,11 +190,11 @@ export function SaveWordToTopicModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-200 overflow-y-auto"
       onClick={() => closeModal('saveWordToTopic')}
     >
       <div
-        className="w-full max-w-md bg-[#FAF5EB] border-2 border-[#3D352E] rounded-3xl shadow-[0_6px_0px_#3D352E] p-5 sm:p-6 space-y-4 max-h-[90vh] flex flex-col overflow-hidden text-[#3D352E]"
+        className="w-full max-w-md bg-[#FAF5EB] border-2 border-[#3D352E] rounded-3xl shadow-[0_6px_0px_#3D352E] p-5 sm:p-6 space-y-4 max-h-[90dvh] my-auto flex flex-col overflow-hidden text-[#3D352E]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

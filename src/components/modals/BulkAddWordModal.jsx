@@ -190,7 +190,7 @@ export function BulkAddWordModal() {
       className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-150 select-none overflow-y-auto"
       onClick={(e) => e.target === e.currentTarget && handleClose()}
     >
-      <div className="w-full max-w-3xl bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] overflow-hidden border-2 border-[#3D352E] flex flex-col max-h-[92vh] font-['Quicksand',sans-serif] my-auto text-[#3D352E]">
+      <div className="w-full max-w-3xl bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] overflow-hidden border-2 border-[#3D352E] flex flex-col max-h-[92dvh] font-['Quicksand',sans-serif] my-auto text-[#3D352E]">
         <div className="px-5 sm:px-6 py-3.5 border-b-2 border-[#3D352E]/15 flex items-center justify-between shrink-0 bg-white">
           <div className="flex items-center gap-3">
             <FileSpreadsheet className="w-7 h-7 text-[#557A46] shrink-0" />

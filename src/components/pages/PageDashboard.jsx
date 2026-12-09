@@ -1319,16 +1319,6 @@ export function PageDashboard() {
                   </div>
                 )}
 
-                <CrayonButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleOpenAddWord}
-                  className="shrink-0"
-                >
-                  <Plus className="w-4 h-4 shrink-0" />
-                  <span>Thêm từ mới</span>
-                </CrayonButton>
-
                 <div ref={bellRef} className="relative">
                   <button
                     type="button"
