@@ -510,7 +510,27 @@ export async function deleteTopicCascade(topicId) {
     p_topic_id: topicId,
   });
   if (error) {
-    throwRpcError(error, 'Không thể xoá chủ đề');
+    if (!isMissingRpcError(error)) {
+      throwRpcError(error, 'Không thể xoá chủ đề');
+    }
+    // Fallback when delete_topic_cascade RPC is absent in schema cache (PGRST202):
+    // delete child records under RLS ownership before removing the topic.
+    const { data: topicWords } = await supabase
+      .from('words')
+      .select('id')
+      .eq('topic_id', topicId);
+    const wordIds = (topicWords || []).map((w) => w.id).filter(Boolean);
+    if (wordIds.length > 0) {
+      await supabase.from('word_progress').delete().in('word_id', wordIds);
+    }
+    const { error: wErr } = await supabase.from('words').delete().eq('topic_id', topicId);
+    if (wErr) throwRpcError(wErr, 'Không thể xoá từ vựng trong chủ đề');
+    await supabase.from('passages').delete().eq('topic_id', topicId);
+    await supabase.from('tests').delete().eq('topic_id', topicId);
+    const { error: tErr } = await supabase.from('topics').delete().eq('id', topicId);
+    if (tErr) throwRpcError(tErr, 'Không thể xoá chủ đề');
+    clearTopicCache();
+    return true;
   }
   clearTopicCache();
   return data === true;

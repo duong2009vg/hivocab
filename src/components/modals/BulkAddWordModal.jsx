@@ -28,6 +28,7 @@ export function BulkAddWordModal() {
   const { success, error: toastError } = useToast();
 
   const isOpen = Boolean(modals?.bulkAdd?.open);
+  const initialTopicId = modals?.bulkAdd?.topicId ?? null;
 
   const [activeStep, setActiveStep] = useState('guide');
   const [rawText, setRawText] = useState('');
@@ -87,8 +88,8 @@ export function BulkAddWordModal() {
     setSplitIntoLessons(true);
     setErrorMessage('');
     setIsSubmitting(false);
-    loadTopics();
-  }, [isOpen, loadTopics]);
+    loadTopics(initialTopicId);
+  }, [isOpen, initialTopicId, loadTopics]);
 
   useEffect(() => {
     const handleTopicsUpdated = (e) => {

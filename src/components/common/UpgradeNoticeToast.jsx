@@ -18,6 +18,8 @@ const EXCLUDED_ROUTES = new Set([
   'support',
   'login',
   'admin',
+  'learning',
+  'arena',
 ]);
 
 function hasSeenUpgradeNotice(version) {
