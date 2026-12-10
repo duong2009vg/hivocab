@@ -815,49 +815,36 @@ export function PageDashboard() {
       <div className="block lg:hidden w-full">
         <div className="w-full max-w-[430px] min-h-screen flex flex-col px-5 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] relative mx-auto bg-[#FAF5EB] pwa-safe-top">
           {/* Header Section */}
-          <section className="mt-1 mb-3 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <div className="inline-flex items-center space-x-1.5 bg-[#3D352E] text-white py-2 px-3.5 rounded-full shadow-[0_2px_0px_#211A14] shrink-0">
+          <section className="mt-1 mb-2 flex items-center justify-between gap-3">
+            <img
+              src="/logo-hi-transparent.png"
+              alt="HiVocab"
+              width={44}
+              height={44}
+              decoding="async"
+              fetchPriority="high"
+              className="w-11 h-11 object-contain select-none shrink-0"
+            />
+            <div className="flex items-center gap-2 min-w-0">
+              <div
+                className="inline-flex items-center gap-1.5 bg-[#3D352E] text-white min-h-[40px] px-3.5 rounded-full shadow-[0_2px_0px_#211A14] shrink-0 tabular-nums"
+                title={`Chuỗi ${streak} ngày`}
+                aria-label={`Chuỗi ${streak} ngày`}
+              >
                 <Flame className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-xs sm:text-sm font-bold tracking-wide">{streak} ngày</span>
+                <span className="text-sm font-extrabold">{streak}</span>
               </div>
               {user && (
-                <div className="inline-flex items-center gap-1 bg-[#FEF6E0] text-[#9A5B06] py-1.5 px-3 rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-xs font-extrabold tabular-nums truncate">
-                  <span>{myRankInfo.current.emoji}</span>
-                  <span>{myRankInfo.totalXp.toLocaleString('vi-VN')} EXP</span>
+                <div
+                  className="inline-flex items-center gap-1.5 bg-[#FEF6E0] text-[#9A5B06] min-h-[40px] px-3.5 rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-sm font-extrabold tabular-nums min-w-0"
+                  title={`Hạng ${myRankInfo.current.name} · ${myRankInfo.totalXp.toLocaleString('vi-VN')} EXP`}
+                  aria-label={`${myRankInfo.totalXp.toLocaleString('vi-VN')} EXP`}
+                >
+                  <span className="shrink-0">{myRankInfo.current.emoji}</span>
+                  <span className="truncate">{myRankInfo.totalXp.toLocaleString('vi-VN')}</span>
                 </div>
               )}
             </div>
-            <button
-              aria-label="Tài khoản"
-              onClick={() => {
-                if (typeof window !== 'undefined' && window.toggleMobileProfileDropdown) {
-                  window.toggleMobileProfileDropdown();
-                } else {
-                  navigateTo('settings');
-                }
-              }}
-              className="w-11 h-11 rounded-full border-2 border-[#3D352E] bg-white flex items-center justify-center text-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:bg-[#FAF5EB] active:scale-95 transition-all overflow-hidden cursor-pointer"
-            >
-              {profile?.avatar_url || user?.user_metadata?.avatar_url ? (
-                <img
-                  src={profile?.avatar_url || user?.user_metadata?.avatar_url}
-                  alt="Avatar"
-                  width={44}
-                  height={44}
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                  <path
-                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              )}
-            </button>
           </section>
 
           {/* Mascot Review Hero Card */}
@@ -905,11 +892,7 @@ export function PageDashboard() {
                   </>
                 ) : heroState === 'empty' ? (
                   <>Mở <strong>Kho Chủ Đề</strong> để lưu những từ vựng đầu tiên hoặc luyện <strong>Shadowing</strong> ngay!</>
-                ) : isAngry ? (
-                  <>
-                    Có tới <strong className="text-[#DE5D53] font-bold text-base">{wordsDueCount} từ vựng</strong> đang bị dồn lại cần ôn ngay!
-                  </>
-                ) : (
+                ) : isAngry ? null : (
                   <>
                     Bạn có <strong className="text-[#F0783C] font-bold text-base">{wordsDueCount} từ vựng</strong> đang chờ được củng cố
                   </>
@@ -924,11 +907,6 @@ export function PageDashboard() {
                     <span>Ôn tập ngay ({wordsDueCount} từ)</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </CrayonButton>
-                  <span className="text-[11px] font-semibold text-[#43493E]">
-                    {wordsDueCount > 15
-                      ? `Gợi ý phiên nhanh ~5 phút (15/${wordsDueCount} từ)`
-                      : `Mất tầm ~${Math.max(1, Math.round(wordsDueCount * 0.35))} phút`}
-                  </span>
                 </div>
               ) : (
                 <>
@@ -949,15 +927,13 @@ export function PageDashboard() {
           <CrayonCard as="section" className="relative overflow-hidden mb-4">
             <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#E3D7C5]">
               <div className="flex items-center space-x-2">
-                <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" />
-                <h2 className="text-base font-extrabold text-[#382E2B] tracking-tight">
-                  Phân bổ trí nhớ FSRS-6
-                </h2>
+                <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" aria-hidden="true" />
+                <h2 className="sr-only">Phân bổ trí nhớ FSRS-6</h2>
                 <button
                   type="button"
                   onClick={() => openModal('srsExplainer')}
                   aria-label="Tìm hiểu thuật toán FSRS-6"
-                  className="w-5 h-5 rounded-full border border-[#6E6259] text-[#6E6259] hover:bg-[#FAF5EB] hover:text-[#382E2B] text-xs flex items-center justify-center font-bold cursor-pointer transition-colors"
+                  className="w-6 h-6 rounded-full border border-[#6E6259] text-[#6E6259] hover:bg-[#FAF5EB] hover:text-[#382E2B] text-xs flex items-center justify-center font-bold cursor-pointer transition-colors"
                 >
                   ?
                 </button>
@@ -1041,199 +1017,6 @@ export function PageDashboard() {
             variant="mobile"
             onRequireLogin={() => navigateTo('login')}
           />
-
-          {/* Compact Tabbed Secondary Panel (Lịch học | Từ hôm nay | Mục tiêu IELTS) */}
-          <section className="mb-4">
-            <CrayonTabs
-              ariaLabel="Tiện ích học tập phụ"
-              value={mobileSecondaryTab}
-              onChange={setMobileSecondaryTab}
-              className="mb-3"
-              tabs={[
-                { id: 'calendar', label: 'Lịch học' },
-                { id: 'dailyWord', label: 'Từ hôm nay' },
-                { id: 'ielts', label: 'Mục tiêu' },
-              ]}
-            />
-
-            {mobileSecondaryTab === 'dailyWord' && (
-              <DailyWordCard
-                dailyWord={dailyWord}
-                onPlayAudio={handlePlayAudio}
-                onRotate={handleRotateDailyWord}
-                onSave={handleSaveDailyWord}
-                onLookup={handleLookupWord}
-                variant="mobile"
-              />
-            )}
-
-            {mobileSecondaryTab === 'calendar' && (
-              <CrayonCard>
-                <div className="flex items-center justify-between pb-2 border-b border-dashed border-[#E3D7C5]">
-                  <div className="flex items-center space-x-2">
-                    <Flame className="w-5 h-5 text-amber-500 shrink-0" />
-                    <div>
-                      <h3 className="text-base font-extrabold text-[#382E2B]">Lịch giữ lửa</h3>
-                      <p className="text-[11px] text-[#6E6259]">Mức độ chuyên cần mỗi ngày</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-extrabold tabular-nums text-[#B8452A] bg-[#FCECE7] px-2.5 py-1 rounded-full border border-[#E5B49A]">
-                    {streak} ngày
-                  </span>
-                </div>
-                <div className="flex items-center justify-between mt-3 mb-2 px-2 py-1.5 bg-[#FAF5EB] rounded-2xl border-2 border-[#382E2B]">
-                  <button
-                    type="button"
-                    onClick={prevMonth}
-                    aria-label="Tháng trước"
-                    className="w-9 h-8 flex items-center justify-center text-sm font-bold text-[#382E2B] rounded-lg hover:bg-[#EFE6D6]"
-                  >
-                    ‹
-                  </button>
-                  <span className="text-sm font-extrabold text-[#382E2B]">{calendar.monthYear}</span>
-                  <button
-                    type="button"
-                    onClick={nextMonth}
-                    aria-label="Tháng sau"
-                    className="w-9 h-8 flex items-center justify-center text-sm font-bold text-[#382E2B] rounded-lg hover:bg-[#EFE6D6]"
-                  >
-                    ›
-                  </button>
-                </div>
-                <div className="grid grid-cols-7 text-center text-xs font-bold text-[#6E6259] mt-2 mb-1">
-                  <span>T2</span>
-                  <span>T3</span>
-                  <span>T4</span>
-                  <span>T5</span>
-                  <span>T6</span>
-                  <span>T7</span>
-                  <span>CN</span>
-                </div>
-                <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold">
-                  {Array.from({ length: startDayIndex }).map((_, i) => (
-                    <span key={`empty-${i}`} className="py-1.5 opacity-0">
-                      0
-                    </span>
-                  ))}
-                  {flatDays.map((day, i) => (
-                    <button
-                      key={day.date || i}
-                      type="button"
-                      onClick={() => showDayDetail(day)}
-                      className={getCalendarDayClass(day, false)}
-                    >
-                      {day.day}
-                    </button>
-                  ))}
-                </div>
-                {calendar.hint && (
-                  <div className="mt-2.5 px-3 py-2 rounded-xl bg-[#FAF5EB] border border-dashed border-[#D5C7B2] text-xs font-bold text-[#382E2B]">
-                    {calendar.hint}
-                  </div>
-                )}
-                <div className="mt-3 pt-2.5 border-t border-[#EFE7DA] flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="bg-[#FAF5EB] border border-[#E3D7C5] text-[#382E2B] px-2.5 py-1 rounded-full font-bold tabular-nums">
-                    Đã học: {activeDaysCount} ngày
-                  </span>
-                  <span className="bg-[#FAF5EB] border border-[#E3D7C5] text-[#382E2B] px-2.5 py-1 rounded-full font-bold tabular-nums">
-                    Tổng: {totalWords} từ
-                  </span>
-                </div>
-              </CrayonCard>
-            )}
-
-            {mobileSecondaryTab === 'ielts' && (
-              <CrayonCard
-                onClick={handleOpenIELTSModal}
-                className="text-center cursor-pointer active:scale-[0.99] transition-transform"
-              >
-                <Flag className="w-6 h-6 mx-auto mb-1 text-[#D95D39]" />
-                <h3 className="text-base font-extrabold text-[#382E2B]">
-                  Mục tiêu IELTS {ieltsGoal?.overall || '7.0'}
-                </h3>
-                <p className="text-xs text-[#6E6259] mt-1 max-w-xs mx-auto leading-relaxed">
-                  {vocabStandard.description}
-                </p>
-                <div className="mt-3 px-1 space-y-1.5 text-left">
-                  <div className="flex justify-between text-xs font-bold text-[#382E2B]">
-                    <span>Từ vựng cốt lõi</span>
-                    <span className="text-[#D95D39] font-black tabular-nums">{ieltsPercent}%</span>
-                  </div>
-                  <div className="w-full bg-[#F1EBD9] rounded-full h-3 p-0.5 border border-[#382E2B]">
-                    <div
-                      className="bg-[#D95D39] h-full rounded-full transition-all duration-500"
-                      style={{ width: `${ieltsPercent}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-between text-[11px] text-[#6E6259] font-semibold tabular-nums">
-                    <span>
-                      {currentWordsLearned} / ~{targetWords.toLocaleString()} từ
-                    </span>
-                    <span className="text-[#D95D39] font-bold">
-                      {ieltsGoal?.daysLeft > 0
-                        ? `Còn ${ieltsGoal.daysLeft} ngày`
-                        : ieltsGoal?.examDateText
-                        ? `Ngày thi: ${ieltsGoal.examDateText}`
-                        : 'Chưa chọn ngày thi'}
-                    </span>
-                  </div>
-                </div>
-                <CrayonButton
-                  variant="outline"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenIELTSModal();
-                  }}
-                  className="mt-3.5"
-                >
-                  <Target className="w-4 h-4 text-[#DE5D53]" />
-                  <span>Tinh chỉnh band điểm mục tiêu</span>
-                </CrayonButton>
-              </CrayonCard>
-            )}
-          </section>
-
-          {/* Exam Hall Card */}
-          <CrayonCard as="section" className="mb-4">
-            <div className="flex items-start space-x-3">
-              <GraduationCap className="w-7 h-7 text-[#2A7BA0] shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <div className="flex flex-wrap gap-1.5 mb-1">
-                  <span className="text-[11px] font-bold text-[#226493] bg-[#EAF4FB] px-2.5 py-0.5 rounded-full border border-[#9ECBE0]">
-                    48 Đề thi &amp; 29 chuyên đề 9+
-                  </span>
-                </div>
-                <h3 className="text-base font-extrabold text-[#382E2B] leading-snug">
-                  Lộ trình Ôn Thi THPT Quốc Gia (3 Quyển)
-                </h3>
-              </div>
-            </div>
-            <p className="text-xs text-[#6E6259] mt-2 leading-relaxed">
-              Luyện trắc nghiệm chuẩn cấu trúc Bộ GD&amp;ĐT mới nhất. Bấm giờ 50 phút thực tế, bảng điều hướng tức thì và giải thích chi tiết.
-            </p>
-            <div className="grid grid-cols-2 gap-2 mt-2.5 text-xs text-[#382E2B] font-bold">
-              <div className="flex items-center space-x-1.5">
-                <Check className="w-4 h-4 text-[#4D6B53] shrink-0" />
-                <span>Chuẩn ma trận BGD</span>
-              </div>
-              <div className="flex items-center space-x-1.5">
-                <Check className="w-4 h-4 text-[#4D6B53] shrink-0" />
-                <span>Bấm giờ tự động</span>
-              </div>
-            </div>
-            <div className="mt-3">
-              <CrayonButton
-                variant="ink"
-                size="lg"
-                onClick={() => navigateTo('exercises')}
-                className="w-full"
-              >
-                <span>Khám phá lộ trình ngay</span>
-                <ArrowRight className="w-4 h-4" />
-              </CrayonButton>
-            </div>
-          </CrayonCard>
 
           <footer className="text-center py-2 mb-4">
             <p className="text-[11px] text-[#6E6259] font-semibold">

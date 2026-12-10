@@ -1278,9 +1278,9 @@ export function PageTopics() {
             </p>
           </div>
 
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto">
+          <div className="flex flex-nowrap items-center gap-2 w-full lg:w-auto">
             {/* Search Input */}
-            <div className="relative flex-1 min-w-[180px] sm:min-w-[190px] max-w-full sm:max-w-xs lg:w-64 lg:flex-initial">
+            <div className="relative flex-1 min-w-0 max-w-full lg:max-w-xs lg:w-64 lg:flex-initial">
               <Search className="w-4 h-4 text-[#6E6259] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -1313,26 +1313,6 @@ export function PageTopics() {
               <span className="hidden sm:inline">Thêm sách mới</span>
             </button>
 
-            {/* Mobile User Avatar Dropdown Trigger */}
-            <button
-              type="button"
-              data-mobile-avatar="true"
-              onClick={() => window.toggleMobileProfileDropdown?.()}
-              aria-label="Mở menu tài khoản cá nhân"
-              className="mobile-user-avatar lg:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] bg-[#FEF3C7] text-[#3D352E] flex items-center justify-center font-display font-extrabold text-xs cursor-pointer select-none overflow-hidden shrink-0 active:scale-[0.96]"
-            >
-              {user?.user_metadata?.avatar_url ? (
-                <img
-                  src={user.user_metadata.avatar_url}
-                  alt={user?.user_metadata?.full_name || 'User'}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span>
-                  {(user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || 'H').charAt(0).toUpperCase()}
-                </span>
-              )}
-            </button>
           </div>
         </header>
 

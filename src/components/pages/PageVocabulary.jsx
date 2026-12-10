@@ -482,15 +482,6 @@ export function PageVocabulary() {
 
         {/* Search & Filters Section */}
         <section className="space-y-3 pt-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-xl font-bold text-[#4A3E39]">
-              Danh sách từ đang học <span className="text-sm font-medium text-[#7D716A]">({total} từ)</span>
-            </h2>
-            <span className="text-xs text-[#8DAA68] font-bold uppercase tracking-wider bg-[#E7F0DC] px-2.5 py-0.5 rounded-full border border-[#8DAA68]">
-              Ôn tập hôm nay
-            </span>
-          </div>
-
           {/* Search Input */}
           <div className="relative flex items-center">
             <div className="absolute left-3.5 text-[#7D716A] pointer-events-none">
