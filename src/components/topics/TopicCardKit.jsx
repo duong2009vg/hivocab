@@ -2,7 +2,7 @@
 // Kawaii Stationery UI Component Kit for Regular Topic Cards
 // 20 original expressive SVG mascots × 10 pastel stationery palettes × 5 CSS paper patterns × 4 tape styles
 import React from 'react';
-import { Crown, Pencil, Trash2, Check, Sparkles } from 'lucide-react';
+import { Crown, Pencil, Trash2 } from 'lucide-react';
 
 export const KAWAII_PALETTES = [
   {
@@ -206,9 +206,9 @@ export function TopicWashiTape({ color, styleVariant = 'tilt-left' }) {
 }
 
 // ============================================================================
-// PRIMITIVE 2: TopicCardShell (Tactile neo-brutalist kawaii card container)
+// PRIMITIVE 2: TopicCardShell (Full-bleed tactile kawaii stationery card)
 // ============================================================================
-export function TopicCardShell({ onClick, onPrefetch, children }) {
+export function TopicCardShell({ onClick, onPrefetch, style, patternClass = '', children }) {
   return (
     <article
       role="button"
@@ -222,7 +222,8 @@ export function TopicCardShell({ onClick, onPrefetch, children }) {
           onClick?.();
         }
       }}
-      className="group relative w-full rounded-[22px] sm:rounded-[26px] bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-1 hover:shadow-[0_7px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_2px_0px_#3D352E] transition-all duration-200 overflow-hidden cursor-pointer select-none flex flex-col text-left"
+      style={style}
+      className={`group relative aspect-[3/4] sm:aspect-[4/5] w-full rounded-[22px] sm:rounded-[26px] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-1 hover:shadow-[0_7px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_2px_0px_#3D352E] transition-all duration-200 overflow-hidden cursor-pointer select-none flex flex-col justify-between text-center ${patternClass}`}
     >
       {children}
     </article>
@@ -307,7 +308,7 @@ export function CuteTopicMascot({ variant = 'book', palette }) {
     <svg
       viewBox="0 0 120 92"
       aria-hidden="true"
-      className="w-24 h-[74px] sm:w-28 sm:h-[86px] drop-shadow-[0_3px_0_rgba(61,53,46,0.14)] transition-transform duration-300 group-hover:scale-105 group-hover:-translate-y-0.5"
+      className="w-28 h-[88px] sm:w-32 sm:h-[100px] drop-shadow-[0_4px_0_rgba(61,53,46,0.14)] transition-transform duration-300 group-hover:scale-108 group-hover:-translate-y-1"
     >
       {/* Floating micro-sparkles */}
       <g className="topic-star-twinkle">
@@ -618,41 +619,13 @@ export function CuteTopicMascot({ variant = 'book', palette }) {
 }
 
 // ============================================================================
-// PRIMITIVE 5: TopicIllustrationStage (Pastel paper stage + mascot)
-// ============================================================================
-export function TopicIllustrationStage({ palette, patternClass, topLeftTag, actions, mascotVariant }) {
-  return (
-    <div
-      style={{ backgroundColor: palette.stage }}
-      className={`relative w-full pt-4 pb-2.5 px-2.5 sm:px-3 border-b-2 border-[#3D352E] overflow-hidden flex flex-col items-center justify-between ${patternClass}`}
-    >
-      {/* Top bar inside stage */}
-      <div className="relative z-10 w-full flex items-center justify-between gap-1 mb-0.5">
-        <span
-          style={{ backgroundColor: '#FFFDF9', color: palette.pillText }}
-          className="px-2 py-0.5 rounded-full border-[1.5px] border-[#3D352E] text-[9.5px] sm:text-[10px] font-black tracking-tight truncate max-w-[100px]"
-        >
-          {topLeftTag}
-        </span>
-        {actions}
-      </div>
-
-      {/* Cute SVG Mascot */}
-      <div className="relative z-10 flex items-center justify-center py-0.5">
-        <CuteTopicMascot variant={mascotVariant} palette={palette} />
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// PRIMITIVE 6: TopicMetaPill (Compact die-cut pill for word count / level)
+// PRIMITIVE 5: TopicMetaPill (Compact die-cut pill for word count)
 // ============================================================================
 export function TopicMetaPill({ children, bg, textColor }) {
   return (
     <span
       style={{ backgroundColor: bg, color: textColor }}
-      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#3D352E]/25 text-[10px] sm:text-[10.5px] font-extrabold tabular-nums whitespace-nowrap"
+      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border-[1.5px] border-[#3D352E] shadow-[0_1.5px_0_#3D352E] text-[10.5px] sm:text-[11px] font-black tabular-nums whitespace-nowrap"
     >
       {children}
     </span>
@@ -660,60 +633,12 @@ export function TopicMetaPill({ children, bg, textColor }) {
 }
 
 // ============================================================================
-// PRIMITIVE 7: TopicProgressMeter (Candy pill progress bar / New / Done badge)
-// ============================================================================
-export function TopicProgressMeter({ progress, fillColor }) {
-  const pct = Math.min(100, Math.max(0, Math.round(progress || 0)));
-
-  if (pct >= 100) {
-    return (
-      <div className="mt-auto pt-2 flex items-center justify-between gap-1.5">
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] border-[1.5px] border-[#3D352E] text-[10px] font-black">
-          <Check className="w-3 h-3 stroke-[3]" />
-          <span>Đã xong</span>
-        </span>
-        <span className="text-[10.5px] font-black tabular-nums text-[#166534]">100%</span>
-      </div>
-    );
-  }
-
-  if (pct <= 0) {
-    return (
-      <div className="mt-auto pt-2 flex items-center justify-between gap-1.5">
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF5EB] text-[#6E6259] border border-[#3D352E]/25 text-[10px] font-extrabold">
-          <Sparkles className="w-2.5 h-2.5 text-[#D97706]" />
-          <span>Chưa học</span>
-        </span>
-        <span className="text-[10px] font-extrabold text-[#8E8176] group-hover:text-[#3D352E] transition-colors">
-          Bắt đầu →
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-auto pt-2 flex items-center gap-2">
-      <div className="flex-1 h-2.5 rounded-full bg-[#F3ECE0] border-[1.5px] border-[#3D352E] overflow-hidden p-[1px]">
-        <div
-          className="h-full rounded-full transition-all duration-300"
-          style={{ width: `${pct}%`, backgroundColor: fillColor }}
-        />
-      </div>
-      <span className="text-[10.5px] font-black tabular-nums text-[#3D352E] shrink-0">
-        {pct}%
-      </span>
-    </div>
-  );
-}
-
-// ============================================================================
-// COMPOSED CARD: KawaiiTopicCard (Zero-repeat index stepping across 20 mascots)
+// COMPOSED CARD: KawaiiTopicCard (Full-bleed pastel canvas — Title + Words only)
 // ============================================================================
 export function KawaiiTopicCard({
   book,
   shelf,
   index,
-  contextText,
   onOpenBook,
   onPrefetch,
   onRenameTopic,
@@ -727,51 +652,67 @@ export function KawaiiTopicCard({
   const palette = KAWAII_PALETTES[((folderOffset % KAWAII_PALETTES.length) + idx) % KAWAII_PALETTES.length];
   const patternClass = PAPER_PATTERNS[(folderOffset + idx * 2) % PAPER_PATTERNS.length];
   const tapeVariant = TAPE_STYLES[(folderOffset + idx) % TAPE_STYLES.length];
-  const topTag = book.cefr || (shelf?.code || 'VOCAB').slice(0, 10);
+  const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
 
   return (
     <TopicCardShell
       onClick={() => onOpenBook(book, shelf)}
       onPrefetch={() => onPrefetch?.(book.id)}
+      style={{ backgroundColor: palette.stage }}
+      patternClass={patternClass}
     >
-      <TopicWashiTape color={palette.tape} styleVariant={tapeVariant} />
-
-      <TopicIllustrationStage
-        palette={palette}
-        patternClass={patternClass}
-        topLeftTag={topTag}
-        mascotVariant={mascotVariant}
-        actions={
-          <TopicQuickActions
-            book={book}
-            onRenameTopic={onRenameTopic}
-            onDeleteTopic={onDeleteTopic}
-          />
-        }
+      {/* Subtle decorative inner frame glow for full-bleed stationery polish */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-1.5 rounded-[17px] sm:rounded-[20px] border border-white/60"
       />
 
-      {/* Clean Cream Body */}
-      <div className="flex-1 flex flex-col p-2.5 sm:p-3.5 bg-[#FFFDF9]">
-        <h3 className="font-display font-black text-[13px] sm:text-[14.5px] leading-snug text-[#382E2B] line-clamp-2 min-h-[34px] sm:min-h-[38px]">
+      <TopicWashiTape color={palette.tape} styleVariant={tapeVariant} />
+
+      {/* Top-right Actions (PRO badge / Custom Edit-Delete only when applicable) */}
+      <div className="relative z-10 w-full px-2.5 pt-2.5 sm:px-3 sm:pt-3 flex items-center justify-end min-h-[28px]">
+        <TopicQuickActions
+          book={book}
+          onRenameTopic={onRenameTopic}
+          onDeleteTopic={onDeleteTopic}
+        />
+      </div>
+
+      {/* Centered Large Kawaii Mascot */}
+      <div className="relative z-10 flex-1 flex items-center justify-center px-2">
+        <CuteTopicMascot variant={mascotVariant} palette={palette} />
+      </div>
+
+      {/* Bottom Text Block: Only Topic Title & Word Count (crystal-clear contrast) */}
+      <div className="relative z-10 px-2.5 pb-3 sm:px-3.5 sm:pb-4 pt-1 flex flex-col items-center gap-1.5">
+        <h3 className="font-display font-black text-[13.5px] sm:text-[15.5px] leading-snug text-[#2B221D] line-clamp-2 drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]">
           {book.shortSpine || book.title}
         </h3>
 
-        <div className="mt-1.5 flex flex-wrap items-center gap-1">
-          <TopicMetaPill bg={palette.pillBg} textColor={palette.pillText}>
-            {book.wordCount > 0 ? `${book.wordCount} từ` : 'Học ngay'}
+        {book.wordCount > 0 && (
+          <TopicMetaPill bg="#FFFDF9" textColor={palette.pillText}>
+            <span>{book.wordCount} từ</span>
+            {pct > 0 && (
+              <span
+                className="ml-0.5 pl-1.5 border-l border-[#3D352E]/20 font-black"
+                style={{ color: palette.accent }}
+              >
+                {pct}%
+              </span>
+            )}
           </TopicMetaPill>
-          {contextText && (
-            <span className="text-[10px] font-bold text-[#7C7066] truncate max-w-[115px] sm:max-w-[140px]">
-              · {contextText}
-            </span>
-          )}
-        </div>
-
-        <TopicProgressMeter
-          progress={book.progress}
-          fillColor={palette.progressFill}
-        />
+        )}
       </div>
+
+      {/* Slim bottom progress strip only when user has started this topic */}
+      {pct > 0 && (
+        <div className="relative z-20 w-full h-1.5 bg-white/55">
+          <div
+            className="h-full transition-all duration-300"
+            style={{ width: `${pct}%`, backgroundColor: palette.progressFill }}
+          />
+        </div>
+      )}
     </TopicCardShell>
   );
 }

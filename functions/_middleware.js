@@ -34,7 +34,10 @@ export async function onRequest(context) {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
-  if (url.pathname.startsWith('/api/') && !headers.has('Cache-Control')) {
+  if (url.pathname === '/sw.js') {
+    headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    headers.set('Pragma', 'no-cache');
+  } else if (url.pathname.startsWith('/api/') && !headers.has('Cache-Control')) {
     headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     headers.set('Pragma', 'no-cache');
   }
