@@ -413,29 +413,20 @@ export function EditorialTopicCard({
         )}
       </svg>
 
-      {/* Top Row: Folder Name (top-left) + PRO / Custom Actions (top-right) */}
+      {/* Top Row: Folder Name (unified bar + label across all cards) + PRO / Custom Actions */}
       <div className="relative z-10 flex items-start justify-between gap-1.5">
-        {layoutVariant === 0 ? (
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span
-              style={{ backgroundColor: pal.accent }}
-              className="w-1.5 h-5 sm:h-6 rounded-full shrink-0"
-            />
-            <span
-              style={{ color: pal.accent }}
-              className="text-[10px] sm:text-[11px] font-black tracking-tight leading-tight line-clamp-1 drop-shadow-[0_1px_0_rgba(0,0,0,0.25)]"
-            >
-              {folderLabel}
-            </span>
-          </div>
-        ) : (
+        <div className="flex items-center gap-1.5 min-w-0">
           <span
-            style={{ backgroundColor: pal.accent, color: pal.accentInk }}
-            className="px-2.5 py-0.5 rounded-full border-[1.5px] border-[#2A221D] text-[9.5px] sm:text-[10px] font-black shadow-[0_1.5px_0_#2A221D] truncate max-w-[130px] sm:max-w-[155px]"
+            style={{ backgroundColor: pal.accent }}
+            className="w-1.5 h-5 sm:h-6 rounded-full shrink-0"
+          />
+          <span
+            style={{ color: pal.accent }}
+            className="text-[10.5px] sm:text-[11px] font-black tracking-tight leading-tight truncate drop-shadow-[0_1px_0_rgba(0,0,0,0.25)]"
           >
             {folderLabel}
           </span>
-        )}
+        </div>
 
         <EditorialActions
           book={book}

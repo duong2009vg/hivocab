@@ -391,29 +391,20 @@ export function PageExercises() {
                         )}
                       </svg>
 
-                      {/* Top Row: Book Number Pill + Stat */}
+                      {/* Top Row: Unified Bar + Label + Stat */}
                       <div className="relative z-10 flex items-center justify-between gap-2">
-                        {idx === 1 ? (
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              style={{ backgroundColor: palette.accent }}
-                              className="w-1.5 h-6 rounded-full shrink-0"
-                            />
-                            <span
-                              style={{ color: palette.accent }}
-                              className="text-xs font-black uppercase tracking-wider drop-shadow-[0_1px_0_rgba(0,0,0,0.25)]"
-                            >
-                              {book.number}
-                            </span>
-                          </div>
-                        ) : (
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <span
-                            style={{ backgroundColor: palette.accent, color: palette.accentInk }}
-                            className="px-2.5 py-0.5 rounded-full border-[1.5px] border-[#2A221D] text-[10.5px] font-black shadow-[0_1.5px_0_#2A221D]"
+                            style={{ backgroundColor: palette.accent }}
+                            className="w-1.5 h-6 rounded-full shrink-0"
+                          />
+                          <span
+                            style={{ color: palette.accent }}
+                            className="text-xs font-black uppercase tracking-wider truncate drop-shadow-[0_1px_0_rgba(0,0,0,0.25)]"
                           >
                             {book.number}
                           </span>
-                        )}
+                        </div>
 
                         <span className="px-2.5 py-0.5 rounded-full bg-black/30 border border-white/25 text-[10px] font-black text-white backdrop-blur-[2px]">
                           {book.stat}
