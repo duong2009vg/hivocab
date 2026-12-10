@@ -223,7 +223,7 @@ export function TopicCardShell({ onClick, onPrefetch, style, patternClass = '', 
         }
       }}
       style={style}
-      className={`group relative aspect-[3/4] sm:aspect-[4/5] w-full rounded-[22px] sm:rounded-[26px] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-1 hover:shadow-[0_7px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_2px_0px_#3D352E] transition-all duration-200 overflow-hidden cursor-pointer select-none flex flex-col justify-between text-center ${patternClass}`}
+      className={`group topic-card-sheen relative aspect-[3/4] sm:aspect-[4/5] w-full rounded-[22px] sm:rounded-[26px] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-1 hover:shadow-[0_7px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_2px_0px_#3D352E] transition-all duration-200 overflow-hidden cursor-pointer select-none flex flex-col justify-between text-center ${patternClass}`}
     >
       {children}
     </article>
@@ -678,9 +678,43 @@ export function KawaiiTopicCard({
         />
       </div>
 
-      {/* Centered Large Kawaii Mascot */}
+      {/* Centered Large Kawaii Mascot with Glowing Sticker Halo & Floating Mini Doodles */}
       <div className="relative z-10 flex-1 flex items-center justify-center px-2">
-        <CuteTopicMascot variant={mascotVariant} palette={palette} />
+        {/* Soft sticker halo behind mascot */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white/55 border-2 border-dashed border-white/90 transition-transform duration-300 group-hover:scale-110"
+        />
+        {/* Floating corner kawaii doodle icons */}
+        <span
+          aria-hidden="true"
+          style={{ color: palette.accent }}
+          className="pointer-events-none absolute top-1 left-3 sm:left-4 text-[13px] sm:text-[15px] opacity-80 topic-star-twinkle"
+        >
+          ✦
+        </span>
+        <span
+          aria-hidden="true"
+          style={{ backgroundColor: palette.propSub }}
+          className="pointer-events-none absolute top-3 right-3.5 sm:right-5 w-2.5 h-2.5 rounded-full border border-[#3D352E]/40 topic-float-slow"
+        />
+        <span
+          aria-hidden="true"
+          style={{ color: palette.accent }}
+          className="pointer-events-none absolute bottom-1.5 right-3 sm:right-4 text-[11px] sm:text-[12px] opacity-75 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-125"
+        >
+          ✿
+        </span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-2 left-3.5 sm:left-5 text-[11px] text-[#F472B6] opacity-80 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-125"
+        >
+          ♥
+        </span>
+
+        <div className="relative z-10">
+          <CuteTopicMascot variant={mascotVariant} palette={palette} />
+        </div>
       </div>
 
       {/* Bottom Text Block: Only Topic Title & Word Count (crystal-clear contrast) */}

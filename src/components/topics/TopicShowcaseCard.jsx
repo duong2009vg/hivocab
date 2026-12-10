@@ -64,6 +64,11 @@ export function detectTopicCardStyle(book, shelf) {
     return 'cambridge';
   }
 
+  // 3. Digital SAT / SAT 3500 folder
+  if (folderKey.includes('sat') || /\bsat\b/i.test(titleKey)) {
+    return 'sat';
+  }
+
   return 'regular';
 }
 
@@ -401,10 +406,229 @@ function IeltsVolBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRename
   );
 }
 
+// ============================================================================
+// STYLE 3: DIGITAL SAT EDITORIAL COVER (Inspired by Official Digital SAT Guide)
+// ============================================================================
+const SAT_PALETTES = [
+  { bg: '#008CD2', deep: '#00629B', ribbon: '#7DD3FC', badgeInk: '#0077B6', chipBg: '#FDE047', chipInk: '#1E293B', glow: '#38BDF8' }, // Official Digital Blue
+  { bg: '#1D4ED8', deep: '#1E3A8A', ribbon: '#93C5FD', badgeInk: '#1D4ED8', chipBg: '#FCD34D', chipInk: '#1E293B', glow: '#60A5FA' }, // College Cobalt
+  { bg: '#0D9488', deep: '#115E59', ribbon: '#99F6E4', badgeInk: '#0F766E', chipBg: '#FEF08A', chipInk: '#134E4A', glow: '#2DD4BF' }, // Academic Teal
+  { bg: '#6D28D9', deep: '#4C1D95', ribbon: '#DDD6FE', badgeInk: '#6D28D9', chipBg: '#FDE047', chipInk: '#2E1065', glow: '#A78BFA' }, // Scholarly Violet
+  { bg: '#15803D', deep: '#14532D', ribbon: '#BBF7D0', badgeInk: '#15803D', chipBg: '#FEF08A', chipInk: '#14532D', glow: '#4ADE80' }, // Ivy Emerald
+  { bg: '#E14D3B', deep: '#9A2B1F', ribbon: '#FECACA', badgeInk: '#C23828', chipBg: '#FEF08A', chipInk: '#450A0A', glow: '#FB7185' }, // Crimson Coral
+  { bg: '#3730A3', deep: '#1E1B4B', ribbon: '#C7D2FE', badgeInk: '#3730A3', chipBg: '#FCD34D', chipInk: '#1E1B4B', glow: '#818CF8' }, // Royal Indigo
+  { bg: '#D97706', deep: '#92400E', ribbon: '#FDE68A', badgeInk: '#B45309', chipBg: '#FFFDF9', chipInk: '#78350F', glow: '#FBBF24' }, // Honor Amber
+];
+
+function SatStudyEmblem({ variant, pal }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 180 86"
+      className="w-full h-[64px] sm:h-[78px] overflow-visible transition-transform duration-300 group-hover:scale-105 group-hover:-translate-y-0.5"
+    >
+      {/* Floating sparkles */}
+      <g className="topic-star-twinkle">
+        <path d="M16 18 L18 23 L23 25 L18 27 L16 32 L14 27 L9 25 L14 23 Z" fill="#FEF08A" />
+      </g>
+      <circle cx="162" cy="18" r="3" fill={pal.ribbon} />
+      <circle cx="152" cy="34" r="1.8" fill="#FFFFFF" opacity="0.8" />
+
+      {variant === 0 && (
+        <g>
+          {/* Digital Tablet + 1600 Score Chip */}
+          <rect x="34" y="14" width="94" height="62" rx="10" fill="#0F172A" stroke="#FFFFFF" strokeWidth="2.4" />
+          <rect x="41" y="21" width="80" height="48" rx="5" fill="#F8FAFC" />
+          <rect x="48" y="28" width="42" height="5" rx="2.5" fill={pal.bg} />
+          <rect x="48" y="38" width="60" height="4" rx="2" fill="#CBD5E1" />
+          <rect x="48" y="46" width="52" height="4" rx="2" fill="#CBD5E1" />
+          <rect x="48" y="55" width="26" height="8" rx="4" fill={pal.bg} opacity="0.85" />
+          {/* Floating 1600 badge */}
+          <g className="topic-float-slow">
+            <rect x="108" y="8" width="48" height="22" rx="11" fill={pal.chipBg} stroke="#0F172A" strokeWidth="2" />
+            <text x="132" y="22.5" textAnchor="middle" fill={pal.chipInk} fontSize="11" fontWeight="900" fontFamily="Nunito, sans-serif">
+              1600
+            </text>
+          </g>
+        </g>
+      )}
+
+      {variant === 1 && (
+        <g>
+          {/* Rising Score Bar Chart + Star Arrow */}
+          <rect x="34" y="52" width="18" height="24" rx="4" fill={pal.ribbon} stroke="#0F172A" strokeWidth="2" />
+          <rect x="60" y="40" width="18" height="36" rx="4" fill="#FFFDF9" stroke="#0F172A" strokeWidth="2" />
+          <rect x="86" y="28" width="18" height="48" rx="4" fill={pal.chipBg} stroke="#0F172A" strokeWidth="2" />
+          <rect x="112" y="16" width="18" height="60" rx="4" fill="#4ADE80" stroke="#0F172A" strokeWidth="2" />
+          <path d="M36 42 L68 28 L94 18 L122 8" fill="none" stroke="#FFFFFF" strokeWidth="2.8" strokeLinecap="round" strokeDasharray="4 3" />
+          <polygon points="122,4 128,11 119,13" fill="#FEF08A" />
+        </g>
+      )}
+
+      {variant === 2 && (
+        <g>
+          {/* Glowing Orbiting Atom / Academic Logic */}
+          <ellipse cx="90" cy="44" rx="44" ry="15" transform="rotate(-18 90 44)" fill="none" stroke="#FFFFFF" strokeWidth="2.4" opacity="0.85" />
+          <ellipse cx="90" cy="44" rx="44" ry="15" transform="rotate(18 90 44)" fill="none" stroke={pal.ribbon} strokeWidth="2.4" opacity="0.9" />
+          <circle cx="90" cy="44" r="16" fill={pal.chipBg} stroke="#0F172A" strokeWidth="2.4" />
+          <text x="90" y="48.5" textAnchor="middle" fill={pal.chipInk} fontSize="12" fontWeight="900" fontFamily="Nunito, sans-serif">
+            A+
+          </text>
+          <circle cx="130" cy="30" r="5" fill="#FFFDF9" stroke="#0F172A" strokeWidth="2" />
+          <circle cx="50" cy="58" r="4.5" fill={pal.ribbon} stroke="#0F172A" strokeWidth="2" />
+        </g>
+      )}
+
+      {variant === 3 && (
+        <g>
+          {/* Open Lexicon + Magnifying Glass */}
+          <path d="M34 26 Q62 18 90 28 Q118 18 146 26 V68 Q118 60 90 70 Q62 60 34 68 Z" fill="#FFFDF9" stroke="#0F172A" strokeWidth="2.4" strokeLinejoin="round" />
+          <line x1="90" y1="28" x2="90" y2="70" stroke="#0F172A" strokeWidth="2" />
+          <line x1="44" y1="38" x2="78" y2="38" stroke={pal.bg} strokeWidth="3" strokeLinecap="round" />
+          <line x1="44" y1="48" x2="74" y2="48" stroke="#CBD5E1" strokeWidth="3" strokeLinecap="round" />
+          <line x1="102" y1="38" x2="134" y2="38" stroke="#CBD5E1" strokeWidth="3" strokeLinecap="round" />
+          <g className="topic-float-slow">
+            <circle cx="122" cy="48" r="14" fill={pal.chipBg} fillOpacity="0.9" stroke="#0F172A" strokeWidth="2.5" />
+            <line x1="132" y1="58" x2="144" y2="70" stroke="#0F172A" strokeWidth="4" strokeLinecap="round" />
+          </g>
+        </g>
+      )}
+
+      {variant === 4 && (
+        <g>
+          {/* Sleek Laptop + Checkmark Badge */}
+          <rect x="44" y="16" width="88" height="52" rx="8" fill="#0F172A" stroke="#FFFFFF" strokeWidth="2.2" />
+          <rect x="50" y="22" width="76" height="40" rx="4" fill="#EFF6FF" />
+          <path d="M30 68 H146 L138 77 H38 Z" fill="#E2E8F0" stroke="#0F172A" strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="88" cy="42" r="12" fill={pal.bg} />
+          <path d="M82 42 L86.5 46.5 L95 37.5" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      )}
+
+      {variant === 5 && (
+        <g>
+          {/* Academic Trophy Shield + Ribbon */}
+          <path d="M90 12 L124 24 V48 C124 64 108 74 90 80 C72 74 56 64 56 48 V24 Z" fill="#FFFDF9" stroke="#0F172A" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M90 20 L115 29 V47 C115 58 103 66 90 71 C77 66 65 58 65 47 V29 Z" fill={pal.chipBg} />
+          <path d="M90 30 L94 40 L105 41 L97 48 L99 59 L90 53 L81 59 L83 48 L75 41 L86 40 Z" fill={pal.bg} stroke="#0F172A" strokeWidth="1.8" strokeLinejoin="round" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+function SatDigitalBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRenameTopic, onDeleteTopic }) {
+  const idx = Number.isFinite(index) ? index : 0;
+  const pal = SAT_PALETTES[idx % SAT_PALETTES.length];
+  const emblemVariant = idx % 6;
+  const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
+
+  return (
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpenBook(book, shelf)}
+      onMouseEnter={() => onPrefetch?.(book.id)}
+      onTouchStart={() => onPrefetch?.(book.id)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpenBook(book, shelf);
+        }
+      }}
+      style={{ backgroundColor: pal.bg }}
+      className="group topic-card-sheen relative aspect-[3/4] sm:aspect-[4/5] w-full rounded-[22px] sm:rounded-[26px] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-1 hover:shadow-[0_7px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_2px_0px_#3D352E] transition-all duration-200 overflow-hidden cursor-pointer select-none flex flex-col justify-between p-3 sm:p-4 text-white text-left"
+    >
+      {/* Decorative soft radial glow & subtle dot texture */}
+      <span
+        aria-hidden="true"
+        style={{ backgroundColor: pal.glow }}
+        className="pointer-events-none absolute -bottom-10 -right-10 w-36 h-36 rounded-full opacity-35 blur-2xl"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 topic-paper-dots opacity-40"
+      />
+
+      {/* Top-Right Hanging College Board White Ribbon Card */}
+      <div className="absolute top-0 right-2.5 sm:right-3.5 z-10 w-[72px] sm:w-[86px] rounded-b-lg bg-[#FFFDF9] border-x-[1.5px] border-b-[1.5px] border-[#0F172A]/25 shadow-sm overflow-hidden">
+        <div className="h-1.5 w-full" style={{ backgroundColor: pal.ribbon }} />
+        <div className="px-1.5 py-1 text-[#0F172A]">
+          {book.isLockedPro ? (
+            <div className="flex items-center justify-center gap-0.5 text-[9px] font-black text-[#8C5311]">
+              <Crown className="w-2.5 h-2.5 fill-[#F4B41A]" />
+              <span>PRO</span>
+            </div>
+          ) : (
+            <div className="space-y-0.5 text-[8.5px] sm:text-[9.5px] font-extrabold leading-tight">
+              <div className="flex items-center gap-1">
+                <Check className="w-2.5 h-2.5 shrink-0 stroke-[3]" style={{ color: pal.badgeInk }} />
+                <span className="truncate tabular-nums">
+                  {book.wordCount > 0 ? `${book.wordCount} từ` : 'FSRS'}
+                </span>
+              </div>
+              {pct > 0 && (
+                <div className="flex items-center gap-1">
+                  <Check className="w-2.5 h-2.5 shrink-0 stroke-[3]" style={{ color: '#15803D' }} />
+                  <span className="tabular-nums">{pct}%</span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Top-Left Iconic Two-Tone [Acorn | SAT] Badge */}
+      <div className="relative z-10 flex items-center justify-between gap-1 pr-16">
+        <div className="inline-flex items-stretch rounded-[5px] overflow-hidden border border-[#0F172A]/30 shadow-xs">
+          <span className="w-5 h-5 sm:w-6 sm:h-6 bg-[#0F172A] flex items-center justify-center">
+            <svg viewBox="0 0 16 16" className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white" fill="currentColor" aria-hidden="true">
+              <path d="M8 1.5 C5 1.5 3.5 3.6 3.5 5.8 H12.5 C12.5 3.6 11 1.5 8 1.5 Z M4.3 6.8 C4.5 10.6 6.2 12.8 8 14 C9.8 12.8 11.5 10.6 11.7 6.8 Z" />
+            </svg>
+          </span>
+          <span
+            className="px-1.5 sm:px-2 bg-[#FFFDF9] flex items-center font-black text-[10px] sm:text-[11px] tracking-tight"
+            style={{ color: pal.badgeInk }}
+          >
+            SAT
+          </span>
+        </div>
+        <CustomCardActions book={book} onRenameTopic={onRenameTopic} onDeleteTopic={onDeleteTopic} dark />
+      </div>
+
+      {/* Editorial Header: DIGITAL SAT + Thick White Bar + Bold Serif Title */}
+      <div className="relative z-10 mt-2.5 sm:mt-3">
+        <div className="text-[8.5px] sm:text-[9.5px] font-black uppercase tracking-[0.14em] text-white/90">
+          DIGITAL SAT
+        </div>
+        <div className="mt-1 mb-1.5 h-[3px] w-full rounded-full bg-white/95" />
+        <h3 className="font-serif font-bold text-[15px] sm:text-[18px] leading-[1.15] text-white line-clamp-2 drop-shadow-[0_1.5px_0_rgba(0,0,0,0.18)]">
+          {book.shortSpine || book.title}
+        </h3>
+      </div>
+
+      {/* Lower Animated Vector Study Scene */}
+      <div className="relative z-10 mt-auto pt-1.5">
+        <SatStudyEmblem variant={emblemVariant} pal={pal} />
+
+        {pct > 0 && (
+          <div className="mt-1 w-full h-1.5 rounded-full bg-black/25 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#FEF08A] transition-all duration-300"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
 export function TopicShowcaseCard(props) {
   const style = detectTopicCardStyle(props.book, props.shelf);
   if (style === 'cambridge') return <CambridgeBookCard {...props} />;
   if (style === 'vol') return <IeltsVolBookCard {...props} />;
+  if (style === 'sat') return <SatDigitalBookCard {...props} />;
   return <KawaiiTopicCard {...props} />;
 }
 

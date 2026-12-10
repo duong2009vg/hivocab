@@ -2131,8 +2131,42 @@ mark.thpt-word-highlight {
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
 }
 
+@keyframes topicFloatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.topic-float-slow {
+  animation: topicFloatSlow 3.2s ease-in-out infinite;
+}
+
+.topic-card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 48%,
+    transparent 76%
+  );
+  transform: translateX(-125%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.topic-card-sheen:hover::after {
+  transform: translateX(125%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .topic-star-twinkle,
+  .topic-float-slow,
   .ai-progress-sheen,
   .px-fighter-idle,
   .px-fighter-victory,
