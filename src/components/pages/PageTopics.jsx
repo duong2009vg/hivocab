@@ -190,16 +190,6 @@ function TopicGridSection({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => onAddBookToShelf(shelf.id)}
-                title="Thêm chủ đề mới vào thư mục này"
-                aria-label="Thêm chủ đề mới"
-                className="min-h-[38px] px-3 py-1 rounded-full bg-[#DE5D53] hover:bg-[#C94D43] text-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-xs font-extrabold cursor-pointer flex items-center gap-1 shrink-0 active:translate-y-0.5 transition-all"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Thêm chủ đề</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => onDeleteFolder(shelf.id, shelf.code)}
                 title={`Xóa thư mục "${shelf.code}"`}
                 aria-label={`Xóa thư mục ${shelf.code}`}
@@ -617,10 +607,9 @@ export function PageTopics() {
               onClick={() => handleOpenCreateTopic(effectiveCategory)}
               aria-label="Tạo chủ đề hoặc thư mục mới"
               title="Tạo chủ đề mới"
-              className="flex h-11 px-3.5 lg:px-4 rounded-full bg-[#DE5D53] hover:bg-[#C94D43] text-white font-extrabold text-xs border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+              className="flex h-11 w-11 sm:w-auto px-0 sm:px-3.5 lg:px-4 rounded-full bg-[#DE5D53] hover:bg-[#C94D43] text-white font-extrabold text-xs border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4 shrink-0" />
-              <span className="sm:hidden">Tạo mới</span>
               <span className="hidden sm:inline">Tạo chủ đề mới</span>
             </button>
           </div>
