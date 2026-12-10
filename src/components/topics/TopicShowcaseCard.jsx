@@ -7,6 +7,7 @@
 import React from 'react';
 import { BookOpen, Crown, Pencil, Trash2, Check } from 'lucide-react';
 import { KawaiiTopicCard } from './TopicCardKit.jsx';
+import { ThptEditorialBookCard } from './ThptBookCard.jsx';
 
 // Distinct Cambridge IELTS Academic Cover Editions (Image 1 architecture)
 const CAMBRIDGE_PALETTES = [
@@ -67,6 +68,16 @@ export function detectTopicCardStyle(book, shelf) {
   // 3. Digital SAT / SAT 3500 folder
   if (folderKey.includes('sat') || /\bsat\b/i.test(titleKey)) {
     return 'sat';
+  }
+
+  // 4. THPT / ĐGNL / Ôn thi THPT Quốc Gia folders
+  if (
+    folderKey.includes('thpt') ||
+    folderKey.includes('đgnl') ||
+    folderKey.includes('dgnl') ||
+    titleKey.includes('thpt')
+  ) {
+    return 'thpt';
   }
 
   return 'regular';
@@ -629,6 +640,7 @@ export function TopicShowcaseCard(props) {
   if (style === 'cambridge') return <CambridgeBookCard {...props} />;
   if (style === 'vol') return <IeltsVolBookCard {...props} />;
   if (style === 'sat') return <SatDigitalBookCard {...props} />;
+  if (style === 'thpt') return <ThptEditorialBookCard {...props} />;
   return <KawaiiTopicCard {...props} />;
 }
 
