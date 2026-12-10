@@ -5,7 +5,7 @@
 //  2) IELTS Actual Tests / VOL (emulates IELTS VOL 10 flat-illustrated book/cap/rocket/mug cover)
 //  3) Regular Topics (Kawaii Stationery UI Component Kit — pure vector mascots, CSS paper patterns, no photos/gradients)
 import React from 'react';
-import { Crown, Pencil, Trash2, Check } from 'lucide-react';
+import { BookOpen, Crown, Pencil, Trash2, Check } from 'lucide-react';
 import { KawaiiTopicCard } from './TopicCardKit.jsx';
 
 // Distinct Cambridge IELTS Academic Cover Editions (Image 1 architecture)
