@@ -155,7 +155,7 @@ function getTopicContextLabel(book, shelf) {
 
 function TopicGridSection({
   shelf,
-  isSingleShelfView,
+  isSearchView,
   onSelectFolder,
   onOpenBook,
   onAddBookToShelf,
@@ -167,27 +167,23 @@ function TopicGridSection({
     <section className="space-y-3 sm:space-y-4">
       {/* Section Header */}
       <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => onSelectFolder(isSingleShelfView ? 'all' : shelf.id)}
-          className="inline-flex items-center gap-2 min-w-0 max-w-full cursor-pointer group text-left"
-        >
-          <span className="w-8 h-8 rounded-xl bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center shrink-0 text-[#4D6B53] group-hover:bg-[#FEF3C7] transition-colors">
+        <div className="inline-flex items-center gap-2 min-w-0 max-w-full text-left">
+          <span className="w-8 h-8 rounded-xl bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center shrink-0 text-[#4D6B53]">
             <FolderOpen className="w-4 h-4" />
           </span>
           <h2 className="font-display font-extrabold text-sm sm:text-base text-[#382E2B] tracking-tight truncate">
             {shelf.name}
           </h2>
-        </button>
+        </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {!isSingleShelfView ? (
+          {isSearchView ? (
             <button
               type="button"
               onClick={() => onSelectFolder(shelf.id)}
               className="min-h-[36px] px-3 py-1 rounded-full bg-white hover:bg-[#FEF3C7]/70 text-[#3D352E] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-[11px] sm:text-xs font-extrabold cursor-pointer flex items-center gap-1 transition-all shrink-0 active:translate-y-0.5"
             >
-              <span>Xem riêng</span>
+              <span>Mở thư mục</span>
               <ChevronRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           ) : (
@@ -210,14 +206,6 @@ function TopicGridSection({
                 className="min-h-[38px] min-w-[38px] p-2 rounded-full bg-white hover:bg-rose-50 text-[#DE5D53] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer transition-all flex items-center justify-center shrink-0 active:translate-y-0.5"
               >
                 <Trash2 className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectFolder('all')}
-                className="min-h-[38px] px-3.5 py-1 rounded-full bg-[#557A46] hover:bg-[#496A3B] text-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-xs font-extrabold cursor-pointer flex items-center gap-1.5 shrink-0 active:translate-y-0.5 transition-all"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Tất cả</span>
               </button>
             </div>
           )}
@@ -445,15 +433,31 @@ export function PageTopics() {
     });
   }, [folderList, effectiveIsPro]);
 
-  // Filter folders & topics by activeCategory and searchQuery
+  // Resolve active folder (no "all" view — always defaults to first available folder)
+  const effectiveCategory = useMemo(() => {
+    if (shelves.length === 0) return '';
+    const currentKey = String(activeCategory || '').trim().toLowerCase();
+    const matched = shelves.find((s) => s.id.trim().toLowerCase() === currentKey);
+    return matched ? matched.id : shelves[0].id;
+  }, [shelves, activeCategory]);
+
+  useEffect(() => {
+    if (effectiveCategory && effectiveCategory !== activeCategory) {
+      setActiveCategory(effectiveCategory);
+    }
+  }, [effectiveCategory, activeCategory, setActiveCategory]);
+
+  // Filter folders & topics: cross-folder when searching, selected folder otherwise
   const filteredShelves = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return shelves
-      .filter(
-        (shelf) =>
-          activeCategory === 'all' ||
-          shelf.id.trim().toLowerCase() === activeCategory.trim().toLowerCase()
-      )
+    const sourceShelves = q
+      ? shelves
+      : shelves.filter(
+          (shelf) =>
+            shelf.id.trim().toLowerCase() === effectiveCategory.trim().toLowerCase()
+        );
+
+    return sourceShelves
       .map((shelf) => {
         if (!q) return shelf;
         const matchingBooks = shelf.books.filter(
@@ -475,7 +479,7 @@ export function PageTopics() {
         return null;
       })
       .filter(Boolean);
-  }, [shelves, activeCategory, searchQuery]);
+  }, [shelves, effectiveCategory, searchQuery]);
 
   // Aggregate stats
   const stats = useMemo(() => {
@@ -497,20 +501,14 @@ export function PageTopics() {
     };
   }, [shelves]);
 
-  // Dynamic category filter pills
+  // Dynamic category filter pills (only real folders — "Tất cả chủ đề" removed)
   const categoryPills = useMemo(() => {
-    const pills = [
-      { id: 'all', label: 'Tất cả chủ đề', count: stats.totalBooks },
-    ];
-    shelves.forEach((shelf) => {
-      pills.push({
-        id: shelf.id,
-        label: shelf.code,
-        count: shelf.books.length,
-      });
-    });
-    return pills;
-  }, [shelves, stats.totalBooks]);
+    return shelves.map((shelf) => ({
+      id: shelf.id,
+      label: shelf.code,
+      count: shelf.books.length,
+    }));
+  }, [shelves]);
 
   useEffect(() => {
     checkScrollState();
@@ -616,7 +614,7 @@ export function PageTopics() {
             {/* Create New Topic / Folder Button */}
             <button
               type="button"
-              onClick={() => handleOpenCreateTopic(activeCategory)}
+              onClick={() => handleOpenCreateTopic(effectiveCategory)}
               aria-label="Tạo chủ đề hoặc thư mục mới"
               title="Tạo chủ đề mới"
               className="flex h-11 px-3.5 lg:px-4 rounded-full bg-[#DE5D53] hover:bg-[#C94D43] text-white font-extrabold text-xs border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
@@ -689,7 +687,8 @@ export function PageTopics() {
             >
               {categoryPills.map((pill) => {
                 const active =
-                  activeCategory.toLowerCase() === pill.id.toLowerCase();
+                  !searchQuery.trim() &&
+                  effectiveCategory.toLowerCase() === pill.id.toLowerCase();
                 return (
                   <button
                     key={pill.id}
@@ -697,6 +696,7 @@ export function PageTopics() {
                     data-active-pill={active ? 'true' : undefined}
                     onClick={() => {
                       if (hasDragged.current) return;
+                      setSearchQuery('');
                       setActiveCategory(pill.id);
                     }}
                     className={`min-h-[40px] px-3.5 py-1.5 rounded-full font-extrabold text-xs whitespace-nowrap border-2 border-[#3D352E] transition-all cursor-pointer flex items-center gap-1.5 select-none shrink-0 ${
@@ -757,21 +757,18 @@ export function PageTopics() {
               Bạn có thể thử từ khóa khác hoặc tự tạo thêm chủ đề từ vựng mới nhé!
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-              {(searchQuery || activeCategory !== 'all') && (
+              {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setActiveCategory('all');
-                  }}
+                  onClick={() => setSearchQuery('')}
                   className="min-h-[42px] py-2 px-4 rounded-full bg-[#FAF5EB] hover:bg-[#F0E6D6] text-[#3D352E] font-extrabold text-xs border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer"
                 >
-                  Xem tất cả chủ đề
+                  Xóa từ khóa tìm kiếm
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => handleOpenCreateTopic(activeCategory)}
+                onClick={() => handleOpenCreateTopic(effectiveCategory)}
                 className="min-h-[42px] py-2 px-5 rounded-full bg-[#557A46] hover:bg-[#496A3B] text-white font-extrabold text-xs border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
@@ -785,8 +782,11 @@ export function PageTopics() {
               <TopicGridSection
                 key={shelf.id}
                 shelf={shelf}
-                isSingleShelfView={activeCategory !== 'all'}
-                onSelectFolder={(folderId) => setActiveCategory(folderId)}
+                isSearchView={Boolean(searchQuery.trim())}
+                onSelectFolder={(folderId) => {
+                  setSearchQuery('');
+                  setActiveCategory(folderId);
+                }}
                 onOpenBook={handleOpenBook}
                 onAddBookToShelf={(shelfId) => handleOpenCreateTopic(shelfId)}
                 onDeleteFolder={handleDeleteFolder}

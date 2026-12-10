@@ -2090,6 +2090,29 @@ mark.thpt-word-highlight {
   animation: topicStarTwinkle 2.6s ease-in-out infinite;
 }
 
+/* Kawaii Stationery Paper Patterns (pure CSS, zero external images) */
+.topic-paper-dots {
+  background-image: radial-gradient(rgba(61, 53, 46, 0.11) 1.35px, transparent 1.35px);
+  background-size: 14px 14px;
+}
+
+.topic-paper-grid {
+  background-image:
+    linear-gradient(to right, rgba(61, 53, 46, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(61, 53, 46, 0.065) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.topic-paper-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.36) 0px,
+    rgba(255, 255, 255, 0.36) 6px,
+    transparent 6px,
+    transparent 14px
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .topic-star-twinkle,
   .ai-progress-sheen,
