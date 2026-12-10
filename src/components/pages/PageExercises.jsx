@@ -47,7 +47,7 @@ const BOOKS = [
     title: 'Chinh phục 9+ THPT Quốc Gia',
     subtitle: '29 chuyên đề học tập · Học lý thuyết & chiến thuật trước, sau đó luyện tập thực chiến',
     stat: '29 CHUYÊN ĐỀ',
-    statDetail: '1.004 Câu hỏi có giải thích',
+    statDetail: '1.028 Câu hỏi có giải thích',
     icon: BookOpen,
     cover: '#B45309',
     coverDark: '#78350F',
@@ -227,68 +227,74 @@ export function PageExercises() {
               </CrayonCard>
             </div>
 
-            {/* 3 COMPACT HARDCOVER BOOKS (Topics Book Cover Format, Left-Aligned) */}
+            {/* 3 COMPACT HARDCOVER BOOKS — Horizontal Snap Bookshelf on Mobile & Shelf Line */}
             <section aria-label="Bộ sách luyện thi THPT" className="pt-1">
-              <div className="flex flex-wrap items-stretch justify-start gap-3.5 sm:gap-4">
-                {BOOKS.map((book) => {
-                  const Icon = book.icon;
-                  return (
-                    <div
-                      key={book.id}
-                      onClick={() => handleOpenBook(book.id)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleOpenBook(book.id);
-                        }
-                      }}
-                      className="book-cover-item group relative w-[162px] sm:w-[176px] min-h-[208px] rounded-r-xl rounded-l-sm border-[2.5px] border-[#3D352E] shadow-[4px_4px_0px_#1A0E06] hover:shadow-[6px_5px_0px_#1A0E06] cursor-pointer flex flex-col justify-between p-2.5 sm:p-3 text-[#FAF5EB] select-none shrink-0"
-                      style={{
-                        background: `linear-gradient(155deg, ${book.cover}, ${book.coverDark})`,
-                      }}
-                    >
-                      {/* Left Spine Crease */}
-                      <div className="absolute left-0 top-0 bottom-0 w-2.5 border-r border-[#3D352E]/60 bg-black/20 pointer-events-none" />
+              <div className="w-full overflow-x-auto no-scrollbar px-1">
+                <div className="flex items-end justify-start gap-3.5 sm:gap-4 min-w-max pt-4 pb-0">
+                  {BOOKS.map((book) => {
+                    const Icon = book.icon;
+                    return (
+                      <div
+                        key={book.id}
+                        onClick={() => handleOpenBook(book.id)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleOpenBook(book.id);
+                          }
+                        }}
+                        className="book-cover-item group relative w-[154px] sm:w-[176px] min-h-[208px] rounded-tr-xl rounded-br-[3px] rounded-tl-[3px] rounded-bl-[2px] border-2 border-b-0 border-[#382E2B] shadow-[3px_0px_0px_#382E2B] hover:shadow-[5px_4px_0px_#382E2B] cursor-pointer flex flex-col justify-between p-2.5 sm:p-3 text-[#FAF5EB] select-none shrink-0"
+                        style={{
+                          background: `linear-gradient(155deg, ${book.cover}, ${book.coverDark})`,
+                        }}
+                      >
+                        {/* Left Spine Crease */}
+                        <div className="absolute left-0 top-0 bottom-0 w-2.5 border-r border-[#3D352E]/60 bg-black/20 pointer-events-none" />
 
-                      {/* Top Book Meta */}
-                      <div className="pl-2 flex items-center justify-between gap-1 text-[9px] font-bold tracking-wider uppercase text-[#E6C98A]">
-                        <span className="truncate">{book.number}</span>
-                        <span
-                          className="px-1 py-0.5 rounded bg-black/25 border border-[#E6C98A]/35 text-[8px] font-black shrink-0 leading-none"
-                          style={{ color: book.accentColor }}
-                        >
-                          {book.stat}
-                        </span>
-                      </div>
-
-                      {/* Center Framed Book Title & Description */}
-                      <div className="pl-2 my-auto py-2 border-y border-[#E6C98A]/35 space-y-1.5">
-                        <div className="flex items-start gap-1.5">
-                          <div className="w-6 h-6 rounded-md border border-[#E6C98A]/50 bg-black/20 flex items-center justify-center shrink-0 mt-0.5">
-                            <Icon className="w-3 h-3 text-[#E6C98A]" />
-                          </div>
-                          <h2 className="font-heading font-bold text-xs sm:text-[13px] leading-snug text-[#FAF5EB]">
-                            {book.title}
-                          </h2>
+                        {/* Top Book Meta */}
+                        <div className="pl-2 flex items-center justify-between gap-1 text-[9px] font-bold tracking-wider uppercase text-[#E6C98A]">
+                          <span className="truncate">{book.number}</span>
+                          <span
+                            className="px-1 py-0.5 rounded bg-black/25 border border-[#E6C98A]/35 text-[8px] font-black shrink-0 leading-none"
+                            style={{ color: book.accentColor }}
+                          >
+                            {book.stat}
+                          </span>
                         </div>
-                        <p className="text-[10px] text-[#FAF5EB]/80 font-medium leading-snug line-clamp-2">
-                          {book.subtitle}
-                        </p>
-                      </div>
 
-                      {/* Bottom Footer Meta & Open Cue */}
-                      <div className="pl-2 flex items-center justify-between gap-1 text-[9px] text-[#E6C98A]/95 font-semibold">
-                        <span className="truncate">{book.statDetail}</span>
-                        <span className="inline-flex items-center gap-0.5 font-black text-[#FEF3C7] shrink-0">
-                          <span>Mở</span>
-                          <ChevronRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
-                        </span>
+                        {/* Center Framed Book Title & Description */}
+                        <div className="pl-2 my-auto py-2 border-y border-[#E6C98A]/35 space-y-1.5">
+                          <div className="flex items-start gap-1.5">
+                            <div className="w-6 h-6 rounded-md border border-[#E6C98A]/50 bg-black/20 flex items-center justify-center shrink-0 mt-0.5">
+                              <Icon className="w-3 h-3 text-[#E6C98A]" />
+                            </div>
+                            <h2 className="font-heading font-bold text-xs sm:text-[13px] leading-snug text-[#FAF5EB]">
+                              {book.title}
+                            </h2>
+                          </div>
+                          <p className="text-[10px] text-[#FAF5EB]/80 font-medium leading-snug line-clamp-2">
+                            {book.subtitle}
+                          </p>
+                        </div>
+
+                        {/* Bottom Footer Meta & Open Cue */}
+                        <div className="pl-2 flex items-center justify-between gap-1 text-[9px] text-[#E6C98A]/95 font-semibold">
+                          <span className="truncate">{book.statDetail}</span>
+                          <span className="inline-flex items-center gap-0.5 font-black text-[#FEF3C7] shrink-0">
+                            <span>Mở</span>
+                            <ChevronRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
+              </div>
+              <div aria-hidden="true" className="w-full">
+                <div className="w-full h-[3.5px] bg-[#382E2B] rounded-full" />
+                <div className="mx-2 h-[5px] bg-[#DFD2BD] rounded-b-full" />
               </div>
             </section>
 

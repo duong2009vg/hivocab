@@ -813,7 +813,7 @@ export function PageDashboard() {
     >
       {/* MOBILE LAYOUT — Crayon One UI */}
       <div className="block lg:hidden w-full">
-        <div className="w-full max-w-[430px] min-h-screen flex flex-col px-5 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] relative mx-auto bg-[#FAF5EB] pwa-safe-top">
+        <div className="w-full max-w-[430px] min-h-screen flex flex-col px-4 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] relative mx-auto bg-[#FAF5EB] pwa-safe-top">
           {/* Header Section */}
           <section className="mt-1 mb-2 flex items-center justify-between gap-3">
             <img
@@ -825,46 +825,34 @@ export function PageDashboard() {
               fetchPriority="high"
               className="w-11 h-11 object-contain select-none shrink-0"
             />
-            <div className="flex items-center gap-2 min-w-0">
-              <div
-                className="inline-flex items-center gap-1.5 bg-[#3D352E] text-white min-h-[40px] px-3.5 rounded-full shadow-[0_2px_0px_#211A14] shrink-0 tabular-nums"
-                title={`Chuỗi ${streak} ngày`}
-                aria-label={`Chuỗi ${streak} ngày`}
-              >
-                <Flame className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-sm font-extrabold">{streak}</span>
-              </div>
-              {user && (
-                <div
-                  className="inline-flex items-center gap-1.5 bg-[#FEF6E0] text-[#9A5B06] min-h-[40px] px-3.5 rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-sm font-extrabold tabular-nums min-w-0"
-                  title={`Hạng ${myRankInfo.current.name} · ${myRankInfo.totalXp.toLocaleString('vi-VN')} EXP`}
-                  aria-label={`${myRankInfo.totalXp.toLocaleString('vi-VN')} EXP`}
-                >
-                  <span className="shrink-0">{myRankInfo.current.emoji}</span>
-                  <span className="truncate">{myRankInfo.totalXp.toLocaleString('vi-VN')}</span>
-                </div>
-              )}
+            <div
+              className="inline-flex items-center gap-1.5 bg-[#3D352E] text-white min-h-[40px] px-3.5 rounded-full shadow-[0_2px_0px_#211A14] shrink-0 tabular-nums ml-auto"
+              title={`Chuỗi ${streak} ngày`}
+              aria-label={`Chuỗi ${streak} ngày`}
+            >
+              <Flame className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="text-sm font-extrabold">{streak}</span>
             </div>
           </section>
 
           {/* Mascot Review Hero Card */}
-          <section className="mb-5 text-center flex flex-col items-center justify-center relative select-none">
-            <div className="my-1.5 relative flex justify-center items-center">
+          <section className="mb-4 text-center flex flex-col items-center justify-center relative select-none">
+            <div className="my-1 relative flex justify-center items-center">
               <img
                 key={`mobile-mascot-${isAngry ? 'angry' : 'waving'}-${mascotPlaying ? `anim-${mascotPlayKey}` : 'static'}`}
                 src={mascotSrc}
-                width={208}
-                height={208}
+                width={160}
+                height={160}
                 fetchPriority="high"
                 decoding="async"
                 onClick={handleMascotClick}
-                className="w-52 h-52 object-contain select-none transition-transform duration-300 hover:scale-105 active:scale-95 filter drop-shadow-sm cursor-pointer"
+                className="w-40 h-40 object-contain select-none transition-transform duration-300 hover:scale-105 active:scale-95 filter drop-shadow-sm cursor-pointer"
                 title="Chạm vào bé hổ để tương tác!"
                 alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
               />
             </div>
             <div className="max-w-xs mx-auto space-y-1">
-              <h2 className="text-2xl font-bold text-[#382E2B] tracking-tight">
+              <h2 className="text-[22px] font-extrabold text-[#382E2B] tracking-tight leading-snug">
                 {mascotInteracted
                   ? isAngry
                     ? 'Bé Hổ đang giận dỗi đó!'
@@ -899,10 +887,15 @@ export function PageDashboard() {
                 )}
               </p>
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
               {heroState === 'ready' && wordsDueCount > 0 ? (
                 <div className="flex flex-col items-center gap-1.5">
-                  <CrayonButton variant="primary" size="lg" onClick={handleStartReview}>
+                  <CrayonButton
+                    variant="primary"
+                    size="lg"
+                    onClick={handleStartReview}
+                    className="shadow-[inset_0_1.5px_0_rgba(255,255,255,0.35),0_3px_0px_#3D352E]"
+                  >
                     <Play className="w-4 h-4 fill-white shrink-0" />
                     <span>Ôn tập ngay ({wordsDueCount} từ)</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
@@ -926,16 +919,18 @@ export function PageDashboard() {
           {/* SRS Analytics Card — Crayon One Card */}
           <CrayonCard as="section" className="relative overflow-hidden mb-4">
             <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#E3D7C5]">
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-1">
                 <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" aria-hidden="true" />
                 <h2 className="sr-only">Phân bổ trí nhớ FSRS-6</h2>
                 <button
                   type="button"
                   onClick={() => openModal('srsExplainer')}
                   aria-label="Tìm hiểu thuật toán FSRS-6"
-                  className="w-6 h-6 rounded-full border border-[#6E6259] text-[#6E6259] hover:bg-[#FAF5EB] hover:text-[#382E2B] text-xs flex items-center justify-center font-bold cursor-pointer transition-colors"
+                  className="w-11 h-11 -my-2.5 flex items-center justify-center cursor-pointer group"
                 >
-                  ?
+                  <span className="w-6 h-6 rounded-full border border-[#6E6259] text-[#6E6259] group-hover:bg-[#FAF5EB] group-hover:text-[#382E2B] text-xs flex items-center justify-center font-bold transition-colors">
+                    ?
+                  </span>
                 </button>
               </div>
               <button
@@ -1023,22 +1018,6 @@ export function PageDashboard() {
               © 2026 HiVocab · Học từ vựng &amp; luyện thi thông minh
             </p>
           </footer>
-        </div>
-
-        {/* Mobile FAB — Add New Word (Crayon One Coral) */}
-        <div
-          style={{ bottom: 'calc(var(--mobile-nav-bottom, 14px) + 74px)' }}
-          className="fixed right-4 z-40"
-        >
-          <button
-            type="button"
-            onClick={handleOpenAddWord}
-            aria-label="Thêm từ mới"
-            title="Thêm từ mới"
-            className="w-12 h-12 sm:w-14 sm:h-14 bg-[#DE5D53] hover:bg-[#C84E45] text-white rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] flex items-center justify-center active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer"
-          >
-            <Plus className="w-6 h-6 stroke-[2.5]" />
-          </button>
         </div>
       </div>
 

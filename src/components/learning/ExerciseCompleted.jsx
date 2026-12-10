@@ -129,9 +129,9 @@ export default function ExerciseCompleted({
       <ConfettiOverlay />
 
       {/* ── Main Completion Card ── */}
-      <div className="w-full max-w-xl bg-white border-[3.5px] border-[#2B2523] rounded-[32px] sm:rounded-[38px] p-5 sm:p-7 shadow-[6px_8px_0px_#2B2523] flex flex-col items-center relative z-10">
+      <div className="w-full max-w-xl bg-white border-2 sm:border-[3.5px] border-[#3D352E] rounded-3xl sm:rounded-[38px] p-4 sm:p-7 shadow-[0_4px_0px_#3D352E] sm:shadow-[6px_8px_0px_#2B2523] flex flex-col items-center relative z-10">
         {/* Mascot & Celebration Ribbon */}
-        <div className="relative w-24 h-24 sm:w-28 sm:h-28 mb-1.5 flex items-center justify-center">
+        <div className="relative w-20 h-20 sm:w-28 sm:h-28 mb-1.5 flex items-center justify-center">
           <img
             src="/mascot/mascot_cozy.png"
             alt="Bé Hổ Churbito chúc mừng"
@@ -244,7 +244,7 @@ export default function ExerciseCompleted({
         </div>
 
         {/* ── Word summary list ── */}
-        <div className="w-full bg-[#FAF5ED] border-2 border-[#2B2523] rounded-2xl p-3 sm:p-4 text-left mb-5 max-h-52 overflow-y-auto shadow-inner select-text">
+        <div className="w-full bg-[#FAF5ED] border-2 border-[#3D352E] rounded-2xl p-3 sm:p-4 text-left mb-4 sm:mb-5 max-h-40 sm:max-h-52 overflow-y-auto shadow-inner select-text">
           <div className="flex items-center justify-between pb-1.5 mb-2 border-b border-stone-300 text-[11px] font-bold uppercase text-stone-600">
             <span>Từ vựng ({totalCompleted})</span>
             <span>Kết quả SRS</span>

@@ -424,9 +424,11 @@ export function PageVocabulary() {
                 type="button"
                 onClick={() => openModal('srsExplainer')}
                 aria-label="Tìm hiểu thuật toán FSRS-6"
-                className="w-5 h-5 rounded-full border border-[#6E6259] text-[#6E6259] text-xs flex items-center justify-center font-bold cursor-pointer"
+                className="w-11 h-11 -my-2.5 -ml-1 flex items-center justify-center cursor-pointer group"
               >
-                ?
+                <span className="w-6 h-6 rounded-full border border-[#6E6259] text-[#6E6259] group-hover:bg-[#FAF5EB] group-hover:text-[#382E2B] text-xs flex items-center justify-center font-bold transition-colors">
+                  ?
+                </span>
               </button>
             </div>
             <button
@@ -461,7 +463,7 @@ export function PageVocabulary() {
                   >
                     {count}
                   </span>
-                  <div className="h-24 flex items-end justify-center w-full py-1">
+                  <div className="h-16 flex items-end justify-center w-full py-1">
                     <div
                       className={`w-5 rounded-full border-2 border-[#382E2B] ${theme.fill} shadow-xs transition-all`}
                       style={{ height: getBarHeight(count) }}
@@ -499,10 +501,12 @@ export function PageVocabulary() {
             />
             {search && (
               <button
+                type="button"
                 onClick={clearSearch}
-                className="absolute right-3 text-xs text-[#7D716A] hover:text-[#4A3E39] font-bold"
+                aria-label="Xóa tìm kiếm"
+                className="absolute right-0.5 w-11 h-11 flex items-center justify-center text-[#6E6259] hover:text-[#382E2B] cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -512,7 +516,7 @@ export function PageVocabulary() {
             <select
               value={topicId}
               onChange={(e) => handleTopicFilterChange(e.target.value)}
-              className="w-full appearance-none bg-[#EFE9DA] border-2 border-[#7A6B63] px-3.5 py-2 rounded-2xl text-xs font-bold text-[#4A3E39] shadow-xs focus:outline-none cursor-pointer"
+              className="w-full min-h-[44px] appearance-none bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] px-4 pr-9 py-2 rounded-2xl text-sm font-bold text-[#382E2B] focus:outline-none focus:ring-2 focus:ring-[#557A46]/30 cursor-pointer"
             >
               <option value="">Tất cả chủ đề ({total} từ)</option>
               {topics.map((t) => (
@@ -521,46 +525,47 @@ export function PageVocabulary() {
                 </option>
               ))}
             </select>
-            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-xs text-[#4A3E39]">
+            <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-xs text-[#382E2B]">
               ▼
             </div>
           </div>
 
-          {/* Filter Pills Scrollable */}
-          <div className="flex items-center space-x-2 overflow-x-auto py-1 text-xs font-bold scrollbar-none">
+          {/* Filter Pills — Compact (Lvl 0-5 selected directly via chart bars above) */}
+          <div className="flex items-center gap-2 overflow-x-auto py-1 text-xs font-extrabold scrollbar-none">
             <button
+              type="button"
               onClick={() => handleLevelFilterChange(null)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full border-2 border-[#443833] transition-all cursor-pointer ${
-                levelFilter === null ? 'bg-[#443833] text-[#FAF5EB] shadow-xs' : 'bg-white text-[#4A3E39]'
+              className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full border-2 border-[#3D352E] transition-all cursor-pointer tabular-nums ${
+                levelFilter === null ? 'bg-[#3D352E] text-[#FAF5EB] shadow-[0_2px_0px_#211A14]' : 'bg-white text-[#382E2B]'
               }`}
             >
               Tất cả ({total})
             </button>
             <button
+              type="button"
               onClick={() => handleLevelFilterChange(levelFilter === -1 ? null : -1)}
-              className={`shrink-0 px-3 py-1.5 rounded-full border-2 border-[#DF5C58] flex items-center gap-1 transition-all cursor-pointer ${
-                levelFilter === -1 ? 'bg-[#DF5C58] text-white shadow-xs' : 'bg-[#F8E2DA] text-[#932C28]'
+              className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full border-2 border-[#DE5D53] flex items-center gap-1.5 transition-all cursor-pointer tabular-nums ${
+                levelFilter === -1 ? 'bg-[#DE5D53] text-white shadow-[0_2px_0px_#3D352E]' : 'bg-[#FFF0EE] text-[#A93630]'
               }`}
             >
-              <Clock className="w-3 h-3 text-[#DF5C58]" />
+              <Clock className={`w-3.5 h-3.5 ${levelFilter === -1 ? 'text-white' : 'text-[#DE5D53]'}`} />
               <span>Cần ôn</span>
-              <span className="bg-[#DF5C58] text-white px-1.5 py-0.2 rounded-full text-[10px]">
+              <span className={`px-1.5 py-0.5 rounded-full text-[11px] leading-none ${
+                levelFilter === -1 ? 'bg-white/25 text-white' : 'bg-[#DE5D53] text-white'
+              }`}>
                 {srsStats.due || 0}
               </span>
             </button>
-            {[0, 1, 2, 3, 4, 5].map((lvl) => (
+            {levelFilter !== null && levelFilter >= 0 && (
               <button
-                key={lvl}
-                onClick={() => handleLevelFilterChange(levelFilter === lvl ? null : lvl)}
-                className={`shrink-0 px-3 py-1.5 rounded-full border-2 transition-all cursor-pointer ${
-                  levelFilter === lvl
-                    ? 'border-[#443833] bg-[#443833] text-white shadow-xs'
-                    : 'border-[#443833]/40 bg-white text-[#4A3E39]'
-                }`}
+                type="button"
+                onClick={() => handleLevelFilterChange(null)}
+                className="shrink-0 min-h-[40px] px-3.5 py-2 rounded-full border-2 border-[#3D352E] bg-[#FEF3C7] text-[#382E2B] flex items-center gap-1.5 cursor-pointer tabular-nums"
               >
-                Lvl {lvl} ({memoryLevels[`lv${lvl}`] || 0})
+                <span>Lvl {levelFilter} ({memoryLevels[`lv${levelFilter}`] || 0})</span>
+                <X className="w-3.5 h-3.5" />
               </button>
-            ))}
+            )}
           </div>
         </section>
 
@@ -676,13 +681,13 @@ export function PageVocabulary() {
                     </div>
                   </div>
 
-                  <div className="mt-1 ml-8 space-y-1">
-                    <p className="text-sm font-bold text-[#4A3E39]">
+                  <div className="mt-2 space-y-1.5">
+                    <p className="text-[15px] font-bold text-[#382E2B] leading-snug">
                       {w.meaning}
                     </p>
                     {(w.englishMeaning || w.english_meaning) && (
-                      <div className="flex items-start gap-1.5 text-xs text-[#68594D] font-medium leading-relaxed">
-                        <span className="inline-flex items-center px-1.5 py-0.2 rounded bg-[#eaf4e8] border border-[#6e9b6a]/50 text-[#558451] font-black text-[10px] shrink-0 mt-0.5">
+                      <div className="flex items-start gap-1.5 text-[13px] text-[#6E6259] font-medium leading-relaxed">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#EAF3EB] border border-[#4D6B53]/40 text-[#35523B] font-black text-[10px] shrink-0 mt-0.5">
                           EN
                         </span>
                         <span>{w.englishMeaning || w.english_meaning}</span>
@@ -691,8 +696,8 @@ export function PageVocabulary() {
                   </div>
 
                   {w.exampleSentence && (
-                    <div className="mt-2.5 ml-8 p-2.5 bg-[#F6F1E5] border border-dashed border-[#BDB0A3] rounded-xl text-xs relative">
-                      <span className="text-[10px] font-bold text-[#F7A738] absolute -top-2 left-2.5 px-1 bg-[#FFFDF8] border border-[#DECDBB] rounded">
+                    <div className="mt-3 p-3 bg-[#FAF5EB] border border-dashed border-[#D6C8B4] rounded-xl text-[13px] relative">
+                      <span className="text-[10px] font-extrabold text-[#B87C24] absolute -top-2 left-2.5 px-1.5 bg-[#FFFDF9] border border-[#E3D7C5] rounded">
                         Ví dụ
                       </span>
                       <p className="italic text-[#594B43] leading-snug pt-0.5">

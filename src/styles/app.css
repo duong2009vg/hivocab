@@ -74,6 +74,7 @@
   .page {
     overflow-x: clip;
     max-width: 100%;
+    font-family: 'Quicksand', 'Nunito', sans-serif;
   }
 }
 

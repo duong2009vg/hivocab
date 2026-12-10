@@ -1287,14 +1287,14 @@ export function PageTopics() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm sách (CAM 21, Cô MP, SAT...)"
-                className="w-full h-10 pl-9 pr-8 py-1 rounded-full bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-xs font-bold text-[#3D352E] placeholder-[#8E8176] focus:outline-none focus:ring-2 focus:ring-[#557A46]"
+                className="w-full h-11 pl-9 pr-10 py-1 rounded-full bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-sm font-bold text-[#3D352E] placeholder-[#8E8176] focus:outline-none focus:ring-2 focus:ring-[#557A46]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Xóa tìm kiếm"
-                  className="absolute right-0 top-0 bottom-0 min-w-[36px] flex items-center justify-center text-[#6E6259] hover:text-[#3D352E] cursor-pointer"
+                  className="absolute right-0 top-0 bottom-0 min-w-[44px] flex items-center justify-center text-[#6E6259] hover:text-[#3D352E] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1307,9 +1307,10 @@ export function PageTopics() {
               onClick={() => handleOpenCreateTopic(activeCategory)}
               aria-label="Thêm sách từ vựng mới"
               title="Thêm sách mới"
-              className="flex h-10 px-3 lg:px-4 rounded-full bg-[#DE5D53] hover:bg-[#C94D43] text-white font-extrabold text-xs border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+              className="flex h-11 px-3.5 lg:px-4 rounded-full bg-[#DE5D53] hover:bg-[#C94D43] text-white font-extrabold text-xs border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4 shrink-0" />
+              <span className="sm:hidden">Tạo mới</span>
               <span className="hidden sm:inline">Thêm sách mới</span>
             </button>
 

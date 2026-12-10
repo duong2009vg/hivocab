@@ -126,8 +126,13 @@ export function PageDictionary() {
                 type="text"
               />
               {query && (
-                <button type="button" onClick={clearInput} aria-label="Xóa từ khóa" className="text-xs text-[#786F66] font-bold px-1.5 cursor-pointer">
-                  <X className="w-3.5 h-3.5" />
+                <button
+                  type="button"
+                  onClick={clearInput}
+                  aria-label="Xóa từ khóa"
+                  className="w-9 h-9 -mr-1 flex items-center justify-center rounded-full text-[#786F66] hover:text-[#3D352E] cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -172,17 +177,22 @@ export function PageDictionary() {
                 Xóa tất cả
               </button>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {recentSearches.map((term, i) => (
                 <div
                   key={i}
-                  className="bg-white border-2 border-[#3D352E] px-3 py-1 rounded-full text-xs font-bold shadow-[0_2px_0px_#3D352E] flex items-center space-x-1.5"
+                  className="bg-white border-2 border-[#3D352E] pl-3.5 pr-1 py-0.5 min-h-[36px] rounded-full text-xs font-bold shadow-[0_2px_0px_#3D352E] flex items-center gap-1"
                 >
-                  <span onClick={() => searchWord(term)} className="cursor-pointer">
+                  <span onClick={() => searchWord(term)} className="cursor-pointer py-1">
                     {term}
                   </span>
-                  <button type="button" onClick={() => removeRecent(term)} aria-label={`Xóa ${term}`} className="text-[#786F66] hover:text-[#3D352E] ml-1 text-xs cursor-pointer">
-                    <X className="w-3 h-3" />
+                  <button
+                    type="button"
+                    onClick={() => removeRecent(term)}
+                    aria-label={`Xóa ${term}`}
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-[#786F66] hover:text-[#3D352E] hover:bg-[#FAF5EB] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ))}

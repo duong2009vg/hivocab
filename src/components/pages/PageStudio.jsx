@@ -145,8 +145,11 @@ export function PageStudio({ onWorkspaceModeChange } = {}) {
         >
           {/* Compact Top Bar: Mode Switcher Pills + Right Action (hidden inside video study detail view) */}
           {!isExpandedView && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-            <nav className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 sm:gap-2.5" aria-label="Chế độ luyện tập Studio">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+            <nav
+              className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[#FAEBE1] border-2 border-[#3D352E] sm:bg-transparent sm:border-0 sm:p-0 sm:flex sm:flex-wrap sm:gap-2.5"
+              aria-label="Chế độ luyện tập Studio"
+            >
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -155,19 +158,19 @@ export function PageStudio({ onWorkspaceModeChange } = {}) {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-full border-2 text-[11px] sm:text-sm font-extrabold transition-all cursor-pointer min-w-0 ${
+                    className={`min-h-[40px] sm:min-h-0 flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-1.5 sm:py-2.5 rounded-full sm:border-2 text-xs sm:text-sm font-extrabold transition-all cursor-pointer min-w-0 ${
                       isActive
-                        ? 'bg-[#3D6130] text-white border-[#3D352E] shadow-[0_2px_0px_#3D352E]'
-                        : 'bg-white text-[#554D42] border-[#3D352E] hover:bg-[#FAF5EB] hover:-translate-y-0.5 active:translate-y-0.5 shadow-[0_2px_0px_#3D352E] active:shadow-[0_1px_0px_#3D352E]'
+                        ? 'bg-[#3D6130] text-white sm:border-[#3D352E] shadow-[0_2px_0px_#3D352E]'
+                        : 'text-[#554D42] sm:bg-white sm:border-[#3D352E] hover:bg-white/60 sm:hover:bg-[#FAF5EB] sm:hover:-translate-y-0.5 active:translate-y-0.5 sm:shadow-[0_2px_0px_#3D352E] sm:active:shadow-[0_1px_0px_#3D352E]'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <Icon className="w-4 h-4 shrink-0" />
+                      <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                       <span className="sm:hidden truncate">{tab.shortLabel}</span>
                       <span className="hidden sm:inline truncate">{tab.label}</span>
                     </div>
                     <span
-                      className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black border leading-none ${
+                      className={`hidden sm:inline-block px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black border leading-none ${
                         isActive
                           ? 'bg-[#F4E3B4] text-[#3D352E] border-[#3D352E]'
                           : 'bg-[#FAF5EB] text-[#786F66] border-[#E8DEC8]'
@@ -187,11 +190,11 @@ export function PageStudio({ onWorkspaceModeChange } = {}) {
                   variant="secondary"
                   size="sm"
                   onClick={() => setShowShadowingAddForm((prev) => !prev)}
-                  className="w-full sm:w-auto gap-1.5 px-3.5 sm:px-4 shrink-0"
+                  className="w-full sm:w-auto min-h-[42px] gap-1.5 px-3.5 sm:px-4 shrink-0"
                 >
                   <Plus className="w-4 h-4 shrink-0" />
                   <span>Thêm video YouTube</span>
-                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-white/25 text-[10px] font-black leading-none">
+                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-white/25 text-[10px] font-black leading-none tabular-nums">
                     {shadowingQuota.unlimited
                       ? `${shadowingQuota.used} · ∞`
                       : shadowingQuota.authenticated

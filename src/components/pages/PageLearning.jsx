@@ -417,7 +417,7 @@ export function PageLearning() {
           <button
             type="button"
             onClick={handleClose}
-            className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center justify-center text-stone-800 hover:bg-stone-50 hover:translate-y-0.5 active:translate-y-1 transition-all cursor-pointer shrink-0"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center justify-center text-stone-800 hover:bg-stone-50 hover:translate-y-0.5 active:translate-y-1 transition-all cursor-pointer shrink-0"
             title="Quay lại"
           >
             <svg className="w-5 h-5 text-stone-800" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
@@ -455,7 +455,7 @@ export function PageLearning() {
               <button
                 type="button"
                 onClick={() => setFlashcardMode(flashcardMode === 'en_vi' ? 'vi_en' : 'en_vi')}
-                className="h-10 sm:h-12 px-2.5 sm:px-3 rounded-xl sm:rounded-2xl bg-white border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center gap-1.5 hover:bg-amber-50/70 active:translate-y-0.5 transition cursor-pointer text-stone-800 text-xs sm:text-sm font-bold"
+                className="h-11 sm:h-12 px-2.5 sm:px-3 rounded-xl sm:rounded-2xl bg-white border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center gap-1.5 hover:bg-amber-50/70 active:translate-y-0.5 transition cursor-pointer text-stone-800 text-xs sm:text-sm font-bold"
                 title={`Đang học: ${flashcardMode === 'en_vi' ? 'Anh - Việt' : 'Việt - Anh'}. Nhấp để đổi chiều.`}
               >
                 <span className="text-xs font-bold">{flashcardMode === 'en_vi' ? 'EN → VI' : 'VI → EN'}</span>
@@ -469,7 +469,7 @@ export function PageLearning() {
             <button
               type="button"
               onClick={handleToggleSound}
-              className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center justify-center hover:bg-amber-50 active:translate-y-0.5 transition cursor-pointer"
+              className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center justify-center hover:bg-amber-50 active:translate-y-0.5 transition cursor-pointer"
               title={soundMuted ? 'Bật âm thanh' : 'Tắt âm thanh'}
             >
               {soundMuted ? (
@@ -591,8 +591,8 @@ export function PageLearning() {
         )}
       </main>
 
-      {/* ── Subtitle / Footer notes ── */}
-      <footer className="w-full max-w-5xl mx-auto px-3 sm:px-6 py-1 sm:py-2 flex items-center justify-between text-stone-600 font-crayon text-xs sm:text-base shrink-0">
+      {/* ── Subtitle / Footer notes (desktop only; mobile header already shows word count) ── */}
+      <footer className="hidden sm:flex w-full max-w-5xl mx-auto px-6 py-2 items-center justify-between text-stone-600 font-crayon text-base shrink-0">
         <div className="flex items-center gap-1.5 sm:gap-2">
           <span className="text-stone-500">Từ</span>
           <span className="font-bold text-stone-800 text-sm sm:text-xl">{currentNum}</span>
