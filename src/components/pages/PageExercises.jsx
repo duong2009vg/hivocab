@@ -69,6 +69,121 @@ const BOOKS = [
   },
 ];
 
+function RoadmapEditorialArt({ bookId }) {
+  if (bookId === 'book1') {
+    // Quyển 1: 38 Đề Trường, Sở — Cobalt Stopwatch + Exam Sheets + Grad Cap
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 220 124"
+        className="w-full h-[108px] sm:h-[118px] overflow-visible transition-transform duration-300 group-hover:scale-105"
+      >
+        <g className="topic-star-twinkle">
+          <path d="M22 20 L24 25 L29 27 L24 29 L22 34 L20 29 L15 27 L20 25 Z" fill="#FDE068" />
+        </g>
+        <circle cx="198" cy="24" r="3.2" fill="#FCA5A5" />
+        {/* Exam sheets stack */}
+        <g transform="rotate(-8 118 56)">
+          <rect x="76" y="20" width="102" height="60" rx="9" fill="#FFFDF5" stroke="#152E27" strokeWidth="2.4" />
+          <line x1="90" y1="36" x2="162" y2="36" stroke="#469A54" strokeWidth="4" strokeLinecap="round" />
+          <line x1="90" y1="50" x2="148" y2="50" stroke="#F9CA68" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="90" y1="64" x2="138" y2="64" stroke="#CBD5E1" strokeWidth="3.5" strokeLinecap="round" />
+        </g>
+        {/* Cobalt Stopwatch */}
+        <g className="topic-float-slow">
+          <rect x="48" y="20" width="18" height="10" rx="3" fill="#5563B8" stroke="#1E2554" strokeWidth="2.4" />
+          <line x1="57" y1="30" x2="57" y2="37" stroke="#1E2554" strokeWidth="3.2" />
+          <circle cx="57" cy="72" r="35" fill="#5563B8" stroke="#1E2554" strokeWidth="2.8" />
+          <circle cx="57" cy="72" r="26" fill="#FFFDF9" stroke="#1E2554" strokeWidth="2" />
+          <path d="M57 72 L57 46 A26 26 0 0 1 83 72 Z" fill="#FDE068" />
+          <line x1="57" y1="72" x2="73" y2="80" stroke="#C44B3B" strokeWidth="3.2" strokeLinecap="round" />
+          <circle cx="57" cy="72" r="4" fill="#C44B3B" />
+        </g>
+        {/* Purple Graduation Cap */}
+        <g transform="translate(164, 34)">
+          <polygon points="0,-16 32,-3 0,10 -32,-3" fill="#5B67CA" stroke="#22275A" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M-16,4 V15 C-8,20 8,20 16,15 V4 Z" fill="#4651AD" stroke="#22275A" strokeWidth="2.2" />
+          <path d="M0,-3 L20,3 V20" fill="none" stroke="#EC4899" strokeWidth="2.6" strokeLinecap="round" />
+          <circle cx="20" cy="21" r="3.8" fill="#EC4899" />
+        </g>
+      </svg>
+    );
+  }
+
+  if (bookId === 'book2') {
+    // Quyển 2: 29 Chuyên Đề — Open Textbook + Orbiting Atom + Yellow Pencil + 9+ Badge
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 220 124"
+        className="w-full h-[108px] sm:h-[118px] overflow-visible transition-transform duration-300 group-hover:scale-105"
+      >
+        <g className="topic-star-twinkle">
+          <path d="M24 22 L26 27 L31 29 L26 31 L24 36 L22 31 L17 29 L22 27 Z" fill="#FDE068" />
+        </g>
+        {/* Open textbook */}
+        <path d="M22 46 Q62 28 100 50 Q136 28 172 46 L164 100 Q130 84 100 102 Q66 84 30 100 Z" fill="#5EB970" stroke="#142620" strokeWidth="2.6" strokeLinejoin="round" />
+        <path d="M32 42 Q66 28 100 48 Q134 28 164 42 L156 92 Q126 78 100 94 Q70 78 38 92 Z" fill="#FFFDF5" stroke="#142620" strokeWidth="2.4" strokeLinejoin="round" />
+        <line x1="100" y1="48" x2="100" y2="94" stroke="#142620" strokeWidth="2.2" />
+        <line x1="48" y1="58" x2="86" y2="62" stroke="#1E4D3E" strokeWidth="2.8" strokeLinecap="round" opacity="0.55" />
+        <line x1="48" y1="71" x2="84" y2="75" stroke="#1E4D3E" strokeWidth="2.8" strokeLinecap="round" opacity="0.4" />
+        <line x1="114" y1="62" x2="148" y2="58" stroke="#1E4D3E" strokeWidth="2.8" strokeLinecap="round" opacity="0.55" />
+        {/* Orbiting Atom */}
+        <g className="topic-float-slow">
+          <circle cx="136" cy="38" r="23" fill="#FFFDF5" stroke="#1E4D3E" strokeWidth="3.4" />
+          <ellipse cx="136" cy="38" rx="15" ry="5.8" transform="rotate(-30 136 38)" fill="none" stroke="#1E4D3E" strokeWidth="2" />
+          <ellipse cx="136" cy="38" rx="15" ry="5.8" transform="rotate(30 136 38)" fill="none" stroke="#1E4D3E" strokeWidth="2" />
+          <ellipse cx="136" cy="38" rx="15" ry="5.8" transform="rotate(90 136 38)" fill="none" stroke="#5EB970" strokeWidth="2" />
+          <circle cx="136" cy="38" r="3.8" fill="#E15B3E" />
+        </g>
+        {/* Pencil */}
+        <g transform="translate(174, 56) rotate(28)">
+          <rect x="-5.5" y="-26" width="11" height="36" rx="2" fill="#FDE068" stroke="#2A221D" strokeWidth="2.2" />
+          <polygon points="-5.5,10 5.5,10 0,21" fill="#FDE6C4" stroke="#2A221D" strokeWidth="2.2" strokeLinejoin="round" />
+          <polygon points="-2,17 2,17 0,21" fill="#2A221D" />
+        </g>
+        {/* 9+ Circle Badge */}
+        <circle cx="48" cy="84" r="16" fill="#1E4D3E" stroke="#FDE068" strokeWidth="2.4" />
+        <text x="48" y="88" textAnchor="middle" fill="#FDE068" fontSize="10" fontWeight="900" fontFamily="Nunito, sans-serif">
+          9+
+        </text>
+      </svg>
+    );
+  }
+
+  // Quyển 3: Bộ 10 Đề Dự Đoán — Golden Trophy + Swirling Ribbon + Milestone Flag
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 220 124"
+      className="w-full h-[108px] sm:h-[118px] overflow-visible transition-transform duration-300 group-hover:scale-105"
+    >
+      <g className="topic-star-twinkle">
+        <path d="M26 24 L28 29 L33 31 L28 33 L26 38 L24 33 L19 31 L24 29 Z" fill="#FDE068" />
+      </g>
+      <circle cx="192" cy="24" r="3.5" fill="#93C5FD" />
+      {/* Sweeping forecast ribbon */}
+      <path d="M18 82 Q68 54 110 82 Q152 108 198 68" fill="none" stroke="#93C5FD" strokeWidth="9" strokeLinecap="round" opacity="0.65" />
+      {/* Golden Trophy */}
+      <g className="topic-float-slow">
+        <path d="M80 34 H66 C60 34 59 47 66 53 C70 57 76 57 81 57" fill="none" stroke="#FFFDF5" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M140 34 H154 C160 34 161 47 154 53 C150 57 144 57 139 57" fill="none" stroke="#FFFDF5" strokeWidth="3.2" strokeLinecap="round" />
+        <path d="M78 22 H142 V50 C142 68 128 79 110 79 C92 79 78 68 78 50 Z" fill="#FDE068" stroke="#1E2554" strokeWidth="2.8" strokeLinejoin="round" />
+        <path d="M110 34 L114.5 45 L126 46 L117 53 L120 64 L110 58 L100 64 L103 53 L94 46 L105.5 45 Z" fill="#FFFDF5" stroke="#1E2554" strokeWidth="1.8" strokeLinejoin="round" />
+        <rect x="103" y="79" width="14" height="13" fill="#F59E42" stroke="#1E2554" strokeWidth="2.4" />
+        <rect x="84" y="91" width="52" height="11" rx="5" fill="#E05A47" stroke="#1E2554" strokeWidth="2.6" />
+      </g>
+      {/* 2026 Tag */}
+      <g transform="translate(158, 30) rotate(8)">
+        <rect x="-24" y="-11" width="48" height="22" rx="11" fill="#F59E42" stroke="#1E2554" strokeWidth="2.2" />
+        <text x="0" y="3.5" textAnchor="middle" fill="#1E2B5C" fontSize="10" fontWeight="900" fontFamily="Nunito, sans-serif">
+          2026
+        </text>
+      </g>
+    </svg>
+  );
+}
+
 export function PageExercises() {
   const { navigateTo } = useRoute();
   const { allExams, loading, error, bestScores, attemptHistoryMap } = useThptExams();
@@ -227,74 +342,116 @@ export function PageExercises() {
               </CrayonCard>
             </div>
 
-            {/* 3 COMPACT HARDCOVER BOOKS — Horizontal Snap Bookshelf on Mobile & Shelf Line */}
+            {/* 3 EDITORIAL ROADMAP BOOKS (Tổng Ôn & Tăng Tốc Poster Style) */}
             <section aria-label="Bộ sách luyện thi THPT" className="pt-1">
-              <div className="w-full overflow-x-auto no-scrollbar px-1">
-                <div className="flex items-end justify-start gap-3.5 sm:gap-4 min-w-max pt-4 pb-0">
-                  {BOOKS.map((book) => {
-                    const Icon = book.icon;
-                    return (
-                      <div
-                        key={book.id}
-                        onClick={() => handleOpenBook(book.id)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            handleOpenBook(book.id);
-                          }
-                        }}
-                        className="book-cover-item group relative w-[154px] sm:w-[176px] min-h-[208px] rounded-tr-xl rounded-br-[3px] rounded-tl-[3px] rounded-bl-[2px] border-2 border-b-0 border-[#382E2B] shadow-[3px_0px_0px_#382E2B] hover:shadow-[5px_4px_0px_#382E2B] cursor-pointer flex flex-col justify-between p-2.5 sm:p-3 text-[#FAF5EB] select-none shrink-0"
-                        style={{
-                          background: `linear-gradient(155deg, ${book.cover}, ${book.coverDark})`,
-                        }}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                {BOOKS.map((book, idx) => {
+                  const palette =
+                    idx === 0
+                      ? { bg: '#1F4E42', panel: '#14352C', wave: '#F9CA68', blob: '#326E54', arc: '#C44B3B', accent: '#FDE068', accentInk: '#1F4E42' }
+                      : idx === 1
+                        ? { bg: '#1E4D3E', panel: '#14362B', wave: '#F9CA68', blob: '#5EB970', arc: '#A3D977', accent: '#FDE068', accentInk: '#1E4D3E' }
+                        : { bg: '#1E2B5C', panel: '#141D40', wave: '#F59E42', blob: '#34478C', arc: '#E05A47', accent: '#FDE068', accentInk: '#1E2B5C' };
+
+                  return (
+                    <article
+                      key={book.id}
+                      onClick={() => handleOpenBook(book.id)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleOpenBook(book.id);
+                        }
+                      }}
+                      style={{ backgroundColor: palette.bg }}
+                      className="group topic-card-sheen relative min-h-[290px] sm:min-h-[340px] w-full rounded-[24px] sm:rounded-[28px] border-2 border-[#3D352E] shadow-[0_5px_0px_#3D352E] hover:-translate-y-1.5 hover:shadow-[0_8px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_2px_0px_#3D352E] transition-all duration-200 overflow-hidden cursor-pointer select-none flex flex-col justify-between p-4 text-left"
+                    >
+                      {/* Background Editorial Waves & Orbs */}
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 220 280"
+                        preserveAspectRatio="none"
+                        className="pointer-events-none absolute inset-0 w-full h-full"
                       >
-                        {/* Left Spine Crease */}
-                        <div className="absolute left-0 top-0 bottom-0 w-2.5 border-r border-[#3D352E]/60 bg-black/20 pointer-events-none" />
+                        {idx === 1 ? (
+                          <>
+                            <path d="M124 166 Q174 150 220 124 V280 H104 Q142 224 124 166 Z" fill={palette.wave} />
+                            <circle cx="96" cy="236" r="34" fill={palette.blob} opacity="0.92" />
+                            <circle cx="96" cy="230" r="21" fill={palette.arc} />
+                            <circle cx="96" cy="225" r="11" fill={palette.accent} />
+                          </>
+                        ) : (
+                          <>
+                            <circle cx="52" cy="126" r="82" fill={palette.blob} opacity="0.78" />
+                            <path d="M116 74 Q170 94 220 52 V164 Q164 182 116 146 Z" fill={palette.arc} opacity="0.92" />
+                            <path d="M-10 212 Q54 186 88 280 H-10 Z" fill={palette.wave} opacity="0.9" />
+                          </>
+                        )}
+                      </svg>
 
-                        {/* Top Book Meta */}
-                        <div className="pl-2 flex items-center justify-between gap-1 text-[9px] font-bold tracking-wider uppercase text-[#E6C98A]">
-                          <span className="truncate">{book.number}</span>
-                          <span
-                            className="px-1 py-0.5 rounded bg-black/25 border border-[#E6C98A]/35 text-[8px] font-black shrink-0 leading-none"
-                            style={{ color: book.accentColor }}
-                          >
-                            {book.stat}
-                          </span>
-                        </div>
-
-                        {/* Center Framed Book Title & Description */}
-                        <div className="pl-2 my-auto py-2 border-y border-[#E6C98A]/35 space-y-1.5">
-                          <div className="flex items-start gap-1.5">
-                            <div className="w-6 h-6 rounded-md border border-[#E6C98A]/50 bg-black/20 flex items-center justify-center shrink-0 mt-0.5">
-                              <Icon className="w-3 h-3 text-[#E6C98A]" />
-                            </div>
-                            <h2 className="font-heading font-bold text-xs sm:text-[13px] leading-snug text-[#FAF5EB]">
-                              {book.title}
-                            </h2>
+                      {/* Top Row: Book Number Pill + Stat */}
+                      <div className="relative z-10 flex items-center justify-between gap-2">
+                        {idx === 1 ? (
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              style={{ backgroundColor: palette.accent }}
+                              className="w-1.5 h-6 rounded-full shrink-0"
+                            />
+                            <span
+                              style={{ color: palette.accent }}
+                              className="text-xs font-black uppercase tracking-wider drop-shadow-[0_1px_0_rgba(0,0,0,0.25)]"
+                            >
+                              {book.number}
+                            </span>
                           </div>
-                          <p className="text-[10px] text-[#FAF5EB]/80 font-medium leading-snug line-clamp-2">
-                            {book.subtitle}
-                          </p>
-                        </div>
+                        ) : (
+                          <span
+                            style={{ backgroundColor: palette.accent, color: palette.accentInk }}
+                            className="px-2.5 py-0.5 rounded-full border-[1.5px] border-[#2A221D] text-[10.5px] font-black shadow-[0_1.5px_0_#2A221D]"
+                          >
+                            {book.number}
+                          </span>
+                        )}
 
-                        {/* Bottom Footer Meta & Open Cue */}
-                        <div className="pl-2 flex items-center justify-between gap-1 text-[9px] text-[#E6C98A]/95 font-semibold">
-                          <span className="truncate">{book.statDetail}</span>
-                          <span className="inline-flex items-center gap-0.5 font-black text-[#FEF3C7] shrink-0">
+                        <span className="px-2.5 py-0.5 rounded-full bg-black/30 border border-white/25 text-[10px] font-black text-white backdrop-blur-[2px]">
+                          {book.stat}
+                        </span>
+                      </div>
+
+                      {/* Center Editorial Illustration */}
+                      <div className="relative z-10 my-auto py-2">
+                        <RoadmapEditorialArt bookId={book.id} />
+                      </div>
+
+                      {/* Bottom High-Contrast Info Panel */}
+                      <div
+                        style={{ backgroundColor: `${palette.panel}F0` }}
+                        className="relative z-10 rounded-2xl border-[1.5px] border-white/25 p-3 backdrop-blur-[2px] space-y-1.5"
+                      >
+                        <h2 className="font-display font-black text-sm sm:text-[15.5px] leading-snug text-[#FFFDF5]">
+                          {book.title}
+                        </h2>
+                        <p className="text-[11px] text-white/80 font-semibold leading-snug line-clamp-2">
+                          {book.subtitle}
+                        </p>
+                        <div className="pt-1 flex items-center justify-between gap-2">
+                          <span
+                            style={{ backgroundColor: palette.accent, color: palette.accentInk }}
+                            className="px-2.5 py-0.5 rounded-full text-[10.5px] font-black truncate"
+                          >
+                            {book.statDetail}
+                          </span>
+                          <span className="inline-flex items-center gap-0.5 text-xs font-black text-[#FDE068] shrink-0">
                             <span>Mở</span>
-                            <ChevronRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
+                            <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                           </span>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-              <div aria-hidden="true" className="w-full">
-                <div className="w-full h-[3.5px] bg-[#382E2B] rounded-full" />
-                <div className="mx-2 h-[5px] bg-[#DFD2BD] rounded-b-full" />
+                    </article>
+                  );
+                })}
               </div>
             </section>
 

@@ -1,0 +1,491 @@
+// src/components/topics/EditorialTopicCard.jsx
+// Multi-color Editorial Study Poster Card System inspired by "Tổng Ôn" & "Tăng Tốc" layouts:
+//  - 8 rich editorial colorways (deep backdrop + contrasting organic waves & blobs)
+//  - 2 alternating layout architectures (Wave & Target vs. Overlapping Orbs & Arc)
+//  - 8 distinct flat-vector study illustrations (zero repetition across consecutive cards)
+//  - Top-left displays the exact folder name; bottom shows high-contrast Topic Title + Word Count
+import React from 'react';
+import { Crown, Pencil, Trash2 } from 'lucide-react';
+
+const EDITORIAL_PALETTES = [
+  {
+    id: 'forest-honey',
+    bg: '#1E4D3E',
+    panel: '#14362B',
+    wave: '#F9CA68',
+    blob: '#326E54',
+    arc: '#5EB970',
+    accent: '#FDE068',
+    accentInk: '#1E4D3E',
+    subAccent: '#A3D977',
+  },
+  {
+    id: 'pine-terracotta',
+    bg: '#1F4E42',
+    panel: '#15362E',
+    wave: '#F9CA68',
+    blob: '#326E54',
+    arc: '#C44B3B',
+    accent: '#FDE068',
+    accentInk: '#1F4E42',
+    subAccent: '#FCA5A5',
+  },
+  {
+    id: 'indigo-tangerine',
+    bg: '#1E2B5C',
+    panel: '#141D40',
+    wave: '#F59E42',
+    blob: '#34478C',
+    arc: '#E05A47',
+    accent: '#FDE068',
+    accentInk: '#1E2B5C',
+    subAccent: '#93C5FD',
+  },
+  {
+    id: 'plum-butter',
+    bg: '#4A2040',
+    panel: '#33142C',
+    wave: '#F7C85C',
+    blob: '#733563',
+    arc: '#D95D78',
+    accent: '#FDE68A',
+    accentInk: '#4A2040',
+    subAccent: '#F9A8D4',
+  },
+  {
+    id: 'slate-coral',
+    bg: '#1B3A4B',
+    panel: '#112733',
+    wave: '#F6BD60',
+    blob: '#2C5C75',
+    arc: '#E66B5B',
+    accent: '#86EFAC',
+    accentInk: '#1B3A4B',
+    subAccent: '#7DD3FC',
+  },
+  {
+    id: 'moss-apricot',
+    bg: '#2E4625',
+    panel: '#1E3018',
+    wave: '#F6B05B',
+    blob: '#496D3B',
+    arc: '#76B852',
+    accent: '#FEF08A',
+    accentInk: '#2E4625',
+    subAccent: '#BEF264',
+  },
+  {
+    id: 'cocoa-sky',
+    bg: '#3D2820',
+    panel: '#291A14',
+    wave: '#F5B841',
+    blob: '#614135',
+    arc: '#4C8FE0',
+    accent: '#FDE068',
+    accentInk: '#3D2820',
+    subAccent: '#93C5FD',
+  },
+  {
+    id: 'marine-peach',
+    bg: '#183D5D',
+    panel: '#0F2A42',
+    wave: '#F4846E',
+    blob: '#2A5F8C',
+    arc: '#34B3A0',
+    accent: '#FDE68A',
+    accentInk: '#183D5D',
+    subAccent: '#99F6E4',
+  },
+];
+
+const SCENE_KEYS = [
+  'book-atom',
+  'stopwatch-cap',
+  'compass-map',
+  'bulb-cards',
+  'trophy-ribbon',
+  'headphones-wave',
+  'telescope-stars',
+  'notebook-mug',
+];
+
+function hashSeed(str) {
+  let h = 0;
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i++) {
+    h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+function EditorialActions({ book, onRenameTopic, onDeleteTopic }) {
+  return (
+    <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+      {book.isLockedPro && (
+        <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#8C5311] border-[1.5px] border-[#3D352E] text-[9px] font-black inline-flex items-center gap-0.5 shadow-xs">
+          <Crown className="w-2.5 h-2.5 fill-[#F4B41A]" />
+          <span>PRO</span>
+        </span>
+      )}
+      {book.isCustom && (
+        <>
+          <button
+            type="button"
+            title="Đổi tên chủ đề"
+            aria-label={`Đổi tên ${book.title}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRenameTopic?.(book);
+            }}
+            className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-black/30 hover:bg-black/50 text-white border border-white/35 flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <Pencil className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            title="Xóa chủ đề"
+            aria-label={`Xóa ${book.title}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDeleteTopic?.(book.id, book.title);
+            }}
+            className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-black/30 hover:bg-[#DE5D53] text-white border border-white/35 flex items-center justify-center cursor-pointer transition-colors"
+          >
+            <Trash2 className="w-3 h-3" />
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// 8 DISTINCT FLAT-VECTOR EDITORIAL STUDY ILLUSTRATIONS
+// ============================================================================
+function EditorialStudyScene({ scene, pal }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 200 112"
+      className="w-full h-[78px] sm:h-[96px] overflow-visible transition-transform duration-300 group-hover:scale-105"
+    >
+      {/* Subtle twinkling star accent */}
+      <g className="topic-star-twinkle">
+        <path d="M18 18 L20 23 L25 25 L20 27 L18 32 L16 27 L11 25 L16 23 Z" fill={pal.accent} />
+      </g>
+      <circle cx="182" cy="22" r="3" fill={pal.subAccent} />
+
+      {scene === 'book-atom' && (
+        <g>
+          {/* Open illustrated textbook */}
+          <path d="M16 42 Q52 26 88 46 Q120 26 154 42 L146 92 Q116 78 88 94 Q56 78 24 92 Z" fill={pal.arc} stroke="#142620" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M26 38 Q56 26 88 44 Q118 26 146 38 L140 84 Q112 72 88 86 Q60 72 32 84 Z" fill="#FFFDF5" stroke="#142620" strokeWidth="2.2" strokeLinejoin="round" />
+          <line x1="88" y1="44" x2="88" y2="86" stroke="#142620" strokeWidth="2" />
+          <line x1="38" y1="53" x2="74" y2="57" stroke={pal.bg} strokeWidth="2.5" strokeLinecap="round" opacity="0.55" />
+          <line x1="38" y1="65" x2="72" y2="69" stroke={pal.bg} strokeWidth="2.5" strokeLinecap="round" opacity="0.4" />
+          <line x1="100" y1="57" x2="132" y2="53" stroke={pal.bg} strokeWidth="2.5" strokeLinecap="round" opacity="0.55" />
+          {/* Orbiting atom magnifier */}
+          <g className="topic-float-slow">
+            <circle cx="122" cy="36" r="21" fill="#FFFDF5" stroke={pal.bg} strokeWidth="3.2" />
+            <ellipse cx="122" cy="36" rx="13" ry="5" transform="rotate(-30 122 36)" fill="none" stroke={pal.bg} strokeWidth="1.8" />
+            <ellipse cx="122" cy="36" rx="13" ry="5" transform="rotate(30 122 36)" fill="none" stroke={pal.bg} strokeWidth="1.8" />
+            <ellipse cx="122" cy="36" rx="13" ry="5" transform="rotate(90 122 36)" fill="none" stroke={pal.arc} strokeWidth="1.8" />
+            <circle cx="122" cy="36" r="3.5" fill="#E15B3E" />
+          </g>
+          {/* Yellow pencil */}
+          <g transform="translate(156, 52) rotate(30)">
+            <rect x="-5" y="-24" width="10" height="34" rx="2" fill={pal.accent} stroke="#2A221D" strokeWidth="2" />
+            <polygon points="-5,10 5,10 0,20" fill="#FDE6C4" stroke="#2A221D" strokeWidth="2" strokeLinejoin="round" />
+            <polygon points="-2,16 2,16 0,20" fill="#2A221D" />
+          </g>
+        </g>
+      )}
+
+      {scene === 'stopwatch-cap' && (
+        <g>
+          {/* Exam sheet */}
+          <g transform="rotate(-9 100 50)">
+            <rect x="64" y="18" width="96" height="54" rx="8" fill="#FFFDF5" stroke="#1A2B26" strokeWidth="2.2" />
+            <line x1="76" y1="32" x2="144" y2="32" stroke="#469A54" strokeWidth="3.5" strokeLinecap="round" />
+            <line x1="76" y1="44" x2="132" y2="44" stroke={pal.subAccent} strokeWidth="3" strokeLinecap="round" />
+            <line x1="76" y1="56" x2="124" y2="56" stroke="#CBD5E1" strokeWidth="3" strokeLinecap="round" />
+          </g>
+          {/* Cobalt mechanical stopwatch */}
+          <g className="topic-float-slow">
+            <rect x="44" y="18" width="16" height="9" rx="3" fill="#5563B8" stroke="#1E2554" strokeWidth="2.2" />
+            <line x1="52" y1="27" x2="52" y2="34" stroke="#1E2554" strokeWidth="3" />
+            <circle cx="52" cy="66" r="32" fill="#5563B8" stroke="#1E2554" strokeWidth="2.6" />
+            <circle cx="52" cy="66" r="23" fill="#FFFDF9" stroke="#1E2554" strokeWidth="2" />
+            <path d="M52 66 L52 43 A23 23 0 0 1 75 66 Z" fill={pal.accent} />
+            <line x1="52" y1="66" x2="66" y2="73" stroke="#C44B3B" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="52" cy="66" r="3.8" fill="#C44B3B" />
+          </g>
+          {/* Purple graduation cap */}
+          <g transform="translate(148, 30)">
+            <polygon points="0,-15 30,-3 0,9 -30,-3" fill="#5B67CA" stroke="#22275A" strokeWidth="2.2" strokeLinejoin="round" />
+            <path d="M-15,3 V14 C-7,19 7,19 15,14 V3 Z" fill="#4651AD" stroke="#22275A" strokeWidth="2" />
+            <path d="M0,-3 L19,3 V19" fill="none" stroke="#EC4899" strokeWidth="2.4" strokeLinecap="round" />
+            <circle cx="19" cy="20" r="3.5" fill="#EC4899" />
+          </g>
+        </g>
+      )}
+
+      {scene === 'compass-map' && (
+        <g>
+          {/* Winding roadmap curve */}
+          <path d="M24 84 C54 64 78 92 114 66 C138 48 158 58 176 34" fill="none" stroke="#FFFDF5" strokeWidth="4" strokeDasharray="6 5" strokeLinecap="round" opacity="0.85" />
+          {/* Editorial Compass Circle */}
+          <g className="topic-float-slow">
+            <circle cx="78" cy="54" r="31" fill={pal.accent} stroke="#231F20" strokeWidth="2.6" />
+            <circle cx="78" cy="54" r="23" fill="#FFFDF5" stroke="#231F20" strokeWidth="2" />
+            <polygon points="78,34 85,54 78,74 71,54" fill="#E05A47" stroke="#231F20" strokeWidth="1.8" strokeLinejoin="round" />
+            <polygon points="78,54 85,54 78,74 71,54" fill="#5563B8" stroke="#231F20" strokeWidth="1.8" strokeLinejoin="round" />
+            <circle cx="78" cy="54" r="3.5" fill="#FFFDF5" stroke="#231F20" strokeWidth="1.8" />
+          </g>
+          {/* Milestone flag */}
+          <line x1="152" y1="22" x2="152" y2="76" stroke="#FFFDF5" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M152 24 L182 34 L152 46 Z" fill={pal.arc} stroke="#231F20" strokeWidth="2.2" strokeLinejoin="round" />
+          <ellipse cx="152" cy="78" rx="14" ry="4.5" fill={pal.subAccent} stroke="#231F20" strokeWidth="1.8" />
+        </g>
+      )}
+
+      {scene === 'bulb-cards' && (
+        <g>
+          {/* Tilted flashcards stack */}
+          <g transform="rotate(-12 132 62)">
+            <rect x="102" y="34" width="60" height="44" rx="8" fill={pal.subAccent} stroke="#231F20" strokeWidth="2.2" />
+            <rect x="108" y="28" width="60" height="44" rx="8" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.2" />
+            <line x1="118" y1="42" x2="154" y2="42" stroke={pal.bg} strokeWidth="3" strokeLinecap="round" />
+            <line x1="118" y1="53" x2="146" y2="53" stroke="#94A3B8" strokeWidth="2.8" strokeLinecap="round" />
+          </g>
+          {/* Glowing Lightbulb */}
+          <g className="topic-float-slow">
+            <line x1="66" y1="10" x2="66" y2="17" stroke={pal.accent} strokeWidth="3" strokeLinecap="round" />
+            <line x1="40" y1="22" x2="46" y2="27" stroke={pal.accent} strokeWidth="3" strokeLinecap="round" />
+            <line x1="92" y1="22" x2="86" y2="27" stroke={pal.accent} strokeWidth="3" strokeLinecap="round" />
+            <path d="M66 22 C49 22 40 34 40 47 C40 57 46 63 51 69 H81 C86 63 92 57 92 47 C92 34 83 22 66 22 Z" fill={pal.accent} stroke="#231F20" strokeWidth="2.6" strokeLinejoin="round" />
+            <path d="M51 37 C53 31 58 29 62 29" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+            <rect x="53" y="69" width="26" height="8" rx="3" fill="#E2E8F0" stroke="#231F20" strokeWidth="2.2" />
+            <rect x="57" y="77" width="18" height="7" rx="3.5" fill="#94A3B8" stroke="#231F20" strokeWidth="2.2" />
+          </g>
+        </g>
+      )}
+
+      {scene === 'trophy-ribbon' && (
+        <g>
+          {/* Sweeping decorative ribbon */}
+          <path d="M22 72 Q68 48 102 74 Q138 96 178 62" fill="none" stroke={pal.subAccent} strokeWidth="8" strokeLinecap="round" opacity="0.65" />
+          {/* Editorial Golden Trophy */}
+          <g className="topic-float-slow">
+            <path d="M74 30 H62 C56 30 55 42 62 48 C66 51 71 51 75 51" fill="none" stroke="#FFFDF5" strokeWidth="3" strokeLinecap="round" />
+            <path d="M126 30 H138 C144 30 145 42 138 48 C134 51 129 51 125 51" fill="none" stroke="#FFFDF5" strokeWidth="3" strokeLinecap="round" />
+            <path d="M72 20 H128 V46 C128 62 116 72 100 72 C84 72 72 62 72 46 Z" fill={pal.accent} stroke="#231F20" strokeWidth="2.6" strokeLinejoin="round" />
+            <path d="M100 32 L104 42 L114 43 L106 49 L109 59 L100 53 L91 59 L94 49 L86 43 L96 42 Z" fill="#FFFDF5" stroke="#231F20" strokeWidth="1.6" strokeLinejoin="round" />
+            <rect x="94" y="72" width="12" height="12" fill="#EAB308" stroke="#231F20" strokeWidth="2.2" />
+            <rect x="76" y="83" width="48" height="10" rx="4" fill={pal.arc} stroke="#231F20" strokeWidth="2.4" />
+          </g>
+        </g>
+      )}
+
+      {scene === 'headphones-wave' && (
+        <g>
+          {/* Soundwave bars */}
+          <rect x="26" y="48" width="6" height="22" rx="3" fill={pal.accent} />
+          <rect x="36" y="38" width="6" height="42" rx="3" fill={pal.subAccent} />
+          <rect x="158" y="38" width="6" height="42" rx="3" fill={pal.subAccent} />
+          <rect x="168" y="48" width="6" height="22" rx="3" fill={pal.accent} />
+          {/* Studio Headphones */}
+          <g className="topic-float-slow">
+            <path d="M62 62 C62 22 138 22 138 62" fill="none" stroke="#FFFDF5" strokeWidth="9" strokeLinecap="round" />
+            <path d="M62 62 C62 22 138 22 138 62" fill="none" stroke="#231F20" strokeWidth="2.6" strokeLinecap="round" />
+            <rect x="52" y="54" width="18" height="32" rx="8" fill={pal.arc} stroke="#231F20" strokeWidth="2.6" />
+            <rect x="130" y="54" width="18" height="32" rx="8" fill={pal.arc} stroke="#231F20" strokeWidth="2.6" />
+            <circle cx="100" cy="64" r="18" fill={pal.accent} stroke="#231F20" strokeWidth="2.4" />
+            <polygon points="96,56 110,64 96,72" fill={pal.bg} stroke="#231F20" strokeWidth="1.6" strokeLinejoin="round" />
+          </g>
+        </g>
+      )}
+
+      {scene === 'telescope-stars' && (
+        <g>
+          {/* Ringed planet top-right */}
+          <ellipse cx="148" cy="30" rx="22" ry="6" transform="rotate(-16 148 30)" fill="none" stroke={pal.accent} strokeWidth="3.5" />
+          <circle cx="148" cy="30" r="12" fill={pal.subAccent} stroke="#231F20" strokeWidth="2.2" />
+          {/* Telescope tripod */}
+          <line x1="92" y1="62" x2="72" y2="94" stroke="#FFFDF5" strokeWidth="3.4" strokeLinecap="round" />
+          <line x1="92" y1="62" x2="112" y2="94" stroke="#FFFDF5" strokeWidth="3.4" strokeLinecap="round" />
+          <line x1="92" y1="62" x2="92" y2="92" stroke="#FFFDF5" strokeWidth="3" strokeLinecap="round" />
+          {/* Telescope barrel */}
+          <g transform="translate(88, 52) rotate(-24)" className="topic-float-slow">
+            <rect x="-38" y="-10" width="58" height="20" rx="6" fill={pal.accent} stroke="#231F20" strokeWidth="2.4" />
+            <rect x="14" y="-13" width="22" height="26" rx="5" fill="#5563B8" stroke="#231F20" strokeWidth="2.4" />
+            <rect x="-46" y="-6" width="10" height="12" rx="3" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.2" />
+          </g>
+        </g>
+      )}
+
+      {scene === 'notebook-mug' && (
+        <g>
+          {/* Spiral study notebook */}
+          <rect x="34" y="20" width="76" height="72" rx="10" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.6" />
+          <rect x="34" y="20" width="14" height="72" rx="6" fill={pal.arc} stroke="#231F20" strokeWidth="2.2" />
+          <line x1="58" y1="38" x2="98" y2="38" stroke={pal.bg} strokeWidth="3.2" strokeLinecap="round" />
+          <line x1="58" y1="52" x2="94" y2="52" stroke="#94A3B8" strokeWidth="3" strokeLinecap="round" />
+          <line x1="58" y1="66" x2="88" y2="66" stroke="#94A3B8" strokeWidth="3" strokeLinecap="round" />
+          {/* Bookmark flag */}
+          <path d="M84 20 V36 L90 31 L96 36 V20 Z" fill={pal.accent} stroke="#231F20" strokeWidth="2" strokeLinejoin="round" />
+          {/* Cozy steaming coffee mug */}
+          <g className="topic-float-slow">
+            <path d="M138 38 C135 32 141 28 138 22" fill="none" stroke="#FFFDF5" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
+            <path d="M150 38 C147 32 153 28 150 22" fill="none" stroke="#FFFDF5" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
+            <path d="M162 54 H170 C176 54 176 70 168 70 H162" fill="none" stroke="#FFFDF5" strokeWidth="3" strokeLinecap="round" />
+            <rect x="122" y="44" width="42" height="44" rx="10" fill={pal.accent} stroke="#231F20" strokeWidth="2.5" />
+            <rect x="131" y="58" width="24" height="14" rx="4" fill="#FFFDF5" stroke="#231F20" strokeWidth="1.8" />
+            <circle cx="143" cy="65" r="3" fill={pal.arc} />
+          </g>
+        </g>
+      )}
+    </svg>
+  );
+}
+
+// ============================================================================
+// MAIN COMPONENT: EditorialTopicCard (2 Layouts × 8 Palettes × 8 Scenes)
+// ============================================================================
+export function EditorialTopicCard({
+  book,
+  shelf,
+  index,
+  onOpenBook,
+  onPrefetch,
+  onRenameTopic,
+  onDeleteTopic,
+}) {
+  const idx = Number.isFinite(index) ? index : 0;
+  const folderOffset = hashSeed(shelf?.id || shelf?.code || 'hivocab');
+
+  // Coprime stepping ensures zero repetition across consecutive cards
+  const pal = EDITORIAL_PALETTES[((folderOffset % EDITORIAL_PALETTES.length) + idx) % EDITORIAL_PALETTES.length];
+  const scene = SCENE_KEYS[(folderOffset + idx * 3) % SCENE_KEYS.length];
+  const layoutVariant = (folderOffset + idx) % 2; // 0: Wave & Target (Tổng Ôn) | 1: Orbs & Arc (Tăng Tốc)
+
+  const folderLabel = String(shelf?.code || book.category || 'VOCAB').trim();
+  const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
+
+  return (
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={() => onOpenBook(book, shelf)}
+      onMouseEnter={() => onPrefetch?.(book.id)}
+      onTouchStart={() => onPrefetch?.(book.id)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpenBook(book, shelf);
+        }
+      }}
+      style={{ backgroundColor: pal.bg }}
+      className="group topic-card-sheen relative aspect-[3/4] sm:aspect-[4/5] w-full rounded-[22px] sm:rounded-[26px] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-1 hover:shadow-[0_7px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_2px_0px_#3D352E] transition-all duration-200 overflow-hidden cursor-pointer select-none flex flex-col justify-between p-3 sm:p-4 text-left"
+    >
+      {/* Background Editorial Shapes (2 Alternating Poster Architectures) */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 220 280"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 w-full h-full"
+      >
+        {layoutVariant === 0 ? (
+          <>
+            {/* Architecture A (Tổng Ôn DNA): Sweeping Golden Wave + Concentric Target Circles */}
+            <path d="M124 166 Q174 150 220 124 V280 H104 Q142 224 124 166 Z" fill={pal.wave} />
+            <circle cx="96" cy="236" r="34" fill={pal.arc} opacity="0.92" />
+            <circle cx="96" cy="230" r="21" fill={pal.subAccent} />
+            <circle cx="96" cy="225" r="11" fill={pal.accent} />
+          </>
+        ) : (
+          <>
+            {/* Architecture B (Tăng Tốc DNA): Overlapping Soft Orb + Contrasting Bold Arc + Warm Corner */}
+            <circle cx="52" cy="126" r="82" fill={pal.blob} opacity="0.78" />
+            <path d="M116 74 Q170 94 220 52 V164 Q164 182 116 146 Z" fill={pal.arc} opacity="0.92" />
+            <path d="M-10 212 Q54 186 88 280 H-10 Z" fill={pal.wave} opacity="0.9" />
+          </>
+        )}
+      </svg>
+
+      {/* Top Row: Folder Name (top-left) + PRO / Custom Actions (top-right) */}
+      <div className="relative z-10 flex items-start justify-between gap-1.5">
+        {layoutVariant === 0 ? (
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              style={{ backgroundColor: pal.accent }}
+              className="w-1.5 h-5 sm:h-6 rounded-full shrink-0"
+            />
+            <span
+              style={{ color: pal.accent }}
+              className="text-[10px] sm:text-[11px] font-black tracking-tight leading-tight line-clamp-1 drop-shadow-[0_1px_0_rgba(0,0,0,0.25)]"
+            >
+              {folderLabel}
+            </span>
+          </div>
+        ) : (
+          <span
+            style={{ backgroundColor: pal.accent, color: pal.accentInk }}
+            className="px-2.5 py-0.5 rounded-full border-[1.5px] border-[#2A221D] text-[9.5px] sm:text-[10px] font-black shadow-[0_1.5px_0_#2A221D] truncate max-w-[130px] sm:max-w-[155px]"
+          >
+            {folderLabel}
+          </span>
+        )}
+
+        <EditorialActions
+          book={book}
+          onRenameTopic={onRenameTopic}
+          onDeleteTopic={onDeleteTopic}
+        />
+      </div>
+
+      {/* Center Flat-Vector Study Illustration */}
+      <div className="relative z-10 my-auto py-1">
+        <EditorialStudyScene scene={scene} pal={pal} />
+      </div>
+
+      {/* Bottom High-Contrast Title & Word Count Block */}
+      <div
+        style={{ backgroundColor: `${pal.panel}EB` }}
+        className="relative z-10 rounded-2xl border-[1.5px] border-white/25 p-2 sm:p-2.5 backdrop-blur-[2px]"
+      >
+        <h3 className="font-display font-black text-[13px] sm:text-[14.5px] leading-snug text-[#FFFDF5] line-clamp-2">
+          {book.shortSpine || book.title}
+        </h3>
+
+        <div className="mt-1.5 flex items-center justify-between gap-1.5">
+          <span
+            style={{ backgroundColor: pal.accent, color: pal.accentInk }}
+            className="px-2 py-0.5 rounded-full text-[10px] font-black tabular-nums"
+          >
+            {book.wordCount > 0 ? `${book.wordCount} từ` : 'Học ngay'}
+          </span>
+          {pct > 0 && (
+            <span
+              style={{ color: pal.subAccent }}
+              className="text-[10px] font-black tabular-nums"
+            >
+              {pct}%
+            </span>
+          )}
+        </div>
+
+        {pct > 0 && (
+          <div className="mt-1.5 w-full h-1.5 rounded-full bg-black/30 overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{ width: `${pct}%`, backgroundColor: pal.accent }}
+            />
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export default EditorialTopicCard;

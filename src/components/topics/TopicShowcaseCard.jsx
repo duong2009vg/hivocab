@@ -7,7 +7,7 @@
 import React from 'react';
 import { BookOpen, Crown, Pencil, Trash2, Check } from 'lucide-react';
 import { KawaiiTopicCard } from './TopicCardKit.jsx';
-import { ThptEditorialBookCard } from './ThptBookCard.jsx';
+import { EditorialTopicCard } from './EditorialTopicCard.jsx';
 
 // Distinct Cambridge IELTS Academic Cover Editions (Image 1 architecture)
 const CAMBRIDGE_PALETTES = [
@@ -70,17 +70,17 @@ export function detectTopicCardStyle(book, shelf) {
     return 'sat';
   }
 
-  // 4. THPT / ĐGNL / Ôn thi THPT Quốc Gia folders
+  // 4. 60 Common Words / Common Words folder -> keep Kawaii Stationery style
   if (
-    folderKey.includes('thpt') ||
-    folderKey.includes('đgnl') ||
-    folderKey.includes('dgnl') ||
-    titleKey.includes('thpt')
+    folderKey.includes('common') ||
+    titleKey.includes('60 common') ||
+    titleKey.includes('common words')
   ) {
-    return 'thpt';
+    return 'kawaii';
   }
 
-  return 'regular';
+  // 5. All other folders (THPT, Destination, CEFR, TOEIC, Personal, General...) -> Editorial Poster style
+  return 'editorial';
 }
 
 function extractNumberToken(text, fallbackNum) {
@@ -640,8 +640,8 @@ export function TopicShowcaseCard(props) {
   if (style === 'cambridge') return <CambridgeBookCard {...props} />;
   if (style === 'vol') return <IeltsVolBookCard {...props} />;
   if (style === 'sat') return <SatDigitalBookCard {...props} />;
-  if (style === 'thpt') return <ThptEditorialBookCard {...props} />;
-  return <KawaiiTopicCard {...props} />;
+  if (style === 'kawaii') return <KawaiiTopicCard {...props} />;
+  return <EditorialTopicCard {...props} />;
 }
 
 export default TopicShowcaseCard;
