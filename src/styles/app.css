@@ -2218,36 +2218,41 @@ mark.thpt-word-highlight {
 
 @keyframes hiVocabUnderlineDraw {
   0% {
-    stroke-dashoffset: 90;
+    stroke-dashoffset: 80;
     opacity: 0;
   }
-  20% {
+  12% {
+    opacity: 1;
+  }
+  72% {
+    stroke-dashoffset: 0;
     opacity: 1;
   }
   100% {
     stroke-dashoffset: 0;
-    opacity: 1;
+    opacity: 0;
   }
 }
 
 .hi-vocab-write-text {
   display: inline-block;
   clip-path: inset(0 0 0 0);
-  animation: hiVocabWriteReveal 1.1s cubic-bezier(0.25, 0.7, 0.35, 1) 0.18s both;
+  animation: hiVocabWriteReveal 1.05s cubic-bezier(0.25, 0.7, 0.35, 1) 0.18s both;
 }
 
 .hi-vocab-write-pen {
   position: absolute;
-  top: 2px;
+  bottom: 2px;
   left: 0%;
   pointer-events: none;
-  animation: hiVocabPenGlide 1.15s cubic-bezier(0.25, 0.7, 0.35, 1) 0.18s both;
+  animation: hiVocabPenGlide 1.1s cubic-bezier(0.25, 0.7, 0.35, 1) 0.18s both;
 }
 
 .hi-vocab-write-underline {
-  stroke-dasharray: 90;
-  stroke-dashoffset: 0;
-  animation: hiVocabUnderlineDraw 0.45s ease-out 1.05s both;
+  stroke-dasharray: 80;
+  stroke-dashoffset: 80;
+  opacity: 0;
+  animation: hiVocabUnderlineDraw 1.35s ease-out 0.18s both;
 }
 
 @media (prefers-reduced-motion: reduce) {

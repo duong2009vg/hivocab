@@ -816,7 +816,7 @@ export function PageDashboard() {
         <div className="w-full max-w-[430px] min-h-screen flex flex-col px-4 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] relative mx-auto bg-[#FAF5EB] pwa-safe-top">
           {/* Header Section */}
           <section className="mt-1 mb-2 flex items-center justify-between gap-3">
-            <div className="inline-flex items-center select-none shrink-0" aria-label="HiVocab">
+            <div className="inline-flex items-end select-none shrink-0" aria-label="HiVocab">
               <img
                 src="/logo-hi-transparent.png"
                 alt="Hi"
@@ -826,29 +826,28 @@ export function PageDashboard() {
                 fetchPriority="high"
                 className="w-11 h-11 object-contain select-none shrink-0"
               />
-              <span className="relative inline-flex flex-col -ml-1.5 pt-1 pr-1">
-                <span
-                  style={{ fontFamily: "'Playpen Sans', 'Mali', 'Quicksand', cursive" }}
-                  className="hi-vocab-write-text text-[22px] font-extrabold leading-none tracking-[-0.02em] text-[#1F1B18]"
-                >
+              <span className="relative inline-flex items-end -ml-1 pb-[5px] pr-1">
+                <span className="hi-vocab-write-text font-quicksand text-[22px] font-black leading-none tracking-[-0.02em] text-[#1F1B18]">
                   vocab
                 </span>
-                {/* Subtle crayon underline swoosh drawn right after writing */}
+                {/* Temporary straight red guide line drawn with pencil, fades out once done */}
                 <svg
                   aria-hidden="true"
-                  viewBox="0 0 76 8"
-                  className="w-[66px] h-[6px] -mt-0.5 overflow-visible"
+                  viewBox="0 0 76 4"
+                  className="pointer-events-none absolute left-0 right-1 bottom-[1px] w-[66px] h-[3px] overflow-visible"
                 >
-                  <path
-                    d="M2 5.5 Q38 1.5 74 4.5"
-                    fill="none"
+                  <line
+                    x1="1"
+                    y1="2"
+                    x2="75"
+                    y2="2"
                     stroke="#DE5D53"
                     strokeWidth="2.4"
                     strokeLinecap="round"
                     className="hi-vocab-write-underline"
                   />
                 </svg>
-                {/* Tiny animated pen nib gliding across as "vocab" is written */}
+                {/* Tiny animated pencil gliding across as "vocab" appears */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
