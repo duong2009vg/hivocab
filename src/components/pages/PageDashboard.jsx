@@ -864,7 +864,7 @@ export function PageDashboard() {
           <section className="min-h-[calc(100dvh-11.5rem)] flex flex-col justify-center py-2 mb-4">
             <div className="w-full">
               {/* Mascot peeking up from behind the top-left edge of the FSRS-6 card */}
-              <div className="flex items-end pl-3 -mb-[44px] relative z-0 select-none pointer-events-none">
+              <div className="flex items-end pl-3 -mb-[27px] relative z-0 select-none pointer-events-none">
                 <button
                   type="button"
                   onClick={handleMascotClick}
