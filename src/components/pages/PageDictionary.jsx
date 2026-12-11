@@ -419,32 +419,8 @@ export function PageDictionary() {
       {/* DESKTOP LAYOUT (hidden lg:flex)                                           */}
       {/* ========================================================================= */}
       <div className="hidden lg:flex flex-col min-w-0 flex-1 lg:pl-[var(--sidebar-w,244px)]">
-        {/* Header Section */}
-        <header className="px-6 xl:px-8 pt-6 pb-4">
-          <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center space-x-3.5 min-w-0 flex-1">
-              <BookOpen className="w-10 h-10 xl:w-12 xl:h-12 text-[#557A46] shrink-0" />
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-2xl xl:text-3xl font-extrabold text-[#3D352E] tracking-tight">Tra Cứu Từ Điển</h2>
-                  <span className="text-xs font-black bg-[#F5B745] text-[#3D352E] border-2 border-[#3D352E] px-2.5 py-0.5 rounded-full shadow-[0_2px_0px_#3D352E] whitespace-nowrap shrink-0">
-                    Song ngữ Anh - Việt
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-3 shrink-0">
-              <CrayonCard variant="compact" padding="none" className="px-3.5 py-1.5 rounded-full shadow-[0_2px_0px_#3D352E] flex items-center space-x-2 text-xs font-bold whitespace-nowrap">
-                <span className="w-2.5 h-2.5 bg-[#557A46] rounded-full animate-pulse shrink-0"></span>
-                <span>Kho từ: 150.000+ từ sáp</span>
-              </CrayonCard>
-            </div>
-          </div>
-        </header>
-
         {/* Main Search & Results */}
-        <div className="max-w-6xl mx-auto px-6 xl:px-8 w-full pb-12 space-y-6">
+        <div className="max-w-6xl mx-auto px-6 xl:px-8 pt-6 w-full pb-12 space-y-6">
           {/* Big Search Bar Container */}
           <section className="space-y-4">
             <div
