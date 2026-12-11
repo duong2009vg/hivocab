@@ -39,7 +39,6 @@ import { LeaderboardCard } from '../dashboard/LeaderboardCard.jsx';
 import {
   CrayonCard,
   CrayonButton,
-  CrayonChip,
   CrayonTabs,
   CrayonInput,
 } from '../ui/crayon/index.jsx';
@@ -861,61 +860,157 @@ export function PageDashboard() {
             </div>
           </section>
 
-          {/* Mascot Review Hero Card */}
-          <section className="mb-4 text-center flex flex-col items-center justify-center relative select-none">
-            <div className="my-1 relative flex justify-center items-center">
-              <img
-                key={`mobile-mascot-${isAngry ? 'angry' : 'waving'}-${mascotPlaying ? `anim-${mascotPlayKey}` : 'static'}`}
-                src={mascotSrc}
-                width={160}
-                height={160}
-                fetchPriority="high"
-                decoding="async"
-                onClick={handleMascotClick}
-                className="w-40 h-40 object-contain select-none transition-transform duration-300 hover:scale-105 active:scale-95 filter drop-shadow-sm cursor-pointer"
-                title="Chạm vào bé hổ để tương tác!"
-                alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
-              />
-            </div>
-            <div className="max-w-xs mx-auto space-y-1">
-              <h2 className="text-[22px] font-extrabold text-[#382E2B] tracking-tight leading-snug">
-                {mascotInteracted
-                  ? isAngry
-                    ? 'Bé Hổ đang giận dỗi đó!'
-                    : 'Bé Hổ chào bạn nha!'
-                  : heroState === 'countdown'
-                  ? 'Đã ôn xong hôm nay!'
-                  : heroState === 'empty'
-                  ? 'Bắt đầu hành trình mới!'
-                  : isAngry
-                  ? 'Mau ôn tập thôi bạn ơi!'
-                  : 'Đến giờ ôn tập rồi bạn ơi!'}
-              </h2>
-              <p className="text-sm text-[#6A5A50] font-medium leading-relaxed">
-                {mascotInteracted ? (
-                  isAngry ? (
-                    <>
-                      Mau củng cố <strong className="text-[#DE5D53] font-bold text-base">{wordsDueCount} từ</strong> ngay để bé hổ hết giận nhé!
-                    </>
-                  ) : (
-                    <>Chúc bạn một ngày học từ vựng thật vui và hiệu quả nhé!</>
-                  )
-                ) : heroState === 'countdown' ? (
-                  <>
-                    Lần ôn tiếp theo sau: <strong className="text-[#F0783C] font-bold text-base">{countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}</strong>
-                  </>
-                ) : heroState === 'empty' ? (
-                  <>Mở <strong>Kho Chủ Đề</strong> để lưu những từ vựng đầu tiên hoặc luyện <strong>Shadowing</strong> ngay!</>
-                ) : isAngry ? null : (
-                  <>
-                    Bạn có <strong className="text-[#F0783C] font-bold text-base">{wordsDueCount} từ vựng</strong> đang chờ được củng cố
-                  </>
-                )}
-              </p>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
-              {heroState === 'ready' && wordsDueCount > 0 ? (
-                <div className="flex flex-col items-center gap-1.5">
+          {/* Centerpiece Hero: Compact Bé Hổ top-left + FSRS-6 Card centered + Primary CTA below */}
+          <section className="min-h-[calc(100dvh-13rem)] flex flex-col justify-center py-2 mb-4">
+            <div className="w-full">
+              {/* Compact Mascot & Status Strip perched above top-left of FSRS-6 card */}
+              <div className="flex items-end gap-2.5 pl-2 pr-1 -mb-1.5 relative z-10 select-none">
+                <button
+                  type="button"
+                  onClick={handleMascotClick}
+                  title="Chạm vào bé hổ để tương tác!"
+                  aria-label={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
+                  className="shrink-0 cursor-pointer focus:outline-none group"
+                >
+                  <img
+                    key={`mobile-mascot-${isAngry ? 'angry' : 'waving'}-${mascotPlaying ? `anim-${mascotPlayKey}` : 'static'}`}
+                    src={mascotSrc}
+                    width={76}
+                    height={76}
+                    fetchPriority="high"
+                    decoding="async"
+                    className="w-[76px] h-[76px] object-contain select-none transition-transform duration-300 group-hover:scale-105 group-active:scale-95 filter drop-shadow-[0_2px_4px_rgba(61,53,46,0.14)]"
+                    alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
+                  />
+                </button>
+                <div className="flex-1 min-w-0 pb-3.5 text-left">
+                  <h2 className="text-[18px] font-extrabold text-[#382E2B] tracking-tight leading-snug">
+                    {mascotInteracted
+                      ? isAngry
+                        ? 'Bé Hổ đang giận dỗi đó!'
+                        : 'Bé Hổ chào bạn nha!'
+                      : heroState === 'countdown'
+                      ? 'Đã ôn xong hôm nay!'
+                      : heroState === 'empty'
+                      ? 'Bắt đầu hành trình mới!'
+                      : isAngry
+                      ? 'Mau ôn tập thôi bạn ơi!'
+                      : 'Đến giờ ôn tập rồi!'}
+                  </h2>
+                  {(mascotInteracted ||
+                    heroState === 'countdown' ||
+                    heroState === 'empty' ||
+                    (!isAngry && heroState === 'ready')) && (
+                    <p className="text-xs text-[#6A5A50] font-semibold leading-snug mt-0.5 line-clamp-2">
+                      {mascotInteracted ? (
+                        isAngry ? (
+                          <>
+                            Mau củng cố <strong className="text-[#DE5D53] font-extrabold">{wordsDueCount} từ</strong> để bé hết giận nhé!
+                          </>
+                        ) : (
+                          <>Chúc bạn một ngày học từ vựng thật vui nha!</>
+                        )
+                      ) : heroState === 'countdown' ? (
+                        <>
+                          Lần ôn tiếp theo:{' '}
+                          <strong className="text-[#F0783C] font-extrabold">
+                            {countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}
+                          </strong>
+                        </>
+                      ) : heroState === 'empty' ? (
+                        <>Mở <strong>Kho Chủ Đề</strong> để lưu từ đầu tiên hoặc luyện <strong>Shadowing</strong>!</>
+                      ) : (
+                        <>
+                          Bạn có <strong className="text-[#F0783C] font-extrabold">{wordsDueCount} từ vựng</strong> đang chờ củng cố
+                        </>
+                      )}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* SRS Analytics Card — Centered Hero */}
+              <CrayonCard className="relative overflow-hidden">
+                <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#E3D7C5]">
+                  <div className="flex items-center space-x-1">
+                    <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" aria-hidden="true" />
+                    <h2 className="sr-only">Phân bổ trí nhớ FSRS-6</h2>
+                    <button
+                      type="button"
+                      onClick={() => openModal('srsExplainer')}
+                      aria-label="Tìm hiểu thuật toán FSRS-6"
+                      className="w-11 h-11 -my-2.5 flex items-center justify-center cursor-pointer group"
+                    >
+                      <span className="w-6 h-6 rounded-full border border-[#6E6259] text-[#6E6259] group-hover:bg-[#FAF5EB] group-hover:text-[#382E2B] text-xs flex items-center justify-center font-bold transition-colors">
+                        ?
+                      </span>
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('vocabulary')}
+                    className="text-xs text-[#D95D39] font-extrabold cursor-pointer inline-flex items-center gap-0.5"
+                  >
+                    <span>Sổ từ</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="pt-3 pb-2 flex items-end justify-between px-1 text-center">
+                  {[0, 1, 2, 3, 4, 5].map((lvl) => {
+                    const count = memoryLevels[`lv${lvl}`] || 0;
+                    let bgClass = '',
+                      borderClass = '',
+                      dims = 'w-4',
+                      opacity = 'opacity-70';
+                    if (lvl === 0) {
+                      bgClass = 'bg-[#96A0A8]';
+                      opacity = 'opacity-80';
+                    } else if (lvl === 1) {
+                      bgClass = 'bg-[#F0783C]';
+                      borderClass = 'border-2 border-[#382E2B]';
+                      dims = 'w-5';
+                      opacity = '';
+                    } else if (lvl === 2) {
+                      bgClass = 'bg-[#ECA43B]';
+                      borderClass = 'border-2 border-[#382E2B]';
+                      dims = 'w-5';
+                      opacity = '';
+                    } else if (lvl === 3) {
+                      bgClass = 'bg-[#4CA9D6]';
+                    } else if (lvl === 4) {
+                      bgClass = 'bg-[#A682BD]';
+                    } else if (lvl === 5) {
+                      bgClass = 'bg-[#6EB882]';
+                    }
+
+                    return (
+                      <div
+                        key={lvl}
+                        onClick={() => handleLevelClick(lvl)}
+                        className="flex flex-col items-center flex-1 cursor-pointer"
+                      >
+                        <span className="text-sm font-bold text-[#382E2B] tabular-nums">{count}</span>
+                        <div className="h-24 flex items-end justify-center w-full py-1">
+                          <div
+                            className={`${dims} ${bgClass} ${borderClass} rounded-full relative shadow-sm ${opacity} transition-all`}
+                            style={{ height: getBarHeight(count) }}
+                          />
+                        </div>
+                        <span className="text-[11px] font-bold text-[#7A6B62] mt-1">Lvl {lvl}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-2.5 pt-2.5 border-t border-dashed border-[#E3D7C5] flex items-center justify-between text-xs text-[#6E6259]">
+                  <span className="font-semibold tabular-nums">Tổng: {total.toLocaleString('vi-VN')} từ</span>
+                </div>
+              </CrayonCard>
+
+              {/* Review Action CTA directly below FSRS-6 Card */}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                {heroState === 'ready' && wordsDueCount > 0 ? (
                   <CrayonButton
                     variant="primary"
                     size="lg"
@@ -926,103 +1021,21 @@ export function PageDashboard() {
                     <span>Ôn tập ngay ({wordsDueCount} từ)</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </CrayonButton>
-                </div>
-              ) : (
-                <>
-                  <CrayonButton variant="primary" size="lg" onClick={() => navigateTo('topics')}>
-                    <FolderOpen className="w-4 h-4 shrink-0" />
-                    <span>Học từ mới theo Chủ đề</span>
-                  </CrayonButton>
-                  <CrayonButton variant="outline" size="lg" onClick={() => navigateTo('studio')}>
-                    <Mic className="w-4 h-4 text-[#DE5D53] shrink-0" />
-                    <span>Luyện Shadowing</span>
-                  </CrayonButton>
-                </>
-              )}
+                ) : (
+                  <>
+                    <CrayonButton variant="primary" size="lg" onClick={() => navigateTo('topics')}>
+                      <FolderOpen className="w-4 h-4 shrink-0" />
+                      <span>Học từ mới theo Chủ đề</span>
+                    </CrayonButton>
+                    <CrayonButton variant="outline" size="lg" onClick={() => navigateTo('studio')}>
+                      <Mic className="w-4 h-4 text-[#DE5D53] shrink-0" />
+                      <span>Luyện Shadowing</span>
+                    </CrayonButton>
+                  </>
+                )}
+              </div>
             </div>
           </section>
-
-          {/* SRS Analytics Card — Crayon One Card */}
-          <CrayonCard as="section" className="relative overflow-hidden mb-4">
-            <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#E3D7C5]">
-              <div className="flex items-center space-x-1">
-                <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" aria-hidden="true" />
-                <h2 className="sr-only">Phân bổ trí nhớ FSRS-6</h2>
-                <button
-                  type="button"
-                  onClick={() => openModal('srsExplainer')}
-                  aria-label="Tìm hiểu thuật toán FSRS-6"
-                  className="w-11 h-11 -my-2.5 flex items-center justify-center cursor-pointer group"
-                >
-                  <span className="w-6 h-6 rounded-full border border-[#6E6259] text-[#6E6259] group-hover:bg-[#FAF5EB] group-hover:text-[#382E2B] text-xs flex items-center justify-center font-bold transition-colors">
-                    ?
-                  </span>
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigateTo('vocabulary')}
-                className="text-xs text-[#D95D39] font-extrabold cursor-pointer inline-flex items-center gap-0.5"
-              >
-                <span>Sổ từ</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="pt-3 pb-2 flex items-end justify-between px-1 text-center">
-              {[0, 1, 2, 3, 4, 5].map((lvl) => {
-                const count = memoryLevels[`lv${lvl}`] || 0;
-                let bgClass = '',
-                  borderClass = '',
-                  dims = 'w-4',
-                  opacity = 'opacity-70';
-                if (lvl === 0) {
-                  bgClass = 'bg-[#96A0A8]';
-                  opacity = 'opacity-80';
-                } else if (lvl === 1) {
-                  bgClass = 'bg-[#F0783C]';
-                  borderClass = 'border-2 border-[#382E2B]';
-                  dims = 'w-5';
-                  opacity = '';
-                } else if (lvl === 2) {
-                  bgClass = 'bg-[#ECA43B]';
-                  borderClass = 'border-2 border-[#382E2B]';
-                  dims = 'w-5';
-                  opacity = '';
-                } else if (lvl === 3) {
-                  bgClass = 'bg-[#4CA9D6]';
-                } else if (lvl === 4) {
-                  bgClass = 'bg-[#A682BD]';
-                } else if (lvl === 5) {
-                  bgClass = 'bg-[#6EB882]';
-                }
-
-                return (
-                  <div
-                    key={lvl}
-                    onClick={() => handleLevelClick(lvl)}
-                    className="flex flex-col items-center flex-1 cursor-pointer"
-                  >
-                    <span className="text-sm font-bold text-[#382E2B] tabular-nums">{count}</span>
-                    <div className="h-24 flex items-end justify-center w-full py-1">
-                      <div
-                        className={`${dims} ${bgClass} ${borderClass} rounded-full relative shadow-sm ${opacity} transition-all`}
-                        style={{ height: getBarHeight(count) }}
-                      />
-                    </div>
-                    <span className="text-[11px] font-bold text-[#7A6B62] mt-1">Lvl {lvl}</span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-2.5 pt-2.5 border-t border-dashed border-[#E3D7C5] flex items-center justify-between text-xs text-[#6E6259]">
-              <span className="font-semibold tabular-nums">Tổng: {total.toLocaleString('vi-VN')} từ</span>
-              <CrayonChip tone="coral">
-                Cần ôn: {wordsDueCount} từ
-              </CrayonChip>
-            </div>
-          </CrayonCard>
 
           {/* Daily Quests Card */}
           <DailyQuestsCard
