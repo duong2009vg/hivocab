@@ -684,7 +684,7 @@ export async function fetchYoutubeCaptionsPreview({ youtubeUrl, title = '', auth
         include_vi: true,
       }),
     },
-    30000
+    45000
   );
 
   const data = await res.json().catch(() => ({}));
