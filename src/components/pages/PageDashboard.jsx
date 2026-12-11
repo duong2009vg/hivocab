@@ -826,7 +826,7 @@ export function PageDashboard() {
                 fetchPriority="high"
                 className="w-11 h-11 object-contain select-none shrink-0"
               />
-              <span className="relative inline-flex items-end -ml-1.5 pb-[5px] pr-1">
+              <span className="relative inline-flex items-end -ml-1.5 mb-[8.5px] pr-1">
                 <span
                   style={{ fontFamily: "'Playpen Sans', 'Mali', 'Quicksand', cursive" }}
                   className="hi-vocab-write-text text-[22px] font-extrabold leading-none tracking-[-0.02em] text-[#1F1B18]"
