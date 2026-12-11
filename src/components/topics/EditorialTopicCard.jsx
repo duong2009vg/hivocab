@@ -658,16 +658,22 @@ export function EditorialTopicCard({
   const titleOffset = hashSeed(book?.id || book?.title || idx);
 
   // Coprime stepping ensures zero repetition across consecutive cards and rich cross-folder diversity
-  const pal =
-    EDITORIAL_PALETTES[
-      ((folderOffset % EDITORIAL_PALETTES.length) + idx * 3 + (titleOffset % 2)) %
-        EDITORIAL_PALETTES.length
-    ];
-  const scene = SCENE_KEYS[(folderOffset + idx * 5 + (titleOffset % 3)) % SCENE_KEYS.length];
-  const layoutVariant = (folderOffset + idx + (titleOffset % 6)) % 6;
+  const pal = Number.isFinite(book?.paletteIdx)
+    ? EDITORIAL_PALETTES[Math.abs(book.paletteIdx) % EDITORIAL_PALETTES.length]
+    : EDITORIAL_PALETTES[
+        ((folderOffset % EDITORIAL_PALETTES.length) + idx * 3 + (titleOffset % 2)) %
+          EDITORIAL_PALETTES.length
+      ];
+  const scene =
+    book?.sceneOverride ||
+    SCENE_KEYS[(folderOffset + idx * 5 + (titleOffset % 3)) % SCENE_KEYS.length];
+  const layoutVariant = Number.isFinite(book?.layoutOverride)
+    ? Math.abs(book.layoutOverride) % 6
+    : (folderOffset + idx + (titleOffset % 6)) % 6;
 
   const folderLabel = String(shelf?.code || book.category || 'VOCAB').trim();
   const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
+  const footerLabel = book.countLabel || (book.wordCount > 0 ? `${book.wordCount} từ` : 'Học ngay');
 
   return (
     <article
@@ -736,8 +742,16 @@ export function EditorialTopicCard({
             style={{ backgroundColor: pal.accent, color: pal.accentInk }}
             className="px-2 py-0.5 rounded-full text-[10px] font-black tabular-nums"
           >
-            {book.wordCount > 0 ? `${book.wordCount} từ` : 'Học ngay'}
+            {footerLabel}
           </span>
+          {book.badgeSubLabel && (
+            <span
+              style={{ color: pal.subAccent }}
+              className="text-[10px] font-extrabold truncate"
+            >
+              {book.badgeSubLabel}
+            </span>
+          )}
           {pct > 0 && (
             <span
               style={{ color: pal.subAccent }}

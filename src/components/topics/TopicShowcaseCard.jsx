@@ -262,10 +262,11 @@ function CambridgeBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRenam
 // ============================================================================
 // STYLE 2: IELTS VOL HARDCOVER (Inspired by Image 2 — IELTS VOL 10)
 // ============================================================================
-function IeltsVolBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRenameTopic, onDeleteTopic }) {
+export function IeltsVolBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRenameTopic, onDeleteTopic }) {
   const volNum = extractNumberToken(book.title || book.shortSpine, index + 1);
   const paletteIdx = (Number.parseInt(volNum, 10) - 1 + VOL_PALETTES.length) % VOL_PALETTES.length;
   const pal = VOL_PALETTES[Number.isFinite(paletteIdx) && paletteIdx >= 0 ? paletteIdx : index % VOL_PALETTES.length];
+  const topBadge = book.countBadge || (book.wordCount > 0 ? `${book.wordCount} từ` : book.cefr);
 
   return (
     <article
@@ -311,9 +312,11 @@ function IeltsVolBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRename
               <span>PRO</span>
             </span>
           ) : (
-            <span className="px-1.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[9.5px] font-extrabold tabular-nums">
-              {book.wordCount > 0 ? `${book.wordCount} từ` : book.cefr}
-            </span>
+            topBadge && (
+              <span className="px-1.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[9.5px] font-extrabold tabular-nums">
+                {topBadge}
+              </span>
+            )
           )}
           <CustomCardActions book={book} onRenameTopic={onRenameTopic} onDeleteTopic={onDeleteTopic} dark />
         </div>
