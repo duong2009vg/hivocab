@@ -67,10 +67,18 @@ export function joinPrivateBattleRoom(roomCode, characterId = null) {
   });
 }
 
-export function recordSoloBattleXp(xpEarned = 30) {
+export function startSoloBattleSession() {
+  return fetchBattleApi('/solo-start', {
+    method: 'POST',
+    body: {},
+  }).catch(() => null);
+}
+
+export function recordSoloBattleXp(soloToken) {
+  if (!soloToken) return Promise.resolve(null);
   return fetchBattleApi('/solo-record', {
     method: 'POST',
-    body: { xpEarned },
+    body: { soloToken },
   }).catch(() => null);
 }
 

@@ -104,7 +104,7 @@ export async function onRequestPost(context) {
   const rawPlanId = String(body?.planId || body?.plan_id || '').trim().toLowerCase();
   const psid = String(body?.psid || body?.customer_id || '').trim().slice(0, 80);
 
-  if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+  if (!rawEmail || !/^[^\s@%*]+@[^\s@%*]+\.[^\s@%*]+$/.test(rawEmail)) {
     logBotFailure(env, context, { reason: 'Invalid email', email: rawEmail, planId: rawPlanId, psid });
     return new Response(
       JSON.stringify({ ok: false, error: 'Email không hợp lệ. Vui lòng nhập đúng email đăng nhập HiVocab.' }),
@@ -122,8 +122,9 @@ export async function onRequestPost(context) {
   }
 
   try {
+    const escapedIlikeEmail = rawEmail.replace(/[\\%_*]/g, (ch) => `\\${ch}`);
     const profileRes = await fetch(
-      `${SUPABASE_URL}/rest/v1/profiles?email=ilike.${encodeURIComponent(rawEmail)}&select=id,email&limit=1`,
+      `${SUPABASE_URL}/rest/v1/profiles?email=ilike.${encodeURIComponent(escapedIlikeEmail)}&select=id,email&limit=1`,
       {
         headers: {
           Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,

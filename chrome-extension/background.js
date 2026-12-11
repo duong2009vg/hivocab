@@ -263,12 +263,8 @@ async function trySyncFromOpenTabs() {
                 const protocol = parsedUrl.protocol;
                 const hostname = parsedUrl.hostname.toLowerCase();
                 const isHttps = protocol === 'https:';
-                const isHttpLocal = (protocol === 'http:' || protocol === 'https:') &&
-                    (hostname === 'localhost' || hostname === '127.0.0.1');
 
-                if (isHttps && (hostname === 'hivocab.site' || hostname.endsWith('.hivocab.site') || hostname === 'hivocab.vercel.app')) {
-                    isHiVocab = true;
-                } else if (isHttpLocal) {
+                if (isHttps && (hostname === 'hivocab.site' || hostname.endsWith('.hivocab.site'))) {
                     isHiVocab = true;
                 }
             } catch (_) {
@@ -281,8 +277,8 @@ async function trySyncFromOpenTabs() {
                     target: { tabId: tab.id },
                     func: () => {
                         try {
-                            const sbKey = Object.keys(localStorage).find(k => k.startsWith('sb-') && k.endsWith('-auth-token'));
-                            const raw = sbKey ? localStorage.getItem(sbKey) : null;
+                            const sbKey = 'sb-swehdtrqjyklmsefkjdf-auth-token';
+                            const raw = localStorage.getItem(sbKey);
                             if (!raw) return null;
                             const parsed = JSON.parse(raw);
                             return parsed?.access_token ? {
@@ -1019,13 +1015,7 @@ function isTrustedAppUrl(rawUrl) {
         const parsed = new URL(rawUrl);
         const p = parsed.protocol;
         const h = parsed.hostname.toLowerCase();
-        if (p === 'https:' && (h === 'hivocab.site' || h.endsWith('.hivocab.site') || h === 'hivocab.vercel.app')) {
-            return true;
-        }
-        if ((p === 'http:' || p === 'https:') && (h === 'localhost' || h === '127.0.0.1')) {
-            return true;
-        }
-        return false;
+        return p === 'https:' && (h === 'hivocab.site' || h.endsWith('.hivocab.site'));
     } catch {
         return false;
     }

@@ -91,6 +91,36 @@ function buildSensesFromEntries(entries) {
     }));
 }
 
+function sanitizeSensesList(rawSenses) {
+    if (!Array.isArray(rawSenses)) return [];
+    const out = [];
+    for (const s of rawSenses.slice(0, 6)) {
+        if (!s || typeof s !== 'object') continue;
+        const defVi = sanitizeField(s.definition_vi || s.meaning, 300);
+        const defEn = sanitizeField(s.definition_en || s.english_meaning, 300);
+        if (!defVi && !defEn) continue;
+        const examples = Array.isArray(s.examples)
+            ? s.examples
+                .slice(0, 3)
+                .map((ex) => {
+                    if (!ex || typeof ex !== 'object') return null;
+                    const en = sanitizeField(ex.en, 300);
+                    const vi = sanitizeField(ex.vi, 300);
+                    return en ? { en, vi } : null;
+                })
+                .filter(Boolean)
+            : [];
+        out.push({
+            id: out.length + 1,
+            grammar: sanitizeField(s.grammar, 60),
+            definition_vi: defVi,
+            definition_en: defEn,
+            examples,
+        });
+    }
+    return out;
+}
+
 function normalizeCachedPayload(raw, fallbackWord) {
     if (!raw || typeof raw !== 'object') return null;
     const basePos = normalizePos(raw.pos);
@@ -102,7 +132,8 @@ function normalizeCachedPayload(raw, fallbackWord) {
     const rawCefr = sanitizeField(raw.cefr, 8).toUpperCase();
     const safeCefr = ALLOWED_CEFR.has(rawCefr) ? rawCefr : '';
     const entries = normalizeEntryList(raw, basePos, baseMeaning, baseEnMeaning, baseExample, baseExampleVi);
-    const senses = Array.isArray(raw.senses) && raw.senses.length > 0 ? raw.senses : buildSensesFromEntries(entries);
+    const sanitizedSenses = sanitizeSensesList(raw.senses);
+    const senses = sanitizedSenses.length > 0 ? sanitizedSenses : buildSensesFromEntries(entries);
 
     return {
         word: sanitizeField(raw.word, 80) || fallbackWord,

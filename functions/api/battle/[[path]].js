@@ -79,6 +79,31 @@ async function verifyTicket(ticket, secret) {
   }
 }
 
+async function verifySoloTicket(ticket, secret) {
+  const parts = String(ticket || '').split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, sigB64] = parts;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const expectedSig = toBase64Url(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(payloadB64))));
+  if (!timingSafeEqual(sigB64, expectedSig)) return null;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(fromBase64Url(payloadB64)));
+    if (!data?.userId || !data?.nonce || !data?.startedAt || !data?.exp || Date.now() > Number(data.exp)) {
+      return null;
+    }
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchUserBattleIdentity(auth, env) {
   const supabaseUrl = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const supabaseAnonKey = String(env.SUPABASE_ANON_KEY || '').trim();
@@ -453,13 +478,38 @@ export async function onRequest(context) {
     );
   }
 
+  if (request.method === 'POST' && subPath === '/solo-start') {
+    const nonceBytes = new Uint8Array(12);
+    crypto.getRandomValues(nonceBytes);
+    const nonce = toBase64Url(nonceBytes);
+    const now = Date.now();
+    const soloToken = await signTicket(
+      {
+        kind: 'solo',
+        userId: auth.user.id,
+        nonce,
+        startedAt: now,
+        exp: now + 15 * 60 * 1000,
+      },
+      internalSecret
+    );
+    return jsonResponse({ ok: true, soloToken }, 200, corsHeaders);
+  }
+
   if (request.method === 'POST' && subPath === '/solo-record') {
     const body = await request.json().catch(() => ({}));
+    const soloTicket = await verifySoloTicket(body?.soloToken, internalSecret);
+    if (!soloTicket || soloTicket.kind !== 'solo' || soloTicket.userId !== auth.user.id) {
+      return jsonResponse({ ok: false, error: 'Phiên luyện tập không hợp lệ hoặc đã hết hạn.' }, 403, corsHeaders);
+    }
+    if (Date.now() - Number(soloTicket.startedAt) < 10000) {
+      return jsonResponse({ ok: false, error: 'Trận đấu kết thúc quá nhanh để ghi nhận XP.' }, 400, corsHeaders);
+    }
     const user = await fetchUserBattleIdentity(auth, env);
-    const xpEarned = Math.max(10, Math.min(150, Number(body?.xpEarned) || 25));
     const wRes = await callWorker('/leaderboard/record', {
       isSolo: true,
-      players: [{ ...user, xpEarned }],
+      soloNonce: soloTicket.nonce,
+      players: [{ ...user }],
     });
     return jsonResponse(wRes.data || { ok: true }, wRes.status || 200, corsHeaders);
   }

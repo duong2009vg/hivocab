@@ -22,9 +22,23 @@ export class LeaderboardDO extends DurableObject {
         updated_at INTEGER NOT NULL DEFAULT 0
       );
       CREATE INDEX IF NOT EXISTS idx_battle_ratings_elo ON battle_ratings (elo DESC, xp DESC);
+      CREATE TABLE IF NOT EXISTS recorded_rooms (
+        room_id TEXT PRIMARY KEY,
+        recorded_at INTEGER NOT NULL
+      );
     `);
     try {
       this.ctx.storage.sql.exec('ALTER TABLE battle_ratings ADD COLUMN last_solo_xp_at INTEGER NOT NULL DEFAULT 0');
+    } catch (_) {
+      // Column already exists
+    }
+    try {
+      this.ctx.storage.sql.exec("ALTER TABLE battle_ratings ADD COLUMN solo_day_key TEXT NOT NULL DEFAULT ''");
+    } catch (_) {
+      // Column already exists
+    }
+    try {
+      this.ctx.storage.sql.exec('ALTER TABLE battle_ratings ADD COLUMN solo_day_count INTEGER NOT NULL DEFAULT 0');
     } catch (_) {
       // Column already exists
     }
@@ -142,25 +156,55 @@ export class LeaderboardDO extends DurableObject {
 
       if (isSolo && players[0]?.userId) {
         const p = players[0];
+        const soloNonce = String(body?.soloNonce || '').trim();
+        if (!soloNonce) {
+          return Response.json({ ok: false, error: 'Missing verified solo session token' }, { status: 400 });
+        }
+        const soloRoomKey = `solo:${soloNonce}`;
+        const alreadyUsed = this.ctx.storage.sql
+          .exec('SELECT room_id FROM recorded_rooms WHERE room_id = ?', soloRoomKey)
+          .toArray();
+        if (alreadyUsed.length > 0) {
+          return Response.json({ ok: false, error: 'Solo session already recorded' }, { status: 409 });
+        }
+
         const profile = this.ensureProfile(p);
         const now = Date.now();
+        const todayKey = new Date(now + 7 * 3600 * 1000).toISOString().slice(0, 10);
         const existing = this.ctx.storage.sql
-          .exec('SELECT last_solo_xp_at FROM battle_ratings WHERE user_id = ?', profile.userId)
+          .exec('SELECT last_solo_xp_at, solo_day_key, solo_day_count FROM battle_ratings WHERE user_id = ?', profile.userId)
           .toArray()[0];
         const lastSoloAt = Number(existing?.last_solo_xp_at || 0);
-        if (lastSoloAt > 0 && now - lastSoloAt < 30000) {
+        if (lastSoloAt > 0 && now - lastSoloAt < 60000) {
           return Response.json(
-            { ok: false, error: 'Solo XP cooldown active', retryAfterSec: Math.ceil((30000 - (now - lastSoloAt)) / 1000) },
+            { ok: false, error: 'Solo XP cooldown active', retryAfterSec: Math.ceil((60000 - (now - lastSoloAt)) / 1000) },
             { status: 429 }
           );
         }
-        const earnedXp = Math.max(0, Math.min(60, Number(p.xpEarned) || 20));
+        const prevDayCount = existing?.solo_day_key === todayKey ? Number(existing?.solo_day_count || 0) : 0;
+        const MAX_DAILY_SOLO_WINS = 5;
+        if (prevDayCount >= MAX_DAILY_SOLO_WINS) {
+          return Response.json(
+            { ok: false, error: 'Daily solo XP limit reached', dailyCap: MAX_DAILY_SOLO_WINS },
+            { status: 429 }
+          );
+        }
+
+        // Fixed server-authoritative solo reward (never trust client xpEarned)
+        const earnedXp = 20;
         const expBefore = Math.max(0, Number(profile.xp) || 0);
         const expAfter = expBefore + earnedXp;
         this.ctx.storage.sql.exec(
-          'UPDATE battle_ratings SET xp = ?, last_solo_xp_at = ?, updated_at = ? WHERE user_id = ?',
+          'INSERT OR IGNORE INTO recorded_rooms (room_id, recorded_at) VALUES (?, ?)',
+          soloRoomKey,
+          now
+        );
+        this.ctx.storage.sql.exec(
+          'UPDATE battle_ratings SET xp = ?, last_solo_xp_at = ?, solo_day_key = ?, solo_day_count = ?, updated_at = ? WHERE user_id = ?',
           expAfter,
           now,
+          todayKey,
+          prevDayCount + 1,
           now,
           profile.userId
         );
@@ -181,6 +225,21 @@ export class LeaderboardDO extends DurableObject {
 
       if (players.length < 2) {
         return Response.json({ ok: false, error: 'Need 2 players' }, { status: 400 });
+      }
+
+      const roomId = String(body?.roomId || '').trim();
+      if (roomId) {
+        const alreadyRecorded = this.ctx.storage.sql
+          .exec('SELECT room_id FROM recorded_rooms WHERE room_id = ?', roomId)
+          .toArray();
+        if (alreadyRecorded.length > 0) {
+          return Response.json({ ok: true, duplicate: true, deltas: {} });
+        }
+        this.ctx.storage.sql.exec(
+          'INSERT OR IGNORE INTO recorded_rooms (room_id, recorded_at) VALUES (?, ?)',
+          roomId,
+          Date.now()
+        );
       }
 
       const p1 = players[0];

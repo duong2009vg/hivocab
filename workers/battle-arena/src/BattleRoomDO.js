@@ -360,7 +360,8 @@ export class BattleRoomDO extends DurableObject {
   }
 
   async finishMatch(room, forfeitUserId = null) {
-    if (room.status === 'finished') return;
+    if (this._finishing || room.status === 'finished') return;
+    this._finishing = true;
     room.status = 'finished';
     room.phase = 'finished';
     room.finishedAt = Date.now();
@@ -383,6 +384,8 @@ export class BattleRoomDO extends DurableObject {
     }
 
     room.winnerUserId = winnerUserId;
+    // Persist finished status BEFORE awaiting cross-DO LeaderboardDO /record to prevent reentrant double-recording
+    await this.saveRoom(room);
 
     // Record ELO & XP on LeaderboardDO
     let eloDeltas = {};
@@ -393,6 +396,7 @@ export class BattleRoomDO extends DurableObject {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            roomId: room.roomId,
             winnerUserId,
             isBotMatch: room.players.some((p) => p.isBot),
             players: room.players.map((p) => ({
@@ -448,6 +452,7 @@ export class BattleRoomDO extends DurableObject {
     room.eloDeltas = eloDeltas;
     room.reviewWords = reviewWords;
     await this.saveRoom(room);
+    this._finishing = false;
 
     this.broadcast({
       type: 'match_finished',
@@ -705,16 +710,26 @@ export class BattleRoomDO extends DurableObject {
       return;
     }
 
-    // Flash match: incremental pair verification
+    // Flash match: incremental pair verification using opaque server-mapped card IDs
     if (msg?.type === 'flash_match_pair' && round.kind === 'flash_match') {
       if (player.answeredRound === room.currentRound) return;
-      const leftId = String(msg.leftPairId || '');
-      const rightId = String(msg.rightPairId || '');
-      const isMatch = Boolean(leftId && leftId === rightId && !(player.matchedPairsInWave || []).includes(leftId));
+      const leftCardId = String(msg.leftCardId || msg.leftPairId || '');
+      const rightCardId = String(msg.rightCardId || msg.rightPairId || '');
+      const matchedPair = (round.pairs || []).find(
+        (p) => p && p.leftCardId === leftCardId && p.rightCardId === rightCardId
+      );
+      const isMatch = Boolean(
+        matchedPair &&
+        !(player.matchedPairsInWave || []).includes(matchedPair.pairId)
+      );
       const opponent = room.players.find((p) => p.userId !== player.userId);
 
       if (isMatch) {
-        player.matchedPairsInWave = [...(player.matchedPairsInWave || []), leftId];
+        player.matchedPairsInWave = [...(player.matchedPairsInWave || []), matchedPair.pairId];
+        const matchedPairSet = new Set(player.matchedPairsInWave);
+        const matchedCardIds = (round.pairs || [])
+          .filter((p) => matchedPairSet.has(p.pairId))
+          .flatMap((p) => [p.leftCardId, p.rightCardId]);
         player.waveProgress = Math.round((player.matchedPairsInWave.length / round.pairs.length) * 100);
         player.combo += 1;
         player.maxCombo = Math.max(player.maxCombo, player.combo);
@@ -728,9 +743,10 @@ export class BattleRoomDO extends DurableObject {
 
         this.sendToUser(userId, {
           type: 'flash_pair_ack',
-          leftPairId: leftId,
+          leftCardId,
+          rightCardId,
           isMatch: true,
-          matchedPairs: player.matchedPairsInWave,
+          matchedPairs: matchedCardIds,
           pointsEarned: pts,
           enemyDamage: dmg,
           comboTier: chain.tier,
@@ -769,8 +785,8 @@ export class BattleRoomDO extends DurableObject {
         player.hp = Math.max(0, player.hp - 8);
         this.sendToUser(userId, {
           type: 'flash_pair_ack',
-          leftPairId: leftId,
-          rightPairId: rightId,
+          leftCardId,
+          rightCardId,
           isMatch: false,
           selfDamage: 8,
           players: this.makePublicPlayers(room),

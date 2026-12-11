@@ -10,6 +10,7 @@ export const RATE_LIMIT_RULES = Object.freeze({
   ai: { binding: 'HIVOCAB_AI_RATE_LIMITER', limit: 30, period: 60 },
   dictionary: { binding: 'HIVOCAB_DICTIONARY_RATE_LIMITER', limit: 45, period: 60 },
   translate: { binding: 'HIVOCAB_TRANSLATE_RATE_LIMITER', limit: 35, period: 60 },
+  youtubeCaptions: { binding: 'HIVOCAB_TRANSLATE_RATE_LIMITER', limit: 6, period: 60 },
   tts: { binding: 'HIVOCAB_TTS_RATE_LIMITER', limit: 30, period: 60 },
   auth: { binding: 'HIVOCAB_AUTH_RATE_LIMITER', limit: 12, period: 60 },
   payment: { binding: 'HIVOCAB_PAYMENT_RATE_LIMITER', limit: 3, period: 60 },

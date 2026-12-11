@@ -396,19 +396,20 @@ function FlashMatchRound({ arena }) {
   const [selectedLeft, setSelectedLeft] = useState(null);
   const [wrongPair, setWrongPair] = useState(null);
   const matchedSet = new Set(arena.flashMatchedIds || []);
+  const matchedPairCount = (q?.leftCards || []).filter((c) => matchedSet.has(c.cardId || c.pairId)).length;
 
   useEffect(() => {
     setSelectedLeft(null);
     setWrongPair(null);
   }, [arena.currentRound]);
 
-  const handlePickRight = (rightPairId) => {
-    if (!selectedLeft || matchedSet.has(rightPairId) || arena.roundFeedback) return;
-    if (selectedLeft !== rightPairId) {
-      setWrongPair({ left: selectedLeft, right: rightPairId });
+  const handlePickRight = (rightId) => {
+    if (!selectedLeft || matchedSet.has(rightId) || arena.roundFeedback) return;
+    if (arena.isSolo && selectedLeft !== rightId) {
+      setWrongPair({ left: selectedLeft, right: rightId });
       setTimeout(() => setWrongPair(null), 450);
     }
-    arena.submitFlashMatchPair(selectedLeft, rightPairId);
+    arena.submitFlashMatchPair(selectedLeft, rightId);
     setSelectedLeft(null);
   };
 
@@ -416,7 +417,7 @@ function FlashMatchRound({ arena }) {
     <div className="text-[#3D352E] space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10.5px] font-black px-2.5 py-0.5 rounded-full bg-[#FFFDF7] border-[1.5px] border-[#3D352E]/55 text-[#3D352E]">
-          Đợt {arena.currentRound + 1}/{arena.totalRounds} · {matchedSet.size}/{q?.pairCount || 6} cặp
+          Đợt {arena.currentRound + 1}/{arena.totalRounds} · {matchedPairCount}/{q?.pairCount || 6} cặp
         </span>
         {arena.doubleStrikeActive && (
           <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#ECA43B] border border-[#3D352E] text-[#3D352E]">
@@ -428,15 +429,16 @@ function FlashMatchRound({ arena }) {
       <div className="grid grid-cols-2 gap-1.5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
           {(q?.leftCards || []).map((card) => {
-            const matched = matchedSet.has(card.pairId);
-            const active = selectedLeft === card.pairId;
-            const isWrong = wrongPair?.left === card.pairId;
+            const cardKey = card.cardId || card.pairId;
+            const matched = matchedSet.has(cardKey);
+            const active = selectedLeft === cardKey;
+            const isWrong = wrongPair?.left === cardKey;
             return (
               <button
-                key={card.pairId}
+                key={cardKey}
                 type="button"
                 disabled={matched || Boolean(arena.roundFeedback)}
-                onClick={() => setSelectedLeft(card.pairId)}
+                onClick={() => setSelectedLeft(cardKey)}
                 className={`px-focus w-full rounded-xl px-2 py-1.5 border-[1.5px] text-left transition-all cursor-pointer ${
                   matched
                     ? 'bg-[#EAF3E7]/75 border-[#557A46]/40 text-[#557A46] opacity-55 cursor-default'
@@ -457,14 +459,15 @@ function FlashMatchRound({ arena }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
           {(q?.rightCards || []).map((card) => {
-            const matched = matchedSet.has(card.pairId);
-            const isWrong = wrongPair?.right === card.pairId;
+            const cardKey = card.cardId || card.pairId;
+            const matched = matchedSet.has(cardKey);
+            const isWrong = wrongPair?.right === cardKey;
             return (
               <button
-                key={card.pairId}
+                key={cardKey}
                 type="button"
                 disabled={matched || Boolean(arena.roundFeedback)}
-                onClick={() => handlePickRight(card.pairId)}
+                onClick={() => handlePickRight(cardKey)}
                 className={`px-focus w-full rounded-xl px-2 py-1.5 border-[1.5px] text-left transition-all cursor-pointer flex items-center justify-between gap-1 ${
                   matched
                     ? 'bg-[#EAF3E7]/75 border-[#557A46]/40 text-[#557A46] opacity-55 cursor-default'

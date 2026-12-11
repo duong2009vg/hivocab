@@ -37,6 +37,7 @@ export function PromoGiftModal() {
   const [completedTaskIds, setCompletedTaskIds] = useState([]);
   const [isClaiming, setIsClaiming] = useState(false);
   const [claimResult, setClaimResult] = useState(null);
+  const [claimToken, setClaimToken] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const userId = user?.id || '';
@@ -99,6 +100,31 @@ export function PromoGiftModal() {
     };
   }, [loadPromo]);
 
+  useEffect(() => {
+    if (!isOpen || !userId || !campaign?.campaignId || claimed) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const accessToken = session?.access_token;
+        if (!accessToken || cancelled) return;
+        const res = await fetch('/api/promo/claim', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        const data = await res.json().catch(() => null);
+        if (!cancelled && res.ok && data?.ok && data?.claimToken) {
+          setClaimToken(data.claimToken);
+        }
+      } catch {
+        // Ignore transient token fetch error; server will validate on submit
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, userId, campaign?.campaignId, claimed]);
+
   const tasks = useMemo(() => (Array.isArray(campaign?.tasks) ? campaign.tasks : []), [campaign]);
   const doneSet = useMemo(() => new Set(completedTaskIds), [completedTaskIds]);
   const completedCount = useMemo(
@@ -153,6 +179,7 @@ export function PromoGiftModal() {
         body: JSON.stringify({
           campaignId: campaign.campaignId,
           completedTaskIds,
+          claimToken,
         }),
       });
 

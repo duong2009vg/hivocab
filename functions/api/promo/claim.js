@@ -3,7 +3,8 @@
 // Validates authenticated user, verifies campaign config & completed tasks,
 // atomically records 1-time promo claim in promo_claims, and grants Pro/Premium duration via service_role.
 import { checkRateLimit, getRateLimitSubject, rateLimitResponse } from '../../_rateLimit.js';
-import { getCorsHeaders, requireSupabaseUser } from '../../_security.js';
+import { getCorsHeaders, requireSupabaseUser, timingSafeEqual } from '../../_security.js';
+import { resolveEffectiveTier } from '../_tier.js';
 import {
   findProfile,
   grantPlanToProfile,
@@ -13,6 +14,53 @@ import {
 } from '../telegram/_supabase.js';
 
 const DEFAULT_TASK_IDS = ['follow_facebook', 'follow_tiktok'];
+const TIER_RANK = { free: 0, pro: 1, premium: 2, lifetime: 3 };
+const MIN_TASK_DWELL_MS = 8000;
+
+function toBase64Url(bytes) {
+  let binary = '';
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  for (let i = 0; i < arr.length; i++) binary += String.fromCharCode(arr[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function fromBase64Url(str) {
+  const base64 = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function getPromoSigningSecret(env) {
+  return String(env?.PROMO_SIGNING_SECRET || env?.BATTLE_INTERNAL_SECRET || env?.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+}
+
+async function signPromoToken(payload, secret) {
+  const enc = new TextEncoder();
+  const payloadB64 = toBase64Url(enc.encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(payloadB64));
+  return `${payloadB64}.${toBase64Url(new Uint8Array(sig))}`;
+}
+
+async function verifyPromoToken(token, secret) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, sigB64] = parts;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const expectedSig = toBase64Url(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(payloadB64))));
+  if (!timingSafeEqual(sigB64, expectedSig)) return null;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(fromBase64Url(payloadB64)));
+    if (!data?.userId || !data?.campaignId || !data?.issuedAt || !data?.exp || Date.now() > Number(data.exp)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
 
 function jsonResponse(payload, status = 200, corsHeaders = {}) {
   return new Response(JSON.stringify(payload), {
@@ -26,6 +74,7 @@ function jsonResponse(payload, status = 200, corsHeaders = {}) {
 }
 
 function normalizeServerCampaign(raw) {
+  if (!raw) return null;
   let parsed = raw;
   if (typeof parsed === 'string') {
     try {
@@ -34,7 +83,8 @@ function normalizeServerCampaign(raw) {
       parsed = null;
     }
   }
-  const src = parsed && typeof parsed === 'object' ? parsed : {};
+  if (!parsed || typeof parsed !== 'object') return null;
+  const src = parsed;
   const tier = src.tier === 'premium' ? 'premium' : 'pro';
   const rawMonths = Number(src.months);
   const months = Number.isFinite(rawMonths) ? Math.min(36, Math.max(1, Math.round(rawMonths))) : 2;
@@ -43,7 +93,7 @@ function normalizeServerCampaign(raw) {
     : DEFAULT_TASK_IDS.map((id) => ({ id }));
   return {
     campaignId: String(src.campaignId || 'social_launch_2026_12').trim() || 'social_launch_2026_12',
-    enabled: src.enabled !== false,
+    enabled: src.enabled === true,
     tier,
     months,
     tasks,
@@ -53,8 +103,52 @@ function normalizeServerCampaign(raw) {
 export async function onRequestOptions(context) {
   return new Response(null, {
     status: 204,
-    headers: getCorsHeaders(context.request, 'POST, OPTIONS'),
+    headers: getCorsHeaders(context.request, 'GET, POST, OPTIONS'),
   });
+}
+
+export async function onRequestGet(context) {
+  const { request, env } = context;
+  const corsHeaders = getCorsHeaders(request, 'GET, POST, OPTIONS');
+
+  const preLimit = await checkRateLimit({ request, env, ruleName: 'promo' });
+  if (!preLimit.allowed) return rateLimitResponse(preLimit, corsHeaders);
+
+  if (!isSupabaseConfigured(env)) {
+    return jsonResponse({ ok: false, error: 'Máy chủ chưa cấu hình kết nối cơ sở dữ liệu.' }, 500, corsHeaders);
+  }
+
+  const auth = await requireSupabaseUser(request, env, corsHeaders);
+  if (!auth.ok) return auth.response;
+
+  const cfgRes = await sbRequest(
+    env,
+    '/rest/v1/system_settings?key=eq.promo_campaign_config&select=value&limit=1'
+  );
+  if (!cfgRes.ok) {
+    return jsonResponse({ ok: false, error: 'Không thể tải cấu hình chiến dịch.' }, 502, corsHeaders);
+  }
+  const cfgRows = await cfgRes.json().catch(() => []);
+  const campaign = normalizeServerCampaign(cfgRows?.[0]?.value || null);
+  if (!campaign || !campaign.enabled) {
+    return jsonResponse({ ok: false, error: 'Chương trình tặng quà hiện đã tạm dừng.' }, 400, corsHeaders);
+  }
+
+  const secret = getPromoSigningSecret(env);
+  if (!secret) {
+    return jsonResponse({ ok: false, error: 'Server promo signing secret not configured.' }, 500, corsHeaders);
+  }
+  const now = Date.now();
+  const claimToken = await signPromoToken(
+    {
+      userId: auth.user.id,
+      campaignId: campaign.campaignId,
+      issuedAt: now,
+      exp: now + 30 * 60 * 1000,
+    },
+    secret
+  );
+  return jsonResponse({ ok: true, claimToken, campaignId: campaign.campaignId }, 200, corsHeaders);
 }
 
 export async function onRequestPost(context) {
@@ -87,16 +181,46 @@ export async function onRequestPost(context) {
     return jsonResponse({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ.' }, 400, corsHeaders);
   }
 
-  // Load live campaign config from system_settings
+  // Load live campaign config from system_settings (fail closed if DB unavailable or missing)
   const cfgRes = await sbRequest(
     env,
     '/rest/v1/system_settings?key=eq.promo_campaign_config&select=value&limit=1'
   );
-  const cfgRows = cfgRes.ok ? await cfgRes.json().catch(() => []) : [];
+  if (!cfgRes.ok) {
+    return jsonResponse({ ok: false, error: 'Không thể xác minh cấu hình chương trình lúc này.' }, 502, corsHeaders);
+  }
+  const cfgRows = await cfgRes.json().catch(() => []);
   const campaign = normalizeServerCampaign(cfgRows?.[0]?.value || null);
 
-  if (!campaign.enabled) {
+  if (!campaign || !campaign.enabled) {
     return jsonResponse({ ok: false, error: 'Chương trình tặng quà hiện đã tạm dừng.' }, 400, corsHeaders);
+  }
+
+  // Require verified email to block disposable unconfirmed account farming
+  if (!user.email_confirmed_at && !user.confirmed_at) {
+    return jsonResponse(
+      { ok: false, error: 'Vui lòng xác thực email tài khoản trước khi nhận quà ưu đãi.' },
+      403,
+      corsHeaders
+    );
+  }
+
+  // Verify server-issued promo session token & minimum task dwell time
+  const secret = getPromoSigningSecret(env);
+  const verifiedToken = secret ? await verifyPromoToken(body?.claimToken, secret) : null;
+  if (!verifiedToken || verifiedToken.userId !== user.id || verifiedToken.campaignId !== campaign.campaignId) {
+    return jsonResponse(
+      { ok: false, error: 'Phiên nhận quà không hợp lệ hoặc đã hết hạn. Vui lòng mở lại hộp thoại ưu đãi.' },
+      403,
+      corsHeaders
+    );
+  }
+  if (Date.now() - Number(verifiedToken.issuedAt) < MIN_TASK_DWELL_MS) {
+    return jsonResponse(
+      { ok: false, error: 'Vui lòng hoàn thành các nhiệm vụ trên trang xã hội trước khi bấm nhận quà.' },
+      400,
+      corsHeaders
+    );
   }
 
   const clientCampaignId = String(body?.campaignId || '').trim();
@@ -125,6 +249,16 @@ export async function onRequestPost(context) {
   const found = await findProfile(env, user.id);
   if (!found?.profile) {
     return jsonResponse({ ok: false, error: 'Không tìm thấy hồ sơ học viên.' }, 404, corsHeaders);
+  }
+
+  // Never downgrade Lifetime or strictly higher active tier (e.g. Premium -> Pro)
+  const currentTier = resolveEffectiveTier(found.profile);
+  if ((TIER_RANK[currentTier] ?? 0) > (TIER_RANK[campaign.tier] ?? 0)) {
+    return jsonResponse(
+      { ok: false, error: `Tài khoản của bạn đang ở gói ${currentTier.toUpperCase()} cao hơn gói quà tặng.` },
+      409,
+      corsHeaders
+    );
   }
 
   const planSpec = parseGrantPlanInput(`${campaign.tier}_${campaign.months}m`);
@@ -206,6 +340,7 @@ export async function onRequestPost(context) {
 export async function onRequest(context) {
   const method = context.request.method.toUpperCase();
   if (method === 'OPTIONS') return onRequestOptions(context);
+  if (method === 'GET') return onRequestGet(context);
   if (method === 'POST') return onRequestPost(context);
-  return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, getCorsHeaders(context.request, 'POST, OPTIONS'));
+  return jsonResponse({ ok: false, error: 'Method not allowed' }, 405, getCorsHeaders(context.request, 'GET, POST, OPTIONS'));
 }

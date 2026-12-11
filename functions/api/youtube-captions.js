@@ -108,6 +108,25 @@ async function fetchUserSavedVideoIds(env, userId, token) {
   return Array.isArray(rows) ? rows.map((r) => r?.youtube_video_id).filter(Boolean) : [];
 }
 
+async function fetchUserSavedVideoClip(env, userId, token, videoId) {
+  const { supabaseUrl, supabaseAnonKey } = getSupabaseRestConfig(env);
+  if (!supabaseUrl || !supabaseAnonKey || !userId || !token || !videoId) return null;
+  const url = `${supabaseUrl}/rest/v1/user_youtube_videos?select=clip_data&user_id=eq.${encodeURIComponent(userId)}&youtube_video_id=eq.${encodeURIComponent(videoId)}&limit=1`;
+  const res = await fetchWithTimeout(
+    url,
+    {
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${token}`,
+      },
+    },
+    6000
+  );
+  if (!res.ok) return null;
+  const rows = await res.json().catch(() => []);
+  return Array.isArray(rows) && rows[0]?.clip_data ? rows[0].clip_data : null;
+}
+
 async function upsertUserYoutubeVideo(
   env,
   userId,
@@ -196,7 +215,7 @@ export async function onRequestPost(context) {
   const { request, env } = context;
   const corsHeaders = getCorsHeaders(request);
 
-  const preRateLimit = await checkRateLimit({ request, env, ruleName: 'public' });
+  const preRateLimit = await checkRateLimit({ request, env, ruleName: 'youtubeCaptions' });
   if (!preRateLimit.allowed) {
     return jsonResponse(
       { ok: false, detail: SERVER_BUSY_MSG, error: SERVER_BUSY_MSG },
@@ -208,7 +227,7 @@ export async function onRequestPost(context) {
   const auth = await requireSupabaseUser(request, env, corsHeaders);
   if (!auth.ok) return auth.response;
 
-  const rateLimit = await checkRateLimit({ request, env, ruleName: 'public', subject: auth.user.id });
+  const rateLimit = await checkRateLimit({ request, env, ruleName: 'youtubeCaptions', subject: auth.user.id });
   if (!rateLimit.allowed) {
     return jsonResponse(
       { ok: false, detail: SERVER_BUSY_MSG, error: SERVER_BUSY_MSG },
@@ -252,6 +271,43 @@ export async function onRequestPost(context) {
 
   const isUnlimitedYoutube = userTier === 'premium' || userTier === 'lifetime';
   const alreadySaved = savedVideoIds.includes(videoId);
+  const forceRefresh = body?.force_refresh === true;
+  if (alreadySaved && !forceRefresh) {
+    const existingClip = await fetchUserSavedVideoClip(env, auth.user.id, auth.token, videoId).catch(() => null);
+    if (existingClip && Array.isArray(existingClip.cues) && existingClip.cues.length > 0) {
+      return jsonResponse(
+        {
+          ok: true,
+          cached: true,
+          clip: existingClip,
+          cues: existingClip.cues,
+          quota: {
+            tier: userTier,
+            unlimited: isUnlimitedYoutube,
+            limit: isUnlimitedYoutube ? null : videoLimit,
+            used: savedVideoIds.length,
+          },
+        },
+        200,
+        corsHeaders
+      );
+    }
+  }
+  if (alreadySaved && forceRefresh) {
+    const refreshLimit = await checkRateLimit({
+      request,
+      env,
+      ruleName: 'payment',
+      subject: `yt-refresh:${auth.user.id}:${videoId}`,
+    });
+    if (!refreshLimit.allowed) {
+      return jsonResponse(
+        { ok: false, detail: 'Bạn vừa làm mới phụ đề video này, vui lòng thử lại sau ít phút.' },
+        refreshLimit.unavailable ? 503 : 429,
+        { ...corsHeaders, 'Retry-After': String(refreshLimit.retryAfter || 60) }
+      );
+    }
+  }
   if (!isUnlimitedYoutube && !alreadySaved && savedVideoIds.length >= videoLimit) {
     return jsonResponse(
       {

@@ -35,7 +35,7 @@
 
   const host = document.createElement('div');
   host.id = 'hi-vocab-clipper-root';
-  const shadow = host.attachShadow({ mode: 'open' });
+  const shadow = host.attachShadow({ mode: 'closed' });
   const root = document.createElement('div');
   root.className = 'hi-vocab-shadow-mount';
   shadow.appendChild(root);
@@ -77,13 +77,7 @@
   function isHiVocabHost() {
     const p = window.location.protocol;
     const h = window.location.hostname.toLowerCase();
-    if (p === 'https:' && (h === 'hivocab.site' || h.endsWith('.hivocab.site') || h === 'hivocab.vercel.app')) {
-      return true;
-    }
-    if ((p === 'http:' || p === 'https:') && (h === 'localhost' || h === '127.0.0.1')) {
-      return true;
-    }
-    return false;
+    return p === 'https:' && (h === 'hivocab.site' || h.endsWith('.hivocab.site'));
   }
 
   let _lastSentToken = null;
@@ -92,8 +86,8 @@
     try {
       let session = directSession;
       if (!session) {
-        const sbKey = Object.keys(localStorage).find(k => k.startsWith('sb-') && k.endsWith('-auth-token'));
-        const raw   = sbKey ? localStorage.getItem(sbKey) : null;
+        const sbKey = 'sb-swehdtrqjyklmsefkjdf-auth-token';
+        const raw   = localStorage.getItem(sbKey);
         const parsed = raw ? JSON.parse(raw) : null;
         session = parsed?.access_token ? {
           access_token:  parsed.access_token,
@@ -1061,6 +1055,7 @@
     });
 
     fab.onclick = (e) => {
+      if (!e.isTrusted) return;
       e.stopPropagation();
       const term = info.text;
       const cacheKey = `${info.mode}:${term.toLowerCase()}`;
@@ -1132,8 +1127,12 @@
     };
   }
 
+  let lastTrustedInputAt = 0;
+
   // Capture-phase mouseup so sites calling stopPropagation() never block the FAB!
   window.addEventListener('mouseup', event => {
+    if (!event.isTrusted) return;
+    lastTrustedInputAt = Date.now();
     lastPointerX = event.clientX || 0;
     lastPointerY = event.clientY || 0;
     if (!fabEnabled || isInsideClipper(event)) return;
@@ -1145,6 +1144,8 @@
 
   // Keyboard selection (Shift+Arrow, Ctrl+A) or fallback when mouseup is swallowed outside window
   window.addEventListener('keyup', event => {
+    if (!event.isTrusted) return;
+    lastTrustedInputAt = Date.now();
     if (!fabEnabled || panel || isInsideClipper(event)) return;
     if (event.shiftKey || event.key === 'Shift') {
       setTimeout(() => {
@@ -1155,6 +1156,7 @@
 
   document.addEventListener('selectionchange', () => {
     if (!fabEnabled || panel) return;
+    if (Date.now() - lastTrustedInputAt > 500) return;
     clearTimeout(selChangeTimer);
     selChangeTimer = setTimeout(() => {
       if (!panel && !fab) showFabForSelection(null);

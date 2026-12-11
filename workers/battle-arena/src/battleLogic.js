@@ -228,22 +228,28 @@ export function buildQuestionDeck(rawPool, mode = 'speed_blitz') {
         }
         if (uniqueWave.length >= pairsPerWave) break;
       }
-      const pairs = uniqueWave.map((item, idx) => ({
-        pairId: `w${w}_p${idx}`,
-        wordId: item.id,
-        word: item.word,
-        phonetic: item.phonetic,
-        meaning: item.meaning,
-        example: item.example_sentence,
-      }));
+      const pairs = uniqueWave.map((item, idx) => {
+        const randL = Math.random().toString(36).slice(2, 8);
+        const randR = Math.random().toString(36).slice(2, 8);
+        return {
+          pairId: `w${w}_p${idx}`,
+          leftCardId: `L_${w}_${randL}_${idx}`,
+          rightCardId: `R_${w}_${randR}_${idx}`,
+          wordId: item.id,
+          word: item.word,
+          phonetic: item.phonetic,
+          meaning: item.meaning,
+          example: item.example_sentence,
+        };
+      });
       waves.push({
         roundIndex: w,
         kind: 'flash_match',
         leftCards: fisherYatesShuffle(
-          pairs.map((p) => ({ pairId: p.pairId, text: p.word }))
+          pairs.map((p) => ({ cardId: p.leftCardId, text: p.word }))
         ),
         rightCards: fisherYatesShuffle(
-          pairs.map((p) => ({ pairId: p.pairId, text: p.meaning }))
+          pairs.map((p) => ({ cardId: p.rightCardId, text: p.meaning }))
         ),
         pairs,
         correctAnswer: JSON.stringify(pairs.map((p) => p.pairId)),

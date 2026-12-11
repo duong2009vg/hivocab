@@ -25,6 +25,7 @@ import {
   fetchSoloWords,
   joinPrivateBattleRoom,
   recordSoloBattleXp,
+  startSoloBattleSession,
 } from '../services/battleService.js';
 import { playBattleSfx, playCharacterUltiSfx, playWordAudio, preloadCharacterUltiSfx } from '../services/sound.js';
 
@@ -101,6 +102,8 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       playBattleSfx(name, opts);
     }
   }, []);
+
+  const soloTokenRef = useRef('');
 
   const clearSoloTimers = useCallback(() => {
     for (const t of soloTimersRef.current) {
@@ -667,8 +670,10 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
           const expBefore = Math.max(0, Number(selfProfile?.xp) || 0);
           const xpDelta = resolvedWon ? 20 : 0;
           const expAfter = expBefore + xpDelta;
-          if (user && xpDelta > 0) {
-            recordSoloBattleXp(xpDelta);
+          if (user && xpDelta > 0 && soloTokenRef.current) {
+            const tokenToUse = soloTokenRef.current;
+            soloTokenRef.current = '';
+            recordSoloBattleXp(tokenToUse);
           }
           setSelfProfile((prevProf) =>
             prevProf ? { ...prevProf, xp: expAfter } : prevProf
@@ -794,6 +799,12 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       const deck = generateSoloDeck(words, mode);
       soloDeckRef.current = deck;
       soloStatsRef.current = { totalMs: 0, answers: 0, correct: 0, outcomes: {} };
+      soloTokenRef.current = '';
+      if (user) {
+        startSoloBattleSession().then((res) => {
+          if (res?.ok && res?.soloToken) soloTokenRef.current = res.soloToken;
+        });
+      }
 
       const selfPlayer = {
         userId: myUserId,
@@ -1035,12 +1046,19 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   );
 
   const submitFlashMatchPair = useCallback(
-    (leftPairId, rightPairId) => {
+    (leftCardId, rightCardId) => {
       if (roundFeedback) return;
       if (!isSolo) {
         if (wsRef.current?.readyState === WebSocket.OPEN) {
           wsRef.current.send(
-            JSON.stringify({ type: 'flash_match_pair', roundIndex: currentRound, leftPairId, rightPairId })
+            JSON.stringify({
+              type: 'flash_match_pair',
+              roundIndex: currentRound,
+              leftCardId,
+              rightCardId,
+              leftPairId: leftCardId,
+              rightPairId: rightCardId,
+            })
           );
         }
         return;
@@ -1048,9 +1066,9 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
 
       const round = soloDeckRef.current[currentRound];
       if (!round) return;
-      const isMatch = Boolean(leftPairId && leftPairId === rightPairId && !flashMatchedIds.includes(leftPairId));
+      const isMatch = Boolean(leftCardId && leftCardId === rightCardId && !flashMatchedIds.includes(leftCardId));
       if (isMatch) {
-        const nextMatched = [...flashMatchedIds, leftPairId];
+        const nextMatched = [...flashMatchedIds, leftCardId];
         setFlashMatchedIds(nextMatched);
         const nextCombo = (players[0]?.combo || 0) + 1;
         const chain = getComboChainMeta(nextCombo, 'flash_match');

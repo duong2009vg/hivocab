@@ -191,15 +191,17 @@ export async function onRequestGet(context) {
 
       const supabaseUrl = String(env?.SUPABASE_URL || '').trim().replace(/\/+$/, '');
       const supabaseAnonKey = String(env?.SUPABASE_ANON_KEY || '').trim();
+      const supabaseServiceKey = String(env?.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+      const studioReadKey = supabaseServiceKey || supabaseAnonKey;
       let foundClip = null;
-      if (supabaseUrl && supabaseAnonKey) {
+      if (supabaseUrl && studioReadKey) {
         try {
           const res = await fetch(
             `${supabaseUrl}/rest/v1/studio_videos?select=id,youtube_video_id,cues,cue_count,start_seconds,end_seconds,is_pro&id=eq.${encodeURIComponent(videoId)}&is_published=eq.true&limit=1`,
             {
               headers: {
-                apikey: supabaseAnonKey,
-                Authorization: `Bearer ${supabaseAnonKey}`,
+                apikey: studioReadKey,
+                Authorization: `Bearer ${studioReadKey}`,
               },
             }
           );

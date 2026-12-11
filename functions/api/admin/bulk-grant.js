@@ -133,9 +133,11 @@ export async function onRequestPost(context) {
       if (pageRows.length < pageSize) break;
     }
 
+    const TIER_RANK = { free: 0, pro: 1, premium: 2, lifetime: 3 };
+    const requestedRank = TIER_RANK[planSpec.tier] ?? 1;
     targetProfiles = targetMode === 'all_free'
       ? allRows.filter((p) => resolveEffectiveTier(p) === 'free')
-      : allRows.filter((p) => resolveEffectiveTier(p) !== 'lifetime');
+      : allRows.filter((p) => (TIER_RANK[resolveEffectiveTier(p)] ?? 0) <= requestedRank && resolveEffectiveTier(p) !== 'lifetime');
   } else {
     return jsonResponse({ ok: false, error: 'Chế độ chọn học viên không hợp lệ.' }, 400, corsHeaders);
   }

@@ -275,6 +275,7 @@ export async function grantPlanToProfile(env, profile, planSpec, options = {}) {
       status: 'PAID',
       payment_method: paymentMethod,
       payment_time: now.toISOString(),
+      entitlement_granted_at: now.toISOString(),
     },
   }).catch(() => {});
 

@@ -729,10 +729,20 @@ export async function translateGroupedCuesFallback(groupedEn, env, { allowDeepL 
   const translations = new Array(groupedEn.length).fill('');
 
   if (deeplKey) {
+    const maxDeeplCues = translateAll ? groupedEn.length : Math.min(groupedEn.length, 60);
+    const maxDeeplChars = translateAll ? 200000 : 12000;
+    const deeplSlice = [];
+    let totalChars = 0;
+    for (let i = 0; i < maxDeeplCues; i++) {
+      const lineLen = String(groupedEn[i]?.[2] || '').length;
+      if (deeplSlice.length > 0 && totalChars + lineLen > maxDeeplChars) break;
+      deeplSlice.push(groupedEn[i]);
+      totalChars += lineLen;
+    }
     const chunkSize = 40;
     const chunks = [];
-    for (let i = 0; i < groupedEn.length; i += chunkSize) {
-      chunks.push({ offset: i, lines: groupedEn.slice(i, i + chunkSize).map((g) => g[2]) });
+    for (let i = 0; i < deeplSlice.length; i += chunkSize) {
+      chunks.push({ offset: i, lines: deeplSlice.slice(i, i + chunkSize).map((g) => g[2]) });
     }
     let deeplWorked = false;
     for (let w = 0; w < chunks.length; w += 4) {

@@ -99,7 +99,40 @@ async function readSingleWordCache(env, wordLower) {
     return null;
 }
 
-async function persistSingleWordCache(env, wordLower, payload) {
+function sanitizeAiField(value, maxLen = 280) {
+    return Array.from(String(value || ''))
+        .map((ch) => {
+            const code = ch.charCodeAt(0);
+            return code < 32 || code === 127 ? ' ' : ch;
+        })
+        .join('')
+        .replace(/https?:\/\/\S+/gi, '')
+        .replace(/[<>]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, maxLen);
+}
+
+function sanitizeCachedPayload(payload, wordLower) {
+    const word = sanitizeAiField(payload?.word || wordLower, 80);
+    const meaning = sanitizeAiField(payload?.meaning, 280);
+    if (!word || !meaning) return null;
+    const pos = sanitizeAiField(payload?.pos || 'từ vựng', 32) || 'từ vựng';
+    const phonetic = sanitizeAiField(payload?.phonetic, 80);
+    const englishMeaning = sanitizeAiField(payload?.english_meaning, 280);
+    const example = sanitizeAiField(payload?.example, 320);
+    return {
+        word,
+        phonetic,
+        pos,
+        meaning,
+        english_meaning: englishMeaning,
+        example,
+    };
+}
+
+async function persistSingleWordCache(env, wordLower, rawPayload) {
+    const payload = sanitizeCachedPayload(rawPayload, wordLower);
     if (!payload?.meaning) return;
     const tasks = [];
     if (typeof caches !== 'undefined' && caches.default) {

@@ -96,7 +96,9 @@ export async function onRequestPost(context) {
       const resolved = await resolveYoutubeChannelVideos(channelUrl, limit, { cursor });
 
       // Mark which videos are already imported into studio_videos
-      const ytIds = resolved.videos.map((v) => v.youtube_video_id);
+      const ytIds = resolved.videos
+        .map((v) => String(v?.youtube_video_id || '').trim())
+        .filter((id) => /^[A-Za-z0-9_-]{11}$/.test(id));
       let existingSet = new Set();
       if (ytIds.length > 0 && supabaseUrl && supabaseAnonKey) {
         try {
