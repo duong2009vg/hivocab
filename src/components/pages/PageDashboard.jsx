@@ -860,77 +860,33 @@ export function PageDashboard() {
             </div>
           </section>
 
-          {/* Centerpiece Hero: Compact Bé Hổ top-left + FSRS-6 Card centered + Primary CTA below */}
-          <section className="min-h-[calc(100dvh-13rem)] flex flex-col justify-center py-2 mb-4">
+          {/* Centerpiece Hero: Bé Hổ peeking behind top-left + FSRS-6 Card centered + Status + CTA below */}
+          <section className="min-h-[calc(100dvh-11.5rem)] flex flex-col justify-center py-2 mb-4">
             <div className="w-full">
-              {/* Compact Mascot & Status Strip perched above top-left of FSRS-6 card */}
-              <div className="flex items-end gap-2.5 pl-2 pr-1 -mb-1.5 relative z-10 select-none">
+              {/* Mascot peeking up from behind the top-left edge of the FSRS-6 card */}
+              <div className="flex items-end pl-3 -mb-[44px] relative z-0 select-none pointer-events-none">
                 <button
                   type="button"
                   onClick={handleMascotClick}
                   title="Chạm vào bé hổ để tương tác!"
                   aria-label={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
-                  className="shrink-0 cursor-pointer focus:outline-none group"
+                  className="shrink-0 cursor-pointer pointer-events-auto focus:outline-none group"
                 >
                   <img
                     key={`mobile-mascot-${isAngry ? 'angry' : 'waving'}-${mascotPlaying ? `anim-${mascotPlayKey}` : 'static'}`}
                     src={mascotSrc}
-                    width={76}
-                    height={76}
+                    width={132}
+                    height={132}
                     fetchPriority="high"
                     decoding="async"
-                    className="w-[76px] h-[76px] object-contain select-none transition-transform duration-300 group-hover:scale-105 group-active:scale-95 filter drop-shadow-[0_2px_4px_rgba(61,53,46,0.14)]"
+                    className="w-[132px] h-[132px] object-contain select-none transition-transform duration-300 group-hover:scale-105 group-active:scale-95 filter drop-shadow-[0_3px_5px_rgba(61,53,46,0.16)]"
                     alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
                   />
                 </button>
-                <div className="flex-1 min-w-0 pb-3.5 text-left">
-                  <h2 className="text-[18px] font-extrabold text-[#382E2B] tracking-tight leading-snug">
-                    {mascotInteracted
-                      ? isAngry
-                        ? 'Bé Hổ đang giận dỗi đó!'
-                        : 'Bé Hổ chào bạn nha!'
-                      : heroState === 'countdown'
-                      ? 'Đã ôn xong hôm nay!'
-                      : heroState === 'empty'
-                      ? 'Bắt đầu hành trình mới!'
-                      : isAngry
-                      ? 'Mau ôn tập thôi bạn ơi!'
-                      : 'Đến giờ ôn tập rồi!'}
-                  </h2>
-                  {(mascotInteracted ||
-                    heroState === 'countdown' ||
-                    heroState === 'empty' ||
-                    (!isAngry && heroState === 'ready')) && (
-                    <p className="text-xs text-[#6A5A50] font-semibold leading-snug mt-0.5 line-clamp-2">
-                      {mascotInteracted ? (
-                        isAngry ? (
-                          <>
-                            Mau củng cố <strong className="text-[#DE5D53] font-extrabold">{wordsDueCount} từ</strong> để bé hết giận nhé!
-                          </>
-                        ) : (
-                          <>Chúc bạn một ngày học từ vựng thật vui nha!</>
-                        )
-                      ) : heroState === 'countdown' ? (
-                        <>
-                          Lần ôn tiếp theo:{' '}
-                          <strong className="text-[#F0783C] font-extrabold">
-                            {countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}
-                          </strong>
-                        </>
-                      ) : heroState === 'empty' ? (
-                        <>Mở <strong>Kho Chủ Đề</strong> để lưu từ đầu tiên hoặc luyện <strong>Shadowing</strong>!</>
-                      ) : (
-                        <>
-                          Bạn có <strong className="text-[#F0783C] font-extrabold">{wordsDueCount} từ vựng</strong> đang chờ củng cố
-                        </>
-                      )}
-                    </p>
-                  )}
-                </div>
               </div>
 
               {/* SRS Analytics Card — Centered Hero */}
-              <CrayonCard className="relative overflow-hidden">
+              <CrayonCard className="relative z-10 overflow-hidden">
                 <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#E3D7C5]">
                   <div className="flex items-center space-x-1">
                     <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" aria-hidden="true" />
@@ -1008,8 +964,54 @@ export function PageDashboard() {
                 </div>
               </CrayonCard>
 
-              {/* Review Action CTA directly below FSRS-6 Card */}
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+              {/* Status Headline between FSRS-6 Card and CTA */}
+              <div className="mt-3.5 text-center max-w-xs mx-auto space-y-0.5 select-none">
+                <h2 className="text-[20px] font-extrabold text-[#382E2B] tracking-tight leading-snug">
+                  {mascotInteracted
+                    ? isAngry
+                      ? 'Bé Hổ đang giận dỗi đó!'
+                      : 'Bé Hổ chào bạn nha!'
+                    : heroState === 'countdown'
+                    ? 'Đã ôn xong hôm nay!'
+                    : heroState === 'empty'
+                    ? 'Bắt đầu hành trình mới!'
+                    : isAngry
+                    ? 'Mau ôn tập thôi bạn ơi!'
+                    : 'Đến giờ ôn tập rồi bạn ơi!'}
+                </h2>
+                {(mascotInteracted ||
+                  heroState === 'countdown' ||
+                  heroState === 'empty' ||
+                  (!isAngry && heroState === 'ready')) && (
+                  <p className="text-xs text-[#6A5A50] font-semibold leading-relaxed">
+                    {mascotInteracted ? (
+                      isAngry ? (
+                        <>
+                          Mau củng cố <strong className="text-[#DE5D53] font-extrabold">{wordsDueCount} từ</strong> để bé hết giận nhé!
+                        </>
+                      ) : (
+                        <>Chúc bạn một ngày học từ vựng thật vui và hiệu quả nhé!</>
+                      )
+                    ) : heroState === 'countdown' ? (
+                      <>
+                        Lần ôn tiếp theo sau:{' '}
+                        <strong className="text-[#F0783C] font-extrabold">
+                          {countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}
+                        </strong>
+                      </>
+                    ) : heroState === 'empty' ? (
+                      <>Mở <strong>Kho Chủ Đề</strong> để lưu từ đầu tiên hoặc luyện <strong>Shadowing</strong> ngay!</>
+                    ) : (
+                      <>
+                        Bạn có <strong className="text-[#F0783C] font-extrabold">{wordsDueCount} từ vựng</strong> đang chờ được củng cố
+                      </>
+                    )}
+                  </p>
+                )}
+              </div>
+
+              {/* Review Action CTA directly below status headline */}
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
                 {heroState === 'ready' && wordsDueCount > 0 ? (
                   <CrayonButton
                     variant="primary"
