@@ -826,28 +826,14 @@ export function PageDashboard() {
                 fetchPriority="high"
                 className="w-11 h-11 object-contain select-none shrink-0"
               />
-              <span className="relative inline-flex items-end -ml-1 pb-[5px] pr-1">
-                <span className="hi-vocab-write-text font-quicksand text-[22px] font-black leading-none tracking-[-0.02em] text-[#1F1B18]">
+              <span className="relative inline-flex items-end -ml-1.5 pb-[5px] pr-1">
+                <span
+                  style={{ fontFamily: "'Playpen Sans', 'Mali', 'Quicksand', cursive" }}
+                  className="hi-vocab-write-text text-[22px] font-extrabold leading-none tracking-[-0.02em] text-[#1F1B18]"
+                >
                   vocab
                 </span>
-                {/* Temporary straight red guide line drawn with pencil, fades out once done */}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 76 4"
-                  className="pointer-events-none absolute left-0 right-1 bottom-[1px] w-[66px] h-[3px] overflow-visible"
-                >
-                  <line
-                    x1="1"
-                    y1="2"
-                    x2="75"
-                    y2="2"
-                    stroke="#DE5D53"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    className="hi-vocab-write-underline"
-                  />
-                </svg>
-                {/* Tiny animated pencil gliding across as "vocab" appears */}
+                {/* Tiny animated pen nib gliding across as "vocab" is written */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
