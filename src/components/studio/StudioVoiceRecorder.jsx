@@ -1,6 +1,6 @@
 // src/components/studio/StudioVoiceRecorder.jsx
 import React, { useState, useRef, useEffect } from 'react';
-import { Mic, Square, Trash2, Sparkles, Loader2, Server, Volume2, Zap, Crown } from 'lucide-react';
+import { Mic, Square, Trash2, Sparkles, Loader2, Server, Volume2, Zap, Crown, Lock } from 'lucide-react';
 import {
   scorePronunciation,
   getStudioApiUrl,
@@ -57,8 +57,9 @@ export function StudioVoiceRecorder({
   onScored,
   onOpenSetup,
 }) {
-  const { tier, canPrewarmStudioAi } = useAuth();
+  const { tier, isAdmin, canPrewarmStudioAi } = useAuth();
   const { openModal } = useModal();
+  const canUseDeepAi = Boolean(isAdmin || tier === 'pro' || tier === 'premium' || tier === 'lifetime');
 
   const [isRecording, setIsRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -315,6 +316,17 @@ export function StudioVoiceRecorder({
   const handleScoreModal = async (blobOverride = null, origin = 'recorder') => {
     const targetBlob = blobOverride || recordedBlob;
     if (!targetBlob || !expectedTextRef.current) return;
+    if (!canUseDeepAi) {
+      setQuotaBlocked(true);
+      setError(
+        'Chấm sâu AI chỉ dành cho tài khoản Pro (1.000 lượt/ngày) và Premium (không giới hạn). Tài khoản Free vẫn dùng Chấm miễn phí!'
+      );
+      openModal('pricingModal', {
+        defaultTier: 'pro',
+        reason: 'ai_shadowing_limit',
+      });
+      return;
+    }
     if (!getStudioApiUrl()) {
       if (onOpenSetup) onOpenSetup();
       setError('Chưa gắn URL Modal.com AI Server. Vui lòng thiết lập tại Admin → Shadowing & Dictation.');
@@ -380,8 +392,8 @@ export function StudioVoiceRecorder({
           setError(
             quotaRes.message ||
               (tier === 'pro'
-                ? 'Bạn đã dùng hết 500 lượt chấm AI hôm nay. Nâng cấp Premium để dùng không giới hạn!'
-                : 'Bạn đã dùng hết 50 lượt chấm AI hôm nay. Nâng cấp HiVocab Pro để mở khóa 500 lượt/ngày!')
+                ? 'Bạn đã dùng hết 1.000 lượt chấm sâu AI hôm nay. Nâng cấp Premium để dùng không giới hạn!'
+                : 'Chấm sâu AI chỉ dành cho tài khoản Pro (1.000 lượt/ngày) và Premium (không giới hạn).')
           );
           return;
         }
@@ -788,16 +800,32 @@ export function StudioVoiceRecorder({
               type="button"
               onClick={() => handleScoreModal(null, 'recorder')}
               disabled={scoring}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#4D6B53] hover:bg-[#3f5844] text-white text-xs sm:text-sm font-black border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-80 min-h-[42px] sm:min-h-0"
-              title="AI nghe kỹ từng âm để chỉ ra lỗi sai và hướng dẫn cách sửa miệng/lưỡi"
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-80 min-h-[42px] sm:min-h-0 ${
+                canUseDeepAi
+                  ? 'bg-[#4D6B53] hover:bg-[#3f5844] text-white'
+                  : 'bg-[#FFF3D1] hover:bg-[#FDE6A8] text-[#7C2D12]'
+              }`}
+              title={
+                canUseDeepAi
+                  ? 'AI nghe kỹ từng âm để chỉ ra lỗi sai và hướng dẫn cách sửa miệng/lưỡi'
+                  : 'Tính năng dành riêng cho HiVocab Pro (1.000 lượt/ngày) và Premium (không giới hạn)'
+              }
             >
-              {scoring ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : <Sparkles className="w-4 h-4 shrink-0" />}
+              {scoring ? (
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              ) : canUseDeepAi ? (
+                <Sparkles className="w-4 h-4 shrink-0" />
+              ) : (
+                <Lock className="w-4 h-4 shrink-0" />
+              )}
               <span className="tabular-nums">
                 {scoring
                   ? scoringCompleted
                     ? 'Hoàn tất · 100%'
                     : `AI đang chấm · ${scoringProgress}%`
-                  : 'Chấm sâu AI'}
+                  : canUseDeepAi
+                  ? 'Chấm sâu AI'
+                  : 'Chấm sâu AI (Pro)'}
               </span>
             </button>
 
@@ -824,43 +852,49 @@ export function StudioVoiceRecorder({
           </button>
         )}
 
-        {hasServer && aiQuota && (
+        {hasServer && (
           <div className="w-full sm:w-auto sm:ml-auto flex items-center justify-between sm:justify-end gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${
-                aiQuota.unlimited
-                  ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#6B21A8]/35'
-                  : (aiQuota.remaining ?? 0) <= 5
-                  ? 'bg-[#FDECE8] text-[#B53D2A] border-[#D96B43]/50'
-                  : canPrewarmStudioAi
-                  ? 'bg-[#EEF5EC] text-[#355A3B] border-[#4D6B53]/35'
-                  : 'bg-[#FAF5EB] text-[#6E5D53] border-[#3D352E]/20'
-              }`}
-              title={
-                canPrewarmStudioAi
-                  ? 'Gói Pro/Premium tự động làm ấm AI Modal ngay khi vào bài học (0 độ trễ khởi động)'
-                  : 'Gói Miễn phí kích hoạt AI khi bạn bấm Chấm sâu AI (tối đa 50 lượt/ngày)'
-              }
-            >
-              {aiQuota.unlimited ? (
-                <>
-                  <Crown className="w-3 h-3 shrink-0" />
-                  <span>AI không giới hạn · Làm ấm sẵn</span>
-                </>
-              ) : (
-                <>
-                  {canPrewarmStudioAi ? (
+            {!canUseDeepAi ? (
+              <button
+                type="button"
+                onClick={() =>
+                  openModal('pricingModal', {
+                    defaultTier: 'pro',
+                    reason: 'ai_shadowing_limit',
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border bg-[#FFF3D1] hover:bg-[#FDE6A8] text-[#7C2D12] border-[#D9822B]/50 cursor-pointer transition-colors"
+                title="Tài khoản Free dùng Chấm miễn phí. Nâng cấp Pro (1.000 lượt/ngày) hoặc Premium (không giới hạn) để mở Chấm sâu AI"
+              >
+                <Lock className="w-3 h-3 shrink-0" />
+                <span>Chấm miễn phí · Chấm sâu AI (Pro)</span>
+              </button>
+            ) : aiQuota ? (
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${
+                  aiQuota.unlimited
+                    ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#6B21A8]/35'
+                    : (aiQuota.remaining ?? 0) <= 5
+                    ? 'bg-[#FDECE8] text-[#B53D2A] border-[#D96B43]/50'
+                    : 'bg-[#EEF5EC] text-[#355A3B] border-[#4D6B53]/35'
+                }`}
+                title="Hạn mức Chấm sâu AI hôm nay (Pro: 1.000 lượt/ngày · Premium: không giới hạn)"
+              >
+                {aiQuota.unlimited ? (
+                  <>
+                    <Crown className="w-3 h-3 shrink-0" />
+                    <span>AI không giới hạn</span>
+                  </>
+                ) : (
+                  <>
                     <Zap className="w-3 h-3 shrink-0" />
-                  ) : (
-                    <Sparkles className="w-3 h-3 shrink-0" />
-                  )}
-                  <span>
-                    AI hôm nay: {aiQuota.remaining}/{aiQuota.limit} lượt
-                    {canPrewarmStudioAi ? ' · Làm ấm sẵn' : ''}
-                  </span>
-                </>
-              )}
-            </span>
+                    <span>
+                      AI hôm nay: {aiQuota.remaining}/{aiQuota.limit} lượt
+                    </span>
+                  </>
+                )}
+              </span>
+            ) : null}
           </div>
         )}
       </div>
@@ -903,7 +937,7 @@ export function StudioVoiceRecorder({
               className="shrink-0 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#3D352E] hover:bg-[#2E2823] text-white text-[11px] font-black cursor-pointer"
             >
               <Crown className="w-3.5 h-3.5 text-[#F4D06F]" />
-              <span>{tier === 'pro' ? 'Lên Premium không giới hạn' : 'Nâng cấp Pro (500 lượt/ngày)'}</span>
+              <span>{tier === 'pro' ? 'Lên Premium không giới hạn' : 'Nâng cấp Pro (1.000 lượt/ngày)'}</span>
             </button>
           )}
         </div>
@@ -918,6 +952,7 @@ export function StudioVoiceRecorder({
           onPlaySample={isCustomSampleMode ? onPlaySample : undefined}
           samplePlaying={effectiveSamplePlaying}
           onRequestDeepAi={() => handleScoreModal(null, 'card')}
+          deepAiLocked={!canUseDeepAi}
           scoringDeepAi={scoring}
           scoringProgress={scoringProgress}
           scoringCompleted={scoringCompleted}

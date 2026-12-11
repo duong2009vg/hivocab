@@ -45,8 +45,8 @@ function getVietnamDateKey() {
 function getTierDailyAiLimit(tier) {
   const t = String(tier || 'free').toLowerCase();
   if (t === 'premium' || t === 'lifetime') return null;
-  if (t === 'pro') return 500;
-  return 50;
+  if (t === 'pro') return 1000;
+  return 0;
 }
 
 function readLocalAiUsage(userKey = 'guest') {
@@ -124,12 +124,27 @@ export async function getAiShadowingQuotaStatus(tier = 'free') {
 
 /**
  * Consume 1 daily AI Shadowing turn before calling Modal OpenPronounce.
- * Free: 50/day · Pro: 500/day · Premium/Lifetime: unlimited.
+ * Free: locked (0/day, Free scoring only) · Pro: 1000/day · Premium/Lifetime: unlimited.
  */
 export async function consumeAiShadowingQuota(tier = 'free') {
   const today = getVietnamDateKey();
   const fallbackLimit = getTierDailyAiLimit(tier);
   let userKey = 'guest';
+
+  if (fallbackLimit === 0) {
+    return {
+      allowed: false,
+      code: 'AI_SHADOWING_PRO_REQUIRED',
+      tier: 'free',
+      used: 0,
+      limit: 0,
+      remaining: 0,
+      unlimited: false,
+      usageDate: today,
+      message:
+        'Chấm sâu AI chỉ dành cho tài khoản HiVocab Pro (1.000 lượt/ngày) và Premium (không giới hạn). Tài khoản Free vẫn dùng Chấm miễn phí bình thường!',
+    };
+  }
 
   try {
     const { data: { user } } = await supabase.auth.getUser();
@@ -170,8 +185,8 @@ export async function consumeAiShadowingQuota(tier = 'free') {
       usageDate: today,
       message:
         tier === 'pro'
-          ? 'Bạn đã dùng hết 500 lượt chấm AI Shadowing hôm nay (gói Pro). Nâng cấp HiVocab Premium để chấm không giới hạn!'
-          : 'Bạn đã dùng hết 50 lượt chấm AI Shadowing hôm nay (gói Miễn phí). Nâng cấp HiVocab Pro để mở khóa 500 lượt/ngày!',
+          ? 'Bạn đã dùng hết 1.000 lượt chấm sâu AI hôm nay (gói Pro). Nâng cấp HiVocab Premium để chấm không giới hạn!'
+          : 'Chấm sâu AI chỉ dành cho tài khoản HiVocab Pro (1.000 lượt/ngày) và Premium (không giới hạn).',
     };
   }
 

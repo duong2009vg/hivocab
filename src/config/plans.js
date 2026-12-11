@@ -16,7 +16,7 @@ export const TIER_LIMITS = Object.freeze({
     displayName: 'Miễn phí',
     maxSavedWords: 1000,
     maxYoutubeUploads: 5,
-    dailyAiShadowingLimit: 50,
+    dailyAiShadowingLimit: 0,
     prewarmStudioAi: false,
   },
   pro: {
@@ -25,7 +25,7 @@ export const TIER_LIMITS = Object.freeze({
     displayName: 'HiVocab Pro',
     maxSavedWords: null, // Unlimited
     maxYoutubeUploads: 5,
-    dailyAiShadowingLimit: 500,
+    dailyAiShadowingLimit: 1000,
     prewarmStudioAi: true,
   },
   premium: {
