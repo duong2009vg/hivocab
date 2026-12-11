@@ -43,6 +43,133 @@ import {
   CrayonInput,
 } from '../ui/crayon/index.jsx';
 
+const mascotBlobCache = new Map();
+const mascotBlobPromises = new Map();
+
+function preloadMascotAsset(url) {
+  if (typeof window === 'undefined' || !url) return Promise.resolve(null);
+  if (mascotBlobCache.has(url)) return Promise.resolve(mascotBlobCache.get(url));
+  if (mascotBlobPromises.has(url)) return mascotBlobPromises.get(url);
+
+  const promise = fetch(url, { cache: 'force-cache' })
+    .then((res) => (res.ok ? res.blob() : null))
+    .then((blob) => {
+      if (blob) mascotBlobCache.set(url, blob);
+      mascotBlobPromises.delete(url);
+      return blob;
+    })
+    .catch(() => {
+      mascotBlobPromises.delete(url);
+      return null;
+    });
+
+  mascotBlobPromises.set(url, promise);
+  return promise;
+}
+
+/**
+ * Double-buffered mascot renderer: keeps the lightweight static WebP permanently
+ * mounted & painted underneath while an in-memory animated Blob layer plays cleanly
+ * on top only once decoded, eliminating key-remount / network-fetch flashes.
+ */
+function MascotSprite({
+  isAngry,
+  mascotPlaying,
+  mascotPlayKey,
+  width,
+  height,
+  className = '',
+  alt,
+}) {
+  const staticSrc = isAngry ? '/mascot/mascot_angry_static.webp' : '/mascot/mascot_waving_static.webp';
+  const animPath = isAngry ? '/mascot/mascot_angry.webp' : '/mascot/mascot_waving.webp';
+
+  const [animState, setAnimState] = useState({ src: null, decoded: false });
+  const activeUrlRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (activeUrlRef.current) {
+        URL.revokeObjectURL(activeUrlRef.current);
+        activeUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const revokeDelayed = (url) => {
+      if (!url) return;
+      setTimeout(() => URL.revokeObjectURL(url), 250);
+    };
+
+    if (!mascotPlaying) {
+      const oldUrl = activeUrlRef.current;
+      activeUrlRef.current = null;
+      setAnimState({ src: null, decoded: false });
+      revokeDelayed(oldUrl);
+      return undefined;
+    }
+
+    const cachedBlob = mascotBlobCache.get(animPath);
+    if (cachedBlob) {
+      const nextUrl = URL.createObjectURL(cachedBlob);
+      const oldUrl = activeUrlRef.current;
+      activeUrlRef.current = nextUrl;
+      setAnimState({ src: nextUrl, decoded: false });
+      revokeDelayed(oldUrl);
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    preloadMascotAsset(animPath).then((blob) => {
+      if (cancelled || !blob) return;
+      const nextUrl = URL.createObjectURL(blob);
+      const oldUrl = activeUrlRef.current;
+      activeUrlRef.current = nextUrl;
+      setAnimState({ src: nextUrl, decoded: false });
+      revokeDelayed(oldUrl);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [animPath, mascotPlaying, mascotPlayKey]);
+
+  return (
+    <span className={`relative inline-block ${className}`.trim()}>
+      <img
+        src={staticSrc}
+        width={width}
+        height={height}
+        fetchPriority="high"
+        decoding="sync"
+        draggable={false}
+        className="w-full h-full object-contain select-none pointer-events-none"
+        alt={alt}
+      />
+      {animState.src && (
+        <img
+          key={animState.src}
+          src={animState.src}
+          width={width}
+          height={height}
+          decoding="sync"
+          draggable={false}
+          onLoad={() =>
+            setAnimState((prev) => (prev.src === animState.src ? { ...prev, decoded: true } : prev))
+          }
+          className={`absolute inset-0 w-full h-full object-contain select-none pointer-events-none ${
+            animState.decoded ? 'opacity-100' : 'opacity-0'
+          }`}
+          alt=""
+          aria-hidden="true"
+        />
+      )}
+    </span>
+  );
+}
+
 const LEVEL_BAR_FILLS = {
   0: 'bg-[#8fa4b8]',
   1: 'bg-[#ea7349]',
@@ -766,10 +893,17 @@ export function PageDashboard() {
   const [mascotInteracted, setMascotInteracted] = useState(false);
 
   useEffect(() => {
-    const img1 = new Image();
-    img1.src = '/mascot/mascot_waving_static.webp';
-    const img2 = new Image();
-    img2.src = '/mascot/mascot_angry_static.webp';
+    const assets = [
+      '/mascot/mascot_waving_static.webp',
+      '/mascot/mascot_angry_static.webp',
+      '/mascot/mascot_waving.webp',
+      '/mascot/mascot_angry.webp',
+    ];
+    assets.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+      preloadMascotAsset(src);
+    });
   }, []);
 
   useEffect(() => {
@@ -793,10 +927,6 @@ export function PageDashboard() {
     setMascotPlaying(true);
     setMascotPlayKey((k) => k + 1);
   }, []);
-
-  const baseAnim = isAngry ? '/mascot/mascot_angry.webp' : '/mascot/mascot_waving.webp';
-  const baseStatic = isAngry ? '/mascot/mascot_angry_static.webp' : '/mascot/mascot_waving_static.webp';
-  const mascotSrc = mascotPlaying ? `${baseAnim}?k=${mascotPlayKey}` : baseStatic;
 
   // Chuẩn từ vựng cốt lõi theo Band IELTS
   const currentBand = ieltsGoal?.overall || '7.0';
@@ -872,14 +1002,13 @@ export function PageDashboard() {
                   aria-label={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
                   className="shrink-0 cursor-pointer pointer-events-auto focus:outline-none group"
                 >
-                  <img
-                    key={`mobile-mascot-${isAngry ? 'angry' : 'waving'}-${mascotPlaying ? `anim-${mascotPlayKey}` : 'static'}`}
-                    src={mascotSrc}
+                  <MascotSprite
+                    isAngry={isAngry}
+                    mascotPlaying={mascotPlaying}
+                    mascotPlayKey={mascotPlayKey}
                     width={132}
                     height={132}
-                    fetchPriority="high"
-                    decoding="async"
-                    className="w-[132px] h-[132px] object-contain select-none transition-transform duration-300 group-hover:scale-105 group-active:scale-95 filter drop-shadow-[0_3px_5px_rgba(61,53,46,0.16)]"
+                    className="w-[132px] h-[132px] select-none transition-transform duration-300 group-hover:scale-105 group-active:scale-95 filter drop-shadow-[0_3px_5px_rgba(61,53,46,0.16)]"
                     alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
                   />
                 </button>
@@ -1297,14 +1426,13 @@ export function PageDashboard() {
                       title="Bấm vào bé hổ để tương tác!"
                     >
                       <div className="absolute inset-0 bg-amber-100/50 rounded-full filter blur-xl transform -rotate-6 transition-all group-hover:scale-110"></div>
-                      <img
-                        key={`desktop-mascot-${isAngry ? 'angry' : 'waving'}-${mascotPlaying ? `anim-${mascotPlayKey}` : 'static'}`}
-                        src={mascotSrc}
+                      <MascotSprite
+                        isAngry={isAngry}
+                        mascotPlaying={mascotPlaying}
+                        mascotPlayKey={mascotPlayKey}
                         width={208}
                         height={208}
-                        fetchPriority="high"
-                        decoding="async"
-                        className="w-full h-full object-contain relative z-1 drop-shadow-sm transition-transform group-hover:scale-105 active:scale-95 duration-300"
+                        className="w-full h-full relative z-1 drop-shadow-sm transition-transform group-hover:scale-105 active:scale-95 duration-300"
                         alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
                       />
                     </div>

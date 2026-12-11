@@ -1,8 +1,8 @@
 // src/components/topics/EditorialTopicCard.jsx
 // Multi-color Editorial Study Poster Card System inspired by "Tổng Ôn" & "Tăng Tốc" layouts:
-//  - 8 rich editorial colorways (deep backdrop + contrasting organic waves & blobs)
-//  - 2 alternating layout architectures (Wave & Target vs. Overlapping Orbs & Arc)
-//  - 8 distinct flat-vector study illustrations (zero repetition across consecutive cards)
+//  - 14 rich editorial colorways (deep backdrop + contrasting organic waves & blobs)
+//  - 6 alternating poster background architectures (Wave & Target, Orbs & Arc, Diagonal Matrix, Vaulted Arch, Sash Ribbon, Horizon Hills)
+//  - 16 distinct flat-vector editorial illustrations (zero repetition across consecutive cards)
 //  - Top-left displays the exact folder name; bottom shows high-contrast Topic Title + Word Count
 import React from 'react';
 import { Crown, Pencil, Trash2 } from 'lucide-react';
@@ -96,6 +96,72 @@ const EDITORIAL_PALETTES = [
     accentInk: '#183D5D',
     subAccent: '#99F6E4',
   },
+  {
+    id: 'burgundy-lemon',
+    bg: '#591D33',
+    panel: '#3D1121',
+    wave: '#FDE047',
+    blob: '#802D4B',
+    arc: '#F472B6',
+    accent: '#FEF08A',
+    accentInk: '#591D33',
+    subAccent: '#FBCFE8',
+  },
+  {
+    id: 'teal-marigold',
+    bg: '#134E4A',
+    panel: '#0B3330',
+    wave: '#FBBF24',
+    blob: '#1F736D',
+    arc: '#FB7185',
+    accent: '#FDE68A',
+    accentInk: '#134E4A',
+    subAccent: '#A7F3D0',
+  },
+  {
+    id: 'royal-violet',
+    bg: '#2E1F5E',
+    panel: '#1D1240',
+    wave: '#FB923C',
+    blob: '#4C3694',
+    arc: '#38BDF8',
+    accent: '#FDE068',
+    accentInk: '#2E1F5E',
+    subAccent: '#C4B5FD',
+  },
+  {
+    id: 'denim-mint',
+    bg: '#1F3A60',
+    panel: '#132642',
+    wave: '#34D399',
+    blob: '#33598F',
+    arc: '#F59E0B',
+    accent: '#A7F3D0',
+    accentInk: '#1F3A60',
+    subAccent: '#BAE6FD',
+  },
+  {
+    id: 'espresso-coral',
+    bg: '#42261E',
+    panel: '#2B1812',
+    wave: '#FB7185',
+    blob: '#693E32',
+    arc: '#FBBF24',
+    accent: '#FDE68A',
+    accentInk: '#42261E',
+    subAccent: '#FECDD3',
+  },
+  {
+    id: 'midnight-lime',
+    bg: '#192A38',
+    panel: '#0F1B24',
+    wave: '#A3E635',
+    blob: '#2C4961',
+    arc: '#F472B6',
+    accent: '#D9F99D',
+    accentInk: '#192A38',
+    subAccent: '#7DD3FC',
+  },
 ];
 
 const SCENE_KEYS = [
@@ -107,6 +173,14 @@ const SCENE_KEYS = [
   'headphones-wave',
   'telescope-stars',
   'notebook-mug',
+  'fountain-quill',
+  'chess-knight',
+  'megaphone-badge',
+  'globe-flight',
+  'briefcase-chart',
+  'key-scroll',
+  'microscope-dna',
+  'crown-cards',
 ];
 
 function hashSeed(str) {
@@ -345,12 +419,230 @@ function EditorialStudyScene({ scene, pal }) {
           </g>
         </g>
       )}
+
+      {scene === 'fountain-quill' && (
+        <g>
+          {/* Parchment scroll ribbon */}
+          <rect x="34" y="56" width="102" height="30" rx="8" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.4" />
+          <line x1="48" y1="67" x2="118" y2="67" stroke={pal.bg} strokeWidth="2.8" strokeLinecap="round" opacity="0.6" />
+          <line x1="48" y1="76" x2="104" y2="76" stroke="#94A3B8" strokeWidth="2.6" strokeLinecap="round" />
+          {/* Golden fountain pen angled */}
+          <g transform="translate(128, 44) rotate(32)" className="topic-float-slow">
+            <rect x="-8" y="-34" width="16" height="44" rx="4" fill={pal.arc} stroke="#231F20" strokeWidth="2.4" />
+            <polygon points="-8,10 8,10 0,30" fill={pal.accent} stroke="#231F20" strokeWidth="2.4" strokeLinejoin="round" />
+            <line x1="0" y1="16" x2="0" y2="30" stroke="#231F20" strokeWidth="2" />
+            <circle cx="0" cy="18" r="2.2" fill="#231F20" />
+          </g>
+          {/* Inkwell pot */}
+          <rect x="40" y="24" width="32" height="28" rx="6" fill={pal.subAccent} stroke="#231F20" strokeWidth="2.2" />
+          <rect x="46" y="16" width="20" height="8" rx="3" fill={pal.accent} stroke="#231F20" strokeWidth="2" />
+        </g>
+      )}
+
+      {scene === 'chess-knight' && (
+        <g>
+          {/* Strategy grid base */}
+          <rect x="42" y="72" width="116" height="22" rx="6" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.2" />
+          <rect x="52" y="76" width="22" height="14" rx="2" fill={pal.arc} />
+          <rect x="89" y="76" width="22" height="14" rx="2" fill={pal.bg} opacity="0.8" />
+          <rect x="126" y="76" width="22" height="14" rx="2" fill={pal.arc} />
+          {/* Editorial Knight Silhouette */}
+          <g className="topic-float-slow">
+            <path
+              d="M78 72 L84 48 L66 44 C62 36 69 24 84 18 L92 12 L96 20 C114 22 126 36 122 56 L124 72 Z"
+              fill={pal.accent}
+              stroke="#231F20"
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+            />
+            <circle cx="88" cy="30" r="3" fill="#231F20" />
+            <circle cx="136" cy="30" r="14" fill={pal.subAccent} stroke="#231F20" strokeWidth="2.2" />
+            <polygon points="129,34 132,23 136,28 140,23 143,34" fill={pal.accent} stroke="#231F20" strokeWidth="1.6" strokeLinejoin="round" />
+          </g>
+        </g>
+      )}
+
+      {scene === 'megaphone-badge' && (
+        <g>
+          {/* Sound arc pulses */}
+          <path d="M148 34 Q166 50 148 66" fill="none" stroke={pal.accent} strokeWidth="4" strokeLinecap="round" />
+          <path d="M162 24 Q186 50 162 76" fill="none" stroke={pal.subAccent} strokeWidth="3.5" strokeLinecap="round" opacity="0.85" />
+          {/* Pop editorial megaphone */}
+          <g transform="translate(88, 54) rotate(-14)" className="topic-float-slow">
+            <rect x="-12" y="8" width="12" height="26" rx="4" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.4" />
+            <polygon points="-32,-12 36,-32 36,28 -32,8" fill={pal.accent} stroke="#231F20" strokeWidth="2.6" strokeLinejoin="round" />
+            <ellipse cx="36" cy="-2" rx="8" ry="30" fill={pal.arc} stroke="#231F20" strokeWidth="2.4" />
+            <rect x="-42" y="-10" width="14" height="16" rx="5" fill={pal.subAccent} stroke="#231F20" strokeWidth="2.2" />
+          </g>
+        </g>
+      )}
+
+      {scene === 'globe-flight' && (
+        <g>
+          {/* Dashed flight orbit */}
+          <ellipse cx="102" cy="54" rx="64" ry="20" transform="rotate(-18 102 54)" fill="none" stroke="#FFFDF5" strokeWidth="3" strokeDasharray="6 6" opacity="0.8" />
+          {/* Tilted globe */}
+          <circle cx="98" cy="56" r="32" fill="#60A5FA" stroke="#231F20" strokeWidth="2.6" />
+          <path d="M74 44 C84 36 96 42 90 54 C85 61 72 58 74 44 Z" fill="#86EFAC" stroke="#231F20" strokeWidth="2" />
+          <path d="M106 34 C118 36 125 50 116 62 C108 66 100 54 106 34 Z" fill="#86EFAC" stroke="#231F20" strokeWidth="2" />
+          {/* Paper plane on orbit */}
+          <g transform="translate(154, 28) rotate(-12)" className="topic-float-slow">
+            <polygon points="-16,2 18,-10 4,14 -4,4" fill={pal.accent} stroke="#231F20" strokeWidth="2.2" strokeLinejoin="round" />
+          </g>
+        </g>
+      )}
+
+      {scene === 'briefcase-chart' && (
+        <g>
+          {/* Rising analytics card behind */}
+          <g transform="rotate(8 134 42)" className="topic-float-slow">
+            <rect x="98" y="16" width="68" height="48" rx="8" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.4" />
+            <rect x="110" y="40" width="10" height="16" rx="2" fill={pal.subAccent} />
+            <rect x="126" y="32" width="10" height="24" rx="2" fill={pal.arc} />
+            <rect x="142" y="24" width="10" height="32" rx="2" fill={pal.bg} />
+          </g>
+          {/* Bold Briefcase */}
+          <path d="M64 38 V31 C64 28 66 26 70 26 H98 C102 26 104 28 104 31 V38" fill="none" stroke="#FFFDF5" strokeWidth="4" strokeLinecap="round" />
+          <rect x="38" y="38" width="92" height="54" rx="12" fill={pal.accent} stroke="#231F20" strokeWidth="2.6" />
+          <path d="M38 54 Q84 68 130 54 V40 C130 39 128 38 125 38 H43 C40 38 38 39 38 40 Z" fill={pal.arc} stroke="#231F20" strokeWidth="2.2" />
+          <rect x="76" y="57" width="16" height="10" rx="3" fill="#FFFDF5" stroke="#231F20" strokeWidth="2" />
+        </g>
+      )}
+
+      {scene === 'key-scroll' && (
+        <g>
+          {/* Tied mastery scroll */}
+          <rect x="34" y="24" width="54" height="68" rx="8" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.5" />
+          <line x1="46" y1="40" x2="76" y2="40" stroke={pal.bg} strokeWidth="3.2" strokeLinecap="round" />
+          <line x1="46" y1="53" x2="74" y2="53" stroke="#94A3B8" strokeWidth="3" strokeLinecap="round" />
+          <line x1="46" y1="66" x2="68" y2="66" stroke="#94A3B8" strokeWidth="3" strokeLinecap="round" />
+          <rect x="30" y="54" width="62" height="10" rx="4" fill={pal.arc} stroke="#231F20" strokeWidth="2" />
+          {/* Golden skeleton key */}
+          <g transform="translate(132, 54) rotate(-25)" className="topic-float-slow">
+            <circle cx="0" cy="-22" r="16" fill={pal.accent} stroke="#231F20" strokeWidth="2.6" />
+            <circle cx="0" cy="-22" r="6" fill={pal.bg} stroke="#231F20" strokeWidth="2" />
+            <rect x="-5" y="-6" width="10" height="42" rx="4" fill={pal.accent} stroke="#231F20" strokeWidth="2.4" />
+            <rect x="5" y="18" width="12" height="7" rx="2" fill={pal.accent} stroke="#231F20" strokeWidth="2" />
+            <rect x="5" y="28" width="9" height="6" rx="2" fill={pal.accent} stroke="#231F20" strokeWidth="2" />
+          </g>
+        </g>
+      )}
+
+      {scene === 'microscope-dna' && (
+        <g>
+          {/* Floating bubble flask */}
+          <g className="topic-float-slow">
+            <rect x="132" y="24" width="14" height="16" rx="3" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.2" />
+            <path d="M132 38 L118 68 C116 74 120 80 127 80 H151 C158 80 162 74 160 68 L146 38 Z" fill={pal.subAccent} stroke="#231F20" strokeWidth="2.4" strokeLinejoin="round" />
+            <circle cx="139" cy="66" r="4" fill="#FFFDF5" opacity="0.85" />
+          </g>
+          {/* Retro microscope */}
+          <path d="M46 84 H98" stroke="#FFFDF5" strokeWidth="6" strokeLinecap="round" />
+          <path d="M84 82 C102 68 102 44 82 34" fill="none" stroke={pal.accent} strokeWidth="7" strokeLinecap="round" />
+          <g transform="translate(66, 36) rotate(-28)">
+            <rect x="-9" y="-22" width="18" height="44" rx="5" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.4" />
+            <rect x="-11" y="-26" width="22" height="9" rx="3" fill={pal.arc} stroke="#231F20" strokeWidth="2" />
+          </g>
+          <rect x="44" y="64" width="38" height="6" rx="3" fill={pal.accent} stroke="#231F20" strokeWidth="2" />
+        </g>
+      )}
+
+      {scene === 'crown-cards' && (
+        <g>
+          {/* Fanned vocabulary cards */}
+          <rect x="42" y="42" width="52" height="46" rx="8" transform="rotate(-14 68 65)" fill={pal.subAccent} stroke="#231F20" strokeWidth="2.2" />
+          <rect x="106" y="42" width="52" height="46" rx="8" transform="rotate(14 132 65)" fill={pal.arc} stroke="#231F20" strokeWidth="2.2" />
+          <rect x="74" y="38" width="52" height="48" rx="8" fill="#FFFDF5" stroke="#231F20" strokeWidth="2.4" />
+          <line x1="85" y1="54" x2="115" y2="54" stroke={pal.bg} strokeWidth="3.2" strokeLinecap="round" />
+          <line x1="85" y1="66" x2="109" y2="66" stroke="#94A3B8" strokeWidth="3" strokeLinecap="round" />
+          {/* Royal crown floating on top */}
+          <g className="topic-float-slow">
+            <polygon
+              points="70,34 76,12 90,24 100,8 110,24 124,12 130,34"
+              fill={pal.accent}
+              stroke="#231F20"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            <circle cx="100" cy="7" r="3.5" fill={pal.arc} stroke="#231F20" strokeWidth="1.6" />
+          </g>
+        </g>
+      )}
     </svg>
   );
 }
 
+function EditorialBackdropShapes({ layoutVariant, pal }) {
+  switch (layoutVariant) {
+    case 0:
+      // Architecture A (Tổng Ôn DNA): Sweeping Golden Wave + Concentric Target Circles
+      return (
+        <>
+          <path d="M124 166 Q174 150 220 124 V280 H104 Q142 224 124 166 Z" fill={pal.wave} />
+          <circle cx="96" cy="236" r="34" fill={pal.arc} opacity="0.92" />
+          <circle cx="96" cy="230" r="21" fill={pal.subAccent} />
+          <circle cx="96" cy="225" r="11" fill={pal.accent} />
+        </>
+      );
+    case 1:
+      // Architecture B (Tăng Tốc DNA): Overlapping Soft Orb + Contrasting Bold Arc + Warm Corner
+      return (
+        <>
+          <circle cx="52" cy="126" r="82" fill={pal.blob} opacity="0.78" />
+          <path d="M116 74 Q170 94 220 52 V164 Q164 182 116 146 Z" fill={pal.arc} opacity="0.92" />
+          <path d="M-10 212 Q54 186 88 280 H-10 Z" fill={pal.wave} opacity="0.9" />
+        </>
+      );
+    case 2:
+      // Architecture C: Bold Diagonal Geometric Slice + Subtle Matrix Dots
+      return (
+        <>
+          <polygon points="0,175 220,92 220,280 0,280" fill={pal.blob} opacity="0.82" />
+          <polygon points="118,280 220,176 220,280" fill={pal.wave} opacity="0.92" />
+          <circle cx="34" cy="78" r="4" fill={pal.accent} opacity="0.55" />
+          <circle cx="52" cy="78" r="4" fill={pal.accent} opacity="0.55" />
+          <circle cx="34" cy="96" r="4" fill={pal.accent} opacity="0.55" />
+          <circle cx="52" cy="96" r="4" fill={pal.accent} opacity="0.55" />
+          <circle cx="176" cy="146" r="22" fill={pal.arc} opacity="0.78" />
+        </>
+      );
+    case 3:
+      // Architecture D: Vaulted Museum Arch Portal + Sunburst Rays
+      return (
+        <>
+          <path d="M36 280 V126 A74 74 0 0 1 184 126 V280 Z" fill={pal.blob} opacity="0.72" />
+          <path d="M56 280 V132 A54 54 0 0 1 164 132 V280 Z" fill={pal.panel} opacity="0.55" />
+          <path d="M-10 -10 L76 48 L22 -10 Z" fill={pal.wave} opacity="0.5" />
+          <circle cx="186" cy="210" r="38" fill={pal.arc} opacity="0.86" />
+        </>
+      );
+    case 4:
+      // Architecture E: Angled Editorial Sash Ribbon + Corner Ring
+      return (
+        <>
+          <polygon points="-20,168 240,68 240,126 -20,226" fill={pal.arc} opacity="0.88" />
+          <circle cx="188" cy="242" r="48" fill="none" stroke={pal.wave} strokeWidth="16" opacity="0.88" />
+          <circle cx="28" cy="74" r="26" fill={pal.blob} opacity="0.8" />
+        </>
+      );
+    case 5:
+    default:
+      // Architecture F: Layered Curved Horizon Hills + Constellation Orbit
+      return (
+        <>
+          <circle cx="110" cy="128" r="68" fill={pal.blob} opacity="0.65" />
+          <path d="M0 198 Q78 148 164 188 Q194 202 220 184 V280 H0 Z" fill={pal.wave} opacity="0.92" />
+          <path d="M0 226 Q98 190 220 228 V280 H0 Z" fill={pal.arc} opacity="0.88" />
+          <line x1="158" y1="54" x2="188" y2="72" stroke={pal.subAccent} strokeWidth="1.5" strokeDasharray="3 3" opacity="0.65" />
+          <circle cx="158" cy="54" r="3.5" fill={pal.accent} opacity="0.8" />
+          <circle cx="188" cy="72" r="2.8" fill={pal.subAccent} opacity="0.8" />
+        </>
+      );
+  }
+}
+
 // ============================================================================
-// MAIN COMPONENT: EditorialTopicCard (2 Layouts × 8 Palettes × 8 Scenes)
+// MAIN COMPONENT: EditorialTopicCard (6 Layouts × 14 Palettes × 16 Scenes)
 // ============================================================================
 export function EditorialTopicCard({
   book,
@@ -363,11 +655,16 @@ export function EditorialTopicCard({
 }) {
   const idx = Number.isFinite(index) ? index : 0;
   const folderOffset = hashSeed(shelf?.id || shelf?.code || 'hivocab');
+  const titleOffset = hashSeed(book?.id || book?.title || idx);
 
-  // Coprime stepping ensures zero repetition across consecutive cards
-  const pal = EDITORIAL_PALETTES[((folderOffset % EDITORIAL_PALETTES.length) + idx) % EDITORIAL_PALETTES.length];
-  const scene = SCENE_KEYS[(folderOffset + idx * 3) % SCENE_KEYS.length];
-  const layoutVariant = (folderOffset + idx) % 2; // 0: Wave & Target (Tổng Ôn) | 1: Orbs & Arc (Tăng Tốc)
+  // Coprime stepping ensures zero repetition across consecutive cards and rich cross-folder diversity
+  const pal =
+    EDITORIAL_PALETTES[
+      ((folderOffset % EDITORIAL_PALETTES.length) + idx * 3 + (titleOffset % 2)) %
+        EDITORIAL_PALETTES.length
+    ];
+  const scene = SCENE_KEYS[(folderOffset + idx * 5 + (titleOffset % 3)) % SCENE_KEYS.length];
+  const layoutVariant = (folderOffset + idx + (titleOffset % 6)) % 6;
 
   const folderLabel = String(shelf?.code || book.category || 'VOCAB').trim();
   const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
@@ -388,29 +685,14 @@ export function EditorialTopicCard({
       style={{ backgroundColor: pal.bg }}
       className="group topic-card-sheen relative aspect-[3/4] sm:aspect-[4/5] w-full rounded-[22px] sm:rounded-[26px] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-1 hover:shadow-[0_7px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_2px_0px_#3D352E] transition-all duration-200 overflow-hidden cursor-pointer select-none flex flex-col justify-between p-3 sm:p-4 text-left"
     >
-      {/* Background Editorial Shapes (2 Alternating Poster Architectures) */}
+      {/* Background Editorial Shapes (6 Alternating Poster Architectures) */}
       <svg
         aria-hidden="true"
         viewBox="0 0 220 280"
         preserveAspectRatio="none"
         className="pointer-events-none absolute inset-0 w-full h-full"
       >
-        {layoutVariant === 0 ? (
-          <>
-            {/* Architecture A (Tổng Ôn DNA): Sweeping Golden Wave + Concentric Target Circles */}
-            <path d="M124 166 Q174 150 220 124 V280 H104 Q142 224 124 166 Z" fill={pal.wave} />
-            <circle cx="96" cy="236" r="34" fill={pal.arc} opacity="0.92" />
-            <circle cx="96" cy="230" r="21" fill={pal.subAccent} />
-            <circle cx="96" cy="225" r="11" fill={pal.accent} />
-          </>
-        ) : (
-          <>
-            {/* Architecture B (Tăng Tốc DNA): Overlapping Soft Orb + Contrasting Bold Arc + Warm Corner */}
-            <circle cx="52" cy="126" r="82" fill={pal.blob} opacity="0.78" />
-            <path d="M116 74 Q170 94 220 52 V164 Q164 182 116 146 Z" fill={pal.arc} opacity="0.92" />
-            <path d="M-10 212 Q54 186 88 280 H-10 Z" fill={pal.wave} opacity="0.9" />
-          </>
-        )}
+        <EditorialBackdropShapes layoutVariant={layoutVariant} pal={pal} />
       </svg>
 
       {/* Top Row: Folder Name (unified bar + label across all cards) + PRO / Custom Actions */}
