@@ -18,7 +18,6 @@ import {
   ChevronDown,
   ChevronUp,
   ArrowLeft,
-  Info,
   AlertTriangle,
   LogIn,
 } from 'lucide-react';
@@ -42,7 +41,6 @@ import {
   removeShadowingWatchProgress,
   stopStudioAudio,
   translateShadowingTexts,
-  prewarmStudioBackend,
 } from '../../services/studioService.js';
 import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../providers/AuthProvider.jsx';
@@ -51,7 +49,9 @@ import { awardActivityXp } from '../../services/xpService.js';
 import { XP_SOURCES, calculateStudioScoreXp, getVietnamDateKey } from '../../utils/xpConfig.js';
 import StudioVoiceRecorder from './StudioVoiceRecorder.jsx';
 import ChannelVideoRow from './ChannelVideoRow.jsx';
+import ChannelFilterStrip from './ChannelFilterStrip.jsx';
 import ShadowingHeroBillboard from './ShadowingHeroBillboard.jsx';
+import { YoutubeImportProgress } from './DeepAiScoringProgress.jsx';
 
 function getClipProgressInfo(clip, progress) {
   if (!clip) {
@@ -219,13 +219,6 @@ export function ShadowingTab({
     [allClips, selectedClipId]
   );
 
-  // Pro & Premium: pre-warm Modal container immediately when opening a Shadowing lesson
-  useEffect(() => {
-    if (selectedClip?.id && canPrewarmStudioAi) {
-      prewarmStudioBackend({ allowed: true });
-    }
-  }, [selectedClip?.id, canPrewarmStudioAi]);
-
   useEffect(() => {
     if (typeof onVideoOpenChange === 'function') {
       onVideoOpenChange(Boolean(selectedClip));
@@ -316,7 +309,33 @@ export function ShadowingTab({
   );
   const [ytUrlInput, setYtUrlInput] = useState('');
   const [importingYt, setImportingYt] = useState(false);
+  const [importProgress, setImportProgress] = useState(0);
+  const [importCompleted, setImportCompleted] = useState(false);
   const [importError, setImportError] = useState('');
+
+  const importTimerRef = useRef(null);
+  const importSnapTimerRef = useRef(null);
+  const importRunTokenRef = useRef(0);
+  const importProgressRef = useRef(0);
+  const importStageRef = useRef('extract');
+
+  const stopImportProgressTimers = useCallback(() => {
+    if (importTimerRef.current) {
+      clearInterval(importTimerRef.current);
+      importTimerRef.current = null;
+    }
+    if (importSnapTimerRef.current) {
+      clearTimeout(importSnapTimerRef.current);
+      importSnapTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      importRunTokenRef.current += 1;
+      stopImportProgressTimers();
+    };
+  }, [stopImportProgressTimers]);
 
   useEffect(() => {
     if (showAddForm) {
@@ -718,11 +737,46 @@ export function ShadowingTab({
       return;
     }
 
+    const runToken = ++importRunTokenRef.current;
+    stopImportProgressTimers();
+    importStageRef.current = 'extract';
+    importProgressRef.current = 6;
+    const startedAt = Date.now();
+
     setImportingYt(true);
+    setImportCompleted(false);
+    setImportProgress(6);
+
+    importTimerRef.current = setInterval(() => {
+      if (importRunTokenRef.current !== runToken) return;
+      const cur = importProgressRef.current;
+      const elapsed = Date.now() - startedAt;
+      const stage = importStageRef.current;
+      let next = cur;
+
+      if (cur < 38) {
+        const allowTranslatePhase = stage !== 'extract' || elapsed >= 1500;
+        const cap = allowTranslatePhase ? 39 : 36.5;
+        next = Math.min(cap, cur + Math.max(1.2, (39 - cur) * 0.14));
+      } else if (cur < 78) {
+        const target = stage === 'export' ? 86 : 77.5;
+        const step = stage === 'export' ? 4.8 : Math.max(0.28, (79 - cur) * 0.032);
+        next = Math.min(target, cur + step);
+      } else if (cur < 95) {
+        const step = stage === 'export' ? 2.2 : Math.max(0.14, (95.5 - cur) * 0.025);
+        next = Math.min(95, cur + step);
+      }
+
+      importProgressRef.current = next;
+      setImportProgress(Math.round(next));
+    }, 100);
+
     try {
       const res = await fetchYoutubeCaptionsPreview({
         youtubeUrl: trimmedUrl,
       });
+      if (importRunTokenRef.current !== runToken) return;
+
       const fetchedClip = {
         ...res.clip,
         level: 'Custom',
@@ -731,7 +785,16 @@ export function ShadowingTab({
       if (!fetchedClip.cues.length) {
         throw new Error('Video này không có phụ đề tiếng Anh trên YouTube.');
       }
+
+      importStageRef.current = 'export';
+      if (importProgressRef.current < 82) {
+        importProgressRef.current = 82;
+        setImportProgress(82);
+      }
+
       const synced = await loadUserYoutubeVideos();
+      if (importRunTokenRef.current !== runToken) return;
+
       if (Number.isFinite(synced?.limit) && synced.limit >= 1) {
         setVideoLimit(synced.limit);
       }
@@ -743,11 +806,30 @@ export function ShadowingTab({
           return [fetchedClip, ...rest].slice(0, videoLimit);
         });
       }
+
+      stopImportProgressTimers();
+      importProgressRef.current = 100;
+      setImportProgress(100);
+      setImportCompleted(true);
+
+      await new Promise((resolve) => {
+        importSnapTimerRef.current = setTimeout(resolve, 400);
+      });
+      if (importRunTokenRef.current !== runToken) return;
+
       setSelectedClipId(fetchedClip.id);
       setShowAddForm(false);
       setYtUrlInput('');
+      setImportingYt(false);
+      setImportProgress(0);
+      setImportCompleted(false);
       window.showHiToast?.('Đã thêm video YouTube vào thư viện cá nhân!', 'success');
     } catch (err) {
+      if (importRunTokenRef.current !== runToken) return;
+      stopImportProgressTimers();
+      setImportingYt(false);
+      setImportProgress(0);
+      setImportCompleted(false);
       if (err?.status === 401) {
         openLoginForVideoUpload();
       }
@@ -758,8 +840,6 @@ export function ShadowingTab({
           if (synced?.authenticated) setCustomClips(synced.clips);
         });
       }
-    } finally {
-      setImportingYt(false);
     }
   };
 
@@ -1056,11 +1136,26 @@ export function ShadowingTab({
                             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#4D6B53] text-white text-xs font-black border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {importingYt ? <Loader2 className="w-4 h-4 animate-spin" /> : <Video className="w-4 h-4" />}
-                            <span>{importingYt ? 'Đang lấy phụ đề...' : isQuotaFull ? `Đã đủ ${videoLimit}/${videoLimit}` : 'Thêm video'}</span>
+                            <span className="tabular-nums">
+                              {importingYt
+                                ? importCompleted
+                                  ? 'Hoàn tất · 100%'
+                                  : `Đang nạp · ${importProgress}%`
+                                : isQuotaFull
+                                ? `Đã đủ ${videoLimit}/${videoLimit}`
+                                : 'Thêm video'}
+                            </span>
                           </button>
                           <button
                             type="button"
-                            onClick={() => setShowAddForm(false)}
+                            onClick={() => {
+                              importRunTokenRef.current += 1;
+                              stopImportProgressTimers();
+                              setImportingYt(false);
+                              setImportProgress(0);
+                              setImportCompleted(false);
+                              setShowAddForm(false);
+                            }}
                             className="px-3 py-2 rounded-xl bg-white text-xs font-bold border-2 border-[#3D352E] cursor-pointer"
                           >
                             Đóng
@@ -1068,6 +1163,14 @@ export function ShadowingTab({
                         </div>
                       </div>
                     </label>
+
+                    {importingYt && (
+                      <YoutubeImportProgress
+                        progress={importProgress}
+                        completed={importCompleted}
+                        compact
+                      />
+                    )}
                   </>
                 )}
 
@@ -1093,80 +1196,21 @@ export function ShadowingTab({
             />
           )}
 
-          {/* Slim Netflix-style Category & Channel Filter Strip */}
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 max-w-full">
-                {['all', 'custom'].map((srcKey) => (
-                  <button
-                    key={srcKey}
-                    type="button"
-                    onClick={() => {
-                      setSourceFilter(srcKey);
-                      setChannelFilter('all');
-                    }}
-                    className={`px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold border-2 transition-all cursor-pointer shrink-0 ${
-                      sourceFilter === srcKey
-                        ? 'bg-[#4D6B53] text-white border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B]'
-                        : 'bg-[#FFFDF9] text-[#554D42] border-[#E3D7C5] hover:border-[#382E2B]'
-                    }`}
-                  >
-                    {srcKey === 'all'
-                      ? `Tất cả (${allClips.length})`
-                      : isPremium
-                        ? `Cá nhân (${usedVideoCount} · ∞)`
-                        : `Cá nhân (${usedVideoCount}/${videoLimit})`}
-                  </button>
-                ))}
-
-                {availableChannels.length > 1 && (
-                  <>
-                    <span className="h-4 w-px bg-[#D8C8B4] mx-1 shrink-0" aria-hidden="true" />
-                    <button
-                      type="button"
-                      onClick={() => setChannelFilter('all')}
-                      className={`px-2.5 py-1.5 rounded-full text-[11px] font-extrabold border-2 transition-all cursor-pointer shrink-0 ${
-                        channelFilter === 'all'
-                          ? 'bg-[#382E2B] text-white border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B]'
-                          : 'bg-[#FFFDF9] text-[#554D42] border-[#E3D7C5] hover:border-[#382E2B]'
-                      }`}
-                    >
-                      Tất cả kênh
-                    </button>
-                    {availableChannels.map((ch) => (
-                      <button
-                        key={ch.name}
-                        type="button"
-                        onClick={() => setChannelFilter(ch.name)}
-                        className={`px-2.5 py-1.5 rounded-full text-[11px] font-extrabold border-2 transition-all cursor-pointer shrink-0 ${
-                          channelFilter === ch.name
-                            ? 'bg-[#D95D39] text-white border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B]'
-                            : 'bg-[#FFFDF9] text-[#554D42] border-[#E3D7C5] hover:border-[#382E2B]'
-                        }`}
-                      >
-                        {ch.name} ({ch.count})
-                      </button>
-                    ))}
-                  </>
-                )}
-              </div>
-
-              {!showAddForm && (
-                <button
-                  type="button"
-                  onClick={() => setShowAddForm(true)}
-                  className="inline-flex items-center gap-1 text-[11px] font-black text-[#6E6259] hover:text-[#D95D39] shrink-0 cursor-pointer transition-colors"
-                >
-                  <Info className="w-3.5 h-3.5 text-[#4D6B53] shrink-0" />
-                  <span>
-                    {isUserAuthenticated && !isPremium
-                      ? `Đã lưu ${usedVideoCount}/${videoLimit} video cá nhân · Hướng dẫn`
-                      : 'Hướng dẫn thêm video YouTube'}
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
+          {/* Scrollable Category & Channel Filter Strip */}
+          <ChannelFilterStrip
+            sourceFilter={sourceFilter}
+            onSelectSource={(srcKey) => {
+              setSourceFilter(srcKey);
+              setChannelFilter('all');
+            }}
+            allClipsCount={allClips.length}
+            isPremium={isPremium}
+            usedVideoCount={usedVideoCount}
+            videoLimit={videoLimit}
+            channelFilter={channelFilter}
+            onSelectChannel={setChannelFilter}
+            availableChannels={availableChannels}
+          />
 
           {/* Horizontal Netflix-style Channel Swimlane Rows */}
           {filteredClips.length === 0 ? (

@@ -1,6 +1,6 @@
 // src/components/studio/DeepAiScoringProgress.jsx
 import React from 'react';
-import { AudioLines, Activity, Sparkles, Check } from 'lucide-react';
+import { AudioLines, Activity, Sparkles, Check, Captions, Languages } from 'lucide-react';
 
 export const DEEP_AI_PHASES = [
   {
@@ -26,17 +26,54 @@ export const DEEP_AI_PHASES = [
   },
 ];
 
-export function getDeepAiPhaseIndex(progress) {
+export const YOUTUBE_IMPORT_PHASES = [
+  {
+    id: 'extract',
+    label: 'Trích xuất phụ đề',
+    minPct: 0,
+    maxPct: 38,
+    Icon: Captions,
+  },
+  {
+    id: 'translate',
+    label: 'Dịch phụ đề',
+    minPct: 38,
+    maxPct: 78,
+    Icon: Languages,
+  },
+  {
+    id: 'export',
+    label: 'Xuất phụ đề',
+    minPct: 78,
+    maxPct: 100,
+    Icon: Sparkles,
+  },
+];
+
+export function getThreePhaseIndex(progress, phases = DEEP_AI_PHASES) {
   const pct = Number(progress) || 0;
-  if (pct < 34) return 0;
-  if (pct < 76) return 1;
-  return 2;
+  for (let i = 0; i < phases.length; i++) {
+    if (pct < phases[i].maxPct) return i;
+  }
+  return Math.max(0, phases.length - 1);
 }
 
-export function DeepAiScoringProgress({ progress = 0, completed = false, compact = false }) {
+export function getDeepAiPhaseIndex(progress) {
+  return getThreePhaseIndex(progress, DEEP_AI_PHASES);
+}
+
+export function ThreePhaseProgress({
+  progress = 0,
+  completed = false,
+  compact = false,
+  phases = DEEP_AI_PHASES,
+  ariaLabel = 'Tiến độ xử lý',
+  subtitleRunning = 'Đang xử lý dữ liệu',
+  subtitleDone = 'Đã hoàn tất xử lý',
+}) {
   const clamped = Math.max(0, Math.min(100, Math.round(progress)));
-  const activeIdx = completed || clamped >= 100 ? 2 : getDeepAiPhaseIndex(clamped);
-  const currentPhase = DEEP_AI_PHASES[activeIdx];
+  const activeIdx = completed || clamped >= 100 ? phases.length - 1 : getThreePhaseIndex(clamped, phases);
+  const currentPhase = phases[activeIdx] || phases[0];
   const ActiveIcon = completed || clamped >= 100 ? Check : currentPhase.Icon;
   const isDone = completed || clamped >= 100;
 
@@ -46,7 +83,7 @@ export function DeepAiScoringProgress({ progress = 0, completed = false, compact
         compact ? 'p-2.5 sm:p-3' : 'p-3 sm:p-3.5'
       }`}
       role="progressbar"
-      aria-label="Tiến độ chấm sâu AI"
+      aria-label={ariaLabel}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={clamped}
@@ -79,9 +116,7 @@ export function DeepAiScoringProgress({ progress = 0, completed = false, compact
               )}
             </div>
             <div className="text-[10px] font-bold text-[#786F66]">
-              {isDone
-                ? 'Đã hoàn tất phân tích phát âm chi tiết'
-                : `Bước ${activeIdx + 1}/3 · Đang xử lý âm vị chuẩn bản xứ`}
+              {isDone ? subtitleDone : `Bước ${activeIdx + 1}/${phases.length} · ${subtitleRunning}`}
             </div>
           </div>
         </div>
@@ -116,7 +151,7 @@ export function DeepAiScoringProgress({ progress = 0, completed = false, compact
 
       {/* 3-Phase Step Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-        {DEEP_AI_PHASES.map((phase, idx) => {
+        {phases.map((phase, idx) => {
           const stepDone = isDone || idx < activeIdx;
           const stepActive = !isDone && idx === activeIdx;
           return (
@@ -147,6 +182,34 @@ export function DeepAiScoringProgress({ progress = 0, completed = false, compact
         })}
       </div>
     </div>
+  );
+}
+
+export function DeepAiScoringProgress({ progress = 0, completed = false, compact = false }) {
+  return (
+    <ThreePhaseProgress
+      progress={progress}
+      completed={completed}
+      compact={compact}
+      phases={DEEP_AI_PHASES}
+      ariaLabel="Tiến độ chấm sâu AI"
+      subtitleRunning="Đang phân tích phát âm chi tiết"
+      subtitleDone="Đã hoàn tất phân tích phát âm chi tiết"
+    />
+  );
+}
+
+export function YoutubeImportProgress({ progress = 0, completed = false, compact = false }) {
+  return (
+    <ThreePhaseProgress
+      progress={progress}
+      completed={completed}
+      compact={compact}
+      phases={YOUTUBE_IMPORT_PHASES}
+      ariaLabel="Tiến độ nạp video YouTube"
+      subtitleRunning="Đang xử lý video & phụ đề song ngữ"
+      subtitleDone="Đã sẵn sàng luyện Shadowing!"
+    />
   );
 }
 
