@@ -96,12 +96,18 @@
   }
 }
 
-/* Native <dialog> modal primitive: top-layer backdrop + scroll chaining containment */
-dialog.hi-crayon-dialog {
-  margin: auto;
-  padding: 0;
-  color: inherit;
-  overflow: auto;
+/* Native <dialog> modal primitive: placed in @layer base so Tailwind p-* utilities always win */
+@layer base {
+  dialog.hi-crayon-dialog {
+    margin: auto;
+    padding: 0;
+    color: inherit;
+    overflow: auto;
+    box-sizing: border-box;
+    max-width: calc(100vw - 1.5rem);
+    max-height: 90dvh;
+    overscroll-behavior: contain;
+  }
 }
 
 dialog.hi-crayon-dialog:modal {

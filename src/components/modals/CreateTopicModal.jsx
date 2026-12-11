@@ -148,11 +148,11 @@ export function CreateTopicModal() {
       <div className="w-full max-w-md bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] overflow-hidden border-2 border-[#3D352E] flex flex-col max-h-[92dvh] my-auto text-[#3D352E]">
         {/* ── BƯỚC 1: Chọn tạo Chủ đề hay Thư mục ── */}
         {step === 'select' && (
-          <div className="p-6 sm:p-7 space-y-6">
+          <div className="p-4 sm:p-7 space-y-4 sm:space-y-6">
             {/* Header */}
-            <div className="flex items-start justify-between">
-              <div>
-                <h2 className="text-xl sm:text-2xl font-black font-quicksand text-[#3D352E] leading-tight">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-lg sm:text-2xl font-black font-quicksand text-[#3D352E] leading-tight">
                   Bạn muốn tạo gì?
                 </h2>
                 <p className="text-xs font-bold text-[#786F66] mt-1">
@@ -161,9 +161,9 @@ export function CreateTopicModal() {
               </div>
               <CrayonButton
                 variant="outline"
-                size="sm"
+                size="icon"
                 onClick={handleClose}
-                className="w-9 h-9 p-0 shrink-0"
+                className="shrink-0"
                 title="Đóng"
                 aria-label="Đóng"
               >
@@ -172,11 +172,11 @@ export function CreateTopicModal() {
             </div>
 
             {/* 2 Option Cards */}
-            <div className="grid grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
               <button
                 type="button"
                 onClick={() => setStep('topic')}
-                className="group flex flex-col items-center gap-3.5 p-5 rounded-3xl bg-white hover:bg-[#FAF5EB]/40 border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all text-center cursor-pointer"
+                className="group flex flex-col items-center gap-2.5 sm:gap-3.5 p-3.5 sm:p-5 rounded-3xl bg-white hover:bg-[#FAF5EB]/40 border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all text-center cursor-pointer"
               >
                 <BookOpen className="w-11 h-11 text-[#557A46] group-hover:scale-105 transition-transform" />
                 <div>
@@ -188,7 +188,7 @@ export function CreateTopicModal() {
               <button
                 type="button"
                 onClick={() => setStep('folder')}
-                className="group flex flex-col items-center gap-3.5 p-5 rounded-3xl bg-white hover:bg-[#FAF5EB]/40 border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all text-center cursor-pointer"
+                className="group flex flex-col items-center gap-2.5 sm:gap-3.5 p-3.5 sm:p-5 rounded-3xl bg-white hover:bg-[#FAF5EB]/40 border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all text-center cursor-pointer"
               >
                 <Folder className="w-11 h-11 text-[#D9822B] group-hover:scale-105 transition-transform" />
                 <div>

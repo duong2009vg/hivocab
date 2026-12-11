@@ -289,7 +289,7 @@ export function SaveWordToTopicModal() {
         )}
 
         {/* Topics List */}
-        <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px] max-h-[260px]">
+        <div className="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[120px] max-h-[240px]">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-8 text-[#786F66] gap-2">
               <RotateCcw className="w-6 h-6 animate-spin text-[#557A46]" />

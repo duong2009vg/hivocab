@@ -416,7 +416,7 @@ export function ReviewLauncherModal() {
                 variant="outline"
                 size="md"
                 onClick={handleClose}
-                className="px-4"
+                className="px-3.5 sm:px-4 text-xs sm:text-sm"
               >
                 Để sau
               </CrayonButton>
@@ -425,11 +425,11 @@ export function ReviewLauncherModal() {
                 size="md"
                 disabled={effectiveCount === 0}
                 onClick={handleStartSession}
-                className="flex-1 sm:flex-none px-5 gap-2"
+                className="flex-1 sm:flex-none px-3.5 sm:px-5 gap-1.5 sm:gap-2 text-xs sm:text-sm"
               >
                 <Play className="w-3.5 h-3.5 fill-white shrink-0" />
                 <span>
-                  Bắt đầu ôn ({effectiveCount} từ · ~{estMinutes}p)
+                  Bắt đầu ({effectiveCount} từ · ~{estMinutes}p)
                 </span>
               </CrayonButton>
             </div>

@@ -8,6 +8,7 @@ import {
   lookupWord,
   findSpellingSuggestions,
   getRecentSearches,
+  getRecentSearchDetails,
   removeRecentSearch,
   clearRecentSearches,
 } from '../services/dictionaryService.js';
@@ -24,6 +25,7 @@ export function useDictionary() {
   const [errorMessage, setErrorMessage] = useState('');
   const [didYouMean, setDidYouMean] = useState([]);
   const [recentSearches, setRecentSearches] = useState([]);
+  const [recentSearchItems, setRecentSearchItems] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeSuggestIdx, setActiveSuggestIdx] = useState(-1);
@@ -33,17 +35,17 @@ export function useDictionary() {
   // Sync recent searches from dictionaryService on mount
   const refreshRecent = useCallback(() => {
     setRecentSearches(getRecentSearches());
+    setRecentSearchItems(getRecentSearchDetails());
   }, []);
 
   useEffect(() => {
     refreshRecent();
   }, [refreshRecent]);
 
-  // Fetch autocomplete suggestions
+  // Fetch autocomplete suggestions as user types (>= 1 char)
   const fetchSuggestions = useCallback(async (q) => {
-    if (!q || q.length < 2) {
+    if (!q || q.length < 1) {
       setSuggestions([]);
-      setShowSuggestions(false);
       return;
     }
 
@@ -51,7 +53,7 @@ export function useDictionary() {
     if (suggestCache.has(cleanQ)) {
       const cached = suggestCache.get(cleanQ);
       setSuggestions(cached);
-      setShowSuggestions(cached.length > 0);
+      setShowSuggestions(true);
       return;
     }
 
@@ -92,19 +94,39 @@ export function useDictionary() {
     }
   }, []);
 
+  const handleInputFocus = useCallback(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      const latest = getRecentSearchDetails();
+      setRecentSearchItems(latest);
+      setSuggestions([]);
+      if (latest.length > 0) {
+        setShowSuggestions(true);
+      }
+      return;
+    }
+    if (suggestions.length > 0) {
+      setShowSuggestions(true);
+    } else {
+      fetchSuggestions(trimmed);
+    }
+  }, [query, suggestions.length, fetchSuggestions]);
+
   const handleInputChange = useCallback(
     (val) => {
       setQuery(val);
       setActiveSuggestIdx(-1);
       clearTimeout(debounceTimerRef.current);
       if (!val || !val.trim()) {
-        setShowSuggestions(false);
         setSuggestions([]);
+        const latest = getRecentSearchDetails();
+        setRecentSearchItems(latest);
+        setShowSuggestions(latest.length > 0);
         return;
       }
       debounceTimerRef.current = setTimeout(() => {
         fetchSuggestions(val.trim());
-      }, 200);
+      }, 150);
     },
     [fetchSuggestions]
   );
@@ -177,12 +199,14 @@ export function useDictionary() {
 
   const removeRecent = useCallback((w) => {
     removeRecentSearch(w);
-    setRecentSearches(getRecentSearches());
-  }, []);
+    refreshRecent();
+  }, [refreshRecent]);
 
   const clearRecent = useCallback(() => {
     clearRecentSearches();
     setRecentSearches([]);
+    setRecentSearchItems([]);
+    setShowSuggestions(false);
   }, []);
 
   const playAudio = useCallback((w, lang = 'en') => {
@@ -233,11 +257,13 @@ export function useDictionary() {
     errorMessage,
     didYouMean,
     recentSearches,
+    recentSearchItems,
     suggestions,
     showSuggestions,
     setShowSuggestions,
     activeSuggestIdx,
     setActiveSuggestIdx,
+    handleInputFocus,
     handleInputChange,
     searchWord,
     clearInput,

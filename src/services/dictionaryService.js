@@ -419,6 +419,21 @@ export function clearRecentSearches() {
   } catch (_) {}
 }
 
+export function getRecentSearchDetails() {
+  const words = getRecentSearches();
+  if (!words.length) return [];
+  hydratePersistentCache();
+  return words.map((word) => {
+    const cached = readClientCache(String(word || '').trim().toLowerCase());
+    return {
+      word,
+      phonetic: cached?.phonetic || '',
+      pos: cached?.pos || '',
+      meaning: cached?.meaning || cached?.viSummary || '',
+    };
+  });
+}
+
 export function playWordAudio(word, rate = 0.9, lang = 'en') {
   if (!word || typeof window === 'undefined') return;
   try {

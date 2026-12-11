@@ -2,22 +2,144 @@
 // 100% Pixel-Perfect match to Stitch Design (desktop_dictionary.html & mobile_dictionary.html)
 import React, { useRef, useEffect } from 'react';
 import { useDictionary } from '../../hooks/useDictionary.js';
-import { BookOpen, Search, X, Clock, RotateCcw, Volume2, Tag, MessageSquare, Sparkles, Zap, Copy, Bookmark } from 'lucide-react';
+import { BookOpen, Search, X, Clock, RotateCcw, Volume2, Tag, MessageSquare, Sparkles, Zap, Copy, Bookmark, ArrowUpLeft } from 'lucide-react';
 import { CrayonCard, CrayonButton, CrayonChip } from '../ui/crayon/index.jsx';
+
+function DictionaryDropdown({
+  showSuggestions,
+  query,
+  recentSearchItems,
+  suggestions,
+  activeSuggestIdx,
+  onSelectWord,
+  onFillWord,
+  onRemoveRecent,
+  onClearRecent,
+}) {
+  if (!showSuggestions) return null;
+
+  const trimmed = query.trim();
+
+  // Mode A: Input is empty -> show previously searched history list (on click/focus)
+  if (!trimmed) {
+    if (!recentSearchItems || recentSearchItems.length === 0) return null;
+    return (
+      <div className="absolute top-full left-0 right-0 mt-2 bg-white border-2 border-[#3D352E] rounded-2xl shadow-[0_6px_0px_#3D352E] overflow-hidden z-40">
+        <div className="px-3.5 py-2 bg-[#FAF5EB] border-b border-[#3D352E]/15 flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#786F66]">
+            <Clock className="w-3.5 h-3.5 text-[#557A46]" />
+            <span>Từ đã tra trước đó</span>
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClearRecent();
+            }}
+            className="text-[11px] font-extrabold text-[#DE5D53] hover:underline cursor-pointer"
+          >
+            Xóa tất cả
+          </button>
+        </div>
+
+        <div className="max-h-[300px] sm:max-h-[340px] overflow-y-auto divide-y divide-[#3D352E]/10">
+          {recentSearchItems.map((item) => (
+            <div
+              key={item.word}
+              onClick={() => onSelectWord(item.word)}
+              className="px-3.5 py-2.5 flex items-center gap-2.5 hover:bg-[#FAF5EB] cursor-pointer transition-colors"
+            >
+              <Clock className="w-4 h-4 text-[#786F66] shrink-0" />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <span className="font-black text-sm text-[#3D352E] truncate">{item.word}</span>
+                  {item.phonetic && (
+                    <span className="text-[11px] font-mono text-[#786F66] truncate">
+                      {item.phonetic.startsWith('/') || item.phonetic.startsWith('[') ? item.phonetic : `[${item.phonetic}]`}
+                    </span>
+                  )}
+                  {!item.phonetic && item.pos && (
+                    <span className="text-[11px] font-bold text-[#557A46] shrink-0">({item.pos})</span>
+                  )}
+                </div>
+                {item.meaning && (
+                  <p className="text-xs font-semibold text-[#6E6259] truncate mt-0.5">
+                    {item.meaning}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemoveRecent(item.word);
+                }}
+                aria-label={`Xóa ${item.word} khỏi lịch sử`}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[#786F66] hover:text-[#DE5D53] hover:bg-[#FDEEE9] cursor-pointer shrink-0 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onFillWord(item.word);
+                }}
+                aria-label={`Điền ${item.word} vào ô tìm kiếm`}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[#786F66] hover:text-[#3D352E] hover:bg-[#EFE8D6] cursor-pointer shrink-0 transition-colors"
+              >
+                <ArrowUpLeft className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Mode B: User is typing -> show live autocomplete suggestions
+  if (!suggestions || suggestions.length === 0) return null;
+
+  return (
+    <div className="absolute top-full left-0 right-0 mt-2 bg-white border-2 border-[#3D352E] rounded-2xl shadow-[0_6px_0px_#3D352E] overflow-hidden z-40">
+      <div className="max-h-[300px] sm:max-h-[340px] overflow-y-auto divide-y divide-[#3D352E]/10">
+        {suggestions.map((s, idx) => (
+          <div
+            key={s.id || s.word || idx}
+            onClick={() => onSelectWord(s.word)}
+            className={`px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+              activeSuggestIdx === idx ? 'bg-[#FAEBE1] font-bold' : 'hover:bg-[#FAF5EB]'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Search className="w-3.5 h-3.5 text-[#557A46] shrink-0" />
+              <span className="font-extrabold text-[#3D352E] truncate">{s.word}</span>
+            </div>
+            <span className="text-[11px] sm:text-xs font-semibold text-[#786F66] truncate max-w-[180px] sm:max-w-md">
+              {s.meaning}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function PageDictionary() {
   const {
     query,
+    setQuery,
     status,
     result,
     errorMessage,
     didYouMean,
-    recentSearches,
+    recentSearchItems,
     suggestions,
     showSuggestions,
     setShowSuggestions,
     activeSuggestIdx,
     setActiveSuggestIdx,
+    handleInputFocus,
     handleInputChange,
     searchWord,
     clearInput,
@@ -28,17 +150,20 @@ export function PageDictionary() {
     openSaveModal,
   } = useDictionary();
 
-  const inputRef = useRef(null);
+  const mobileBoxRef = useRef(null);
+  const desktopBoxRef = useRef(null);
 
-  // Close suggestions when clicking outside
+  // Close suggestions/history dropdown when clicking/tapping outside either search container
   useEffect(() => {
     const handleOutsideClick = (e) => {
-      if (inputRef.current && !inputRef.current.contains(e.target)) {
+      const inMobile = mobileBoxRef.current && mobileBoxRef.current.contains(e.target);
+      const inDesktop = desktopBoxRef.current && desktopBoxRef.current.contains(e.target);
+      if (!inMobile && !inDesktop) {
         setShowSuggestions(false);
       }
     };
-    document.addEventListener('click', handleOutsideClick);
-    return () => document.removeEventListener('click', handleOutsideClick);
+    document.addEventListener('pointerdown', handleOutsideClick);
+    return () => document.removeEventListener('pointerdown', handleOutsideClick);
   }, [setShowSuggestions]);
 
   const handleKeyDown = (e) => {
@@ -112,13 +237,14 @@ export function PageDictionary() {
         {/* Search Box */}
         <section className="w-full mb-4">
           <div
-            ref={inputRef}
+            ref={mobileBoxRef}
             className="border-2 border-[#3D352E] bg-white rounded-full p-1.5 pl-4 flex items-center justify-between shadow-[0_3px_0px_#3D352E] focus-within:ring-2 focus-within:ring-[#557A46]/30 relative"
           >
             <div className="flex items-center space-x-2.5 flex-1 min-w-0 pr-2">
               <Search className="w-4 h-4 text-[#786F66] shrink-0" />
               <input
                 value={query}
+                onFocus={handleInputFocus}
                 onChange={(e) => handleInputChange(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Nhập từ, cụm từ hoặc thành ngữ..."
@@ -145,60 +271,22 @@ export function PageDictionary() {
               Tra
             </CrayonButton>
 
-            {/* Mobile Autocomplete Suggestions */}
-            {showSuggestions && suggestions.length > 0 && (
-              <div className="absolute top-full left-0 right-0 mt-2 bg-white border-2 border-[#3D352E] rounded-2xl shadow-[0_4px_0px_#3D352E] overflow-hidden z-30">
-                {suggestions.map((s, idx) => (
-                  <div
-                    key={s.id || idx}
-                    onClick={() => searchWord(s.word)}
-                    className={`px-4 py-2.5 text-xs flex items-center justify-between cursor-pointer border-b border-[#3D352E]/10 last:border-0 ${
-                      activeSuggestIdx === idx ? 'bg-[#FAEBE1] font-bold' : 'hover:bg-[#FAF5EB]'
-                    }`}
-                  >
-                    <span className="font-bold text-[#3D352E]">{s.word}</span>
-                    <span className="text-[11px] text-[#786F66] truncate max-w-[180px]">{s.meaning}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+            <DictionaryDropdown
+              showSuggestions={showSuggestions}
+              query={query}
+              recentSearchItems={recentSearchItems}
+              suggestions={suggestions}
+              activeSuggestIdx={activeSuggestIdx}
+              onSelectWord={(w) => searchWord(w)}
+              onFillWord={(w) => {
+                setQuery(w);
+                handleInputChange(w);
+              }}
+              onRemoveRecent={removeRecent}
+              onClearRecent={clearRecent}
+            />
           </div>
         </section>
-
-        {/* Recent Searches Section */}
-        {recentSearches.length > 0 && (
-          <section className="w-full mb-5">
-            <div className="flex justify-between items-center mb-2 px-1">
-              <div className="flex items-center space-x-1 text-xs text-[#786F66] font-bold">
-                <Clock className="w-3.5 h-3.5 text-[#786F66] shrink-0" />
-                <span>TỪ VỪA TRA GẦN ĐÂY</span>
-              </div>
-              <button type="button" onClick={clearRecent} className="text-[11px] font-bold text-[#557A46] hover:underline cursor-pointer">
-                Xóa tất cả
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {recentSearches.map((term, i) => (
-                <div
-                  key={i}
-                  className="bg-white border-2 border-[#3D352E] pl-3.5 pr-1 py-0.5 min-h-[36px] rounded-full text-xs font-bold shadow-[0_2px_0px_#3D352E] flex items-center gap-1"
-                >
-                  <span onClick={() => searchWord(term)} className="cursor-pointer py-1">
-                    {term}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => removeRecent(term)}
-                    aria-label={`Xóa ${term}`}
-                    className="w-7 h-7 rounded-full flex items-center justify-center text-[#786F66] hover:text-[#3D352E] hover:bg-[#FAF5EB] cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* Mobile Result State */}
         {status === 'loading' ? (
@@ -360,12 +448,13 @@ export function PageDictionary() {
           {/* Big Search Bar Container */}
           <section className="space-y-4">
             <div
-              ref={inputRef}
+              ref={desktopBoxRef}
               className="relative bg-white border-2 border-[#3D352E] rounded-full p-2 pl-6 shadow-[0_3px_0px_#3D352E] flex items-center focus-within:ring-2 focus-within:ring-[#557A46]/30"
             >
               <Search className="w-5 h-5 text-[#786F66] mr-3 shrink-0" />
               <input
                 value={query}
+                onFocus={handleInputFocus}
                 onChange={(e) => handleInputChange(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Nhập từ, cụm từ hoặc thành ngữ..."
@@ -386,49 +475,21 @@ export function PageDictionary() {
                 <span>Tra từ</span>
               </CrayonButton>
 
-              {/* Autocomplete Dropdown */}
-              {showSuggestions && suggestions.length > 0 && (
-                <div className="absolute top-full left-0 right-0 mt-2 bg-white border-2 border-[#3D352E] rounded-3xl shadow-[0_4px_0px_#3D352E] overflow-hidden z-30">
-                  {suggestions.map((s, idx) => (
-                    <div
-                      key={s.id || idx}
-                      onClick={() => searchWord(s.word)}
-                      className={`px-6 py-3 text-sm flex items-center justify-between cursor-pointer border-b border-[#3D352E]/10 last:border-0 ${
-                        activeSuggestIdx === idx ? 'bg-[#FAEBE1] font-bold' : 'hover:bg-[#FAF5EB]'
-                      }`}
-                    >
-                      <span className="font-bold text-[#3D352E]">{s.word}</span>
-                      <span className="text-xs text-[#786F66] truncate max-w-md">{s.meaning}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <DictionaryDropdown
+                showSuggestions={showSuggestions}
+                query={query}
+                recentSearchItems={recentSearchItems}
+                suggestions={suggestions}
+                activeSuggestIdx={activeSuggestIdx}
+                onSelectWord={(w) => searchWord(w)}
+                onFillWord={(w) => {
+                  setQuery(w);
+                  handleInputChange(w);
+                }}
+                onRemoveRecent={removeRecent}
+                onClearRecent={clearRecent}
+              />
             </div>
-
-            {/* Recent Searches Row */}
-            {recentSearches.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                <div className="flex items-center flex-wrap gap-2">
-                  <span className="flex items-center text-xs font-bold uppercase tracking-wider text-[#786F66] mr-1">
-                    <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-[#786F66] shrink-0" /> TỪ VỪA TRA GẦN ĐÂY:</span>
-                  </span>
-                  {recentSearches.map((term, i) => (
-                    <div
-                      key={i}
-                      className="bg-white border-2 border-[#3D352E] px-3 py-1 rounded-full text-xs font-bold shadow-[0_2px_0px_#3D352E] hover:bg-[#FAF5EB] flex items-center space-x-1.5 transition-colors"
-                    >
-                      <span onClick={() => searchWord(term)} className="cursor-pointer">{term}</span>
-                      <button type="button" onClick={() => removeRecent(term)} aria-label={`Xóa ${term}`} className="text-[#786F66] hover:text-[#3D352E] ml-1 inline-flex items-center cursor-pointer">
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                <button type="button" onClick={clearRecent} className="text-xs font-bold text-[#557A46] hover:underline shrink-0 cursor-pointer">
-                  Xóa tất cả
-                </button>
-              </div>
-            )}
 
             {/* Suggested Words Row */}
             <div className="flex items-center flex-wrap gap-2 pt-1 text-sm">

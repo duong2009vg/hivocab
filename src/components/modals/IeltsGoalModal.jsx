@@ -162,7 +162,7 @@ export function IeltsGoalModal({ isOpen, onClose, currentGoal, currentWords = 0,
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-200">
       <div 
-        className="relative w-full max-w-lg bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-5 sm:p-7 max-h-[92vh] overflow-y-auto select-none text-[#3D352E] font-['Quicksand',sans-serif]"
+        className="relative w-full max-w-lg bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-4 sm:p-7 max-h-[90dvh] overflow-y-auto select-none text-[#3D352E] font-['Quicksand',sans-serif]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Nút đóng modal */}
@@ -241,8 +241,8 @@ export function IeltsGoalModal({ isOpen, onClose, currentGoal, currentWords = 0,
           </div>
 
           {/* Card Chuẩn Từ Vựng Cốt Lõi Tương Ứng */}
-          <div className="bg-[#FFF8EA] p-4 rounded-2xl border-2 border-[#E5A83B] relative overflow-hidden space-y-2">
-            <div className="flex items-center justify-between gap-2">
+          <div className="bg-[#FFF8EA] p-3.5 sm:p-4 rounded-2xl border-2 border-[#E5A83B] relative overflow-hidden space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
               <span className="text-xs font-black text-[#B4741E] uppercase tracking-wider flex items-center gap-1">
                 <span className="inline-flex items-center gap-1.5"><BookOpen className="w-4 h-4 text-[#3D352E] shrink-0" /> Chuẩn từ vựng cốt lõi</span> ({vocabStandard.bandRange})
               </span>
