@@ -816,15 +816,56 @@ export function PageDashboard() {
         <div className="w-full max-w-[430px] min-h-screen flex flex-col px-4 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] relative mx-auto bg-[#FAF5EB] pwa-safe-top">
           {/* Header Section */}
           <section className="mt-1 mb-2 flex items-center justify-between gap-3">
-            <img
-              src="/logo-hi-transparent.png"
-              alt="HiVocab"
-              width={44}
-              height={44}
-              decoding="async"
-              fetchPriority="high"
-              className="w-11 h-11 object-contain select-none shrink-0"
-            />
+            <div className="inline-flex items-center select-none shrink-0" aria-label="HiVocab">
+              <img
+                src="/logo-hi-transparent.png"
+                alt="Hi"
+                width={44}
+                height={44}
+                decoding="async"
+                fetchPriority="high"
+                className="w-11 h-11 object-contain select-none shrink-0"
+              />
+              <span className="relative inline-flex flex-col -ml-1.5 pt-1 pr-1">
+                <span
+                  style={{ fontFamily: "'Playpen Sans', 'Mali', 'Quicksand', cursive" }}
+                  className="hi-vocab-write-text text-[22px] font-extrabold leading-none tracking-[-0.02em] text-[#1F1B18]"
+                >
+                  vocab
+                </span>
+                {/* Subtle crayon underline swoosh drawn right after writing */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 76 8"
+                  className="w-[66px] h-[6px] -mt-0.5 overflow-visible"
+                >
+                  <path
+                    d="M2 5.5 Q38 1.5 74 4.5"
+                    fill="none"
+                    stroke="#DE5D53"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    className="hi-vocab-write-underline"
+                  />
+                </svg>
+                {/* Tiny animated pen nib gliding across as "vocab" is written */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="hi-vocab-write-pen w-4 h-4 text-[#1F1B18] drop-shadow-xs"
+                  fill="none"
+                >
+                  <path
+                    d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"
+                    fill="#FDE068"
+                    stroke="#1F1B18"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            </div>
             <div
               className="inline-flex items-center gap-1.5 bg-[#3D352E] text-white min-h-[40px] px-3.5 rounded-full shadow-[0_2px_0px_#211A14] shrink-0 tabular-nums ml-auto"
               title={`Chuỗi ${streak} ngày`}

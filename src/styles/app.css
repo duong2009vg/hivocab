@@ -96,18 +96,19 @@
   }
 }
 
-/* Native <dialog> modal primitive: placed in @layer base so Tailwind p-* utilities always win */
-@layer base {
-  dialog.hi-crayon-dialog {
-    margin: auto;
-    padding: 0;
-    color: inherit;
-    overflow: auto;
-    box-sizing: border-box;
-    max-width: calc(100vw - 1.5rem);
-    max-height: 90dvh;
-    overscroll-behavior: contain;
-  }
+/* Native <dialog> modal primitive: zero-specificity :where() so Tailwind classes win cleanly */
+:where(dialog.hi-crayon-dialog) {
+  margin: auto;
+  padding: 0;
+  color: inherit;
+  box-sizing: border-box;
+  max-width: calc(100vw - 1.5rem);
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+}
+
+dialog.hi-crayon-dialog:focus {
+  outline: none;
 }
 
 dialog.hi-crayon-dialog:modal {
@@ -2170,9 +2171,90 @@ mark.thpt-word-highlight {
   transform: translateX(125%);
 }
 
+/* Mobile Header "vocab" Handwriting Reveal Animation */
+@keyframes hiVocabWriteReveal {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.4;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0% 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes hiVocabPenGlide {
+  0% {
+    left: 0%;
+    transform: translate(-15%, -4px) rotate(-18deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  25% {
+    transform: translate(-15%, 1px) rotate(-12deg);
+  }
+  45% {
+    transform: translate(-15%, -3px) rotate(-20deg);
+  }
+  65% {
+    transform: translate(-15%, 2px) rotate(-11deg);
+  }
+  82% {
+    left: 96%;
+    transform: translate(-15%, -3px) rotate(-16deg);
+    opacity: 1;
+  }
+  100% {
+    left: 104%;
+    transform: translate(0%, -10px) rotate(-28deg);
+    opacity: 0;
+  }
+}
+
+@keyframes hiVocabUnderlineDraw {
+  0% {
+    stroke-dashoffset: 90;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.hi-vocab-write-text {
+  display: inline-block;
+  clip-path: inset(0 0 0 0);
+  animation: hiVocabWriteReveal 1.1s cubic-bezier(0.25, 0.7, 0.35, 1) 0.18s both;
+}
+
+.hi-vocab-write-pen {
+  position: absolute;
+  top: 2px;
+  left: 0%;
+  pointer-events: none;
+  animation: hiVocabPenGlide 1.15s cubic-bezier(0.25, 0.7, 0.35, 1) 0.18s both;
+}
+
+.hi-vocab-write-underline {
+  stroke-dasharray: 90;
+  stroke-dashoffset: 0;
+  animation: hiVocabUnderlineDraw 0.45s ease-out 1.05s both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .topic-star-twinkle,
   .topic-float-slow,
+  .hi-vocab-write-text,
+  .hi-vocab-write-underline,
   .ai-progress-sheen,
   .px-fighter-idle,
   .px-fighter-victory,
@@ -2182,5 +2264,8 @@ mark.thpt-word-highlight {
   }
   .px-fighter-hit {
     animation: pxFighterHitNoFlash 0.28s steps(3, end) forwards;
+  }
+  .hi-vocab-write-pen {
+    display: none;
   }
 }

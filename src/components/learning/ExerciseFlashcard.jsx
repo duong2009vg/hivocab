@@ -127,7 +127,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
           >
             {/* ── FRONT FACE ── */}
             <div
-              className={`col-start-1 row-start-1 w-full min-h-[calc(100dvh-116px)] sm:min-h-[430px] overflow-y-auto bg-white rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] p-4 sm:p-7 md:p-8 flex flex-col justify-between items-center text-center backface-hidden ${
+              className={`col-start-1 row-start-1 w-full min-h-[340px] sm:min-h-[420px] overflow-y-auto bg-white rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] p-4 sm:p-7 md:p-8 flex flex-col justify-between items-center text-center backface-hidden ${
                 flipped ? 'pointer-events-none select-none' : 'pointer-events-auto'
               }`}
               style={{
@@ -236,7 +236,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
 
             {/* ── BACK FACE ── */}
             <div
-              className={`col-start-1 row-start-1 w-full min-h-[calc(100dvh-116px)] sm:min-h-[430px] overflow-y-auto bg-white rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] p-4 sm:p-7 md:p-8 flex flex-col justify-between items-center text-center backface-hidden rotate-y-180 ${
+              className={`col-start-1 row-start-1 w-full min-h-[340px] sm:min-h-[420px] overflow-y-auto bg-white rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] p-4 sm:p-7 md:p-8 flex flex-col justify-between items-center text-center backface-hidden rotate-y-180 ${
                 !flipped ? 'pointer-events-none select-none' : 'pointer-events-auto'
               }`}
               style={{

@@ -74,15 +74,14 @@ export function FlashcardModeModal() {
               </p>
             </div>
           </div>
-          <CrayonButton
-            variant="outline"
-            size="icon"
+          <button
+            type="button"
             onClick={() => closeModal('flashcardMode')}
-            className="shrink-0"
+            className="w-9 h-9 rounded-full bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] active:translate-y-0.5 flex items-center justify-center shrink-0 cursor-pointer transition-all"
             aria-label="Đóng"
           >
-            <X className="w-4 h-4 text-[#3D352E]" />
-          </CrayonButton>
+            <X className="w-4 h-4 text-[#3D352E] stroke-[2.5]" />
+          </button>
         </div>
 
         {/* 2 Options Cards */}

@@ -261,16 +261,27 @@ export function CrayonDialog({
 
   if (!open) return null;
 
+  // Split max-w-* / backdrop layout tokens onto <dialog> while keeping padding/spacing on inner scroll container
+  // so WebKit/Safari <dialog> overflow & border-radius never clip content or force padding: 0 overrides.
+  const tokens = className.split(/\s+/).filter(Boolean);
+  const dialogWidthTokens = tokens.filter((t) => /^(?:sm:|md:|lg:|xl:)?max-w-/.test(t));
+  const innerTokens = tokens.filter((t) => !/^(?:sm:|md:|lg:|xl:)?max-w-/.test(t));
+  const dialogMaxWidthClass = dialogWidthTokens.length > 0 ? dialogWidthTokens.join(' ') : 'max-w-md';
+  const innerClass = innerTokens.join(' ') || 'p-5 sm:p-6';
+
   return (
     <dialog
       ref={dialogRef}
       id={id}
+      tabIndex={-1}
       {...(closedBy ? { closedby: closedBy } : {})}
       aria-labelledby={labelledBy}
       aria-label={!labelledBy ? ariaLabel : undefined}
-      className={`hi-crayon-dialog w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2rem)] max-h-[90dvh] overscroll-contain bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] text-[#3D352E] font-['Quicksand',sans-serif] animate-in fade-in zoom-in-95 duration-150 ${className}`.trim()}
+      className={`hi-crayon-dialog w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2rem)] ${dialogMaxWidthClass} max-h-[90dvh] bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] text-[#3D352E] font-['Quicksand',sans-serif] animate-in fade-in zoom-in-95 duration-150 overflow-hidden flex flex-col p-0`.trim()}
     >
-      {children}
+      <div className={`w-full flex-1 min-h-0 overflow-y-auto overscroll-contain ${innerClass}`.trim()}>
+        {children}
+      </div>
     </dialog>
   );
 }
