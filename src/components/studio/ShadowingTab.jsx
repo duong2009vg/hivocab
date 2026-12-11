@@ -1018,45 +1018,12 @@ export function ShadowingTab({
       {/* STEP 1: Netflix-inspired Cozy Crayon Video Library (Hero Billboard + Open Channel Rails) */}
       {!selectedClip ? (
         <div className="space-y-5 sm:space-y-6">
-          {/* Collapsible Add Custom YouTube Form + Step-by-step Guide */}
+          {/* Collapsible Add Custom YouTube Form */}
           {showAddForm && (
             <form
               onSubmit={handleImportYoutube}
               className="bg-[#FFFDF9] border-2 border-[#382E2B] rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-[3px_4px_0px_#382E2B] space-y-3"
             >
-                {/* Step-by-step user guide & dynamic video limit explanation */}
-                <div className="bg-white border-2 border-[#3D352E]/80 rounded-xl p-3 space-y-2">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-xs font-black text-[#2E2823] flex items-center gap-1.5">
-                      <HelpCircle className="w-4 h-4 text-[#4D6B53] shrink-0" />
-                      <span>Hướng dẫn thêm video YouTube cá nhân</span>
-                    </span>
-                    <span
-                      className={`text-[10.5px] font-black px-2 py-0.5 rounded-full border ${
-                        isQuotaFull && isUserAuthenticated
-                          ? 'bg-[#FDECE8] text-[#B53D2A] border-[#D96B43]'
-                          : 'bg-[#EEF5EC] text-[#355A3B] border-[#4D6B53]/40'
-                      }`}
-                    >
-                      {loadingCustomClips
-                        ? 'Đang kiểm tra...'
-                        : isUserAuthenticated
-                          ? `Hạn mức tài khoản: ${usedVideoCount}/${videoLimit} video`
-                          : `Giới hạn: ${videoLimit} video / tài khoản`}
-                    </span>
-                  </div>
-                  <ol className="text-[11.5px] font-semibold text-[#554D42] space-y-1 list-decimal list-inside leading-relaxed">
-                    <li>
-                      Chọn một video YouTube <strong className="text-[#2E2823]">có bật phụ đề tiếng Anh (CC)</strong> rồi sao chép link (<code className="text-[10.5px] bg-[#FAF5EB] px-1 rounded">youtube.com/watch?v=...</code>, <code className="text-[10.5px] bg-[#FAF5EB] px-1 rounded">youtu.be/...</code> hoặc Shorts).
-                    </li>
-                    <li>
-                      Dán link vào ô nhập — hệ thống tự động tách phụ đề theo từng câu kèm dịch nghĩa tiếng Việt để bạn luyện Shadowing &amp; Chép chính tả.
-                    </li>
-                    <li>
-                      Mỗi tài khoản lưu tối đa <strong className="text-[#2E2823]">{videoLimit} video cá nhân</strong>. Khi đã đủ {videoLimit}/{videoLimit}, hãy bấm nút <strong className="text-[#B53D2A]">Thùng rác (🗑)</strong> ở góc trên bên phải thẻ video cũ để xóa bớt rồi thêm video mới.
-                    </li>
-                  </ol>
-                </div>
 
                 {!isUserAuthenticated ? (
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#FFF6DF] border-2 border-[#3D352E] rounded-xl p-3">
@@ -1110,10 +1077,25 @@ export function ShadowingTab({
                       </div>
                     )}
 
-                    <label className="block space-y-1">
-                      <span className="text-xs font-extrabold text-[#2E2823]">
-                        Dán link YouTube (tự động lấy tiêu đề, phụ đề Anh &amp; dịch tiếng Việt)
-                      </span>
+                    <label className="block space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-extrabold text-[#2E2823]">
+                          Dán link YouTube (tự động lấy tiêu đề, phụ đề Anh &amp; dịch tiếng Việt)
+                        </span>
+                        <span
+                          className={`text-[10.5px] font-black px-2 py-0.5 rounded-full border tabular-nums ${
+                            isQuotaFull
+                              ? 'bg-[#FDECE8] text-[#B53D2A] border-[#D96B43]'
+                              : 'bg-[#EEF5EC] text-[#355A3B] border-[#4D6B53]/40'
+                          }`}
+                        >
+                          {loadingCustomClips
+                            ? 'Đang kiểm tra...'
+                            : isPremium
+                              ? `${usedVideoCount} video · ∞`
+                              : `${usedVideoCount}/${videoLimit} video`}
+                        </span>
+                      </div>
                       <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"

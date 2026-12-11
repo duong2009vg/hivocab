@@ -1,5 +1,5 @@
 // src/components/landing/LandingShowcaseSection.jsx
-// Interactive 5-pillar Crayon Showcase letting visitors preview HiVocab's newest modules.
+// Interactive 6-pillar Crayon Showcase letting visitors preview HiVocab's newest modules.
 import { useState, useRef, useEffect } from 'react';
 import CrayonPopReveal from './CrayonPopReveal.jsx';
 import {
@@ -8,6 +8,7 @@ import {
   BookOpenText,
   GraduationCap,
   Library,
+  Swords,
   ArrowRight,
   Eye,
   EyeOff,
@@ -18,6 +19,8 @@ import {
   RotateCcw,
   Keyboard,
   Lightbulb,
+  Trophy,
+  Zap,
 } from 'lucide-react';
 
 const SHADOWING_DEMO_WORDS = [
@@ -59,8 +62,8 @@ const SHADOWING_DEMO_WORDS = [
       { p: 'uː', level: 'good' },
     ],
     heard: '/juː/',
-    tipVi: 'Nối âm "did you" mượt mà như người bản xứ!',
-    tipEn: 'Smooth linking with "did you" — sounds very natural!',
+    tipVi: 'Nối âm "did you" mượt mà, nguyên âm /uː/ rõ ràng!',
+    tipEn: 'Smooth linking on "did you" with a clear /uː/ vowel!',
   },
   {
     word: 'actually',
@@ -141,29 +144,26 @@ const SHADOWING_DEMO_WORDS = [
 
 const DEMO_WORD_STYLES = {
   good: {
-    base: 'bg-[#E9F6E6] text-[#28532F] border-[#4D6B53]',
-    selected: 'bg-[#DFF0DC] text-[#1F4425] border-[#3D352E] ring-2 ring-[#4D6B53]/40 shadow-[2px_2px_0px_#3D352E]',
+    inline: 'text-[#286335] hover:bg-[#EAF5EA]',
+    selected: 'bg-[#E2F2E2] text-[#1D4E28] ring-2 ring-[#4D6B53]/50',
     chip: 'bg-white text-[#28532F] border-[#4D6B53]/45',
     badge: 'bg-[#4D6B53] text-white',
-    symbol: '✓',
     labelVi: 'Đọc đúng',
     labelEn: 'Accurate',
   },
   near: {
-    base: 'bg-[#FFF3D6] text-[#8A4F0B] border-[#D9822B]',
-    selected: 'bg-[#FFEBBF] text-[#733F04] border-[#3D352E] ring-2 ring-[#D9822B]/40 shadow-[2px_2px_0px_#3D352E]',
+    inline: 'text-[#9A5B09] underline decoration-[#F4B41A] decoration-2 underline-offset-4 hover:bg-[#FFF4D6]',
+    selected: 'bg-[#FFEFC2] text-[#7A4404] underline decoration-[#D9822B] decoration-2 underline-offset-4 ring-2 ring-[#D9822B]/50',
     chip: 'bg-[#FFE7B3] text-[#7A4407] border-[#D9822B]/70',
     badge: 'bg-[#D9822B] text-white',
-    symbol: '≈',
     labelVi: 'Gần đúng',
     labelEn: 'Close',
   },
   bad: {
-    base: 'bg-[#FDECE8] text-[#A8321F] border-[#D96B43]',
-    selected: 'bg-[#FADAD2] text-[#8F2413] border-[#3D352E] ring-2 ring-[#D96B43]/40 shadow-[2px_2px_0px_#3D352E]',
+    inline: 'text-[#B8321F] line-through decoration-[#D95D39] decoration-2 hover:bg-[#FDECE8]',
+    selected: 'bg-[#FADAD2] text-[#8F2413] line-through decoration-[#B8321F] decoration-2 ring-2 ring-[#D96B43]/50',
     chip: 'bg-[#FAD4CB] text-[#8F2413] border-[#D96B43]/80 font-black',
     badge: 'bg-[#D96B43] text-white',
-    symbol: '!',
     labelVi: 'Cần sửa',
     labelEn: 'Needs fix',
   },
@@ -343,15 +343,15 @@ function ShowcasePreviewStudioVideo({ isEn }) {
                   ? 'Listening to your voice… (0:03)'
                   : 'Đang thu âm giọng đọc của bạn… (0:03)'
                 : isEn
-                  ? 'AI analyzing 44 IPA phonemes & intonation…'
-                  : 'AI đang đối chiếu từng âm vị IPA & ngữ điệu…'}
+                  ? 'AI analyzing 44 IPA phonemes…'
+                  : 'AI đang đối chiếu từng âm vị IPA…'}
             </p>
             <p className="text-[11px] font-bold text-[#786F66]">
               {phase === 'recording'
                 ? '“Wait, did you actually tink srough this carefully?”'
                 : isEn
-                  ? 'Checking word accuracy, phoneme match, and pitch contour'
-                  : 'Đang chấm điểm phát âm, lỗi khẩu hình và đường cong ngữ điệu'}
+                  ? 'Checking word accuracy and IPA phoneme match'
+                  : 'Đang chấm điểm phát âm, âm vị IPA và lỗi khẩu hình'}
             </p>
           </div>
           {/* Animated equalizer bars */}
@@ -370,7 +370,7 @@ function ShowcasePreviewStudioVideo({ isEn }) {
       ) : (
         /* Real Shadowing Pronunciation Grading Card Simulation */
         <div className="crayon-tab-pop bg-white border-2 border-[#3D352E] rounded-2xl p-3.5 shadow-[2.5px_3px_0px_#3D352E] space-y-3">
-          {/* 3 Sub-score Metric Cards + Dual Pitch Contour */}
+          {/* 3 Simplified Tool Metric Cards */}
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-[#4D6B53]/50 bg-[#EEF5EC] text-[#28532F] px-2.5 py-1.5">
               <span className="block text-[9.5px] font-extrabold uppercase tracking-wide opacity-80">
@@ -378,51 +378,34 @@ function ShowcasePreviewStudioVideo({ isEn }) {
               </span>
               <span className="block text-base sm:text-lg font-black leading-tight">86 / 100</span>
             </div>
+            <div className="rounded-xl border border-[#2A7BA0]/45 bg-[#E6F3FB] text-[#1D5B78] px-2.5 py-1.5">
+              <span className="block text-[9.5px] font-extrabold uppercase tracking-wide opacity-80">
+                {isEn ? 'IPA Accuracy' : 'Chuẩn âm IPA'}
+              </span>
+              <span className="block text-base sm:text-lg font-black leading-tight">88%</span>
+            </div>
             <div className="rounded-xl border border-[#D9822B]/50 bg-[#FFF5DC] text-[#8A4F0B] px-2.5 py-1.5">
               <span className="block text-[9.5px] font-extrabold uppercase tracking-wide opacity-80">
-                {isEn ? 'Word & IPA' : 'Chuẩn âm IPA'}
+                {isEn ? 'Words' : 'Khớp từ'}
               </span>
               <span className="block text-base sm:text-lg font-black leading-tight">5✓ · 2≈ · 1!</span>
             </div>
-            <div className="rounded-xl border border-[#4D6B53]/50 bg-[#FAF5EB] text-[#3D352E] px-2.5 py-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[9.5px] font-extrabold uppercase tracking-wide text-[#786F66]">
-                  {isEn ? 'Pitch' : 'Ngữ điệu'}
-                </span>
-                <span className="text-[11px] font-black text-[#4D6B53]">91%</span>
-              </div>
-              <svg viewBox="0 0 100 22" className="w-full h-5 mt-0.5 overflow-visible" aria-hidden="true">
-                <polyline
-                  fill="none"
-                  stroke="#4D6B53"
-                  strokeWidth="2"
-                  strokeDasharray="3 2"
-                  points="2,15 18,10 36,14 54,6 74,11 98,4"
-                />
-                <polyline
-                  fill="none"
-                  stroke="#D96B43"
-                  strokeWidth="2.2"
-                  points="2,16 18,11 36,12 54,9 74,12 98,5"
-                />
-              </svg>
-            </div>
           </div>
 
-          {/* Clickable 3-State Word-by-Word Chips */}
+          {/* Clickable Minimalist Inline Sentence (matching PronunciationResultCard.jsx) */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[10px] font-extrabold text-[#8A796F]">
               <span>
                 {isEn
-                  ? 'Tap any word below to inspect phoneme errors:'
-                  : 'Bấm vào từng từ bên dưới để xem AI chỉ lỗi phát âm:'}
+                  ? 'Tap any word below to inspect IPA details:'
+                  : 'Bấm trực tiếp vào từng từ để xem lỗi IPA chi tiết:'}
               </span>
               <span className="hidden sm:inline text-[#4D6B53]">
-                {isEn ? '✓ Good · ≈ Close · ! Fix' : '✓ Đúng · ≈ Gần · ! Sửa'}
+                {isEn ? 'Green OK · Yellow Close · Red Fix' : 'Xanh đúng · Vàng gần · Đỏ gạch sai'}
               </span>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="bg-[#FAF5EB] border border-[#DECDBB] rounded-xl px-3 py-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm sm:text-base font-black leading-relaxed">
               {SHADOWING_DEMO_WORDS.map((item, idx) => {
                 const st = DEMO_WORD_STYLES[item.level];
                 const isSelected = idx === selectedWordIdx;
@@ -431,12 +414,11 @@ function ShowcasePreviewStudioVideo({ isEn }) {
                     key={item.word}
                     type="button"
                     onClick={() => setSelectedWordIdx(idx)}
-                    className={`px-2.5 py-1 rounded-xl border-2 text-xs font-black transition-all cursor-pointer inline-flex items-center gap-1 ${
-                      isSelected ? st.selected : st.base
+                    className={`px-1.5 py-0.5 rounded-lg transition-all cursor-pointer ${
+                      isSelected ? st.selected : st.inline
                     }`}
                   >
-                    <span>{item.word}</span>
-                    <span className="text-[10px] opacity-85">{st.symbol}</span>
+                    {item.word}
                   </button>
                 );
               })}
@@ -682,7 +664,7 @@ function ShowcasePreviewBookshelf({ isEn }) {
       <div className="flex items-center justify-between bg-[#FAF5EB] border-2 border-[#3D352E] rounded-2xl px-3 py-2 text-xs font-black">
         <span>{isEn ? '115+ Books • 77,786+ Vocabulary Words' : '115+ Cuốn Sách • 77.786+ Từ Vựng'}</span>
         <span className="px-2 py-0.5 rounded-lg bg-white border border-[#3D352E] text-[10px]">
-          {isEn ? '3D Shelf / Folder View' : 'Kệ 3D / Tủ Folder'}
+          {isEn ? '3D Wooden Shelf' : 'Kệ Sách Gỗ 3D'}
         </span>
       </div>
 
@@ -706,30 +688,133 @@ function ShowcasePreviewBookshelf({ isEn }) {
   );
 }
 
+function ShowcasePreviewArena({ isEn }) {
+  const modes = [
+    {
+      id: 'reflex',
+      name: isEn ? 'Speed Reflex' : 'Tốc Độ Phản Xạ',
+      desc: isEn ? '4-choice rapid blitz — fastest accurate answer deals bonus damage.' : 'Đua tốc độ chọn nghĩa chuẩn — trả lời càng nhanh sát thương càng cao.',
+      badge: '1v1',
+    },
+    {
+      id: 'audio',
+      name: isEn ? 'Audio Catch' : 'Nghe Tiếng Bắt Chữ',
+      desc: isEn ? 'Listen to pronunciation & lock in the exact word before your rival.' : 'Nghe phát âm chuẩn và bắt đúng từ nhanh hơn đối thủ.',
+      badge: 'AUDIO',
+    },
+    {
+      id: 'scramble',
+      name: isEn ? 'Letter Scramble' : 'Giải Mã Sinh Tử',
+      desc: isEn ? 'Unscramble jumbled letters under pressure to break enemy guard.' : 'Sắp xếp chữ cái xáo trộn dưới áp lực thời gian để phá giáp.',
+      badge: 'SPELL',
+    },
+    {
+      id: 'pair',
+      name: isEn ? 'Flash Pairs' : 'Ghép Cặp Chớp Nhoáng',
+      desc: isEn ? 'Match English–Vietnamese pairs in rapid chains to build combo.' : 'Ghép cặp Anh–Việt liên hoàn để kích hoạt chuỗi combo chí mạng.',
+      badge: 'COMBO',
+    },
+  ];
+  const [selectedMode, setSelectedMode] = useState('reflex');
+  const activeMode = modes.find((m) => m.id === selectedMode) || modes[0];
+
+  return (
+    <div className="space-y-3">
+      {/* Top Arena Status Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAF5EB] border-2 border-[#3D352E] rounded-2xl px-3 py-2">
+        <div className="flex items-center gap-1.5 text-xs font-black text-[#3D352E]">
+          <Swords className="w-4 h-4 text-[#DE5D53]" />
+          <span>{isEn ? '1v1 PvP & Bot • 16 Fighters • 6 Stages' : 'Đấu 1v1 PvP & Bot • 16 Nhân vật • 6 Sân 3D'}</span>
+        </div>
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#3D352E] text-[10px] font-black text-[#8A4F0B]">
+          <Trophy className="w-3 h-3 text-[#D98A1C]" />
+          <span>ELO 1,420</span>
+        </span>
+      </div>
+
+      {/* Matchup HP Bar Preview */}
+      <div className="bg-white border-2 border-[#3D352E] rounded-2xl p-3.5 shadow-[2.5px_3px_0px_#3D352E] space-y-3">
+        <div className="grid grid-cols-11 items-center gap-2">
+          <div className="col-span-5 space-y-1">
+            <div className="flex items-center justify-between text-[11px] font-black text-[#28532F]">
+              <span>Churbito</span>
+              <span>84%</span>
+            </div>
+            <div className="h-2.5 rounded-full bg-[#FAF5EB] border border-[#3D352E] overflow-hidden">
+              <div className="h-full w-[84%] bg-[#557A46]" />
+            </div>
+          </div>
+          <div className="col-span-1 text-center text-xs font-black text-[#DE5D53]">VS</div>
+          <div className="col-span-5 space-y-1">
+            <div className="flex items-center justify-between text-[11px] font-black text-[#A8321F]">
+              <span>Bot Rank Vàng</span>
+              <span>42%</span>
+            </div>
+            <div className="h-2.5 rounded-full bg-[#FAF5EB] border border-[#3D352E] overflow-hidden">
+              <div className="h-full w-[42%] bg-[#DE5D53]" />
+            </div>
+          </div>
+        </div>
+
+        {/* 4 Interactive Battle Modes */}
+        <div className="grid grid-cols-2 gap-1.5">
+          {modes.map((m) => {
+            const active = m.id === selectedMode;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setSelectedMode(m.id)}
+                className={`px-2.5 py-2 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#FEEFEA] border-[#3D352E] shadow-[2px_2px_0px_#3D352E] -translate-y-0.5'
+                    : 'bg-[#FAF5EB] border-[#3D352E]/25 hover:border-[#3D352E]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-black text-[#3D352E] truncate">{m.name}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-white border border-[#3D352E]/30 text-[9px] font-black text-[#DE5D53]">
+                    {m.badge}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="text-[11px] font-bold text-[#5E5147] bg-[#FFF9EE] border border-[#DECDBB] rounded-xl px-3 py-2 flex items-start gap-1.5">
+          <Zap className="w-3.5 h-3.5 text-[#D9822B] shrink-0 mt-0.5" />
+          <span>{activeMode.desc}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function LandingShowcaseSection({ isEn, navigateTo }) {
   const pillars = [
     {
       id: 'studio-video',
-      tabLabel: isEn ? 'Shadowing & Dictation' : 'Shadowing & Dictation',
-      badge: isEn ? 'NEW' : 'MỚI',
+      tabLabel: isEn ? '294+ Shadowing Videos' : '294+ Video Shadowing',
+      badge: isEn ? 'FREE' : 'FREE',
       icon: Video,
       accentBg: 'bg-[#FEEFEA]',
       accentText: 'text-[#DE5D53]',
       title: isEn
-        ? 'YouTube Shadowing & Real-Time AI Pronunciation Scoring'
-        : 'Studio Shadowing & Chấm Phát Âm AI Từng Từ, Từng Âm Vị',
+        ? '294+ Free Shadowing Videos & AI Pronunciation Scoring'
+        : 'Kho 294+ Video Shadowing Miễn Phí & Chấm Phát Âm AI Từng Từ',
       desc: isEn
-        ? 'Practice shadowing alongside real YouTube clips or paste any link. AI grades every word in green/amber/red, plots your intonation curve against the native speaker, and tells you exactly how to fix each IPA sound.'
-        : 'Luyện nhại giọng (Shadowing) & chép chính tả ngay theo từng câu video YouTube. AI chấm điểm trực tiếp từng từ xanh/vàng/đỏ, so sánh đường cong ngữ điệu với giọng mẫu và chỉ rõ cách sửa từng âm IPA.',
+        ? 'Practice shadowing across 294+ curated YouTube clips (100% free for all tiers) or paste your own link. AI highlights each word cleanly in green, yellow, or red strikethrough — click any word to inspect IPA errors.'
+        : 'Luyện Shadowing & chép chính tả qua kho 294+ video YouTube phân kênh miễn phí hoàn toàn hoặc dán link video cá nhân. AI tô màu tối giản trực tiếp trên câu (xanh đúng, vàng gần, đỏ gạch sai) — bấm vào từng từ để xem chi tiết âm IPA.',
       bullets: isEn
         ? [
-            'Click any graded word on the right to inspect its IPA breakdown & tips',
-            'Dual pitch-contour chart comparing your intonation with the native clip',
+            '294+ bilingual YouTube Shadowing clips organized by channel — free for all users',
+            'Minimalist word-level scoring: tap any word to inspect IPA & mouth-shape tips',
             'Switch smoothly between Shadowing AI scoring & cue-by-cue Dictation',
           ]
         : [
-            'Bấm thử từng từ bên phải để xem AI chỉ rõ lỗi âm vị /θ/, /tʃ/ & mẹo sửa miệng',
-            'Biểu đồ đường cong ngữ điệu so sánh trực tiếp giọng bạn với giọng mẫu',
+            'Kho 294+ video YouTube song ngữ phân theo kênh — mở miễn phí cho mọi tài khoản',
+            'Giao diện chấm tối giản: bấm trực tiếp vào từng từ để xem lỗi âm vị /θ/, /tʃ/ & mẹo sửa',
             'Chuyển mượt giữa Shadowing chấm bài AI và Chép chính tả từng câu',
           ],
       cta: isEn ? 'Try Shadowing Studio' : 'Mở Studio Shadowing ngay',
@@ -827,21 +912,48 @@ export function LandingShowcaseSection({ isEn, navigateTo }) {
         ? '3D Wooden Bookshelf with 115+ Books & 77,786+ Academic Words'
         : 'Kệ Sách Gỗ 3D Chứa 115+ Đầu Sách & 77.786+ Từ Vựng Chuẩn Hóa',
       desc: isEn
-        ? 'Browse your vocabulary like pulling hardcover books from a cozy study shelf — switch smoothly between 3D Book Spines, Covers, or Folder View across Cambridge, IELTS, SAT, TOEIC, and CEFR.'
-        : 'Trải nghiệm tìm sách trực quan như thư viện thật: chuyển đổi linh hoạt giữa Kệ gỗ 3D (Gáy sách / Mặt bìa) hoặc Tủ Folder gồm Cambridge 10–21, Destination C1-C2, SAT, TOEIC, THPT.',
+        ? 'Browse your vocabulary like pulling hardcover books from a cozy 3D wooden shelf across Cambridge, IELTS, SAT, TOEIC, and CEFR — plus build your own books in seconds.'
+        : 'Trải nghiệm tìm sách trực quan trên Kệ gỗ 3D đồng bộ với trọn bộ Cambridge 10–21, Destination C1-C2, SAT, TOEIC, THPT — kèm tính năng tự tạo sổ từ cá nhân.',
       bullets: isEn
         ? [
             '115+ curated books covering IELTS, THPT/ĐGNL, CEFR, SAT & TOEIC',
-            'Switch between 3D Wooden Bookshelf & Folder Cabinet in Settings',
+            'Visual 3D wooden bookshelf organized cleanly by exam & CEFR level',
             'Import custom word lists in bulk via Excel/CSV or plain text',
           ]
         : [
             'Đủ bộ Cambridge 10–21, IELTS Actual, Destination C1-C2, SAT, TOEIC',
-            'Tùy chọn giao diện Gáy sách, Mặt bìa trên Kệ 3D hoặc Tủ Folder gọn nhẹ',
+            'Kệ sách gỗ 3D trực quan, phân loại rõ theo kỳ thi và trình độ CEFR',
             'Tự tạo sách cá nhân & nhập hàng loạt từ file Excel/CSV chỉ trong vài giây',
           ],
       cta: isEn ? 'Browse 3D Bookshelf' : 'Khám phá Kệ Sách 3D',
       route: 'topics',
+    },
+    {
+      id: 'arena',
+      tabLabel: isEn ? '1v1 Battle Arena' : 'Đấu Trường 1v1',
+      badge: 'PvP',
+      icon: Swords,
+      accentBg: 'bg-[#FEEFEA]',
+      accentText: 'text-[#DE5D53]',
+      title: isEn
+        ? '1v1 Vocabulary Battle Arena — PvP, Bot Practice & ELO Rank'
+        : 'Đấu Trường Từ Vựng 1v1 PvP & Luyện Bot Leo Rank ELO',
+      desc: isEn
+        ? 'Turn vocabulary drills into high-energy 1v1 duels. Pick from 16 fighters across 6 3D battlegrounds, challenge friends or AI bots across 4 game modes, and climb the ELO leaderboard.'
+        : 'Biến giờ ôn từ vựng thành trận đấu 1v1 kịch tính. Chọn từ 16 nhân vật trên 6 sân đấu 3D, thách đấu bạn bè hoặc luyện với Bot qua 4 chế độ chơi và leo hạng ELO.',
+      bullets: isEn
+        ? [
+            '4 rapid battle modes: Speed Reflex, Audio Catch, Letter Scramble & Flash Pairs',
+            '16 playable fighters & 6 3D stages with combo attacks and animations',
+            'Real-time 1v1 PvP rooms, Bot sparring & ELO rank progression',
+          ]
+        : [
+            '4 chế độ đấu kịch tính: Tốc Độ Phản Xạ, Nghe Tiếng Bắt Chữ, Giải Mã Sinh Tử & Ghép Cặp',
+            '16 nhân vật chiến đấu & 6 sân đấu 3D sống động kèm hiệu ứng tung chiêu',
+            'Tạo phòng đấu PvP 1v1 thời gian thực, luyện tập với Bot và tích điểm ELO',
+          ],
+      cta: isEn ? 'Enter Battle Arena' : 'Vào Đấu Trường 1v1 ngay',
+      route: 'arena',
     },
   ];
 
@@ -860,6 +972,8 @@ export function LandingShowcaseSection({ isEn, navigateTo }) {
         return <ShowcasePreviewThpt isEn={isEn} />;
       case 'bookshelf':
         return <ShowcasePreviewBookshelf isEn={isEn} />;
+      case 'arena':
+        return <ShowcasePreviewArena isEn={isEn} />;
       default:
         return null;
     }

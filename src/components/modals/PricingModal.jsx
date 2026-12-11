@@ -76,6 +76,7 @@ const REASON_BANNERS = {
 
 const FREE_FEATURES = [
   'Truy cập rộng các khu học tập (Flashcard FSRS, Quiz, Studio, Đấu trường)',
+  'Kho 294+ video Shadowing song ngữ (miễn phí hoàn toàn)',
   'Lưu tối đa 1.000 từ vựng cá nhân',
   'Tải lên tối đa 5 video YouTube cá nhân',
   'Chấm phát âm miễn phí (nhận diện giọng nói trực tiếp trên trình duyệt)',
@@ -83,6 +84,7 @@ const FREE_FEATURES = [
 ];
 
 const PRO_FEATURES = [
+  'Kho 294+ video Shadowing song ngữ (miễn phí hoàn toàn)',
   'Không giới hạn từ vựng lưu & ôn tập cá nhân',
   '1.000 lượt / ngày Chấm sâu AI phân tích từng âm IPA & mẹo sửa miệng',
   'Tốc độ chấm AI ưu tiên, ổn định mượt mà suốt buổi học',
@@ -92,7 +94,7 @@ const PRO_FEATURES = [
 ];
 
 const PREMIUM_FEATURES = [
-  'Bao gồm toàn bộ quyền lợi của gói Pro, cộng thêm:',
+  'Bao gồm toàn bộ quyền lợi Pro & kho 294+ video Shadowing song ngữ:',
   'Không giới hạn lượt Chấm sâu AI phân tích phát âm mỗi ngày',
   'Không giới hạn tải lên video YouTube cá nhân',
   'Không giới hạn toàn bộ tính năng AI, từ điển & học liệu mới',

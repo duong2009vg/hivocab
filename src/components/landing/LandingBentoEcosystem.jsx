@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Flame,
   Sparkles,
+  Trophy,
 } from 'lucide-react';
 
 export function LandingBentoEcosystem({ isEn, navigateTo }) {
@@ -204,24 +205,36 @@ export function LandingBentoEcosystem({ isEn, navigateTo }) {
             </div>
 
             <h3 className="crayon-heading font-extrabold text-xl sm:text-2xl text-[#3D352E]">
-              {isEn ? '5 Multi-Sensory Practice Modes' : '5 Chế Độ Luyện Tập Đa Giác Quan'}
+              {isEn ? '5 Practice Modes, 7 Ranks & Leaderboard' : '5 Chế Độ Luyện Tập, 7 Cấp Bậc EXP & BXH'}
             </h3>
             <p className="text-xs sm:text-sm text-[#6E5D53] leading-relaxed">
               {isEn
-                ? 'Switch seamlessly between 3D Flip Flashcards, 4 rotating MCQ formats, contextual spelling, audio dictation, and Tiger Hangman.'
-                : 'Không bao giờ nhàm chán nhờ kết hợp Flashcard 3D, Trắc nghiệm 4 kiểu xoay vòng, Điền từ, Nghe chép chính tả và Hangman Bé Hổ.'}
+                ? 'Switch between 3D Flashcards, 4-type Quizzes, Spelling, Dictation & Tiger Hangman while earning EXP across 7 rank tiers (Seedling → Legend) and climbing the live leaderboard.'
+                : 'Kết hợp Flashcard 3D, Trắc nghiệm 4 dạng, Điền từ, Nghe chép và Hangman Bé Hổ — tích lũy EXP thăng 7 bậc rank (Mầm Non → Huyền Thoại) & đua top Bảng xếp hạng.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {studyModes.map((mode) => (
-              <span
-                key={mode}
-                className="px-3 py-1.5 rounded-xl bg-[#FAF5EB] border-2 border-[#3D352E] text-xs font-black text-[#3D352E] shadow-[1.5px_2px_0px_#3D352E]"
-              >
-                {mode}
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {studyModes.map((mode) => (
+                <span
+                  key={mode}
+                  className="px-3 py-1.5 rounded-xl bg-[#FAF5EB] border-2 border-[#3D352E] text-xs font-black text-[#3D352E] shadow-[1.5px_2px_0px_#3D352E]"
+                >
+                  {mode}
+                </span>
+              ))}
+            </div>
+
+            <div className="bg-[#FAF5EB] border-2 border-[#3D352E] rounded-2xl px-3 py-2 flex items-center justify-between gap-2 text-[11px] font-black">
+              <span className="inline-flex items-center gap-1.5 text-[#8A4F0B]">
+                <Trophy className="w-3.5 h-3.5 text-[#D98A1C] shrink-0" />
+                <span>{isEn ? '7 EXP Tiers: Seedling → Legend' : '7 Bậc EXP: Mầm Non → Huyền Thoại'}</span>
               </span>
-            ))}
+              <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#3D352E]/40 text-[#3D352E] text-[10px]">
+                {isEn ? 'Live BXH' : 'BXH Top'}
+              </span>
+            </div>
           </div>
 
           <button

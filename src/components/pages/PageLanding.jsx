@@ -3,6 +3,7 @@
 // Bé Hổ Churbito là trung tâm dẫn chuyện, tích hợp Showcase tương tác toàn bộ tính năng mới.
 import { useState, useEffect } from 'react';
 import { useRoute } from '../../router/RouteContext.jsx';
+import { useModal } from '../../context/ModalContext.jsx';
 import { useLandingLang } from '../../context/LandingLangContext.jsx';
 import LanguageSwitcher from '../common/LanguageSwitcher.jsx';
 import LandingShowcaseSection from '../landing/LandingShowcaseSection.jsx';
@@ -21,6 +22,7 @@ import {
   Shield,
   FileText,
   ChevronDown,
+  Crown,
 } from 'lucide-react';
 
 function useCountUp(end, duration = 1600, delay = 0) {
@@ -60,11 +62,12 @@ const formatNumber = (num) => num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.
 
 export function PageLanding() {
   const { navigateTo } = useRoute();
+  const { openModal } = useModal();
   const { isEn } = useLandingLang();
 
   const vocabCount = useCountUp(77786, 1600, 150);
   const examCount = useCountUp(48, 1200, 500);
-  const studioCount = useCountUp(139, 1300, 750);
+  const studioCount = useCountUp(294, 1300, 750);
 
   const [tigerMood, setTigerMood] = useState('wave');
 
@@ -172,6 +175,14 @@ export function PageLanding() {
               className="px-4 py-1.5 text-xs sm:text-sm font-black text-[#5E5147] hover:text-[#3D352E] hover:bg-[#FAF5EB] rounded-full transition-all cursor-pointer"
             >
               {isEn ? 'Features' : 'Tính năng'}
+            </button>
+            <span className="text-[#DECDBB] select-none">•</span>
+            <button
+              type="button"
+              onClick={() => openModal('pricingModal')}
+              className="px-4 py-1.5 text-xs sm:text-sm font-black text-[#DE5D53] hover:text-[#C84F45] hover:bg-[#FEEFEA] rounded-full transition-all cursor-pointer"
+            >
+              {isEn ? 'Pricing' : 'Bảng giá'}
             </button>
             <span className="text-[#DECDBB] select-none">•</span>
             <button
@@ -341,7 +352,7 @@ export function PageLanding() {
                     </span>
                   </div>
                   <p className="text-[11px] font-black text-[#3D352E] leading-tight">
-                    {isEn ? 'Dictation • 44 IPA' : 'Hội thoại • 44 IPA'}
+                    {isEn ? 'Shadowing • 44 IPA' : 'Video Shadowing • 44 IPA'}
                   </p>
                 </div>
               </div>
@@ -485,6 +496,57 @@ export function PageLanding() {
         {/* ── SECTION 4: DẢI TRUYỆN TRANH 3 BƯỚC CÙNG BÉ HỔ ── */}
         <LandingTigerJourney isEn={isEn} />
 
+        {/* ── SECTION 4.5: TÓM TẮT GÓI FREE / PRO / PREMIUM ── */}
+        <section className="mt-14 sm:mt-20">
+          <CrayonPopReveal variant="up">
+            <div className="w-full bg-[#FFFDF9] border-[2.5px] border-[#3D352E] rounded-[30px] p-5 sm:p-8 shadow-[5px_6px_0px_#3D352E] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+              <div className="space-y-2.5 flex-1">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF3C7] border-2 border-[#3D352E] text-[11px] font-black text-[#8A4F0B] shadow-[1.5px_2px_0px_#3D352E]">
+                  <Crown className="w-3.5 h-3.5 text-[#D98A1C]" />
+                  <span>{isEn ? 'Free Forever Core • Pro & Premium AI' : 'Miễn phí trọn đời • Nâng cấp AI khi cần'}</span>
+                </span>
+                <h3 className="crayon-heading font-extrabold text-xl sm:text-2xl text-[#3D352E] leading-snug">
+                  {isEn
+                    ? '294+ Shadowing Videos 100% Free for Every Account'
+                    : 'Trọn kho 294+ Video Shadowing Miễn Phí Cho Mọi Tài Khoản'}
+                </h3>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {(isEn
+                    ? [
+                        'Free: 294+ Shadowing videos & 1,000 personal words',
+                        'Free: 5 custom YouTube videos & browser speech check',
+                        'Pro / Premium: Deep AI pronunciation (1,000/day or ∞)',
+                      ]
+                    : [
+                        'Free: 294+ video Shadowing & 1.000 từ cá nhân',
+                        'Free: 5 video YouTube cá nhân & chấm phát âm miễn phí',
+                        'Pro / Premium: Chấm sâu AI (1.000 lượt/ngày hoặc ∞)',
+                      ]
+                  ).map((item) => (
+                    <span
+                      key={item}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#FAF5EB] border border-[#3D352E]/30 text-xs font-extrabold text-[#3D352E]"
+                    >
+                      <Check className="w-3.5 h-3.5 text-[#557A46] shrink-0" />
+                      <span>{item}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openModal('pricingModal')}
+                className="crayon-heading w-full lg:w-auto shrink-0 px-6 py-3.5 rounded-full bg-[#F4B41A] hover:bg-[#E5A40E] text-[#3D352E] font-extrabold text-sm sm:text-base border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center justify-center gap-2"
+              >
+                <Crown className="w-4 h-4 shrink-0" />
+                <span>{isEn ? 'Compare Plans & Pricing' : 'Xem bảng giá chi tiết'}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+            </div>
+          </CrayonPopReveal>
+        </section>
+
         {/* ── SECTION 5: BANNER LỜI MỜI VÀO PHÒNG HỌC CUỐI TRANG ── */}
         <section className="mt-14 sm:mt-20">
           <CrayonPopReveal variant="up">
@@ -591,6 +653,11 @@ export function PageLanding() {
               <li>
                 <a onClick={() => navigateTo('features')} className="cursor-pointer hover:text-[#DE5D53] transition-colors">
                   {isEn ? 'Learning Features' : 'Tính năng học tập'}
+                </a>
+              </li>
+              <li>
+                <a onClick={() => openModal('pricingModal')} className="cursor-pointer hover:text-[#DE5D53] transition-colors">
+                  {isEn ? 'Plans & Pricing' : 'Bảng giá gói học'}
                 </a>
               </li>
               <li>
