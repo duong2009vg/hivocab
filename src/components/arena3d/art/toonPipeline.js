@@ -7,7 +7,13 @@ import * as THREE from 'three';
 import { getOutlineMaterial, getToonGradientMap } from '../toonMaterials.js';
 
 const creaseMatCache = new Map();
+const celMatCache = new Map();
 let cachedGradient2 = null;
+
+function isCompactMobileGpu() {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth < 768 || (typeof navigator !== 'undefined' && navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+}
 
 export function seededRand(seed) {
   let s = seed >>> 0;
@@ -60,6 +66,29 @@ export function createCelMaterial(color, opts = {}) {
     depthWrite = !transparent,
     alphaTest = 0,
   } = opts;
+
+  // Share immutable MeshToonMaterials across props to cut GPU shader/state switches
+  const canShare = !map;
+  if (canShare) {
+    const cacheKey = `${color}|${bands}|${emissive}|${emissiveIntensity}|${transparent ? 1 : 0}|${opacity}|${side}|${depthWrite ? 1 : 0}|${alphaTest}`;
+    const existing = celMatCache.get(cacheKey);
+    if (existing) return existing;
+    const mat = new THREE.MeshToonMaterial({
+      color: new THREE.Color(color),
+      gradientMap: bands === 2 ? getCelGradient2() : getToonGradientMap(3),
+      map: null,
+      emissive: new THREE.Color(emissive),
+      emissiveIntensity,
+      transparent,
+      opacity,
+      side,
+      depthWrite,
+      alphaTest,
+    });
+    mat.userData.shared = true;
+    celMatCache.set(cacheKey, mat);
+    return mat;
+  }
 
   return new THREE.MeshToonMaterial({
     color: new THREE.Color(color),
@@ -123,15 +152,17 @@ export function addInkedMesh(parent, geometry, color, opts = {}) {
     side,
   });
 
+  const lowGpu = isCompactMobileGpu();
   const mesh = new THREE.Mesh(geometry, mat);
   mesh.position.set(position[0], position[1], position[2]);
   mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
   mesh.scale.set(scale[0], scale[1], scale[2]);
-  mesh.castShadow = castShadow && !transparent;
+  // On mobile/low-core GPUs, skip shadow casting on static background scenery (fighters still cast shadows)
+  mesh.castShadow = !lowGpu && castShadow && !transparent;
   mesh.receiveShadow = receiveShadow;
   if (name) mesh.name = name;
 
-  if (outline > 0 && !transparent) {
+  if (outline > 0 && !transparent && !lowGpu) {
     const hull = new THREE.Mesh(geometry, getOutlineMaterial(outline, outlineColor));
     hull.userData.isOutline = true;
     hull.castShadow = false;

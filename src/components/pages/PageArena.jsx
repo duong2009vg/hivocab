@@ -1,6 +1,6 @@
 // src/components/pages/PageArena.jsx
 // Full-screen Bleach vs Naruto (BVN) Learning Arena (#arena) with user-customizable Lobby BG & random Battle Stage.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
@@ -10,10 +10,17 @@ import { getCharacterById, getStageById, pickRandomStage } from '../arena/Charac
 import { loadBvnManifest } from '../../services/bvnAssetLoader.js';
 import { preloadBvnSfx, stopLobbyBgm } from '../../services/sound.js';
 import ArenaLobbyView from '../arena/ArenaLobbyView.jsx';
-import CharacterSelectView from '../arena/CharacterSelectView.jsx';
 import { BattleWaitingView, BattleVsScreen, MapDiceRollerModal } from '../arena/BattleWaitingAndVsView.jsx';
-import BattleMatchArena from '../arena/BattleMatchArena.jsx';
-import BattleResultView from '../arena/BattleResultView.jsx';
+
+const CharacterSelectView = lazy(() => import('../arena/CharacterSelectView.jsx'));
+const BattleMatchArena = lazy(() => import('../arena/BattleMatchArena.jsx'));
+const BattleResultView = lazy(() => import('../arena/BattleResultView.jsx'));
+
+const ARENA_VIEW_FALLBACK = (
+  <div className="min-h-[100dvh] w-full flex items-center justify-center bg-[#FAF5EB] text-[#3D352E] font-bold text-sm">
+    Đang tải đấu trường...
+  </div>
+);
 
 const CHAR_STORAGE_KEY = 'hi_arena_char_v1';
 const LOBBY_BG_STORAGE_KEY = 'hi_arena_bg_v1';
@@ -125,6 +132,9 @@ export function PageArena({ onMatchStateChange } = {}) {
     if (phase !== 'lobby') {
       setLobbyScreen('main');
     }
+    if (phase === 'waiting' || phase === 'vs_intro' || phase === 'map_roll') {
+      import('../arena/BattleMatchArena.jsx').catch(() => {});
+    }
     if (phase === 'vs_intro' && !arena.roomStageId) {
       handleRollRandomMatchStage();
     }
@@ -152,14 +162,16 @@ export function PageArena({ onMatchStateChange } = {}) {
   return (
     <main className="min-h-[100dvh] w-full bvn-shell font-nunito text-[#3D352E]">
       {arena.phase === 'lobby' && lobbyScreen === 'character' && (
-        <CharacterSelectView
-          selectedCharacterId={selectedCharacter.id}
-          lobbyBg={lobbyBg}
-          graphicsMode={feel.graphicsMode}
-          onSelectCharacter={handleEquipCharacter}
-          onBack={() => setLobbyScreen('main')}
-          soundMuted={arena.soundMuted}
-        />
+        <Suspense fallback={ARENA_VIEW_FALLBACK}>
+          <CharacterSelectView
+            selectedCharacterId={selectedCharacter.id}
+            lobbyBg={lobbyBg}
+            graphicsMode={feel.graphicsMode}
+            onSelectCharacter={handleEquipCharacter}
+            onBack={() => setLobbyScreen('main')}
+            soundMuted={arena.soundMuted}
+          />
+        </Suspense>
       )}
 
       {arena.phase === 'lobby' && lobbyScreen === 'main' && (
@@ -200,23 +212,27 @@ export function PageArena({ onMatchStateChange } = {}) {
         />
       )}
       {(arena.phase === 'playing' || arena.phase === 'finished') && (
-        <BattleMatchArena
-          arena={arena}
-          feel={feel}
-          selectedCharacter={selectedCharacter}
-          selectedStage={matchStage}
-          resultOverlay={
-            arena.phase === 'finished' ? (
-              <BattleResultView
-                arena={arena}
-                feel={feel}
-                selectedCharacter={selectedCharacter}
-                lobbyBg={lobbyBg}
-                onRollRandomStage={handleRollRandomMatchStage}
-              />
-            ) : null
-          }
-        />
+        <Suspense fallback={ARENA_VIEW_FALLBACK}>
+          <BattleMatchArena
+            arena={arena}
+            feel={feel}
+            selectedCharacter={selectedCharacter}
+            selectedStage={matchStage}
+            resultOverlay={
+              arena.phase === 'finished' ? (
+                <Suspense fallback={null}>
+                  <BattleResultView
+                    arena={arena}
+                    feel={feel}
+                    selectedCharacter={selectedCharacter}
+                    lobbyBg={lobbyBg}
+                    onRollRandomStage={handleRollRandomMatchStage}
+                  />
+                </Suspense>
+              ) : null
+            }
+          />
+        </Suspense>
       )}
     </main>
   );

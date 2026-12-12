@@ -104,6 +104,12 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   }, []);
 
   const soloTokenRef = useRef('');
+  const wsPingIntervalRef = useRef(null);
+  const wsReconnectTimerRef = useRef(null);
+  const wsReconnectMetaRef = useRef({ roomId: '', ticket: '', attempts: 0 });
+  const deepLinkHandledRef = useRef(false);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
 
   const clearSoloTimers = useCallback(() => {
     for (const t of soloTimersRef.current) {
@@ -113,11 +119,21 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   }, []);
 
   const closeSocket = useCallback(() => {
+    if (wsPingIntervalRef.current) {
+      clearInterval(wsPingIntervalRef.current);
+      wsPingIntervalRef.current = null;
+    }
+    if (wsReconnectTimerRef.current) {
+      clearTimeout(wsReconnectTimerRef.current);
+      wsReconnectTimerRef.current = null;
+    }
+    wsReconnectMetaRef.current = { roomId: '', ticket: '', attempts: 0 };
     if (wsRef.current) {
       try {
         wsRef.current.onopen = null;
         wsRef.current.onmessage = null;
         wsRef.current.onerror = null;
+        wsRef.current.onclose = null;
         wsRef.current.onclose = null;
         wsRef.current.close(1000, 'Leave arena');
       } catch (_) {}
@@ -169,7 +185,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     };
   }, [closeSocket, clearSoloTimers]);
 
-  // Countdown tick timer during active round / VS intro
+  // Countdown tick timer during active round / VS intro (4Hz cuts root re-renders by 60% vs 10Hz)
   useEffect(() => {
     if (phase !== 'playing' && phase !== 'vs_intro') return undefined;
     let lastSecondTick = -1;
@@ -181,14 +197,15 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         setVsTimeLeftMs(rem);
         return;
       }
+      if (roundFeedback) return;
       const rem = Math.max(0, roundDeadline - now);
       setTimeLeftMs(rem);
       const sec = Math.ceil(rem / 1000);
-      if (sec <= 3 && sec >= 1 && sec !== lastSecondTick && !roundFeedback) {
+      if (sec <= 3 && sec >= 1 && sec !== lastSecondTick) {
         lastSecondTick = sec;
         triggerSfx('tick');
       }
-    }, 100);
+    }, 250);
 
     return () => clearInterval(timer);
   }, [phase, roundDeadline, roundFeedback, triggerSfx]);
@@ -533,29 +550,74 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   );
 
   const connectRoomWebSocket = useCallback(
-    (targetRoomId, ticket) => {
-      closeSocket();
+    (targetRoomId, ticket, attempt = 0) => {
+      if (attempt === 0) {
+        closeSocket();
+      } else if (wsRef.current) {
+        try {
+          wsRef.current.onopen = null;
+          wsRef.current.onmessage = null;
+          wsRef.current.onerror = null;
+          wsRef.current.onclose = null;
+          wsRef.current.close();
+        } catch (_) {}
+        wsRef.current = null;
+      }
+
+      wsReconnectMetaRef.current = { roomId: targetRoomId, ticket, attempts: attempt };
       const wsUrl = buildBattleWebSocketUrl(targetRoomId, ticket);
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
       ws.onopen = () => {
+        wsReconnectMetaRef.current.attempts = 0;
+        setErrorMsg('');
         try {
           if (charIdRef.current) {
             ws.send(JSON.stringify({ type: 'set_character', characterId: charIdRef.current }));
           }
         } catch (_) {}
+        if (wsPingIntervalRef.current) clearInterval(wsPingIntervalRef.current);
+        wsPingIntervalRef.current = setInterval(() => {
+          if (wsRef.current?.readyState === WebSocket.OPEN) {
+            try {
+              wsRef.current.send(JSON.stringify({ type: 'ping' }));
+            } catch (_) {}
+          }
+        }, 20000);
       };
 
       ws.onmessage = (event) => {
         try {
           const parsed = JSON.parse(event.data);
+          if (parsed?.type === 'pong') return;
           handleServerEvent(parsed);
         } catch (_) {}
       };
 
       ws.onerror = () => {
         setErrorMsg('Kết nối WebSocket bị gián đoạn. Đang thử đồng bộ lại...');
+      };
+
+      ws.onclose = () => {
+        if (wsPingIntervalRef.current) {
+          clearInterval(wsPingIntervalRef.current);
+          wsPingIntervalRef.current = null;
+        }
+        const activePhase = phaseRef.current;
+        const meta = wsReconnectMetaRef.current;
+        if (
+          (activePhase === 'waiting' || activePhase === 'vs_intro' || activePhase === 'playing') &&
+          meta.roomId === targetRoomId &&
+          meta.ticket &&
+          meta.attempts < 3
+        ) {
+          const nextAttempt = meta.attempts + 1;
+          const delayMs = nextAttempt * 1400;
+          wsReconnectTimerRef.current = setTimeout(() => {
+            connectRoomWebSocket(meta.roomId, meta.ticket, nextAttempt);
+          }, delayMs);
+        }
       };
     },
     [closeSocket, handleServerEvent]
@@ -636,9 +698,10 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     [connectRoomWebSocket]
   );
 
-  // Auto-join via deep link (?room=XXXXXX) if authenticated
+  // Auto-join via deep link (?room=XXXXXX) once if authenticated
   useEffect(() => {
-    if (!user || !initialRoomCode || phase !== 'lobby') return;
+    if (!user || !initialRoomCode || phase !== 'lobby' || deepLinkHandledRef.current) return;
+    deepLinkHandledRef.current = true;
     joinRoomByCode(initialRoomCode);
   }, [user, initialRoomCode, phase, joinRoomByCode]);
 
@@ -997,7 +1060,8 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
 
       const round = soloDeckRef.current[currentRound];
       if (!round) return;
-      const nextGuessed = Array.from(new Set([...wordDuelGuessed, clean]));
+      if (wordDuelGuessed.includes(clean)) return;
+      const nextGuessed = [...wordDuelGuessed, clean];
       setWordDuelGuessed(nextGuessed);
       const guessedSet = new Set(nextGuessed);
       setWordDuelMask(
@@ -1008,7 +1072,9 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       );
       const uniqueTarget = Array.from(new Set(String(round.correctAnswer || '').replace(/[^A-Z]/g, '').split('')));
       const hit = uniqueTarget.includes(clean);
-      let playerKo = false;
+      const currentSelf = players.find((p) => p.userId === myUserId);
+      const nextSelfHp = hit ? (currentSelf?.hp ?? BATTLE_START_HP) : Math.max(0, (currentSelf?.hp ?? BATTLE_START_HP) - 2);
+      const playerKo = !hit && nextSelfHp <= 0;
       if (hit) {
         const nextEnemy = Math.max(10, soloEnemyHpRef.current - 6);
         soloEnemyHpRef.current = nextEnemy;
@@ -1019,11 +1085,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       } else {
         pushFloating('self', '-2 HP', 'selfDmg');
         setPlayers((prev) =>
-          prev.map((p) => {
-            const nextHp = Math.max(0, (p.hp ?? BATTLE_START_HP) - 2);
-            if (nextHp <= 0) playerKo = true;
-            return { ...p, hp: nextHp };
-          })
+          prev.map((p) => ({ ...p, hp: Math.max(0, (p.hp ?? BATTLE_START_HP) - 2) }))
         );
       }
       triggerSfx(hit ? 'hit' : 'damage');
@@ -1117,13 +1179,10 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         triggerSfx('damage');
         pushFloating('self', '-8 HP', 'selfDmg');
         emitCombatEvent({ type: 'self_damage', label: '-8 HP', sublabel: 'WRONG PAIR' });
-        let playerKo = false;
+        const currentSelf = players.find((p) => p.userId === myUserId);
+        const playerKo = Math.max(0, (currentSelf?.hp ?? BATTLE_START_HP) - 8) <= 0;
         setPlayers((prev) =>
-          prev.map((p) => {
-            const nextHp = Math.max(0, p.hp - 8);
-            if (nextHp <= 0) playerKo = true;
-            return { ...p, combo: 0, hp: nextHp };
-          })
+          prev.map((p) => ({ ...p, combo: 0, hp: Math.max(0, p.hp - 8) }))
         );
         if (playerKo) {
           clearSoloTimers();
@@ -1152,6 +1211,8 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     (powerUpId) => {
       const me = players.find((p) => p.userId === myUserId);
       if (!me || !me.powerUps?.[powerUpId] || roundFeedback) return;
+      if (powerUpId === 'fifty_fifty' && question?.kind === 'flash_match') return;
+      if (powerUpId === 'slow_audio' && !(question?.audioWord || question?.word)) return;
 
       if (powerUpId === 'slow_audio') {
         const targetAudio = question?.audioWord || question?.word || '';
@@ -1190,6 +1251,10 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
                 .map((ch) => (!/[A-Za-z]/.test(ch) ? ch : gSet.has(ch.toUpperCase()) ? ch.toUpperCase() : '_'))
                 .join('')
             );
+            const allTarget = Array.from(new Set(String(round?.correctAnswer || '').replace(/[^A-Z]/g, '').split('')));
+            if (allTarget.length > 0 && allTarget.every((ch) => gSet.has(ch))) {
+              submitAnswer(round.correctAnswer);
+            }
           }
         } else if (Array.isArray(question?.options)) {
           const round = soloDeckRef.current[currentRound];

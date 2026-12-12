@@ -506,8 +506,17 @@ class AudioEngine {
     try {
       const audio = this._getAudio();
       if (audio) {
+        audio.defaultPlaybackRate = safeRate;
         audio.src = audioUrl;
         audio.playbackRate = safeRate;
+        // iOS Safari resets playbackRate to 1.0 when src changes until metadata/play fires
+        const enforceRate = () => {
+          try {
+            if (audio.playbackRate !== safeRate) audio.playbackRate = safeRate;
+          } catch (_) {}
+        };
+        audio.onloadedmetadata = enforceRate;
+        audio.onplaying = enforceRate;
 
         audio.onerror = () => {
           this._speakWithSpeechSynthesis(cleanWord, safeRate, lang);

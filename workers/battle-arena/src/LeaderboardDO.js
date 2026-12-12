@@ -22,6 +22,7 @@ export class LeaderboardDO extends DurableObject {
         updated_at INTEGER NOT NULL DEFAULT 0
       );
       CREATE INDEX IF NOT EXISTS idx_battle_ratings_elo ON battle_ratings (elo DESC, xp DESC);
+      CREATE INDEX IF NOT EXISTS idx_battle_ratings_xp ON battle_ratings (xp DESC, elo DESC, wins DESC);
       CREATE TABLE IF NOT EXISTS recorded_rooms (
         room_id TEXT PRIMARY KEY,
         recorded_at INTEGER NOT NULL
@@ -82,6 +83,8 @@ export class LeaderboardDO extends DurableObject {
         now,
         userId
       );
+    } else {
+      return this.formatRow(existing);
     }
 
     const row = this.ctx.storage.sql

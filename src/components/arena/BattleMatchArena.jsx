@@ -5,7 +5,7 @@
 //   * Dedicated high-contrast warm ivory Question Card inside pop-up (always legible on EVERY 3D map!)
 //   * ALWAYS 2x2 answer grid on BOTH mobile & desktop so mobile never stacks >50% screen height
 //   * Full text wrapping (zero truncation) + compact Crayon support pills (Ulti, 50/50, 0.75x, x2) below answers
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Volume2, CheckCircle2, X, Pause } from 'lucide-react';
 import {
   BATTLE_EMOTES,
@@ -190,25 +190,35 @@ function SpeedOrAudioRound({ arena, myChar, disabledByPause }) {
   const subtitleText =
     q?.promptSubtitle && q.promptSubtitle !== 'Chọn từ tiếng Anh tương ứng' ? q.promptSubtitle : '';
 
+  const keyStateRef = useRef(null);
+  keyStateRef.current = {
+    arena,
+    disabledByPause,
+    feedback,
+    ultiName: myChar.ultiName,
+    options,
+  };
+
   useEffect(() => {
     const onKey = (e) => {
-      if (disabledByPause) return;
+      const st = keyStateRef.current;
+      if (!st || st.disabledByPause) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-      if ((e.key === 'u' || e.key === 'U') && (arena.selfPlayer?.mana || 0) >= 100) {
+      if ((e.key === 'u' || e.key === 'U') && (st.arena.selfPlayer?.mana || 0) >= 100) {
         e.preventDefault();
-        arena.triggerUltimate(myChar.ultiName);
+        st.arena.triggerUltimate(st.ultiName);
         return;
       }
-      if (feedback) return;
+      if (st.feedback) return;
       const idx = ['1', '2', '3', '4'].indexOf(e.key);
-      if (idx !== -1 && options[idx] && !arena.eliminatedOptions.includes(options[idx])) {
+      if (idx !== -1 && st.options[idx] && !st.arena.eliminatedOptions.includes(st.options[idx])) {
         e.preventDefault();
-        arena.submitAnswer(options[idx]);
+        st.arena.submitAnswer(st.options[idx]);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [arena, disabledByPause, feedback, myChar.ultiName, options]);
+  }, []);
 
   return (
     <div className="space-y-1.5">
@@ -281,7 +291,7 @@ function SpeedOrAudioRound({ arena, myChar, disabledByPause }) {
               type="button"
               disabled={Boolean(feedback) || isEliminated}
               onClick={() => arena.submitAnswer(opt)}
-              className={`px-focus rounded-2xl px-2 sm:px-2.5 py-1.5 min-h-[36px] sm:min-h-[40px] text-left flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${btnCls}`}
+              className={`px-focus rounded-2xl px-2 sm:px-2.5 py-1.5 min-h-[44px] sm:min-h-[44px] text-left flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${btnCls}`}
             >
               <span className="w-5 h-5 rounded-full bg-[#FAF5EB] border-[1.5px] border-[#3D352E]/70 text-[#3D352E] text-[10px] font-black flex items-center justify-center shrink-0">
                 {idx + 1}
@@ -306,19 +316,28 @@ function WordDuelRound({ arena, disabledByPause }) {
   const guessedSet = new Set(arena.wordDuelGuessed || []);
   const targetChars = feedback?.correctAnswer ? String(feedback.correctAnswer).toUpperCase().split('') : null;
 
+  const keyStateRef = useRef(null);
+  keyStateRef.current = {
+    feedback,
+    disabledByPause,
+    guessedSet,
+    submitWordDuelLetter: arena.submitWordDuelLetter,
+  };
+
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (feedback || disabledByPause) return;
+      const st = keyStateRef.current;
+      if (!st || st.feedback || st.disabledByPause) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       const letter = normalizeHangmanChar(e.key);
-      if (letter && !guessedSet.has(letter)) {
+      if (letter && !st.guessedSet.has(letter)) {
         e.preventDefault();
-        arena.submitWordDuelLetter(letter);
+        st.submitWordDuelLetter(letter);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, []);
 
   return (
     <div className="space-y-1.5">
@@ -374,7 +393,7 @@ function WordDuelRound({ arena, disabledByPause }) {
                   type="button"
                   disabled={Boolean(feedback) || used}
                   onClick={() => arena.submitWordDuelLetter(letter)}
-                  className={`px-focus flex-1 max-w-[32px] h-7 rounded-lg font-mono font-black text-[11px] border-[1.5px] transition-all cursor-pointer ${
+                  className={`px-focus flex-1 max-w-[36px] h-9 sm:h-8 rounded-lg font-mono font-black text-xs sm:text-[11px] border-[1.5px] transition-all cursor-pointer ${
                     used
                       ? 'bg-[#EFE7DA] border-[#3D352E]/20 text-[#A89E92] cursor-default'
                       : 'bg-white hover:bg-[#FDF4DC] border-[#3D352E] text-[#3D352E] shadow-[0_1.5px_0_#3D352E] active:translate-y-[1px]'
@@ -621,27 +640,80 @@ export default function BattleMatchArena({
           </div>
         </header>
 
-        {/* Escalating Combo Chain Badge (Crayon Style) */}
+        {/* BVN Anime Fighting Arcade Combo Counter (x2 / x3 / x4+ — sleek skewed metallic HUD) */}
         {(self?.combo || 0) >= 1 && (() => {
           const chain = getComboChainMeta(self.combo, arena.selectedMode);
-          const tierColor =
-            chain.tier >= 4
-              ? 'bg-[#DE5D53] text-white'
-              : chain.tier >= 2
-                ? 'bg-[#ECA43B] text-[#3D352E]'
-                : 'bg-[#FAF5EB]/95 text-[#3D352E]';
+          const isOverdrive = chain.tier >= 4;
+          const isSuper = chain.tier >= 3 && !isOverdrive;
+          const isChain = chain.tier === 2;
+          const barGradient = isOverdrive
+            ? 'linear-gradient(135deg, #EF4444 0%, #F97316 55%, #FDE047 100%)'
+            : isSuper
+              ? 'linear-gradient(135deg, #F97316 0%, #FACC15 100%)'
+              : isChain
+                ? 'linear-gradient(135deg, #38BDF8 0%, #FDE047 100%)'
+                : 'linear-gradient(135deg, #E2E8F0 0%, #93C5FD 100%)';
+          const borderHex = isOverdrive
+            ? '#F97316'
+            : isSuper
+              ? '#FACC15'
+              : isChain
+                ? '#38BDF8'
+                : '#94A3B8';
+          const tierTag = isOverdrive
+            ? 'OVERDRIVE'
+            : isSuper
+              ? 'SUPER CHAIN'
+              : isChain
+                ? 'COMBO'
+                : 'HIT';
+
           return (
             <div
               key={`hits-${self.combo}`}
               data-testid="bvn-combo-hud"
-              className="bvn-hits-pop absolute top-14 sm:top-16 left-2.5 sm:left-6 z-20 pointer-events-none"
+              className="bvn-hits-pop absolute top-14 sm:top-16 left-2 sm:left-6 z-20 pointer-events-none select-none"
             >
-              <div className={`px-2.5 py-1 rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] ${tierColor}`}>
-                <div className="font-crayon text-sm sm:text-lg font-extrabold leading-none">
-                  {chain.label} <span className="text-[10px] sm:text-[11px]">CHUỖI</span>
+              <div
+                className="bvn-arcade-plate relative pl-3.5 pr-4 py-1.5 bg-[#0B0E14]/92 border-y-2"
+                style={{
+                  borderColor: borderHex,
+                  boxShadow: `0 4px 16px rgba(11, 14, 20, 0.48), inset 4px 0 0 ${borderHex}`,
+                }}
+              >
+                <div className="flex items-baseline gap-1.5">
+                  <span
+                    className="font-bvn italic font-black text-2xl sm:text-3xl leading-none tracking-tight"
+                    style={{
+                      backgroundImage: barGradient,
+                      WebkitBackgroundClip: 'text',
+                      backgroundClip: 'text',
+                      color: 'transparent',
+                      filter: 'drop-shadow(0 2px 0 #05070B)',
+                    }}
+                  >
+                    {chain.label}
+                  </span>
+                  <div className="flex flex-col leading-none">
+                    <span
+                      className="font-bvn italic font-extrabold text-[10px] sm:text-[11px] tracking-[0.12em] uppercase"
+                      style={{ color: borderHex }}
+                    >
+                      {tierTag}
+                    </span>
+                    <span className="text-[9.5px] sm:text-[10.5px] font-black text-white/90 tabular-nums mt-0.5">
+                      {self.combo} HITS · ×{chain.damageMultiplier.toFixed(1)}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-[9px] sm:text-[10px] font-black opacity-90 mt-0.5">
-                  Sát thương ×{chain.damageMultiplier.toFixed(1)} · {self.combo} đòn
+                <div className="mt-1 h-[3px] w-full bg-white/15 overflow-hidden">
+                  <div
+                    className="h-full"
+                    style={{
+                      width: `${Math.min(100, 28 + self.combo * 16)}%`,
+                      backgroundImage: barGradient,
+                    }}
+                  />
                 </div>
               </div>
             </div>
@@ -653,17 +725,78 @@ export default function BattleMatchArena({
           return (
             <div
               key={`opp-hits-${opp.combo}`}
-              className="bvn-hits-pop absolute top-14 sm:top-16 right-2.5 sm:right-6 z-20 pointer-events-none text-right"
+              className="bvn-hits-pop absolute top-14 sm:top-16 right-2 sm:right-6 z-20 pointer-events-none select-none text-right"
             >
-              <div className="px-2 py-0.5 rounded-2xl border-2 border-[#3D352E] bg-[#FFF0EE]/95 text-[#A93630] shadow-[0_2px_0_#3D352E]">
-                <div className="font-crayon text-xs sm:text-sm font-extrabold leading-none">
-                  {oppChain.label} ĐỐI THỦ
+              <div
+                className="bvn-arcade-plate-rtl relative pl-4 pr-3.5 py-1 bg-[#1A090B]/92 border-y-2 border-[#EF4444]"
+                style={{
+                  boxShadow: '0 4px 14px rgba(127, 29, 29, 0.45), inset -4px 0 0 #EF4444',
+                }}
+              >
+                <div className="flex items-baseline justify-end gap-1.5">
+                  <span className="font-bvn italic font-extrabold text-[9.5px] sm:text-[10px] tracking-[0.1em] text-[#FCA5A5] uppercase">
+                    RIVAL
+                  </span>
+                  <span
+                    className="font-bvn italic font-black text-lg sm:text-2xl leading-none"
+                    style={{
+                      backgroundImage: 'linear-gradient(135deg, #FCA5A5 0%, #EF4444 65%, #F97316 100%)',
+                      WebkitBackgroundClip: 'text',
+                      backgroundClip: 'text',
+                      color: 'transparent',
+                      filter: 'drop-shadow(0 2px 0 #090506)',
+                    }}
+                  >
+                    {oppChain.label}
+                  </span>
                 </div>
-                <div className="text-[9px] font-black">DMG ×{oppChain.damageMultiplier.toFixed(1)}</div>
+                <div className="text-[9px] font-black text-white/85 tabular-nums">
+                  DMG ×{oppChain.damageMultiplier.toFixed(1)}
+                </div>
               </div>
             </div>
           );
         })()}
+
+        {/* Arcade Floating Damage / Critical / Powerup Popups (upper stage zone, zero overlap with quiz dock) */}
+        {Array.isArray(arena.floatingEvents) && arena.floatingEvents.length > 0 && (
+          <div className="absolute inset-x-0 top-[24%] sm:top-[22%] z-20 pointer-events-none select-none">
+            {arena.floatingEvents.map((ev, idx) => {
+              const isSelfSide = ev.side === 'self';
+              const isHealOrBuff = ev.tone === 'buff' || ev.tone === 'heal';
+              const isSelfDmg = ev.tone === 'selfDmg';
+              const isBigHit = /-\s*(2\d|[3-9]\d|\d{3})|ULTI|CRIT/i.test(String(ev.text || ''));
+              const colorStyle = isHealOrBuff
+                ? { color: '#38BDF8', textShadow: '0 2px 0 #0B0E14, 0 0 12px rgba(56,189,248,0.75)' }
+                : isSelfDmg
+                  ? { color: '#FB7185', textShadow: '0 2px 0 #0B0E14, 0 0 10px rgba(244,63,94,0.65)' }
+                  : isBigHit
+                    ? { color: '#FDE047', textShadow: '0 3px 0 #7C2D12, 0 0 16px rgba(249,115,22,0.85)' }
+                    : { color: '#FFFFFF', textShadow: '0 2px 0 #0B0E14, 0 0 10px rgba(245,158,11,0.7)' };
+
+              return (
+                <div
+                  key={ev.id}
+                  className="bvn-dmg-float absolute"
+                  style={{
+                    left: isSelfSide ? '24%' : '74%',
+                    top: `${(idx % 3) * 18}px`,
+                    transform: 'translateX(-50%)',
+                  }}
+                >
+                  <span
+                    className={`font-bvn italic font-black tracking-tight whitespace-nowrap ${
+                      isBigHit ? 'text-2xl sm:text-4xl' : 'text-lg sm:text-2xl'
+                    }`}
+                    style={colorStyle}
+                  >
+                    {ev.text}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {arena.activeEmotes.self && (
           <div className="absolute bottom-14 left-10 bg-white text-[#3D352E] border-2 border-[#3D352E] rounded-2xl px-2 py-0.5 text-base shadow-[0_2px_0_#3D352E] animate-bounce z-20 pointer-events-none">
@@ -691,21 +824,12 @@ export default function BattleMatchArena({
         <div
           className={
             is3DMode
-              ? 'pointer-events-auto max-w-[460px] w-full mx-auto max-h-[44dvh] overflow-y-auto rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E,0_12px_28px_rgba(61,53,46,0.22)] px-2.5 sm:px-3 pt-2 pb-2'
-              : 'max-w-[500px] w-full mx-auto'
-          }
-          style={
-            is3DMode
-              ? {
-                  maxWidth: '460px',
-                  width: '100%',
-                  marginLeft: 'auto',
-                  marginRight: 'auto',
-                  backgroundColor: 'rgba(250, 245, 235, 0.88)',
-                  backdropFilter: 'blur(8px)',
-                  WebkitBackdropFilter: 'blur(8px)',
-                }
-              : undefined
+              ? `pointer-events-auto max-w-[460px] w-full mx-auto ${
+                  arena.selectedMode === 'flash_match' || arena.selectedMode === 'word_duel'
+                    ? 'max-h-[50dvh]'
+                    : 'max-h-[44dvh]'
+                } overflow-y-auto overscroll-contain rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E,0_12px_28px_rgba(61,53,46,0.22)] px-2.5 sm:px-3 pt-2 pb-2 bg-[#FAF5EB]/95 sm:bg-[#FAF5EB]/88 sm:backdrop-blur-md`
+              : 'max-w-[500px] w-full mx-auto overscroll-contain'
           }
         >
           <div className="min-w-0">

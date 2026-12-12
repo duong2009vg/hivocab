@@ -130,10 +130,12 @@ export default function ArenaLobbyView({
   );
 
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const onResize = () => setIsMobileViewport(window.innerWidth < 640);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = (ev) => setIsMobileViewport(ev.matches);
+    setIsMobileViewport(mq.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
   const myExp = Math.max(0, Number(arena.selfProfile?.xp) || 0);
@@ -516,7 +518,7 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Chơi ngay - Chọn Level và Chế độ"
-          className="fixed inset-0 z-50 bg-[#3D352E]/50 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
         >
           <CrayonCard
             variant="elevated"
@@ -634,7 +636,7 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Phòng đấu 1vs1 cùng bạn bè"
-          className="fixed inset-0 z-50 bg-[#3D352E]/50 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
         >
           <CrayonCard
             variant="elevated"
@@ -803,7 +805,7 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Chọn chế độ Tự luyện từ vựng"
-          className="fixed inset-0 z-50 bg-[#3D352E]/50 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
         >
           <CrayonCard
             variant="elevated"
@@ -922,7 +924,7 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Cài đặt Đấu trường và Background"
-          className="fixed inset-0 z-50 bg-[#3D352E]/50 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
         >
           <CrayonCard
             variant="elevated"
@@ -1074,7 +1076,7 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Bảng Xếp Hạng Đấu Trường"
-          className="fixed inset-0 z-50 bg-[#3D352E]/50 backdrop-blur-[4px] flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
         >
           <CrayonCard
             variant="elevated"

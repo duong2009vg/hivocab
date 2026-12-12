@@ -423,7 +423,7 @@ export async function onRequest(context) {
       }
 
       const ticket = await signTicket(
-        { roomId: wRes.data.roomId, userId: user.userId, exp: Date.now() + 45 * 1000 },
+        { roomId: wRes.data.roomId, userId: user.userId, exp: Date.now() + 10 * 60 * 1000 },
         internalSecret
       );
 
@@ -461,7 +461,7 @@ export async function onRequest(context) {
     }
 
     const ticket = await signTicket(
-      { roomId: wRes.data.roomId, userId: user.userId, exp: Date.now() + 45 * 1000 },
+      { roomId: wRes.data.roomId, userId: user.userId, exp: Date.now() + 10 * 60 * 1000 },
       internalSecret
     );
 

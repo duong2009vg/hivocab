@@ -54,14 +54,55 @@ function createBotOpponent(playerXp = 0, playerElo = 1000, hostCharId = 'ichigo'
 export class BattleRoomDO extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this._roomCache = null;
+    this._deckCache = null;
+    this._deckSaved = false;
   }
 
   async loadRoom() {
-    return this.ctx.storage.get('room');
+    if (this._roomCache) return this._roomCache;
+    const [storedRoom, storedDeck] = await Promise.all([
+      this.ctx.storage.get('room'),
+      this.ctx.storage.get('deck'),
+    ]);
+    if (!storedRoom) return null;
+    if (storedDeck) {
+      storedRoom.deck = storedDeck;
+      this._deckCache = storedDeck;
+      this._deckSaved = true;
+    } else if (Array.isArray(storedRoom.deck)) {
+      this._deckCache = storedRoom.deck;
+    }
+    this._roomCache = storedRoom;
+    return storedRoom;
   }
 
   async saveRoom(room) {
+    this._roomCache = room;
+    const deck = room?.deck;
+    if (Array.isArray(deck) && !this._deckSaved) {
+      this._deckCache = deck;
+      this._deckSaved = true;
+      const { deck: _omitted, ...compact } = room;
+      await Promise.all([
+        this.ctx.storage.put('deck', deck),
+        this.ctx.storage.put('room', compact),
+      ]);
+      return;
+    }
+    if (Array.isArray(deck)) {
+      const { deck: _omitted, ...compact } = room;
+      await this.ctx.storage.put('room', compact);
+      return;
+    }
     await this.ctx.storage.put('room', room);
+  }
+
+  async purgeRoomStorage() {
+    this._roomCache = null;
+    this._deckCache = null;
+    this._deckSaved = false;
+    await this.ctx.storage.deleteAll();
   }
 
   getSocketsForUser(userId) {
@@ -485,20 +526,20 @@ export class BattleRoomDO extends DurableObject {
 
     const now = Date.now();
 
-    if (room.status === 'finished') {
+    if (room.status === 'finished' || room.status === 'cancelled') {
       for (const ws of this.ctx.getWebSockets()) {
         try {
           ws.close(1000, 'Match cleanup');
         } catch (_) {}
       }
-      await this.ctx.storage.deleteAll();
+      await this.purgeRoomStorage();
       return;
     }
 
     if (room.status === 'waiting') {
       // Waiting room expired cleanly without leaking storage
       await this.removeFromMatchmakerQueue(room.roomId);
-      await this.ctx.storage.deleteAll();
+      await this.purgeRoomStorage();
       return;
     }
 
@@ -664,9 +705,15 @@ export class BattleRoomDO extends DurableObject {
         await this.finishMatch(room, userId);
       } else if (room.status === 'waiting') {
         await this.removeFromMatchmakerQueue(room.roomId);
-        room.status = 'cancelled';
-        await this.saveRoom(room);
-        ws.send(JSON.stringify({ type: 'room_cancelled' }));
+        try {
+          ws.send(JSON.stringify({ type: 'room_cancelled' }));
+        } catch (_) {}
+        for (const sock of this.ctx.getWebSockets()) {
+          try {
+            sock.close(1000, 'Room cancelled');
+          } catch (_) {}
+        }
+        await this.purgeRoomStorage();
       }
       return;
     }
@@ -680,19 +727,24 @@ export class BattleRoomDO extends DurableObject {
     if (msg?.type === 'use_powerup') {
       const powerUp = String(msg.powerUp || '').trim();
       if (!ALLOWED_POWERUPS.has(powerUp) || !player.powerUps?.[powerUp] || player.powerUps[powerUp] <= 0) return;
+      if (powerUp === 'fifty_fifty' && round.kind === 'flash_match') return;
+      if (powerUp === 'slow_audio' && !round.audioWord && !round.word) return;
 
       player.powerUps[powerUp] -= 1;
       let extra = {};
+      let solvedWordDuelByHint = false;
       if (powerUp === 'fifty_fifty') {
         if (round.kind === 'word_duel') {
           const targetUpper = String(round.correctAnswer || '');
-          const unrevealed = [...new Set(targetUpper.replace(/[^A-Z]/g, '').split(''))].filter(
-            (ch) => !(player.wordDuelLetters || []).includes(ch)
-          );
+          const uniqueTarget = [...new Set(targetUpper.replace(/[^A-Z]/g, '').split(''))];
+          const unrevealed = uniqueTarget.filter((ch) => !(player.wordDuelLetters || []).includes(ch));
           extra = { revealLetter: unrevealed[0] || '' };
           if (extra.revealLetter) {
             player.wordDuelLetters = [...(player.wordDuelLetters || []), extra.revealLetter];
             extra.maskedPattern = this.buildMaskedWordPattern(round.word, player.wordDuelLetters);
+            if (uniqueTarget.length > 0 && uniqueTarget.every((ch) => player.wordDuelLetters.includes(ch))) {
+              solvedWordDuelByHint = true;
+            }
           }
         } else if (Array.isArray(round.options)) {
           const wrongOpts = round.options.filter(
@@ -705,8 +757,28 @@ export class BattleRoomDO extends DurableObject {
         extra = { activeForRound: room.currentRound };
       }
 
-      await this.saveRoom(room);
       this.sendToUser(userId, { type: 'powerup_applied', powerUp, powerUps: player.powerUps, ...extra });
+      if (solvedWordDuelByHint && !room.roundWinnerUserId && player.answeredRound !== room.currentRound) {
+        const targetUpper = String(round.correctAnswer || '');
+        const outcome = await this.applyAnswerForPlayer(room, player, {
+          isCorrect: true,
+          elapsedMs: Date.now() - room.roundStartedAt,
+          submittedAnswer: targetUpper,
+        });
+        await this.saveRoom(room);
+        this.sendToUser(userId, {
+          type: 'answer_ack',
+          roundIndex: room.currentRound,
+          isCorrect: true,
+          firstStrike: true,
+          correctAnswer: round.word || targetUpper,
+          ...outcome,
+        });
+        await this.revealAndScheduleNext(room, { koCheck: true });
+        return;
+      }
+
+      await this.saveRoom(room);
       return;
     }
 
@@ -806,6 +878,7 @@ export class BattleRoomDO extends DurableObject {
       if (room.roundWinnerUserId || player.answeredRound === room.currentRound) return;
       const letter = String(msg.letter || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1);
       if (!letter) return;
+      if ((player.wordDuelLetters || []).includes(letter)) return;
 
       const targetUpper = String(round.correctAnswer || '');
       const nextLetters = Array.from(new Set([...(player.wordDuelLetters || []), letter]));

@@ -90,11 +90,15 @@ export default {
             mode: body.mode || 'speed_blitz',
           });
         }
-        // If that room raced or filled just milliseconds earlier, fall back to a fresh room
-        const freshRes = await mmStub.fetch('https://do/room/register-private', {
+        // If that room raced or filled just milliseconds earlier, fall back to a matchable quick queue room
+        const freshRes = await mmStub.fetch('https://do/queue/claim-or-create', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: body.mode || 'speed_blitz' }),
+          body: JSON.stringify({
+            mode: body.mode || 'speed_blitz',
+            topicId: body.topicId || null,
+            userId: playerObj.userId,
+          }),
         });
         const fresh = await freshRes.json();
         const freshRoomStub = env.BATTLE_ROOM.get(env.BATTLE_ROOM.idFromName(fresh.roomId));

@@ -1,23 +1,37 @@
 // src/components/arena3d/ArenaStageCanvas.jsx
-// Smart graphics host: mounts the Three.js 3D Cel-Shaded Engine by default,
-// and gracefully switches to the classic 2D BvnBattleCanvas when user picks 2D or WebGL is unavailable.
-import React, { useMemo, useState } from 'react';
-import BvnBattleCanvas from '../arena/BvnBattleCanvas.jsx';
-import BattleArena3DCanvas from './BattleArena3DCanvas.jsx';
+// Smart graphics host: lazy-loads either the Three.js 3D Cel-Shaded Engine or the 2D BvnBattleCanvas
+// so 2D users never download Three.js and 3D users never download the 2D canvas engine.
+import React, { Suspense, lazy, memo, useCallback, useMemo, useState } from 'react';
 import { isWebGLAvailable } from './toonMaterials.js';
 
-export default function ArenaStageCanvas({ graphicsMode = '3d', ...props }) {
+const BvnBattleCanvas = lazy(() => import('../arena/BvnBattleCanvas.jsx'));
+const BattleArena3DCanvas = lazy(() => import('./BattleArena3DCanvas.jsx'));
+
+const STAGE_FALLBACK = (
+  <div
+    className="w-full h-full"
+    style={{
+      background: 'linear-gradient(180deg, #86dfd1 0%, #52b5b2 44%, #448f5c 45%, #377a4d 100%)',
+    }}
+  />
+);
+
+const ArenaStageCanvas = memo(function ArenaStageCanvas({ graphicsMode = '3d', ...props }) {
   const [webglError, setWebglError] = useState(false);
   const canUseWebGL = useMemo(() => isWebGLAvailable(), []);
+  const handleWebGLFailed = useCallback(() => setWebglError(true), []);
 
-  if (graphicsMode === '2d' || !canUseWebGL || webglError) {
-    return <BvnBattleCanvas {...props} />;
-  }
+  const use2D = graphicsMode === '2d' || !canUseWebGL || webglError;
 
   return (
-    <BattleArena3DCanvas
-      {...props}
-      onWebGLFailed={() => setWebglError(true)}
-    />
+    <Suspense fallback={STAGE_FALLBACK}>
+      {use2D ? (
+        <BvnBattleCanvas {...props} />
+      ) : (
+        <BattleArena3DCanvas {...props} onWebGLFailed={handleWebGLFailed} />
+      )}
+    </Suspense>
   );
-}
+});
+
+export default ArenaStageCanvas;

@@ -229,6 +229,7 @@ export default function BvnBattleCanvas({
     darkOverlay: 0,
     starbursts: [],
     projectiles: [],
+    megaEffects: [],
     smokes: [],
     sparks: [],
     cutIn: null,
@@ -403,9 +404,25 @@ export default function BvnBattleCanvas({
           type: 'anim',
           clip: 'super',
           impacts: [
-            { at: 0.25, fn: () => applyDefenderImpact(defender, attacker.facing, accent, { isSuper: false, knock: 18, withSmoke: true }) },
-            { at: 0.52, fn: () => applyDefenderImpact(defender, attacker.facing, '#F97316', { isSuper: true, knock: 36, withSmoke: true }) },
-            { at: 0.78, fn: () => applyDefenderImpact(defender, attacker.facing, '#FDE047', { isSuper: true, knock: 64, withSmoke: true }) },
+            {
+              at: 0.25,
+              fn: () => {
+                // Half-screen Mega Ulti wave/beam sweeping across the enemy half of the 2D arena
+                s.megaEffects.push({
+                  kind: 'mega_ulti',
+                  x: attacker.x + attacker.facing * 24,
+                  y: groundY - 88,
+                  facing: attacker.facing,
+                  length: Math.max(WORLD_W * 0.54, Math.abs(defender.x - attacker.x) + 180),
+                  color: accent,
+                  age: 0,
+                  maxAge: 0.68,
+                });
+                applyDefenderImpact(defender, attacker.facing, accent, { isSuper: true, knock: 28, withSmoke: true });
+              },
+            },
+            { at: 0.52, fn: () => applyDefenderImpact(defender, attacker.facing, '#F97316', { isSuper: true, knock: 44, withSmoke: true }) },
+            { at: 0.78, fn: () => applyDefenderImpact(defender, attacker.facing, '#FDE047', { isSuper: true, knock: 68, withSmoke: true }) },
           ],
         },
         { type: 'move', clip: 'dash', targetX: attacker.restX, speed: 1180, ghosts: true, resetCam: true }
@@ -556,6 +573,18 @@ export default function BvnBattleCanvas({
     }
 
     if (type === 'p2_hit' || type === 'self_damage') {
+      if (type === 'self_damage') {
+        s.megaEffects.push({
+          kind: 'guard_break',
+          x: s.p1.x + 24,
+          y: groundY - 76,
+          facing: 1,
+          length: 92,
+          color: '#EF4444',
+          age: 0,
+          maxAge: 0.42,
+        });
+      }
       const chosen = s.moveCycle % 2 === 0 ? 'shunpo_2hit' : 'skill_ranged';
       s.moveCycle += 1;
       queueMoveSequence(s.p2, s.p1, s.p2Meta, chosen);
@@ -835,7 +864,16 @@ export default function BvnBattleCanvas({
       }
     };
 
+    let lastSkyKey = '';
+    let cachedSkyGrad = null;
+    let lastTopFadeKey = '';
+    let cachedTopFadeGrad = null;
+
     const tick = (now) => {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
       const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
       const s = stateRef.current;
@@ -904,6 +942,11 @@ export default function BvnBattleCanvas({
           pr.onHit?.();
           s.projectiles.splice(i, 1);
         }
+      }
+
+      for (let i = s.megaEffects.length - 1; i >= 0; i -= 1) {
+        s.megaEffects[i].age += rawDt;
+        if (s.megaEffects[i].age >= s.megaEffects[i].maxAge) s.megaEffects.splice(i, 1);
       }
 
       for (let i = s.starbursts.length - 1; i >= 0; i -= 1) {
@@ -1000,11 +1043,16 @@ export default function BvnBattleCanvas({
 
           ctx.drawImage(bgImg, drawX, drawY, drawW, drawH);
         } else {
-          const sky = ctx.createLinearGradient(0, padT, 0, padT + padH);
-          sky.addColorStop(0, '#0F172A');
-          sky.addColorStop(0.68, '#1E293B');
-          sky.addColorStop(1, '#334155');
-          ctx.fillStyle = sky;
+          const skyKey = `${padT.toFixed(0)}_${padH.toFixed(0)}`;
+          if (skyKey !== lastSkyKey || !cachedSkyGrad) {
+            lastSkyKey = skyKey;
+            const sky = ctx.createLinearGradient(0, padT, 0, padT + padH);
+            sky.addColorStop(0, '#0F172A');
+            sky.addColorStop(0.68, '#1E293B');
+            sky.addColorStop(1, '#334155');
+            cachedSkyGrad = sky;
+          }
+          ctx.fillStyle = cachedSkyGrad;
           ctx.fillRect(padL, padT, padW, padH);
         }
       }
@@ -1017,10 +1065,15 @@ export default function BvnBattleCanvas({
 
       // Top HUD readability gradient
       if (!s.transparentBg) {
-        const topFade = ctx.createLinearGradient(0, visTop, 0, visTop + 110);
-        topFade.addColorStop(0, 'rgba(9, 11, 16, 0.56)');
-        topFade.addColorStop(1, 'rgba(9, 11, 16, 0)');
-        ctx.fillStyle = topFade;
+        const tfKey = visTop.toFixed(0);
+        if (tfKey !== lastTopFadeKey || !cachedTopFadeGrad) {
+          lastTopFadeKey = tfKey;
+          const topFade = ctx.createLinearGradient(0, visTop, 0, visTop + 110);
+          topFade.addColorStop(0, 'rgba(9, 11, 16, 0.56)');
+          topFade.addColorStop(1, 'rgba(9, 11, 16, 0)');
+          cachedTopFadeGrad = topFade;
+        }
+        ctx.fillStyle = cachedTopFadeGrad;
         ctx.fillRect(padL, padT, padW, 140);
       }
 
@@ -1036,6 +1089,60 @@ export default function BvnBattleCanvas({
         }
       } else {
         drawActor(ctx, s.p1, groundY, true, s.p1Meta?.accent);
+      }
+
+      // Half-screen Mega Ulti energy beam/crescent wave & Guard Break ring
+      for (const fx of s.megaEffects) {
+        const p = Math.min(1, fx.age / fx.maxAge);
+        const alpha = p > 0.65 ? Math.max(0, 1 - (p - 0.65) / 0.35) : 1;
+        ctx.save();
+        ctx.translate(fx.x, fx.y);
+        if (fx.kind === 'guard_break') {
+          ctx.globalAlpha = alpha * 0.9;
+          ctx.strokeStyle = fx.color;
+          ctx.lineWidth = 4;
+          const r = 34 + p * 44;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#FCA5A5';
+          ctx.lineWidth = 2.5;
+          for (let k = 0; k < 6; k += 1) {
+            const ang = (k / 6) * Math.PI * 2 + 0.3;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * (r * 0.45), Math.sin(ang) * (r * 0.45));
+            ctx.lineTo(Math.cos(ang) * (r * 1.15), Math.sin(ang) * (r * 1.15));
+            ctx.stroke();
+          }
+          ctx.restore();
+          continue;
+        }
+
+        // Half-screen sweeping energy beam + crescent shock arcs
+        ctx.scale(fx.facing, 1);
+        const swell = p < 0.18 ? 0.35 + (p / 0.18) * 0.8 : 1.05 + Math.sin(p * 34) * 0.08;
+        const beamH = 112 * swell;
+        const beamLen = fx.length * Math.min(1, p * 4.2 + 0.35);
+
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.fillStyle = fx.color;
+        ctx.fillRect(0, -beamH * 0.72, beamLen, beamH * 1.44);
+
+        ctx.globalAlpha = alpha * 0.88;
+        ctx.fillStyle = fx.color;
+        ctx.fillRect(0, -beamH * 0.42, beamLen, beamH * 0.84);
+
+        ctx.globalAlpha = alpha * 0.96;
+        ctx.fillStyle = '#FFFDF7';
+        ctx.fillRect(0, -beamH * 0.2, beamLen, beamH * 0.4);
+
+        // Sweeping crescent energy crest at beam tip
+        ctx.strokeStyle = '#FFFDF7';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(beamLen * 0.78, 0, beamH * 0.82, -1.15, 1.15);
+        ctx.stroke();
+        ctx.restore();
       }
 
       // Draw signature energy projectiles (crescent wave / chakra orb)
@@ -1154,9 +1261,22 @@ export default function BvnBattleCanvas({
       rafId = requestAnimationFrame(tick);
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!rafId) {
+        lastTs = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     rafId = requestAnimationFrame(tick);
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (observer) observer.disconnect();
     };
   }, []);

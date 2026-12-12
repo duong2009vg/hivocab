@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { getCharacterById, getStageById } from '../arena/CharacterRoster.js';
-import { buildStage3D } from './Stage3DBuilder.js';
+import { loadStage3D } from './Stage3DBuilder.js';
 import { createFighter3DController } from './Fighter3DBuilder.js';
 import { createCombatVFX3D } from './CombatVFX3D.js';
 
@@ -70,13 +70,15 @@ export default function BattleArena3DCanvas({
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const labelAnchorRef = useRef(null);
+  const flashOverlayRef = useRef(null);
+  const lastLabelPosRef = useRef({ left: -1, top: -1 });
+  const stageLoadSeqRef = useRef(0);
   const footProjVecRef = useRef(new THREE.Vector3());
   const [skyGradient, setSkyGradient] = useState(
     'linear-gradient(180deg, #86dfd1 0%, #52b5b2 44%, #448f5c 45%, #377a4d 100%)'
   );
   const [cutInState, setCutInState] = useState(null);
   const [dramaticState, setDramaticState] = useState(null);
-  const [screenFlashAlpha, setScreenFlashAlpha] = useState(0);
 
   const stateRef = useRef({
     scene: null,
@@ -158,7 +160,9 @@ export default function BattleArena3DCanvas({
     const s = stateRef.current;
     if (s.reduceFlash) return;
     s.flashAlpha = Math.max(s.flashAlpha, strength);
-    setScreenFlashAlpha(s.flashAlpha);
+    if (flashOverlayRef.current) {
+      flashOverlayRef.current.style.opacity = (s.flashAlpha * 0.45).toFixed(3);
+    }
   };
 
   // Mount & swap Fighter 3D meshes whenever p1Id / p2Id changes
@@ -178,31 +182,41 @@ export default function BattleArena3DCanvas({
     s.scene.add(rig.root);
   };
 
-  // Mount & swap 3D Procedural Stage whenever stageId changes
+  // Mount & swap 3D Procedural Stage asynchronously whenever stageId changes
   const mountStage = (nextStageId) => {
     const s = stateRef.current;
     if (!s.scene || s.transparentBg) return;
-    if (s.stage) {
-      s.scene.remove(s.stage.group);
-      s.stage.dispose();
-      s.stage = null;
-    }
-    const stage = buildStage3D(nextStageId);
-    s.stage = stage;
-    s.scene.add(stage.group);
-    setSkyGradient(stage.skyGradientCss);
+    const seq = ++stageLoadSeqRef.current;
+    loadStage3D(nextStageId)
+      .then((stage) => {
+        if (seq !== stageLoadSeqRef.current || !s.scene) {
+          stage.dispose();
+          return;
+        }
+        if (s.stage) {
+          s.scene.remove(s.stage.group);
+          s.stage.dispose();
+          s.stage = null;
+        }
+        s.stage = stage;
+        s.scene.add(stage.group);
+        setSkyGradient(stage.skyGradientCss);
 
-    s.scene.fog = new THREE.Fog(stage.fogColor, stage.fogNear, stage.fogFar);
-    if (s.keyLight) {
-      s.keyLight.color.setHex(stage.keyLightColor);
-      s.keyLight.intensity = stage.keyLightIntensity;
-      s.keyLight.position.set(stage.keyLightPos[0], stage.keyLightPos[1], stage.keyLightPos[2]);
-    }
-    if (s.hemiLight) {
-      s.hemiLight.color.setHex(stage.hemiSky);
-      s.hemiLight.groundColor.setHex(stage.hemiGround);
-      s.hemiLight.intensity = stage.hemiIntensity;
-    }
+        s.scene.fog = new THREE.Fog(stage.fogColor, stage.fogNear, stage.fogFar);
+        if (s.keyLight) {
+          s.keyLight.color.setHex(stage.keyLightColor);
+          s.keyLight.intensity = stage.keyLightIntensity;
+          s.keyLight.position.set(stage.keyLightPos[0], stage.keyLightPos[1], stage.keyLightPos[2]);
+        }
+        if (s.hemiLight) {
+          s.hemiLight.color.setHex(stage.hemiSky);
+          s.hemiLight.groundColor.setHex(stage.hemiGround);
+          s.hemiLight.intensity = stage.hemiIntensity;
+        }
+      })
+      .catch((err) => {
+        console.warn('[BattleArena3DCanvas] Stage load failed:', err?.message || err);
+      });
   };
 
   // Combat impact helper
@@ -289,27 +303,45 @@ export default function BattleArena3DCanvas({
     attacker.currentStep = null;
 
     if (mode === 'ultimate') {
-      attacker.auraTimer = 1.35;
-      showCutInBanner(attackerMeta, 780);
-      triggerDramaticSpeedlines(accent, 820);
+      attacker.auraTimer = 1.45;
+      showCutInBanner(attackerMeta, 820);
+      triggerDramaticSpeedlines(accent, 880);
       s.vfx?.spawnGroundDust(attacker.x, 0, attacker.facing, 6);
-      s.camPosTarget.set(defender.restX * 0.25, 2.05, 6.7);
-      s.camLookTarget.set(defender.restX * 0.35, 1.08, 0);
+      s.camPosTarget.set(defender.restX * 0.18, 2.25, 8.2);
+      s.camLookTarget.set(defender.restX * 0.32, 1.15, 0);
+      s.camRollTarget = attacker.facing * 0.045;
+
+      const isRangedMega =
+        projKind === 'cero_orb' ||
+        projKind === 'rasengan_orb' ||
+        projKind === 'fireball_orb' ||
+        projKind === 'chidori_bolt' ||
+        projKind === 'sakura_storm' ||
+        projKind === 'ice_shard' ||
+        projKind === 'sand_wave';
+      const launchX = isRangedMega ? midX : meleeX;
 
       attacker.queue.push(
-        { type: 'move', clip: 'dash', targetX: meleeX, speed: 14.5, ghosts: true },
+        { type: 'move', clip: 'dash', targetX: launchX, speed: 15.0, ghosts: true },
         {
           type: 'anim',
           clip: 'super',
-          duration: 0.72,
+          duration: 0.82,
           impacts: [
             {
-              at: 0.22,
+              at: 0.24,
               fn: () => {
-                s.vfx?.spawnSlashArc(attacker.x, 1.1, 0, attacker.facing, accent, true);
+                // Unleash half-screen signature Mega Ulti across the enemy half of the stage!
+                s.vfx?.spawnMegaUlti({
+                  attackerX: attacker.x,
+                  defenderX: defender.x,
+                  facing: attacker.facing,
+                  color: accent,
+                  kind: projKind,
+                });
                 applyDefenderImpact(defender, attacker.facing, accent, {
-                  isSuper: false,
-                  knock: 0.45,
+                  isSuper: true,
+                  knock: 0.72,
                   withSmoke: true,
                   elementKind: projKind,
                   fromX: attacker.x,
@@ -317,12 +349,12 @@ export default function BattleArena3DCanvas({
               },
             },
             {
-              at: 0.5,
+              at: 0.56,
               fn: () => {
-                s.vfx?.spawnSlashArc(attacker.x, 1.25, 0, attacker.facing, '#F97316', true);
-                applyDefenderImpact(defender, attacker.facing, accent, {
+                s.vfx?.spawnXSlash(defender.x - attacker.facing * 0.4, 1.25, 0.1, attacker.facing, accent, '#FDE047');
+                applyDefenderImpact(defender, attacker.facing, '#F97316', {
                   isSuper: true,
-                  knock: 0.85,
+                  knock: 1.05,
                   withSmoke: true,
                   elementKind: projKind,
                   fromX: attacker.x,
@@ -330,12 +362,11 @@ export default function BattleArena3DCanvas({
               },
             },
             {
-              at: 0.78,
+              at: 0.82,
               fn: () => {
-                s.vfx?.spawnSlashArc(attacker.x, 1.15, 0, attacker.facing, '#FDE047', true);
-                applyDefenderImpact(defender, attacker.facing, accent, {
+                applyDefenderImpact(defender, attacker.facing, '#FDE047', {
                   isSuper: true,
-                  knock: 1.25,
+                  knock: 1.35,
                   withSmoke: true,
                   elementKind: projKind,
                   fromX: attacker.x,
@@ -344,7 +375,7 @@ export default function BattleArena3DCanvas({
             },
           ],
         },
-        { type: 'move', clip: 'dash', targetX: attacker.restX, speed: 11.5, ghosts: true, resetCam: true }
+        { type: 'move', clip: 'dash', targetX: attacker.restX, speed: 12.0, ghosts: true, resetCam: true }
       );
       return;
     }
@@ -437,7 +468,7 @@ export default function BattleArena3DCanvas({
             {
               at: 0.5,
               fn: () => {
-                s.vfx?.spawnSlashArc(attacker.x, 1.2, 0, attacker.facing, '#F97316', true);
+                s.vfx?.spawnXSlash(attacker.x, 1.2, 0, attacker.facing, accent, '#FDE047');
                 applyDefenderImpact(defender, attacker.facing, accent, {
                   isSuper: true,
                   knock: 1.05,
@@ -500,13 +531,18 @@ export default function BattleArena3DCanvas({
     const container = containerRef.current;
     if (!canvas || !container) return undefined;
 
+    const isLowEndDevice =
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 ||
+        (typeof navigator !== 'undefined' && navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4));
+
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: !isLowEndDevice,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: isLowEndDevice ? 'default' : 'high-performance',
       });
     } catch (err) {
       onWebGLFailed?.(err);
@@ -514,9 +550,9 @@ export default function BattleArena3DCanvas({
     }
 
     const s = stateRef.current;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowEndDevice ? 1.25 : 1.5));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = isLowEndDevice ? THREE.BasicShadowMap : THREE.PCFShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
 
@@ -530,7 +566,7 @@ export default function BattleArena3DCanvas({
     const keyLight = new THREE.DirectionalLight(0xfff8e6, 2.35);
     keyLight.position.set(7, 13, 8);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.mapSize.set(isLowEndDevice ? 512 : 1024, isLowEndDevice ? 512 : 1024);
     keyLight.shadow.bias = -0.0008;
     keyLight.shadow.normalBias = 0.03;
     const sc = keyLight.shadow.camera;
@@ -587,10 +623,15 @@ export default function BattleArena3DCanvas({
       };
     }
 
+    let lastW = 0;
+    let lastH = 0;
     const syncSize = () => {
       const rect = container.getBoundingClientRect();
       const w = Math.max(1, Math.round(rect.width));
       const h = Math.max(1, Math.round(rect.height));
+      if (w === lastW && h === lastH) return;
+      lastW = w;
+      lastH = h;
       camera.aspect = w / h;
       // Wide cinematic FOV so the sprawling 3D world breathes across desktop and mobile
       camera.fov = w < 640 ? 52 : 44;
@@ -620,14 +661,8 @@ export default function BattleArena3DCanvas({
     window.addEventListener('resize', syncSize);
     syncSize();
 
-    const onContextLost = (ev) => {
-      ev.preventDefault();
-    };
-    const onContextRestored = () => {
-      syncSize();
-    };
-    canvas.addEventListener('webglcontextlost', onContextLost);
-    canvas.addEventListener('webglcontextrestored', onContextRestored);
+    let contextLostTimer = null;
+    let isContextLost = false;
 
     const timer = new THREE.Timer();
     timer.connect(document);
@@ -732,7 +767,7 @@ export default function BattleArena3DCanvas({
       }
     };
 
-    renderer.setAnimationLoop(() => {
+    const renderFrame = () => {
       timer.update();
       const rawDt = Math.min(0.05, Math.max(0.001, timer.getDelta()));
       const t = timer.getElapsed();
@@ -750,7 +785,9 @@ export default function BattleArena3DCanvas({
 
       if (s.flashAlpha > 0) {
         s.flashAlpha = Math.max(0, s.flashAlpha - rawDt * 2.6);
-        setScreenFlashAlpha(s.flashAlpha);
+        if (flashOverlayRef.current) {
+          flashOverlayRef.current.style.opacity = s.flashAlpha > 0.01 ? (s.flashAlpha * 0.45).toFixed(3) : '0';
+        }
       }
 
       // Smooth camera rig + idle parallax sway + quadratic trauma shake
@@ -784,15 +821,65 @@ export default function BattleArena3DCanvas({
         proj.project(camera);
         const leftPct = Math.max(8, Math.min(92, (proj.x * 0.5 + 0.5) * 100));
         const topPct = Math.max(15, Math.min(88, (-proj.y * 0.5 + 0.5) * 100));
-        labelAnchorRef.current.style.left = `${leftPct.toFixed(2)}%`;
-        labelAnchorRef.current.style.top = `${topPct.toFixed(2)}%`;
+        const lastPos = lastLabelPosRef.current;
+        if (Math.abs(leftPct - lastPos.left) > 0.15 || Math.abs(topPct - lastPos.top) > 0.15) {
+          lastPos.left = leftPct;
+          lastPos.top = topPct;
+          labelAnchorRef.current.style.left = `${leftPct.toFixed(2)}%`;
+          labelAnchorRef.current.style.top = `${topPct.toFixed(2)}%`;
+        }
       }
-    });
+    };
+
+    const startLoop = () => {
+      if (!document.hidden && !isContextLost) {
+        renderer.setAnimationLoop(renderFrame);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        renderer.setAnimationLoop(null);
+      } else {
+        timer.update();
+        startLoop();
+      }
+    };
+
+    const onContextLost = (ev) => {
+      ev.preventDefault();
+      isContextLost = true;
+      renderer.setAnimationLoop(null);
+      if (contextLostTimer) clearTimeout(contextLostTimer);
+      contextLostTimer = setTimeout(() => {
+        if (isContextLost) onWebGLFailed?.(new Error('WebGL context lost'));
+      }, 2000);
+    };
+
+    const onContextRestored = () => {
+      isContextLost = false;
+      if (contextLostTimer) {
+        clearTimeout(contextLostTimer);
+        contextLostTimer = null;
+      }
+      lastW = 0;
+      lastH = 0;
+      syncSize();
+      startLoop();
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
+    startLoop();
 
     return () => {
+      stageLoadSeqRef.current += 1;
       renderer.setAnimationLoop(null);
       timer.dispose();
+      if (contextLostTimer) clearTimeout(contextLostTimer);
       if (observer) observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', syncSize);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
@@ -886,6 +973,9 @@ export default function BattleArena3DCanvas({
       return;
     }
     if (type === 'p2_hit' || type === 'self_damage') {
+      if (type === 'self_damage') {
+        s.vfx?.spawnGuardBreak(s.p1.x, 1.12, 0.1, 1);
+      }
       const chosen = s.moveCycle % 2 === 0 ? 'shunpo_2hit' : 'skill_ranged';
       s.moveCycle += 1;
       queueMoveSequence(s.p2, s.p1, s.p2Meta, chosen);
@@ -1026,22 +1116,23 @@ export default function BattleArena3DCanvas({
         </div>
       )}
 
-      {/* Screen Impact Flash */}
-      {screenFlashAlpha > 0.01 && !reduceFlash && (
+      {/* Screen Impact Flash — mutated directly via ref inside rAF (zero 60fps React renders) */}
+      {!reduceFlash && (
         <div
+          ref={flashOverlayRef}
           className="absolute inset-0 pointer-events-none z-20"
-          style={{ backgroundColor: `rgba(255, 253, 247, ${(screenFlashAlpha * 0.45).toFixed(3)})` }}
+          style={{ backgroundColor: '#FFFDF7', opacity: 0 }}
         />
       )}
 
-      {/* Pure Visual Ultimate Portrait Cut-In Strip (no text overlay) */}
+      {/* Dramatic Anime Ultimate Portrait Cut-In Strip (upper stage only — clear of bottom quiz dock!) */}
       {cutInState && !reduceFlash && (
         <div
           key={cutInState.id}
-          className="absolute inset-x-0 top-[24%] z-30 pointer-events-none overflow-hidden"
+          className="absolute inset-x-0 top-[18%] sm:top-[20%] z-30 pointer-events-none overflow-hidden"
         >
           <div
-            className="relative flex items-center justify-center px-6 py-2 sm:py-3 bg-[#0B0E14]/85 border-y-[3px] shadow-[0_0_32px_rgba(0,0,0,0.85)] -skew-y-2"
+            className="bvn-cutin-slide relative flex items-center justify-center gap-3 sm:gap-5 px-4 sm:px-8 py-2 sm:py-2.5 bg-[#0B0E14]/90 border-y-[3px] shadow-[0_0_28px_rgba(0,0,0,0.85)]"
             style={{ borderColor: cutInState.accent }}
           >
             {cutInState.faceUrl && (
@@ -1050,9 +1141,23 @@ export default function BattleArena3DCanvas({
                 alt=""
                 aria-hidden="true"
                 crossOrigin="anonymous"
-                className="h-16 sm:h-24 w-auto object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]"
+                className="h-14 sm:h-20 w-auto object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] shrink-0"
               />
             )}
+            <div className="min-w-0 text-left">
+              <div
+                className="font-bvn italic font-extrabold text-[10px] sm:text-xs tracking-[0.16em] uppercase"
+                style={{ color: cutInState.accent }}
+              >
+                {cutInState.shortName} · ULTIMATE
+              </div>
+              <div
+                className="font-bvn italic font-black text-base sm:text-2xl text-white uppercase tracking-wide leading-tight truncate max-w-[64vw]"
+                style={{ textShadow: `0 2px 0 #05070B, 0 0 14px ${cutInState.accent}` }}
+              >
+                {cutInState.ultiName}
+              </div>
+            </div>
           </div>
         </div>
       )}

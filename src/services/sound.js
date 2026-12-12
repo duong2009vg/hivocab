@@ -20,6 +20,25 @@ let sharedAudioCtx = null;
 let masterGain = null;
 let sfxBus = null;
 let uiBus = null;
+let gestureUnlockBound = false;
+
+function bindGestureAudioUnlock() {
+  if (gestureUnlockBound || typeof window === 'undefined') return;
+  gestureUnlockBound = true;
+  const unlock = () => {
+    if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('touchstart', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    }
+  };
+  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+  window.addEventListener('touchstart', unlock, { capture: true, passive: true });
+  window.addEventListener('keydown', unlock, { capture: true, passive: true });
+}
 let noiseBuffer = null;
 const bvnSampleBuffers = new Map();
 const bvnSampleLoads = new Map();
@@ -103,6 +122,7 @@ function ensureAudioGraph() {
 
   if (sharedAudioCtx.state === 'suspended') {
     sharedAudioCtx.resume().catch(() => {});
+    bindGestureAudioUnlock();
   }
 
   return sharedAudioCtx;
@@ -220,6 +240,7 @@ function loadBvnSample(file) {
       bvnSampleBuffers.set(file, decoded);
       return decoded;
     } catch (_) {
+      bvnSampleLoads.delete(file);
       return null;
     }
   })();
