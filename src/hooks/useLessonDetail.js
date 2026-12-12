@@ -5,10 +5,12 @@ import {
   getWordsInLesson,
   getWordsInPassage,
   getCamHierarchy,
+  getCachedTopics,
   deleteWord as apiDeleteWord,
   checkProAccess,
   isUserPro as checkPro,
 } from '../services/db.js';
+import { supabase } from '../lib/supabaseClient.js';
 import { playWordAudio } from '../services/sound.js';
 import { useRoute } from '../router/RouteContext.jsx';
 import {
@@ -38,6 +40,7 @@ export function useLessonDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isUserPro, setIsUserPro] = useState(false);
+  const [canEditWords, setCanEditWords] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'new', 'learning', 'mastered'
 
@@ -73,11 +76,31 @@ export function useLessonDetail() {
     setError(null);
 
     try {
-      const [proStatus, hasAccess] = await Promise.all([
+      const [proStatus, hasAccess, authRes] = await Promise.all([
         checkPro().catch(() => false),
         checkProAccess({ topicId, passageId, showModal: false }).catch(() => true),
+        supabase.auth.getUser().catch(() => ({ data: { user: null } })),
       ]);
       setIsUserPro(proStatus);
+
+      const uid = authRes?.data?.user?.id || null;
+      if (!uid) {
+        setCanEditWords(false);
+      } else {
+        const cachedTopic = getCachedTopics()?.find((t) => t.id === topicId) || null;
+        let ownerId = cachedTopic?.user_id || null;
+        let isPublicTopic = Boolean(cachedTopic?.is_public);
+        if (!ownerId || cachedTopic?.is_public === undefined) {
+          const { data: topicRow } = await supabase
+            .from('topics')
+            .select('user_id, is_public')
+            .eq('id', topicId)
+            .maybeSingle();
+          ownerId = topicRow?.user_id || null;
+          isPublicTopic = Boolean(topicRow?.is_public);
+        }
+        setCanEditWords(Boolean(ownerId) && String(ownerId) === String(uid) && !isPublicTopic);
+      }
 
       if (!hasAccess) {
         setError('PRO_REQUIRED');
@@ -295,6 +318,7 @@ export function useLessonDetail() {
     loading,
     error,
     isUserPro,
+    canEditWords,
     progressPercent,
     learnedCount,
     remainingUnlearnedCount,

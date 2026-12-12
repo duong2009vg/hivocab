@@ -30,6 +30,7 @@ export function PageLessonDetail() {
     filteredWords,
     loading,
     error,
+    canEditWords,
     progressPercent,
     learnedCount,
     remainingUnlearnedCount,
@@ -63,6 +64,7 @@ export function PageLessonDetail() {
       });
       return;
     }
+    if (!canEditWords) return;
     openModal('addWord', { topicId, passageId: isPassage ? passageId : null });
   };
 
@@ -185,13 +187,15 @@ export function PageLessonDetail() {
               <h2 className="text-xl font-bold text-[#1e1b17] leading-tight">{lessonName}</h2>
               <p className="text-xs text-[#43483f] mt-0.5 font-medium">{words.length} từ vựng</p>
             </div>
-            <button
-              onClick={handleAddWord}
-              aria-label="Thêm từ vào bài học"
-              className="flex items-center gap-1 bg-[#33302c] text-white text-xs font-bold px-3.5 py-2.5 min-h-[44px] rounded-full shadow-sm active:scale-95 transition-transform cursor-pointer shrink-0"
-            >
-              <span>+ Thêm từ</span>
-            </button>
+            {canEditWords && (
+              <button
+                onClick={handleAddWord}
+                aria-label="Thêm từ vào bài học"
+                className="flex items-center gap-1 bg-[#33302c] text-white text-xs font-bold px-3.5 py-2.5 min-h-[44px] rounded-full shadow-sm active:scale-95 transition-transform cursor-pointer shrink-0"
+              >
+                <span>+ Thêm từ</span>
+              </button>
+            )}
           </div>
 
           {/* Progress Bar */}
@@ -463,13 +467,15 @@ export function PageLessonDetail() {
 
             {/* Action Buttons */}
             <div className="flex flex-row md:flex-col lg:flex-row items-center gap-3 shrink-0 flex-wrap">
-              <button
-                onClick={handleAddWord}
-                className="px-4 py-2.5 bg-[#322e2b] hover:bg-black text-white font-bold text-sm rounded-[16px] border-2 border-[#322e2b] shadow-[2px_2px_0px_#322e2b] flex items-center gap-2 cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
-              >
-                <span>+</span>
-                <span>Thêm từ vào bài</span>
-              </button>
+              {canEditWords && (
+                <button
+                  onClick={handleAddWord}
+                  className="px-4 py-2.5 bg-[#322e2b] hover:bg-black text-white font-bold text-sm rounded-[16px] border-2 border-[#322e2b] shadow-[2px_2px_0px_#322e2b] flex items-center gap-2 cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+                >
+                  <span>+</span>
+                  <span>Thêm từ vào bài</span>
+                </button>
+              )}
               <button
                 onClick={() => handleOpenFlashcard()}
                 className="px-5 py-2.5 bg-[#799b6e] hover:bg-[#688a5d] text-white font-bold text-sm rounded-[16px] border-2 border-[#322e2b] shadow-[3px_4px_0px_#322e2b] flex items-center gap-2 cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
@@ -715,13 +721,15 @@ export function PageLessonDetail() {
                         >
                           <Volume2 className="w-4 h-4 text-[#322e2b]" />
                         </button>
-                        <button
-                          onClick={() => handleDeleteWord(word.id, word.word)}
-                          className="w-8 h-8 rounded-xl border-2 border-[#322e2b] flex items-center justify-center hover:bg-rose-50 text-rose-500 transition-colors cursor-pointer text-sm"
-                          title="Xóa từ"
-                        >
-                          <Trash2 className="w-4 h-4 text-rose-500" />
-                        </button>
+                        {canEditWords && (
+                          <button
+                            onClick={() => handleDeleteWord(word.id, word.word)}
+                            className="w-8 h-8 rounded-xl border-2 border-[#322e2b] flex items-center justify-center hover:bg-rose-50 text-rose-500 transition-colors cursor-pointer text-sm"
+                            title="Xóa từ"
+                          >
+                            <Trash2 className="w-4 h-4 text-rose-500" />
+                          </button>
+                        )}
                       </div>
                     </div>
 

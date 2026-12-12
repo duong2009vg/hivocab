@@ -37,6 +37,7 @@ export const ADMIN_GROUPS = [
       { id: 'learners', label: 'Quản lý người học', icon: 'insights' },
       { id: 'users', label: 'Tài khoản & Quyền', icon: 'group' },
       { id: 'reports', label: 'Báo cáo lỗi & Góp ý', icon: 'bug_report' },
+      { id: 'database', label: 'Bộ nhớ & Database', icon: 'database' },
       { id: 'system', label: 'Sức khỏe Hệ thống', icon: 'dns' },
     ],
   },

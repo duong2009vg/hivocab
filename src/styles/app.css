@@ -135,6 +135,118 @@ dialog.hi-crayon-dialog::backdrop {
   animation: hiCaretBlink 1.05s steps(1, end) infinite;
 }
 
+@keyframes hiCardWrongShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  16% {
+    transform: translateX(-8px);
+  }
+  34% {
+    transform: translateX(7px);
+  }
+  52% {
+    transform: translateX(-5px);
+  }
+  70% {
+    transform: translateX(4px);
+  }
+  86% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes hiCardWrongFlash {
+  0% {
+    border-color: #DE5D53;
+    box-shadow: 0 0 0 5px rgba(222, 93, 83, 0.28), 0 4px 0 #B83822;
+    background-color: #FFF5F3;
+  }
+  65% {
+    border-color: #DE5D53;
+    box-shadow: 0 0 0 2px rgba(222, 93, 83, 0.14), 0 4px 0 #DE5D53;
+    background-color: #FFFAF9;
+  }
+  100% {
+    border-color: #3D352E;
+    box-shadow: 0 4px 0 #3D352E;
+    background-color: #FFFFFF;
+  }
+}
+
+@keyframes hiSlotWrongPop {
+  0% {
+    transform: scale(1) translateX(0);
+  }
+  25% {
+    transform: scale(1.14) translateX(-3px);
+  }
+  55% {
+    transform: scale(1.1) translateX(3px);
+  }
+  80% {
+    transform: scale(1.04) translateX(-1px);
+  }
+  100% {
+    transform: scale(1) translateX(0);
+  }
+}
+
+.hi-card-wrong-shake {
+  animation:
+    hiCardWrongShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97),
+    hiCardWrongFlash 0.48s ease-out;
+}
+
+.hi-slot-wrong-pop {
+  animation: hiSlotWrongPop 0.28s ease-out;
+}
+
+@keyframes hiWordRowShake {
+  0% {
+    transform: translateX(0) scaleX(1);
+  }
+  12% {
+    transform: translateX(-16px) scaleX(1.03);
+  }
+  26% {
+    transform: translateX(14px) scaleX(0.985);
+  }
+  40% {
+    transform: translateX(-10px) scaleX(1.02);
+  }
+  54% {
+    transform: translateX(8px) scaleX(0.99);
+  }
+  68% {
+    transform: translateX(-5px) scaleX(1.01);
+  }
+  82% {
+    transform: translateX(3px) scaleX(0.995);
+  }
+  92% {
+    transform: translateX(-1px) scaleX(1);
+  }
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+.hi-word-row-shake {
+  animation: hiWordRowShake 0.95s ease-in-out;
+  transform-origin: center center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hi-card-wrong-shake {
+    animation: hiCardWrongFlash 0.42s ease-out;
+  }
+  .hi-slot-wrong-pop,
+  .hi-word-row-shake {
+    animation: none;
+  }
+}
+
 /*
  * Responsive Desktop & Compact Laptop Density (13"–14" & 15"+)
  *

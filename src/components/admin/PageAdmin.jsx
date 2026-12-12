@@ -24,6 +24,7 @@ const AdminWordsTab = lazy(() => import('./tabs/AdminWordsTab.jsx'));
 const AdminFoldersTab = lazy(() => import('./tabs/AdminFoldersTab.jsx'));
 const AdminBulkImportTab = lazy(() => import('./tabs/AdminBulkImportTab.jsx'));
 const AdminReportsTab = lazy(() => import('./tabs/AdminReportsTab.jsx'));
+const AdminDatabaseTab = lazy(() => import('./tabs/AdminDatabaseTab.jsx'));
 const AdminSystemTab = lazy(() => import('./tabs/AdminSystemTab.jsx'));
 
 const TAB_TITLES = {
@@ -41,6 +42,7 @@ const TAB_TITLES = {
   learners: 'Quản lý Người học & Thống kê Học tập',
   users: 'Quản lý Tài khoản & Phân quyền',
   reports: 'Báo cáo Lỗi & Phản hồi Học viên',
+  database: 'Bộ nhớ & Hiệu năng Database Supabase',
   system: 'Sức khỏe & Kiến trúc Hệ thống',
 };
 
@@ -250,6 +252,8 @@ export function PageAdmin() {
         return <AdminUsersTab profiles={profiles} onRefresh={loadAllAdminData} />;
       case 'reports':
         return <AdminReportsTab />;
+      case 'database':
+        return <AdminDatabaseTab />;
       case 'system':
         return <AdminSystemTab />;
       default:

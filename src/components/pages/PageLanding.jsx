@@ -159,9 +159,6 @@ export function PageLanding() {
                 }}
               />
             </div>
-            <span className="crayon-heading font-extrabold text-base sm:text-lg md:text-xl tracking-tight text-[#3D352E] leading-none">
-              HiVocab
-            </span>
           </div>
 
           {/* Desktop Navigation Links */}
@@ -607,7 +604,7 @@ export function PageLanding() {
       <footer className="mt-16 border-t-2 border-dashed border-[#DECDBB] bg-[#FAF5EB]/80 text-[#6E5D53] text-xs sm:text-sm py-10 px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
         <div className="max-w-[1560px] 2xl:max-w-[1720px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="md:col-span-2 space-y-3 pr-0 md:pr-8">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center">
               <img
                 src="/logo-hi-transparent.png"
                 alt="HiVocab Logo"
@@ -620,9 +617,6 @@ export function PageLanding() {
                   e.currentTarget.src = '/mascot/mascot_cozy.png';
                 }}
               />
-              <span className="font-quicksand font-bold text-base sm:text-lg text-[#3D352E] tracking-tight">
-                HiVocab
-              </span>
             </div>
             <p className="text-xs text-[#7A6A60] leading-relaxed max-w-md">
               {isEn

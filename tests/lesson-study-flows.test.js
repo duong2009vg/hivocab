@@ -760,14 +760,19 @@ export async function runLessonStudyFlowsTests() {
 
     assert(
       exerciseFillContent.includes('<WordSlotsGrid') &&
-      wordSlotsGridContent.includes('text-[30px] sm:text-[42px]') &&
-      wordSlotsGridContent.includes('HiSound.playKeyType('),
-      'T1.9.3: Underline typing canvas dynamically scales large typography and triggers keystroke SFX'
+      wordSlotsGridContent.includes('getSlotScale') &&
+      wordSlotsGridContent.includes('HiSound.playKeyType(') &&
+      wordSlotsGridContent.includes('hi-slot-wrong-pop') &&
+      exerciseFillContent.includes('hi-card-wrong-shake') &&
+      !exerciseFillContent.includes('Kiểm tra đáp án'),
+      'T1.9.3: Per-letter underline typing canvas validates each character, shakes on wrong letter, and auto-completes without manual check'
     );
 
     assert(
-      exerciseFillContent.includes("replace(/đ/gi, 'd')") && exerciseFillContent.includes("normalize('NFD')"),
-      'T1.9.4: cleanCharForSlot in ExerciseFill.jsx strips Vietnamese Telex accents and maps đ to D'
+      exerciseFillContent.includes('cleanTypedChar') &&
+      wordSlotsGridContent.includes("replace(/đ/g, 'd')") &&
+      wordSlotsGridContent.includes("normalize('NFD')"),
+      'T1.9.4: Shared cleanTypedChar in WordSlotsGrid.jsx strips Vietnamese Telex accents and maps đ to d'
     );
 
     const sentenceWord = { id: 3, word: 'persist', meaning: 'kiên trì', example_sentence: 'You must persist in your studies.' };

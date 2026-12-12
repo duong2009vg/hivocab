@@ -4,18 +4,9 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AlertTriangle, Lightbulb, RotateCcw } from 'lucide-react';
 import ExerciseResultModal from './ExerciseResultModal.jsx';
-import WordSlotsGrid from './WordSlotsGrid.jsx';
+import WordSlotsGrid, { cleanTypedChar } from './WordSlotsGrid.jsx';
 import { buildTypedAnswerForParts, formatTypedDisplayForParts } from './letterSlotUtils.js';
 import { HiSound } from '../../services/audioService.js';
-
-function cleanCharForSlot(raw) {
-  if (!raw) return '';
-  return String(raw)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/gi, 'd')
-    .replace(/[^A-Za-z0-9\-']/g, '');
-}
 
 export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onReport, sessionInfo }) {
   const d = item?.exerciseData || {};
@@ -37,96 +28,144 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
   const [hintLevel, setHintLevel] = useState(0);
   const [submitted, setSubmitted] = useState(null); // { correct, correctAnswer }
   const [showResultModal, setShowResultModal] = useState(false);
-  const [focusedIdx, setFocusedIdx] = useState(0);
   const [hintPulseIdx, setHintPulseIdx] = useState(null);
+  const [wrongSlot, setWrongSlot] = useState(null); // { idx, char, seq }
+  const cardRef = useRef(null);
   const inputRefs = useRef([]);
   const valuesRef = useRef(values);
+  const completeTimerRef = useRef(null);
+  const shakeTimerRef = useRef(null);
   valuesRef.current = values;
 
   const currentNum = sessionInfo?.currentNum ?? 1;
 
   // Reset on new item
   useEffect(() => {
+    if (completeTimerRef.current) clearTimeout(completeTimerRef.current);
+    if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    cardRef.current?.classList.remove('hi-card-wrong-shake');
     const empty = boxes.map(() => '');
     setValues(empty);
     valuesRef.current = empty;
     setHintLevel(0);
     setSubmitted(null);
     setShowResultModal(false);
-    setFocusedIdx(0);
     setHintPulseIdx(null);
+    setWrongSlot(null);
     const t = setTimeout(() => {
       inputRefs.current[0]?.focus();
     }, 120);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      if (completeTimerRef.current) clearTimeout(completeTimerRef.current);
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.word?.id || item?.word?.wordId, currentNum]);
 
-  // Smart hint: fills the first empty or mismatched slot instead of overwriting correct letters
+  const handleCompleteAnswer = useCallback(
+    (completedValues) => {
+      if (submitted) return;
+      const typed = buildTypedAnswerForParts(answerParts, completedValues);
+      const r = onSubmit(typed);
+      setSubmitted(r);
+      setWrongSlot(null);
+      if (completeTimerRef.current) clearTimeout(completeTimerRef.current);
+      completeTimerRef.current = setTimeout(() => {
+        setShowResultModal(true);
+      }, 180);
+    },
+    [submitted, answerParts, onSubmit]
+  );
+
+  const handleWrongChar = useCallback((idx, char) => {
+    setWrongSlot((prev) => ({ idx, char, seq: (prev?.seq || 0) + 1 }));
+    const cardEl = cardRef.current;
+    if (cardEl) {
+      if (typeof cardEl.animate === 'function') {
+        cardEl.animate(
+          [
+            { borderColor: '#DE5D53', boxShadow: '0 0 0 5px rgba(222, 93, 83, 0.26), 0 4px 0 #B83822', backgroundColor: '#FFF5F3' },
+            { borderColor: '#DE5D53', boxShadow: '0 0 0 2px rgba(222, 93, 83, 0.12), 0 4px 0 #DE5D53', backgroundColor: '#FFFAF9', offset: 0.6 },
+            { borderColor: '#3D352E', boxShadow: '0 4px 0 #3D352E', backgroundColor: '#FFFFFF' },
+          ],
+          { duration: 460, easing: 'ease-out' }
+        );
+      } else {
+        cardEl.classList.remove('hi-card-wrong-shake');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('hi-card-wrong-shake');
+        if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+        shakeTimerRef.current = setTimeout(() => {
+          cardEl.classList.remove('hi-card-wrong-shake');
+        }, 500);
+      }
+    }
+  }, []);
+
+  // Smart hint: fills the first remaining letter and clears any wrong red char on it
   const handleRevealHint = useCallback(() => {
     if (submitted || answerChars.length === 0) return;
-    const maxHint = Math.max(1, answerChars.length - 1);
-    if (hintLevel >= maxHint) return;
 
     const latestVals = valuesRef.current;
     const targetIdx = answerChars.findIndex(
-      (ch, idx) => cleanCharForSlot(latestVals[idx]).toLowerCase() !== cleanCharForSlot(ch).toLowerCase()
+      (ch, idx) => cleanTypedChar(latestVals[idx]).toLowerCase() !== cleanTypedChar(ch).toLowerCase()
     );
     if (targetIdx === -1) return;
 
-    const revealedChar = cleanCharForSlot(answerChars[targetIdx]) || answerChars[targetIdx] || '';
+    const revealedChar = answerChars[targetIdx] || '';
     const nextValues = [...latestVals];
     nextValues[targetIdx] = revealedChar;
+
+    let nextIdx = targetIdx + 1;
+    while (nextIdx < answerChars.length && !cleanTypedChar(answerChars[nextIdx])) {
+      nextValues[nextIdx] = answerChars[nextIdx];
+      nextIdx += 1;
+    }
+
     setValues(nextValues);
+    setWrongSlot(null);
     setHintLevel((h) => h + 1);
     setHintPulseIdx(targetIdx);
     HiSound.playKeyType('hint');
     setTimeout(() => setHintPulseIdx((curr) => (curr === targetIdx ? null : curr)), 450);
 
-    const nextEmpty = answerChars.findIndex(
-      (ch, idx) => idx > targetIdx && cleanCharForSlot(nextValues[idx]).toLowerCase() !== cleanCharForSlot(ch).toLowerCase()
+    const nextPending = answerChars.findIndex(
+      (ch, idx) =>
+        cleanTypedChar(ch) &&
+        cleanTypedChar(nextValues[idx]).toLowerCase() !== cleanTypedChar(ch).toLowerCase()
     );
-    const focusTargetIdx =
-      nextEmpty >= 0 ? nextEmpty : Math.min(targetIdx + 1, boxes.length);
-    setFocusedIdx(focusTargetIdx);
+
+    if (nextPending === -1) {
+      handleCompleteAnswer(nextValues);
+      return;
+    }
+
     setTimeout(() => {
       inputRefs.current[0]?.focus({ preventScroll: true });
     }, 30);
-  }, [submitted, answerChars, hintLevel, boxes.length]);
+  }, [submitted, answerChars, handleCompleteAnswer]);
 
-  const handleCheck = useCallback(() => {
-    if (submitted) return;
-    const typed = buildTypedAnswerForParts(answerParts, values);
-    const r = onSubmit(typed);
-    setSubmitted(r);
-    setShowResultModal(true);
-  }, [submitted, answerParts, values, onSubmit]);
-
-  // Keyboard shortcuts: Alt+H for hint, Enter to check outside input
+  // Keyboard shortcuts: Alt+H for hint
   useEffect(() => {
     function onKey(e) {
       if (showResultModal) return;
       if (e.altKey && (e.key === 'h' || e.key === 'H')) {
         e.preventDefault();
         handleRevealHint();
-        return;
-      }
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-      if (e.key === 'Enter' && !submitted && values.some(Boolean)) {
-        e.preventDefault();
-        handleCheck();
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showResultModal, submitted, values, handleRevealHint, handleCheck]);
+  }, [showResultModal, handleRevealHint]);
 
   const handleModalContinue = useCallback(() => {
+    if (completeTimerRef.current) clearTimeout(completeTimerRef.current);
     setShowResultModal(false);
     setValues(boxes.map(() => ''));
     setSubmitted(null);
     setHintLevel(0);
-    setFocusedIdx(0);
+    setWrongSlot(null);
     onNext?.();
   }, [boxes, onNext]);
 
@@ -134,7 +173,7 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
     if (submitted) return;
     HiSound.playKeyType('backspace');
     setValues(boxes.map(() => ''));
-    setFocusedIdx(0);
+    setWrongSlot(null);
     setTimeout(() => {
       inputRefs.current[0]?.focus({ preventScroll: true });
     }, 30);
@@ -168,7 +207,7 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
 
   const firstLetter = (d.answer || '').trim()[0]?.toUpperCase() || 'A';
   const userTypedDisplay = formatTypedDisplayForParts(answerParts, values);
-  const hasAnyInput = values.some(Boolean);
+  const hasAnyInput = values.some(Boolean) || Boolean(wrongSlot);
   const wordPos = item?.word?.pos || d.pos;
   const vietnameseMeaning =
     d.meaning ||
@@ -176,15 +215,17 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
     (d.meaningHint ? d.meaningHint.replace(/^Điền từ tiếng Anh có nghĩa:\s*"|"$/g, '') : '');
   const canHint =
     !submitted &&
-    hintLevel < Math.max(1, totalLetters - 1) &&
-    answerChars.some((ch, idx) => cleanCharForSlot(values[idx]).toLowerCase() !== cleanCharForSlot(ch).toLowerCase());
+    answerChars.some((ch, idx) => cleanTypedChar(values[idx]).toLowerCase() !== cleanTypedChar(ch).toLowerCase());
 
   return (
-    <div className="w-full flex flex-col items-center justify-center select-none font-comfortaa py-2 px-2 sm:px-4">
-      {/* ── Expanded Spacious Crayon Card ── */}
-      <div className="w-full max-w-3xl bg-white rounded-3xl border-2 border-[#3D352E] px-5 sm:px-10 py-5 sm:py-7 shadow-[0_4px_0px_#3D352E] relative transition-all">
+    <div className="w-full flex flex-col items-center justify-center select-none font-nunito py-1 sm:py-2 px-2 sm:px-4">
+      {/* ── Viewport-Adaptive Spacious Crayon Card (fits cleanly in every viewport height) ── */}
+      <div
+        ref={cardRef}
+        className="w-full max-w-4xl max-h-[calc(100dvh-10rem)] sm:max-h-[calc(100dvh-9.5rem)] overflow-y-auto bg-white rounded-3xl border-2 border-[#3D352E] px-4 sm:px-9 py-4 sm:py-6 shadow-[0_4px_0px_#3D352E] relative transition-colors"
+      >
         {/* Top Mascot Hint & Report Header */}
-        <div className="flex items-center justify-between gap-2 pb-3 mb-5 border-b-2 border-[#EFE8DC]">
+        <div className="flex items-center justify-between gap-2 pb-2.5 mb-3.5 sm:mb-4 border-b-2 border-[#EFE8DC]">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF5EB] border border-[#E76F51]/40 text-[#D36135] text-xs font-bold min-w-0">
             <span className="w-4 h-4 rounded-full overflow-hidden flex items-center justify-center shrink-0">
               <img
@@ -245,72 +286,57 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
               </svg>
             </button>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-[#2B2523] leading-snug tracking-tight select-text px-2">
+          <p className="text-2xl sm:text-3xl font-extrabold text-[#2B303A] leading-snug tracking-tight select-text px-2">
             {vietnameseMeaning || 'Điền từ tiếng Anh thích hợp'}
           </p>
         </div>
 
-        {/* ── Clean Underline Word-by-Word Typing Canvas ── */}
+        {/* ── Per-Letter Underline Typing Canvas with Instant Validation ── */}
         <WordSlotsGrid
           answerParts={answerParts}
           totalBoxes={boxes.length}
           values={values}
           submitted={submitted}
-          focusedIdx={focusedIdx}
           hintPulseIdx={hintPulseIdx}
+          wrongSlot={wrongSlot}
           inputRefs={inputRefs}
           dataAttrName="data-fill-index"
-          onFocusSlot={setFocusedIdx}
           onSetValues={setValues}
-          onCheckSubmit={handleCheck}
+          onWrongChar={handleWrongChar}
+          onClearWrongSlot={() => setWrongSlot(null)}
+          onComplete={handleCompleteAnswer}
         />
 
         {/* Action Toolbar: Hint + Clear */}
-        <div className="flex items-center justify-center gap-2.5 flex-wrap mb-4">
+        <div className="flex items-center justify-center gap-2.5 flex-wrap mb-1">
           <button
             type="button"
             onClick={handleRevealHint}
             disabled={!canHint}
-            title="Điền chữ cái kế tiếp còn thiếu/sai (Alt+H)"
+            title="Điền chữ cái kế tiếp còn thiếu (Alt+H)"
             className="px-3.5 py-1.5 bg-[#FAF5EB] border-2 border-[#3D352E] rounded-full text-[#3D352E] hover:bg-[#F3ECE0] font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-[0_2px_0px_#3D352E] active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Lightbulb className="w-3.5 h-3.5 text-[#DE5D53] inline shrink-0" />
             <span>Gợi ý ({hintLevel}/{totalLetters})</span>
           </button>
 
-          {hasAnyInput && !submitted && (
-            <button
-              type="button"
-              onClick={handleClearAll}
-              title="Xóa toàn bộ chữ đã nhập"
-              className="px-3.5 py-1.5 bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] rounded-full flex items-center gap-1.5 font-bold text-xs text-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer active:translate-y-0.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5 inline shrink-0" />
-              <span>Làm lại</span>
-            </button>
-          )}
-        </div>
-
-        {/* Primary Action Button: Kiểm tra đáp án */}
-        <div className="flex justify-center">
           <button
             type="button"
-            onClick={handleCheck}
-            disabled={!!submitted || !hasAnyInput}
-            className="w-full max-w-sm min-h-[48px] py-2.5 sm:py-3 px-6 bg-[#557A46] hover:bg-[#496A3B] active:bg-[#3D6130] text-white font-crayon text-sm sm:text-base font-bold rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={handleClearAll}
+            disabled={!hasAnyInput || !!submitted}
+            title="Xóa toàn bộ chữ đã nhập"
+            className="px-3.5 py-1.5 bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] rounded-full flex items-center gap-1.5 font-bold text-xs text-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-              <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span>Kiểm tra đáp án</span>
+            <RotateCcw className="w-3.5 h-3.5 inline shrink-0" />
+            <span>Làm lại</span>
           </button>
         </div>
       </div>
 
-      {/* Keyboard Navigation Instructions Below Card - Compact Desktop Line */}
-      <div className="mt-3 hidden sm:flex text-center font-quicksand text-[11px] text-stone-600 font-semibold items-center justify-center gap-2 flex-wrap">
+      {/* Keyboard Navigation Instructions Below Card - Tall Desktop Screens Only */}
+      <div className="mt-2.5 hidden [@media(min-height:740px)_and_(min-width:640px)]:flex text-center font-quicksand text-[11px] text-stone-600 font-semibold items-center justify-center gap-2 flex-wrap">
         <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
-          Gõ chữ cái
+          Gõ đúng từng chữ cái để hoàn thành
         </span>
         <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
           <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded font-mono text-[10px] text-stone-800 font-bold">
@@ -323,12 +349,6 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
             Alt+H
           </kbd>
           gợi ý
-        </span>
-        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
-          <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded font-mono text-[10px] text-stone-800 font-bold">
-            Enter
-          </kbd>
-          kiểm tra
         </span>
       </div>
 

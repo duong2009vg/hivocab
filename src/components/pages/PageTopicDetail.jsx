@@ -205,6 +205,7 @@ export function PageTopicDetail() {
       });
       return;
     }
+    if (!isOwner) return;
     openModal('addWord', { topicId });
   };
 
@@ -272,15 +273,17 @@ export function PageTopicDetail() {
                 <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
               </svg>
             </button>
-            <CrayonButton
-              variant="secondary"
-              size="sm"
-              onClick={handleAddWord}
-              aria-label="Thêm từ mới vào chủ đề"
-              className="min-h-[44px]"
-            >
-              + Từ mới
-            </CrayonButton>
+            {isOwner && (
+              <CrayonButton
+                variant="secondary"
+                size="sm"
+                onClick={handleAddWord}
+                aria-label="Thêm từ mới vào chủ đề"
+                className="min-h-[44px]"
+              >
+                + Từ mới
+              </CrayonButton>
+            )}
           </div>
         </header>
 
@@ -682,15 +685,17 @@ export function PageTopicDetail() {
                 <span>Chia sẻ</span>
               </button>
 
-              {/* Add new word */}
-              <button
-                onClick={handleAddWord}
-                className="px-3.5 py-1.5 text-xs font-bold bg-[#C85A3F] text-white rounded-xl border border-[#3D352E] shadow-[2px_2px_0px_#3D352E] hover:brightness-105 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-                type="button"
-              >
-                <span className="text-sm leading-none font-bold">+</span>
-                <span>Thêm từ mới</span>
-              </button>
+              {/* Add new word (owner personal folders only) */}
+              {isOwner && (
+                <button
+                  onClick={handleAddWord}
+                  className="px-3.5 py-1.5 text-xs font-bold bg-[#C85A3F] text-white rounded-xl border border-[#3D352E] shadow-[2px_2px_0px_#3D352E] hover:brightness-105 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  type="button"
+                >
+                  <span className="text-sm leading-none font-bold">+</span>
+                  <span>Thêm từ mới</span>
+                </button>
+              )}
 
               {/* Report issue button (replaces overlapping floating FAB on desktop) */}
               <button

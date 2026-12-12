@@ -59,25 +59,26 @@ export function AddWordModal() {
 
       const { data, error } = await supabase
         .from('topics')
-        .select('id, name, category, user_id')
+        .select('id, name, category, user_id, is_public')
         .eq('user_id', user.id)
         .order('name', { ascending: true });
 
-      if (error || !data || data.length === 0) {
+      const editableTopics = (data || []).filter((t) => !t.is_public);
+      if (error || editableTopics.length === 0) {
         setTopicsList([]);
         setTopicId('');
       } else {
-        setTopicsList(data);
+        setTopicsList(editableTopics);
         const currentActiveTopic = typeof window !== 'undefined' ? window._currentTopicId : null;
-        if (targetSelectId && data.some((t) => t.id === targetSelectId)) {
+        if (targetSelectId && editableTopics.some((t) => t.id === targetSelectId)) {
           setTopicId(targetSelectId);
           setErrorMessage('');
-        } else if (initialTopicId && data.some((t) => t.id === initialTopicId)) {
+        } else if (initialTopicId && editableTopics.some((t) => t.id === initialTopicId)) {
           setTopicId(initialTopicId);
-        } else if (currentActiveTopic && data.some((t) => t.id === currentActiveTopic)) {
+        } else if (currentActiveTopic && editableTopics.some((t) => t.id === currentActiveTopic)) {
           setTopicId(currentActiveTopic);
         } else {
-          setTopicId((prev) => (data.some((t) => t.id === prev) ? prev : data[0].id));
+          setTopicId((prev) => (editableTopics.some((t) => t.id === prev) ? prev : editableTopics[0].id));
         }
       }
     } catch (err) {

@@ -1,12 +1,47 @@
 // src/components/admin/tabs/AdminOverviewTab.jsx
-// Studio Overview Dashboard with Realtime Metrics, Plan Breakdown & Quick Navigation
-import React from 'react';
+// Studio Overview Dashboard with Realtime Metrics, Plan Breakdown, Quick DB Health Pop-up & Navigation
+import React, { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../../../lib/supabaseClient.js';
+import DatabaseHealthModal from '../modals/DatabaseHealthModal.jsx';
+import {
+  SUPABASE_PLAN_QUOTAS,
+  formatBytes,
+  getQuotaStatus,
+  loadSavedDbPlan,
+} from '../../../utils/adminDbMetrics.js';
 
 export function AdminOverviewTab({
   stats,
   orders = [],
   onSwitchTab,
 }) {
+  const [dbModalOpen, setDbModalOpen] = useState(false);
+  const [dbMetrics, setDbMetrics] = useState(null);
+  const [dbLoading, setDbLoading] = useState(false);
+  const [dbError, setDbError] = useState('');
+
+  const fetchDbMetrics = useCallback(async () => {
+    setDbLoading(true);
+    setDbError('');
+    try {
+      const { data, error } = await supabase.rpc('admin_get_database_metrics');
+      if (error) throw error;
+      setDbMetrics(data || null);
+    } catch (err) {
+      setDbError(err?.message || 'Không thể đo bộ nhớ Database.');
+    } finally {
+      setDbLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDbMetrics();
+  }, [fetchDbMetrics]);
+
+  const savedPlan = SUPABASE_PLAN_QUOTAS[loadSavedDbPlan()] || SUPABASE_PLAN_QUOTAS.free;
+  const dbBytes = Number(dbMetrics?.database?.size_bytes || 0);
+  const dbPct = dbBytes > 0 ? Math.min(100, Number(((dbBytes / savedPlan.dbLimitBytes) * 100).toFixed(1))) : 0;
+  const dbStatus = getQuotaStatus(dbPct);
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
   };
@@ -120,6 +155,25 @@ export function AdminOverviewTab({
           >
             <span>🐞</span>
             <span>Báo lỗi ({stats.pendingReportsCount || 0})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDbModalOpen(true);
+              if (!dbMetrics && !dbLoading) fetchDbMetrics();
+            }}
+            className="h-[36px] px-3.5 rounded-xl bg-[#FAF5EB] hover:bg-[#F4E3B4] text-[#3D352E] font-extrabold text-xs flex items-center gap-1.5 border-2 border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer tabular-nums"
+            title="Mở nhanh pop-up kiểm tra bộ nhớ & hiệu năng Database Supabase"
+          >
+            <span className={`w-2 h-2 rounded-full shrink-0 ${dbStatus.dotClass}`} />
+            <span className="material-symbols-outlined text-[16px] text-[#3D352E]">database</span>
+            <span>
+              {dbBytes > 0
+                ? `DB: ${formatBytes(dbBytes)} / ${savedPlan.dbLimitLabel}`
+                : dbLoading
+                ? 'Đang đo DB...'
+                : 'Bộ nhớ DB'}
+            </span>
           </button>
         </div>
       </div>
@@ -248,6 +302,15 @@ export function AdminOverviewTab({
           )}
         </div>
       </div>
+      <DatabaseHealthModal
+        isOpen={dbModalOpen}
+        onClose={() => setDbModalOpen(false)}
+        metrics={dbMetrics}
+        loading={dbLoading}
+        error={dbError}
+        onRefresh={fetchDbMetrics}
+        onOpenFullTab={() => onSwitchTab?.('database')}
+      />
     </div>
   );
 }

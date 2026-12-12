@@ -116,15 +116,17 @@ export function useTopicDetail() {
           setHasExplicitMergedLesson(false);
         } else {
           let ownerId = cachedTopic?.user_id || null;
-          if (!ownerId) {
+          let isPublicTopic = Boolean(cachedTopic?.is_public);
+          if (!ownerId || cachedTopic?.is_public === undefined) {
             const { data: ownerRow } = await supabase
               .from('topics')
-              .select('user_id')
+              .select('user_id, is_public')
               .eq('id', topicId)
               .maybeSingle();
             ownerId = ownerRow?.user_id || null;
+            isPublicTopic = Boolean(ownerRow?.is_public);
           }
-          const owned = Boolean(ownerId) && String(ownerId) === String(uid);
+          const owned = Boolean(ownerId) && String(ownerId) === String(uid) && !isPublicTopic;
           setIsOwner(owned);
 
           if (owned && !bundle?.isCambridge) {

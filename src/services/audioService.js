@@ -22,12 +22,12 @@ const SOUND_PATHS = {
 
 const TYPING_SOUND_PATHS = {
   keys: [
-    '/data/sound/typing-key-1.mp3',
-    '/data/sound/typing-key-2.mp3',
-    '/data/sound/typing-key-3.mp3',
+    '/data/sound/mech-key-1.wav',
+    '/data/sound/mech-key-2.wav',
+    '/data/sound/mech-key-3.wav',
   ],
-  space: '/data/sound/typing-space.mp3',
-  backspace: '/data/sound/typing-backspace.mp3',
+  space: '/data/sound/mech-space.wav',
+  backspace: '/data/sound/mech-backspace.wav',
 };
 
 // ─── Web Audio API Fallback Tone Synthesizer ─────────────────────────────────
@@ -274,13 +274,13 @@ class SoundEngine {
 
   _pickTypingSample(kind) {
     if (kind === 'backspace') {
-      return { url: TYPING_SOUND_PATHS.backspace, gain: 0.58, rate: 0.98 + Math.random() * 0.04 };
+      return { url: TYPING_SOUND_PATHS.backspace, gain: 0.7, rate: 0.98 + Math.random() * 0.04 };
     }
     if (kind === 'space' || kind === 'wordComplete') {
-      return { url: TYPING_SOUND_PATHS.space, gain: 0.68, rate: 0.98 + Math.random() * 0.04 };
+      return { url: TYPING_SOUND_PATHS.space, gain: 0.8, rate: 0.98 + Math.random() * 0.04 };
     }
     if (kind === 'hint') {
-      return { url: TYPING_SOUND_PATHS.keys[1], gain: 0.45, rate: 1.12 };
+      return { url: TYPING_SOUND_PATHS.keys[1], gain: 0.6, rate: 1.08 };
     }
     const keys = TYPING_SOUND_PATHS.keys;
     let idx = Math.floor(Math.random() * keys.length);
@@ -290,8 +290,8 @@ class SoundEngine {
     this._lastTypingKeyIdx = idx;
     return {
       url: keys[idx],
-      gain: 0.62,
-      rate: 0.97 + Math.random() * 0.06,
+      gain: 0.74,
+      rate: 0.96 + Math.random() * 0.08,
     };
   }
 

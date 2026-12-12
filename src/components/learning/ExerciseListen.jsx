@@ -4,18 +4,9 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AlertTriangle, Lightbulb, Eye, RotateCcw, Volume2 } from 'lucide-react';
 import ExerciseResultModal from './ExerciseResultModal.jsx';
-import WordSlotsGrid from './WordSlotsGrid.jsx';
+import WordSlotsGrid, { cleanTypedChar } from './WordSlotsGrid.jsx';
 import { buildTypedAnswerForParts, formatTypedDisplayForParts } from './letterSlotUtils.js';
 import { HiSound } from '../../services/audioService.js';
-
-function cleanCharForSlot(raw) {
-  if (!raw) return '';
-  return String(raw)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/gi, 'd')
-    .replace(/[^A-Za-z0-9\-']/g, '');
-}
 
 export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onReport, sessionInfo }) {
   const d = item?.exerciseData || {};
@@ -38,18 +29,24 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
   const [showResultModal, setShowResultModal] = useState(false);
   const [showMeaning, setShowMeaning] = useState(false);
   const [currentSpeed, setCurrentSpeed] = useState(1.0);
-  const [focusedIdx, setFocusedIdx] = useState(0);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [hintPulseIdx, setHintPulseIdx] = useState(null);
+  const [wrongSlot, setWrongSlot] = useState(null); // { idx, char, seq }
+  const cardRef = useRef(null);
   const inputRefs = useRef([]);
   const valuesRef = useRef(values);
+  const completeTimerRef = useRef(null);
+  const shakeTimerRef = useRef(null);
   valuesRef.current = values;
 
   const currentNum = sessionInfo?.currentNum ?? 1;
 
   // Auto-play audio on new item
   useEffect(() => {
+    if (completeTimerRef.current) clearTimeout(completeTimerRef.current);
+    if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    cardRef.current?.classList.remove('hi-card-wrong-shake');
     const empty = boxes.map(() => '');
     setValues(empty);
     valuesRef.current = empty;
@@ -57,11 +54,15 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
     setSubmitted(null);
     setShowResultModal(false);
     setShowMeaning(false);
-    setFocusedIdx(0);
     setAutoplayBlocked(false);
     setHintPulseIdx(null);
+    setWrongSlot(null);
     const t = setTimeout(() => handlePlay(1.0, true), 350);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      if (completeTimerRef.current) clearTimeout(completeTimerRef.current);
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.word?.id || item?.word?.wordId, currentNum]);
 
@@ -109,45 +110,88 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
     }, 360);
   }
 
-  // Smart hint: fills the first empty or mismatched slot instead of overwriting already-correct letters
+  const handleCompleteAnswer = useCallback(
+    (completedValues) => {
+      if (submitted) return;
+      const typed = buildTypedAnswerForParts(answerParts, completedValues);
+      const r = onSubmit(typed);
+      setSubmitted(r);
+      setWrongSlot(null);
+      if (completeTimerRef.current) clearTimeout(completeTimerRef.current);
+      completeTimerRef.current = setTimeout(() => {
+        setShowResultModal(true);
+      }, 180);
+    },
+    [submitted, answerParts, onSubmit]
+  );
+
+  const handleWrongChar = useCallback((idx, char) => {
+    setWrongSlot((prev) => ({ idx, char, seq: (prev?.seq || 0) + 1 }));
+    const cardEl = cardRef.current;
+    if (cardEl) {
+      if (typeof cardEl.animate === 'function') {
+        cardEl.animate(
+          [
+            { borderColor: '#DE5D53', boxShadow: '0 0 0 5px rgba(222, 93, 83, 0.26), 0 4px 0 #B83822', backgroundColor: '#FFF5F3' },
+            { borderColor: '#DE5D53', boxShadow: '0 0 0 2px rgba(222, 93, 83, 0.12), 0 4px 0 #DE5D53', backgroundColor: '#FFFAF9', offset: 0.6 },
+            { borderColor: '#3D352E', boxShadow: '0 4px 0 #3D352E', backgroundColor: '#FFFFFF' },
+          ],
+          { duration: 460, easing: 'ease-out' }
+        );
+      } else {
+        cardEl.classList.remove('hi-card-wrong-shake');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('hi-card-wrong-shake');
+        if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+        shakeTimerRef.current = setTimeout(() => {
+          cardEl.classList.remove('hi-card-wrong-shake');
+        }, 500);
+      }
+    }
+  }, []);
+
+  // Smart hint: fills the first remaining letter and clears any wrong red char on it
   const handleRevealHint = useCallback(() => {
     if (submitted || answerChars.length === 0) return;
-    const maxHint = Math.max(1, answerChars.length - 1);
-    if (hintLevel >= maxHint) return;
 
     const latestVals = valuesRef.current;
     const targetIdx = answerChars.findIndex(
-      (ch, idx) => cleanCharForSlot(latestVals[idx]).toLowerCase() !== cleanCharForSlot(ch).toLowerCase()
+      (ch, idx) => cleanTypedChar(latestVals[idx]).toLowerCase() !== cleanTypedChar(ch).toLowerCase()
     );
     if (targetIdx === -1) return;
 
-    const revealedChar = cleanCharForSlot(answerChars[targetIdx]) || answerChars[targetIdx] || '';
+    const revealedChar = answerChars[targetIdx] || '';
     const nextValues = [...latestVals];
     nextValues[targetIdx] = revealedChar;
+
+    let nextIdx = targetIdx + 1;
+    while (nextIdx < answerChars.length && !cleanTypedChar(answerChars[nextIdx])) {
+      nextValues[nextIdx] = answerChars[nextIdx];
+      nextIdx += 1;
+    }
+
     setValues(nextValues);
+    setWrongSlot(null);
     setHintLevel((h) => h + 1);
     setHintPulseIdx(targetIdx);
     HiSound.playKeyType('hint');
     setTimeout(() => setHintPulseIdx((curr) => (curr === targetIdx ? null : curr)), 450);
 
-    const nextEmpty = answerChars.findIndex(
-      (ch, idx) => idx > targetIdx && cleanCharForSlot(nextValues[idx]).toLowerCase() !== cleanCharForSlot(ch).toLowerCase()
+    const nextPending = answerChars.findIndex(
+      (ch, idx) =>
+        cleanTypedChar(ch) &&
+        cleanTypedChar(nextValues[idx]).toLowerCase() !== cleanTypedChar(ch).toLowerCase()
     );
-    const focusTargetIdx =
-      nextEmpty >= 0 ? nextEmpty : Math.min(targetIdx + 1, boxes.length);
-    setFocusedIdx(focusTargetIdx);
+
+    if (nextPending === -1) {
+      handleCompleteAnswer(nextValues);
+      return;
+    }
+
     setTimeout(() => {
       inputRefs.current[0]?.focus({ preventScroll: true });
     }, 30);
-  }, [submitted, answerChars, hintLevel, boxes.length]);
-
-  const handleCheck = useCallback(() => {
-    if (submitted) return;
-    const typed = buildTypedAnswerForParts(answerParts, values);
-    const r = onSubmit(typed);
-    setSubmitted(r);
-    setShowResultModal(true);
-  }, [submitted, answerParts, values, onSubmit]);
+  }, [submitted, answerChars, handleCompleteAnswer]);
 
   // PC keyboard shortcuts (works inside or outside input cleanly without double firing)
   useEffect(() => {
@@ -187,22 +231,20 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
       } else if (e.key === '2') {
         e.preventDefault();
         setShowMeaning((m) => !m);
-      } else if (e.key === 'Enter' && !submitted && values.some(Boolean)) {
-        e.preventDefault();
-        handleCheck();
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [submitted, currentSpeed, values, showResultModal, handleRevealHint, handleCheck]);
+  }, [submitted, currentSpeed, showResultModal, handleRevealHint]);
 
   const handleModalContinue = useCallback(() => {
+    if (completeTimerRef.current) clearTimeout(completeTimerRef.current);
     setShowResultModal(false);
     setValues(boxes.map(() => ''));
     setSubmitted(null);
     setHintLevel(0);
-    setFocusedIdx(0);
+    setWrongSlot(null);
     onNext?.();
   }, [boxes, onNext]);
 
@@ -210,25 +252,27 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
     if (submitted) return;
     HiSound.playKeyType('backspace');
     setValues(boxes.map(() => ''));
-    setFocusedIdx(0);
+    setWrongSlot(null);
     setTimeout(() => {
       inputRefs.current[0]?.focus({ preventScroll: true });
     }, 30);
   }, [submitted, boxes]);
 
   const userTypedDisplay = formatTypedDisplayForParts(answerParts, values);
-  const hasAnyInput = values.some(Boolean);
+  const hasAnyInput = values.some(Boolean) || Boolean(wrongSlot);
   const canHint =
     !submitted &&
-    hintLevel < Math.max(1, totalLetters - 1) &&
-    answerChars.some((ch, idx) => cleanCharForSlot(values[idx]).toLowerCase() !== cleanCharForSlot(ch).toLowerCase());
+    answerChars.some((ch, idx) => cleanTypedChar(values[idx]).toLowerCase() !== cleanTypedChar(ch).toLowerCase());
 
   return (
-    <div className="w-full flex flex-col items-center justify-center select-none font-comfortaa py-2 px-2 sm:px-4">
-      {/* ── Expanded Spacious Crayon Exercise Card ── */}
-      <div className="w-full max-w-3xl bg-white border-2 border-[#3D352E] rounded-3xl shadow-[0_4px_0px_#3D352E] px-5 sm:px-10 py-5 sm:py-7 flex flex-col items-center relative">
+    <div className="w-full flex flex-col items-center justify-center select-none font-nunito py-1 sm:py-2 px-2 sm:px-4">
+      {/* ── Viewport-Adaptive Spacious Crayon Card (fits cleanly in every viewport height) ── */}
+      <div
+        ref={cardRef}
+        className="w-full max-w-4xl max-h-[calc(100dvh-10rem)] sm:max-h-[calc(100dvh-9.5rem)] overflow-y-auto bg-white border-2 border-[#3D352E] rounded-3xl shadow-[0_4px_0px_#3D352E] px-4 sm:px-9 py-4 sm:py-6 flex flex-col items-center relative transition-colors"
+      >
         {/* Top Mascot Guidance & Report Header */}
-        <div className="w-full flex items-center justify-between gap-2 pb-3 mb-5 border-b-2 border-[#EFE8DC]">
+        <div className="w-full flex items-center justify-between gap-2 pb-2.5 mb-3.5 sm:mb-4 border-b-2 border-[#EFE8DC]">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-400/50 text-blue-700 text-xs font-bold min-w-0">
             <span className="w-4 h-4 rounded-full overflow-hidden flex items-center justify-center shrink-0">
               <img
@@ -276,7 +320,7 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
         )}
 
         {/* ── Audio Studio Pod (Speaker + IPA + Speed Controls) ── */}
-        <div className="w-full max-w-lg bg-[#FAF5EB] border-2 border-[#3D352E] rounded-3xl px-4 sm:px-5 py-3 mb-2 shadow-[0_3px_0px_#3D352E] flex items-center justify-between gap-3">
+        <div className="w-full max-w-xl bg-[#FAF5EB] border-2 border-[#3D352E] rounded-3xl px-5 sm:px-6 py-3.5 sm:py-4 mb-2 shadow-[0_3px_0px_#3D352E] flex items-center justify-between gap-3.5">
           {/* Left: Play Speaker Button */}
           <button
             type="button"
@@ -299,11 +343,11 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
           {/* Center: Phonetic + POS */}
           <div className="flex-1 min-w-0 text-center">
             {d.phonetic ? (
-              <div className="text-base sm:text-xl font-bold tracking-wider text-stone-800 font-mono truncate select-text">
+              <div className="text-lg sm:text-2xl font-black tracking-wider text-[#1E1A18] font-mono truncate select-text">
                 /{d.phonetic}/
               </div>
             ) : (
-              <div className="text-sm sm:text-base font-bold text-stone-700 truncate">
+              <div className="text-base sm:text-lg font-extrabold text-[#1E1A18] truncate">
                 Nghe &amp; gõ chính xác
               </div>
             )}
@@ -348,33 +392,34 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
 
         {/* Meaning prompt if user toggles "Xem nghĩa" */}
         {showMeaning && (
-          <div className="mt-2 px-4 py-2 bg-amber-50/90 border-2 border-dashed border-amber-400 rounded-2xl text-lg sm:text-xl text-[#2B2523] text-center font-extrabold animate-fade-in max-w-2xl w-full">
+          <div className="mt-2.5 px-5 py-2.5 bg-amber-50/90 border-2 border-dashed border-amber-400 rounded-2xl text-xl sm:text-2xl text-[#2B303A] text-center font-extrabold animate-fade-in max-w-2xl w-full">
             {d.meaning || d.meaningHint || '...'}
           </div>
         )}
 
-        {/* ── Clean Underline Word-by-Word Typing Canvas ── */}
+        {/* ── Per-Letter Underline Typing Canvas with Instant Validation ── */}
         <WordSlotsGrid
           answerParts={answerParts}
           totalBoxes={boxes.length}
           values={values}
           submitted={submitted}
-          focusedIdx={focusedIdx}
           hintPulseIdx={hintPulseIdx}
+          wrongSlot={wrongSlot}
           inputRefs={inputRefs}
           dataAttrName="data-listen-index"
-          onFocusSlot={setFocusedIdx}
           onSetValues={setValues}
-          onCheckSubmit={handleCheck}
+          onWrongChar={handleWrongChar}
+          onClearWrongSlot={() => setWrongSlot(null)}
+          onComplete={handleCompleteAnswer}
         />
 
         {/* ── Unified Action Toolbar (Hint + Meaning + Clear) ── */}
-        <div className="flex items-center justify-center gap-2.5 flex-wrap mb-4">
+        <div className="flex items-center justify-center gap-2.5 flex-wrap mb-1">
           <button
             type="button"
             onClick={handleRevealHint}
             disabled={!canHint}
-            title="Điền chữ cái kế tiếp còn thiếu/sai (Alt+H)"
+            title="Điền chữ cái kế tiếp còn thiếu (Alt+H)"
             className="px-3.5 py-1.5 bg-[#FAF5EB] border-2 border-[#3D352E] rounded-full flex items-center gap-1.5 font-bold text-xs text-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:bg-[#F3ECE0] cursor-pointer active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Lightbulb className="w-3.5 h-3.5 text-[#DE5D53] inline shrink-0" />
@@ -395,37 +440,24 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
             <span>{showMeaning ? 'Ẩn nghĩa' : 'Xem nghĩa'}</span>
           </button>
 
-          {hasAnyInput && !submitted && (
-            <button
-              type="button"
-              onClick={handleClearAll}
-              title="Xóa toàn bộ chữ đã nhập"
-              className="px-3.5 py-1.5 bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] rounded-full flex items-center gap-1.5 font-bold text-xs text-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer active:translate-y-0.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5 inline shrink-0" />
-              <span>Làm lại</span>
-            </button>
-          )}
-        </div>
-
-        {/* Primary Action: Check Answer Button */}
-        <div className="w-full max-w-sm">
           <button
             type="button"
-            onClick={handleCheck}
-            disabled={!!submitted || !hasAnyInput}
-            className="w-full min-h-[48px] py-2.5 sm:py-3 px-6 bg-[#557A46] hover:bg-[#496A3B] active:bg-[#3D6130] text-white font-crayon font-bold text-sm sm:text-base rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={handleClearAll}
+            disabled={!hasAnyInput || !!submitted}
+            title="Xóa toàn bộ chữ đã nhập"
+            className="px-3.5 py-1.5 bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] rounded-full flex items-center gap-1.5 font-bold text-xs text-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer active:translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-              <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span>Kiểm tra đáp án</span>
+            <RotateCcw className="w-3.5 h-3.5 inline shrink-0" />
+            <span>Làm lại</span>
           </button>
         </div>
       </div>
 
-      {/* Compact 1-Line Keyboard Shortcuts Below Card - Desktop Only */}
-      <p className="mt-3 hidden sm:flex text-[11px] font-semibold text-stone-600 text-center items-center flex-wrap justify-center gap-2 font-quicksand">
+      {/* Compact 1-Line Keyboard Shortcuts Below Card - Tall Desktop Screens Only */}
+      <p className="mt-2.5 hidden [@media(min-height:740px)_and_(min-width:640px)]:flex text-[11px] font-semibold text-stone-600 text-center items-center flex-wrap justify-center gap-2 font-quicksand">
+        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
+          Gõ đúng từng chữ cái để hoàn thành
+        </span>
         <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
           <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded text-[10px] font-mono font-bold text-stone-800">
             Tab
@@ -443,12 +475,6 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
             Alt+H
           </kbd>
           gợi ý
-        </span>
-        <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2B2523]/25 shadow-2xs">
-          <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded text-[10px] font-mono font-bold text-stone-800">
-            Enter
-          </kbd>
-          kiểm tra
         </span>
       </p>
 

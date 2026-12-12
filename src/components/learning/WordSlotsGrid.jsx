@@ -1,10 +1,11 @@
 // src/components/learning/WordSlotsGrid.jsx
-// Clean underline-style word typing canvas (inspired by minimal dictation underline UX)
-// Single native hidden input for zero-lag typing on Desktop + Mobile + per-keystroke SFX.
-import React, { useState, useMemo, useEffect } from 'react';
+// Per-letter underline typing canvas grouped by word with instant per-character validation.
+// Each character has its own underline slot; wrong letters turn red, shake/flash the card,
+// and require typing a replacement letter before advancing to the next letter or next word.
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { HiSound } from '../../services/audioService.js';
 
-function cleanTypedChars(raw) {
+export function cleanTypedChar(raw) {
   if (!raw) return '';
   return String(raw)
     .normalize('NFD')
@@ -14,31 +15,34 @@ function cleanTypedChars(raw) {
     .replace(/[^A-Za-z0-9\-']/g, '');
 }
 
-function getTypographyScale(maxPartLen, totalChars) {
-  if (maxPartLen <= 8 && totalChars <= 16) {
-    return {
-      text: 'text-[30px] sm:text-[42px]',
-      caret: 'h-[32px] sm:h-[44px]',
-      minCharEm: 0.72,
-      minHeight: 'min-h-[46px] sm:min-h-[60px]',
-      wordGap: 'gap-x-6 sm:gap-x-9 gap-y-5 sm:gap-y-6',
-    };
-  }
-  if (maxPartLen <= 12 && totalChars <= 26) {
+function getSlotScale(maxPartLen, totalChars, wordCount = 1) {
+  // Single or short 1–2 word items: large bold underlines cleanly centered on 1 row
+  if (wordCount <= 2 && maxPartLen <= 8 && totalChars <= 13) {
     return {
       text: 'text-[26px] sm:text-[36px]',
-      caret: 'h-[28px] sm:h-[38px]',
-      minCharEm: 0.68,
-      minHeight: 'min-h-[42px] sm:min-h-[54px]',
-      wordGap: 'gap-x-5 sm:gap-x-8 gap-y-4 sm:gap-y-5',
+      slotSize: 'w-[28px] sm:w-[40px] h-[40px] sm:h-[54px]',
+      caret: 'h-[26px] sm:h-[36px]',
+      charGap: 'gap-1.5 sm:gap-2',
+      wordGap: 'gap-x-6 sm:gap-x-10 gap-y-3 sm:gap-y-4',
     };
   }
+  // Medium words or 2–3 word phrases: sized to stay on 1 row on laptop/desktop without vertical overflow
+  if (maxPartLen <= 10 && totalChars <= 18 && wordCount <= 4) {
+    return {
+      text: 'text-[22px] sm:text-[30px]',
+      slotSize: 'w-[24px] sm:w-[32px] h-[36px] sm:h-[46px]',
+      caret: 'h-[22px] sm:h-[30px]',
+      charGap: 'gap-1 sm:gap-1.5',
+      wordGap: 'gap-x-4 sm:gap-x-7 gap-y-3',
+    };
+  }
+  // Longer multi-word expressions: crisp compact sizing so multi-word phrases fit neatly inside any screen
   return {
-    text: 'text-[22px] sm:text-[30px]',
-    caret: 'h-[24px] sm:h-[32px]',
-    minCharEm: 0.64,
-    minHeight: 'min-h-[38px] sm:min-h-[46px]',
-    wordGap: 'gap-x-4 sm:gap-x-6 gap-y-4',
+    text: 'text-[18px] sm:text-[24px]',
+    slotSize: 'w-[20px] sm:w-[27px] h-[32px] sm:h-[40px]',
+    caret: 'h-[18px] sm:h-[24px]',
+    charGap: 'gap-0.5 sm:gap-1',
+    wordGap: 'gap-x-3.5 sm:gap-x-5 gap-y-2.5 sm:gap-y-3',
   };
 }
 
@@ -47,19 +51,78 @@ export default function WordSlotsGrid({
   totalBoxes,
   values,
   submitted,
-  focusedIdx,
   hintPulseIdx,
+  wrongSlot = null, // { idx, char, seq } | null
   inputRefs,
   dataAttrName = 'data-slot-index',
-  onFocusSlot,
   onSetValues,
-  onCheckSubmit,
+  onWrongChar,
+  onClearWrongSlot,
+  onComplete,
 }) {
   const [isFocused, setIsFocused] = useState(false);
+  const rowRef = useRef(null);
+  const rowSpringAnimRef = useRef(null);
+  const rowShakeTimerRef = useRef(null);
 
   useEffect(() => {
     HiSound.preloadTypingSounds?.();
   }, []);
+
+  // Elastic spring bounce left-and-right on the whole answer row (WAAPI + CSS fallback)
+  useEffect(() => {
+    if (!wrongSlot?.seq) return undefined;
+    const rowEl = rowRef.current;
+    if (!rowEl) return undefined;
+
+    if (rowSpringAnimRef.current) {
+      try {
+        rowSpringAnimRef.current.cancel();
+      } catch {
+        // ignore cancel errors
+      }
+      rowSpringAnimRef.current = null;
+    }
+
+    if (typeof rowEl.animate === 'function') {
+      rowSpringAnimRef.current = rowEl.animate(
+        [
+          { transform: 'translate3d(0px, 0, 0) scaleX(1)' },
+          { transform: 'translate3d(-18px, 0, 0) scaleX(1.03)', offset: 0.14 },
+          { transform: 'translate3d(16px, 0, 0) scaleX(0.985)', offset: 0.30 },
+          { transform: 'translate3d(-12px, 0, 0) scaleX(1.02)', offset: 0.46 },
+          { transform: 'translate3d(9px, 0, 0) scaleX(0.99)', offset: 0.62 },
+          { transform: 'translate3d(-5px, 0, 0) scaleX(1.01)', offset: 0.76 },
+          { transform: 'translate3d(3px, 0, 0) scaleX(0.995)', offset: 0.88 },
+          { transform: 'translate3d(0px, 0, 0) scaleX(1)' },
+        ],
+        {
+          duration: 950,
+          easing: 'ease-in-out',
+        }
+      );
+      return () => {
+        try {
+          rowSpringAnimRef.current?.cancel();
+        } catch {
+          // ignore cleanup
+        }
+      };
+    }
+
+    rowEl.classList.remove('hi-word-row-shake');
+    void rowEl.offsetWidth;
+    rowEl.classList.add('hi-word-row-shake');
+    if (rowShakeTimerRef.current) clearTimeout(rowShakeTimerRef.current);
+    rowShakeTimerRef.current = setTimeout(() => {
+      rowEl.classList.remove('hi-word-row-shake');
+    }, 520);
+    return () => {
+      if (rowShakeTimerRef.current) clearTimeout(rowShakeTimerRef.current);
+    };
+  }, [wrongSlot?.seq]);
+
+  const answerChars = useMemo(() => answerParts.join('').split(''), [answerParts]);
 
   const partMeta = useMemo(() => {
     let offset = 0;
@@ -75,111 +138,115 @@ export default function WordSlotsGrid({
     () => Math.max(...answerParts.map((p) => p.length), 1),
     [answerParts]
   );
-  const scale = getTypographyScale(maxPartLen, totalBoxes);
+  const scale = getSlotScale(maxPartLen, totalBoxes, answerParts.length);
 
-  const focusNativeInput = (targetIdx) => {
+  // First unfinished slot index enforces completing each letter & word in order
+  const firstPendingIdx = useMemo(() => {
+    for (let i = 0; i < totalBoxes; i += 1) {
+      const expected = cleanTypedChar(answerChars[i]).toLowerCase();
+      const current = cleanTypedChar(values[i]).toLowerCase();
+      if (!expected) continue;
+      if (current !== expected) return i;
+    }
+    return totalBoxes;
+  }, [answerChars, values, totalBoxes]);
+
+  const activeIdx = Math.min(firstPendingIdx, totalBoxes);
+
+  const focusNativeInput = () => {
     if (submitted) return;
-    const clamped = Math.max(0, Math.min(totalBoxes, targetIdx));
-    onFocusSlot(clamped);
     const inp = inputRefs?.current?.[0];
     if (inp) {
       inp.focus({ preventScroll: true });
     }
   };
 
-  // Place cursor at the natural next empty slot inside a clicked word
-  const handleClickWord = (meta, e) => {
-    e.stopPropagation();
-    if (submitted) return;
-    let targetIdx = meta.end + 1;
-    for (let i = meta.start; i <= meta.end; i += 1) {
-      if (!values[i]) {
-        targetIdx = i;
-        break;
-      }
-    }
-    focusNativeInput(Math.min(targetIdx, totalBoxes));
-  };
-
-  const handleClickCanvas = () => {
-    if (submitted) return;
-    const firstEmpty = values.findIndex((v, i) => i < totalBoxes && !v);
-    focusNativeInput(firstEmpty >= 0 ? firstEmpty : totalBoxes);
-  };
-
   const applyTypedText = (rawText) => {
-    if (submitted || !rawText) return;
+    if (submitted || !rawText || activeIdx >= totalBoxes) return;
 
-    // Handle standalone space typed via mobile/desktop input event
+    // Ignore natural space pressed right at the start of the next word
     if (rawText === ' ') {
-      handleSpaceAdvance();
+      const atNextWordBoundary = partMeta.some((m) => m.pi > 0 && activeIdx === m.start);
+      if (atNextWordBoundary) {
+        HiSound.playKeyType('space');
+      }
       return;
     }
 
-    const cleaned = cleanTypedChars(rawText);
+    const cleaned = cleanTypedChar(rawText);
     if (!cleaned) return;
 
     const chars = cleaned.split('');
-    const startIdx = Math.min(focusedIdx, Math.max(0, totalBoxes - 1));
     const nextVals = [...values];
-    let cursor = startIdx;
+    let cursor = activeIdx;
+    let changed = false;
 
     for (let i = 0; i < chars.length; i += 1) {
       if (cursor >= totalBoxes) break;
-      nextVals[cursor] = chars[i];
-      cursor += 1;
+
+      const expectedRaw = answerChars[cursor] || '';
+      const expectedNorm = cleanTypedChar(expectedRaw).toLowerCase();
+      const typedChar = chars[i];
+      const typedNorm = typedChar.toLowerCase();
+
+      if (expectedNorm && typedNorm === expectedNorm) {
+        nextVals[cursor] = expectedRaw;
+        changed = true;
+        onClearWrongSlot?.();
+
+        const completedWord = partMeta.some(
+          (m) => cursor === m.end && nextVals.slice(m.start, m.end + 1).every(Boolean)
+        );
+        cursor += 1;
+
+        // Advance past any non-typeable punctuation automatically if present
+        while (cursor < totalBoxes && !cleanTypedChar(answerChars[cursor])) {
+          nextVals[cursor] = answerChars[cursor];
+          cursor += 1;
+        }
+
+        HiSound.playKeyType(completedWord && answerParts.length > 1 ? 'wordComplete' : 'char');
+      } else {
+        // Wrong letter: play mechanical keystroke, display in red, spring-bounce row, and wait for replacement
+        HiSound.playKeyType('char');
+        if (changed) {
+          onSetValues(nextVals);
+        }
+        onWrongChar?.(cursor, typedChar);
+        return;
+      }
     }
 
-    // Check if the last typed character completed a word boundary
-    const lastFilledIdx = cursor - 1;
-    const completedWord = partMeta.some(
-      (m) => lastFilledIdx === m.end && nextVals.slice(m.start, m.end + 1).every(Boolean)
-    );
-    HiSound.playKeyType(completedWord && answerParts.length > 1 ? 'wordComplete' : 'char');
+    if (changed) {
+      onSetValues(nextVals);
 
-    onSetValues(nextVals);
-    onFocusSlot(Math.min(cursor, totalBoxes));
-  };
-
-  const handleSpaceAdvance = () => {
-    if (submitted) return;
-    HiSound.playKeyType('space');
-
-    // Find current word segment
-    const currentWord = partMeta.find((m) => focusedIdx >= m.start && focusedIdx <= m.end);
-    if (!currentWord) return;
-
-    // If user is already at the start of a word (empty) after auto-advance, keep cursor there
-    if (currentWord.pi > 0 && focusedIdx === currentWord.start && !values[focusedIdx]) {
-      return;
-    }
-
-    // Jump smoothly to the start of the next word if one exists
-    const nextWord = partMeta[currentWord.pi + 1];
-    if (nextWord) {
-      onFocusSlot(nextWord.start);
+      if (cursor >= totalBoxes) {
+        onComplete?.(nextVals);
+      }
     }
   };
 
   const handleBackspace = () => {
     if (submitted) return;
-    const nextVals = [...values];
 
-    // If cursor is on an occupied slot (e.g. clicked directly on a letter), clear that slot
-    if (focusedIdx < totalBoxes && nextVals[focusedIdx]) {
-      nextVals[focusedIdx] = '';
+    // If a wrong red letter is currently shown at the active slot, clear it first
+    if (wrongSlot && wrongSlot.idx === activeIdx) {
       HiSound.playKeyType('backspace');
-      onSetValues(nextVals);
+      onClearWrongSlot?.();
       return;
     }
 
-    // Otherwise delete the character right before the caret
-    if (focusedIdx > 0) {
-      const prevIdx = focusedIdx - 1;
+    // Otherwise step back one letter inside the current word (prevent undoing previous completed words)
+    const currentWord =
+      partMeta.find((m) => activeIdx >= m.start && activeIdx <= m.end) ||
+      partMeta[partMeta.length - 1];
+    if (activeIdx > 0 && currentWord && activeIdx > currentWord.start) {
+      const prevIdx = activeIdx - 1;
+      const nextVals = [...values];
       nextVals[prevIdx] = '';
       HiSound.playKeyType('backspace');
+      onClearWrongSlot?.();
       onSetValues(nextVals);
-      onFocusSlot(prevIdx);
     }
   };
 
@@ -194,29 +261,17 @@ export default function WordSlotsGrid({
       return;
     }
 
-    if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      if (focusedIdx > 0) onFocusSlot(focusedIdx - 1);
-      return;
-    }
-
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      if (focusedIdx < totalBoxes) onFocusSlot(focusedIdx + 1);
-      return;
-    }
-
     if ((e.key === ' ' || e.code === 'Space') && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      handleSpaceAdvance();
+      const atNextWordBoundary = partMeta.some((m) => m.pi > 0 && activeIdx === m.start);
+      if (atNextWordBoundary) {
+        HiSound.playKeyType('space');
+      }
       return;
     }
 
-    if (e.key === 'Enter') {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Enter') {
       e.preventDefault();
-      if (values.some(Boolean)) {
-        onCheckSubmit?.();
-      }
     }
   };
 
@@ -225,9 +280,11 @@ export default function WordSlotsGrid({
     e.target.value = SENTINEL;
     try {
       e.target.setSelectionRange?.(1, 1);
-    } catch (_) {}
+    } catch {
+      // ignore selectionRange errors on unsupported inputs
+    }
 
-    // Android/iOS soft-keyboard Backspace removes the sentinel character
+    // Android/iOS soft-keyboard Backspace deletes the sentinel
     if (raw === '') {
       handleBackspace();
       return;
@@ -248,10 +305,10 @@ export default function WordSlotsGrid({
 
   return (
     <div
-      className="relative w-full py-5 sm:py-7 px-2 sm:px-4 mb-3 cursor-text select-none rounded-2xl transition-colors"
-      onClick={handleClickCanvas}
+      className="relative w-full py-2.5 sm:py-4 px-1.5 sm:px-3 mb-1 cursor-text select-none rounded-2xl transition-colors overflow-x-clip"
+      onClick={focusNativeInput}
     >
-      {/* Single real native input with sentinel for bulletproof Desktop + Mobile typing & Backspace */}
+      {/* Single hidden native input with sentinel for bulletproof Desktop + Mobile typing & Backspace */}
       <input
         ref={(el) => {
           if (inputRefs?.current) {
@@ -262,7 +319,7 @@ export default function WordSlotsGrid({
         defaultValue={SENTINEL}
         disabled={!!submitted}
         {...dataProps}
-        aria-label="Nhập đáp án tiếng Anh"
+        aria-label="Nhập từng chữ cái của từ tiếng Anh"
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="none"
@@ -273,7 +330,9 @@ export default function WordSlotsGrid({
           e.target.value = SENTINEL;
           try {
             e.target.setSelectionRange?.(1, 1);
-          } catch (_) {}
+          } catch {
+            // ignore selectionRange errors
+          }
         }}
         onBlur={() => setIsFocused(false)}
         onChange={handleChange}
@@ -282,137 +341,89 @@ export default function WordSlotsGrid({
         className="absolute left-1/2 top-1/2 w-px h-px opacity-0 pointer-events-none text-[16px]"
       />
 
-      {/* Spacious Word-by-Word Underline Canvas */}
-      <div className={`flex flex-wrap items-end justify-center ${scale.wordGap} mx-auto max-w-full`}>
+      {/* Per-Word Groups, Each Divided into Per-Letter Underlines */}
+      <div
+        ref={rowRef}
+        className={`flex flex-wrap items-end justify-center ${scale.wordGap} mx-auto max-w-full py-1`}
+      >
         {partMeta.map((meta) => {
-          const wordChars = values.slice(meta.start, meta.end + 1);
-          const isWordFilled = wordChars.some(Boolean);
-          const isCaretInsideWord =
-            !submitted &&
-            ((focusedIdx >= meta.start && focusedIdx <= meta.end) ||
-              (focusedIdx === totalBoxes && meta.pi === partMeta.length - 1));
-
-          // Underline color state (matches crisp reference look + semantic feedback)
-          let underlineClass = 'border-b-[2.5px] sm:border-b-[3px] transition-all duration-150 ';
-          if (submitted) {
-            underlineClass += submitted.correct
-              ? 'border-[#3D7A46]'
-              : 'border-[#D34E36]';
-          } else if (isCaretInsideWord && isFocused) {
-            underlineClass += 'border-[#2B5D9E]';
-          } else if (isCaretInsideWord) {
-            underlineClass += 'border-[#2B5D9E]/80';
-          } else if (isWordFilled) {
-            underlineClass += 'border-[#9B9082]';
-          } else {
-            underlineClass += 'border-[#D6CEC1] hover:border-[#B5AA9A]';
-          }
-
-          // Compute exact caret position relative to typed characters in this word
-          const caretLocalIdx = isCaretInsideWord
-            ? focusedIdx === totalBoxes && meta.pi === partMeta.length - 1
-              ? meta.length
-              : focusedIdx - meta.start
-            : -1;
-
-          // Build display letters (preserve gaps only if user skipped ahead via hint)
-          const lastTypedLocal = (() => {
-            for (let i = meta.length - 1; i >= 0; i -= 1) {
-              if (wordChars[i]) return i;
-            }
-            return -1;
-          })();
-
-          const renderedSlots = [];
-          const displayLength = Math.max(
-            lastTypedLocal + 1,
-            caretLocalIdx >= 0 ? Math.min(caretLocalIdx, meta.length) : 0
-          );
-
-          for (let li = 0; li < displayLength; li += 1) {
-            const flatIdx = meta.start + li;
-            const ch = wordChars[li] || '';
-            const isPulsed = hintPulseIdx === flatIdx;
-
-            if (caretLocalIdx === li) {
-              renderedSlots.push(
-                <span
-                  key={`caret-${flatIdx}`}
-                  aria-hidden="true"
-                  className={`inline-block w-[2.5px] sm:w-[3px] ${scale.caret} bg-[#2B5D9E] rounded-full align-middle mx-[1px] ${
-                    isFocused ? 'hi-typing-caret' : 'opacity-45'
-                  }`}
-                />
-              );
-            }
-
-            if (ch) {
-              renderedSlots.push(
-                <span
-                  key={`char-${flatIdx}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    focusNativeInput(flatIdx);
-                  }}
-                  className={`inline-block transition-transform duration-150 ${
-                    submitted
-                      ? submitted.correct
-                        ? 'text-[#2B6135]'
-                        : 'text-[#B83822]'
-                      : isPulsed
-                      ? 'text-[#2B5D9E] scale-115'
-                      : 'text-[#2B2523]'
-                  }`}
-                >
-                  {ch}
-                </span>
-              );
-            } else {
-              // Empty gap before a later hinted letter
-              renderedSlots.push(
-                <span
-                  key={`gap-${flatIdx}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    focusNativeInput(flatIdx);
-                  }}
-                  className="inline-block w-[0.55em] text-center text-[#CFC6B8]"
-                >
-                  ·
-                </span>
-              );
-            }
-          }
-
-          // Caret at end of word (after last typed character or on completely empty active word)
-          if (caretLocalIdx >= displayLength && caretLocalIdx >= 0) {
-            renderedSlots.push(
-              <span
-                key={`caret-end-${meta.pi}`}
-                aria-hidden="true"
-                className={`inline-block w-[2.5px] sm:w-[3px] ${scale.caret} bg-[#2B5D9E] rounded-full align-middle mx-[1px] ${
-                  isFocused ? 'hi-typing-caret' : 'opacity-45'
-                }`}
-              />
-            );
-          }
+          const isWordDone = meta.part.split('').every((_, li) => Boolean(values[meta.start + li]));
+          const isCurrentWord = !submitted && activeIdx >= meta.start && activeIdx <= meta.end;
 
           return (
             <div
               key={`${meta.pi}-${meta.part}`}
-              onClick={(e) => handleClickWord(meta, e)}
-              style={{ minWidth: `${Math.max(1.4, meta.length * scale.minCharEm)}em` }}
-              className={`relative inline-flex items-end justify-center px-1.5 pb-1.5 ${scale.minHeight} ${scale.text} font-sans font-bold tracking-[0.03em] leading-none cursor-text ${underlineClass}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                focusNativeInput();
+              }}
+              aria-label={`Từ ${meta.pi + 1} gồm ${meta.length} chữ cái`}
+              className={`inline-flex items-end justify-center ${scale.charGap} px-1 py-0.5 rounded-xl transition-opacity ${
+                !submitted && !isWordDone && !isCurrentWord ? 'opacity-65' : 'opacity-100'
+              }`}
             >
-              {renderedSlots.length > 0 ? (
-                <span className="inline-flex items-center justify-center whitespace-pre">
-                  {renderedSlots}
-                </span>
-              ) : (
-                <span className="opacity-0 select-none" aria-hidden="true">
-                  a
-                </span>
-              )}
+              {Array.from({ length: meta.length }).map((_, li) => {
+                const flatIdx = meta.start + li;
+                const val = values[flatIdx] || '';
+                const isWrongHere = !submitted && wrongSlot && wrongSlot.idx === flatIdx;
+                const isActiveSlot = !submitted && activeIdx === flatIdx;
+                const isPulsed = hintPulseIdx === flatIdx;
+                const displayChar = isWrongHere ? wrongSlot.char : val;
+
+                let slotBorderClass = 'border-b-[2.5px] sm:border-b-[3px] transition-all duration-150 ';
+                if (submitted) {
+                  slotBorderClass += submitted.correct
+                    ? 'border-[#2E3440]'
+                    : 'border-[#D34E36]';
+                } else if (isWrongHere) {
+                  slotBorderClass += 'border-[#DE5D53]';
+                } else if (isActiveSlot && isFocused) {
+                  slotBorderClass += 'border-[#4C6EF5]';
+                } else if (isActiveSlot) {
+                  slotBorderClass += 'border-[#4C6EF5]/75';
+                } else if (val) {
+                  slotBorderClass += 'border-[#2E3440]';
+                } else {
+                  slotBorderClass += 'border-[#B9C0CE]';
+                }
+
+                let charColorClass = 'text-[#2B303A]';
+                if (submitted) {
+                  charColorClass = submitted.correct ? 'text-[#2B303A]' : 'text-[#D33A26]';
+                } else if (isWrongHere) {
+                  charColorClass = 'text-[#D33A26]';
+                } else if (isPulsed) {
+                  charColorClass = 'text-[#4C6EF5] scale-115';
+                } else if (val) {
+                  charColorClass = 'text-[#2B303A]';
+                }
+
+                return (
+                  <div
+                    key={isWrongHere ? `slot-${flatIdx}-wrong-${wrongSlot.seq}` : `slot-${flatIdx}`}
+                    className={`relative inline-flex items-end justify-center pb-1.5 ${scale.slotSize} ${scale.text} font-nunito font-extrabold leading-none ${slotBorderClass} ${
+                      isWrongHere ? 'hi-slot-wrong-pop' : ''
+                    }`}
+                  >
+                    {displayChar ? (
+                      <span className={`inline-block font-extrabold transition-transform duration-150 ${charColorClass}`}>
+                        {displayChar}
+                      </span>
+                    ) : isActiveSlot ? (
+                      <span
+                        aria-hidden="true"
+                        className={`inline-block w-[2.5px] sm:w-[3px] ${scale.caret} bg-[#2B5D9E] rounded-full mb-0.5 ${
+                          isFocused ? 'hi-typing-caret' : 'opacity-45'
+                        }`}
+                      />
+                    ) : (
+                      <span className="opacity-0 select-none" aria-hidden="true">
+                        a
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           );
         })}
