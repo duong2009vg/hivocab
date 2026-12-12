@@ -30,7 +30,7 @@ import { playStudioTts } from '../../services/studioService.js';
 import DeepAiScoringProgress from './DeepAiScoringProgress.jsx';
 
 const WORD_INLINE_STYLE = {
-  good: 'px-2.5 rounded-full bg-[#E8F8ED] text-[#15803D] border-[1.5px] border-[#22C55E] font-extrabold hover:bg-[#DCFCE7] shadow-[0_1px_0_rgba(34,197,94,0.22)]',
+  good: 'px-1.5 rounded-md text-[#26502D] font-extrabold border-b-2 border-[#4D6B53] hover:bg-[#EEF6EC]',
   near: 'px-1.5 rounded-md text-[#A16207] font-extrabold border-b-2 border-[#D9822B] hover:bg-[#FFF7E2]',
   bad: 'px-1.5 rounded-md text-[#C83E2B] font-extrabold line-through decoration-[#D95D39] decoration-[1.5px] border-b-2 border-[#D95D39] hover:bg-[#FDECE8]',
   neutral: 'px-1.5 rounded-md text-[#554D42] font-semibold hover:bg-[#F4EDE0]',
@@ -208,10 +208,10 @@ export function PronunciationResultCard({
   const gaugeColors = !view.hasVoice
     ? { stroke: '#C4B9AA', text: '#786F66', glow: 'rgba(120,111,102,0.12)' }
     : view.score >= threshold
-    ? { stroke: '#22C55E', text: '#16A34A', glow: 'rgba(34,197,94,0.38)' }
+    ? { stroke: '#4D6B53', text: '#26502D', glow: 'transparent' }
     : view.score >= 50
-    ? { stroke: '#F59E0B', text: '#B45309', glow: 'rgba(245,158,11,0.32)' }
-    : { stroke: '#DE5D53', text: '#C83E2B', glow: 'rgba(222,93,83,0.32)' };
+    ? { stroke: '#D9822B', text: '#A16207', glow: 'transparent' }
+    : { stroke: '#D95D39', text: '#C83E2B', glow: 'transparent' };
   const gaugeR = 30;
   const gaugeCirc = 2 * Math.PI * gaugeR;
   const gaugeArc = gaugeCirc * 0.75; // 270° open-bottom arc
@@ -705,18 +705,36 @@ export function PronunciationResultCard({
         {/* 1. Compact Header (Score + Tool Criteria Summary) */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            {/* Open-bottom 270° glowing score ring gauge */}
+            {/* Open-bottom 270° score ring in the app's chunky outlined style */}
             <div
-              className="relative w-[68px] h-[68px] flex items-center justify-center shrink-0 select-none"
+              className="relative w-[72px] h-[72px] shrink-0 select-none rounded-full bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]"
+              role="img"
               aria-label={view.hasVoice ? `Điểm ${scoreRounded} trên 100` : 'Chưa chấm điểm'}
             >
-              <svg viewBox="0 0 76 76" className="w-full h-full overflow-visible" aria-hidden="true">
+              <svg
+                viewBox="0 0 76 76"
+                className="absolute inset-0 w-full h-full"
+                aria-hidden="true"
+              >
+                {/* dark outline of track */}
                 <circle
                   cx="38"
                   cy="38"
                   r={gaugeR}
                   fill="none"
-                  stroke="#EAE0D0"
+                  stroke="#3D352E"
+                  strokeWidth="11"
+                  strokeLinecap="round"
+                  strokeDasharray={`${gaugeArc} ${gaugeCirc}`}
+                  transform="rotate(135 38 38)"
+                />
+                {/* cream track */}
+                <circle
+                  cx="38"
+                  cy="38"
+                  r={gaugeR}
+                  fill="none"
+                  stroke="#EFE6D6"
                   strokeWidth="6.5"
                   strokeLinecap="round"
                   strokeDasharray={`${gaugeArc} ${gaugeCirc}`}
@@ -733,16 +751,13 @@ export function PronunciationResultCard({
                     strokeLinecap="round"
                     strokeDasharray={`${gaugeFill} ${gaugeCirc}`}
                     transform="rotate(135 38 38)"
-                    style={{
-                      filter: `drop-shadow(0 0 6px ${gaugeColors.glow})`,
-                      transition: 'stroke-dasharray 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
-                    }}
+                    style={{ transition: 'stroke-dasharray 0.45s cubic-bezier(0.22, 1, 0.36, 1)' }}
                   />
                 )}
               </svg>
               <span
                 style={{ color: gaugeColors.text }}
-                className="relative z-10 text-[20px] font-black leading-none tabular-nums mt-0.5"
+                className="absolute inset-0 flex items-center justify-center text-[22px] font-black leading-none tabular-nums"
               >
                 {view.hasVoice ? scoreRounded : '—'}
               </span>
@@ -864,7 +879,7 @@ export function PronunciationResultCard({
             </span>
             <div className="flex items-center gap-3 text-[10.5px] font-bold text-[#6E6259]">
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
+                <span className="w-2 h-2 rounded-full bg-[#4D6B53]" />
                 <span>Đúng ({view.goodCount})</span>
               </span>
               <span className="inline-flex items-center gap-1">
