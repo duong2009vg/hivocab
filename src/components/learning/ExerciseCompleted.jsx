@@ -7,6 +7,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Trophy, RotateCcw, ArrowLeft, Home, Zap, Clock, Target, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
 import { calculateVocabSessionXp, getRankTierInfo } from '../../utils/xpConfig.js';
+import RankCrestBadge from '../common/RankCrestBadge.jsx';
 
 function ratingLabel(w) {
   if (w.skipped) return { text: 'Bỏ qua', cls: 'bg-stone-100 text-stone-700 border border-stone-300' };
@@ -186,7 +187,7 @@ export default function ExerciseCompleted({
           <div className="w-full mb-4 px-3.5 py-2.5 rounded-2xl bg-[#FAF5EB] border-2 border-[#3D352E] text-left space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
               <span className="inline-flex items-center gap-1.5 text-[#382E2B]">
-                <span>{rankInfo.current.emoji}</span>
+                <RankCrestBadge tierId={rankInfo.current.id} size={22} />
                 <span>Hạng {rankInfo.current.name}</span>
                 {xpResult?.leveledUp && (
                   <span className="px-2 py-0.5 rounded-full bg-[#DE5D53] text-white text-[10px] font-black animate-pulse">

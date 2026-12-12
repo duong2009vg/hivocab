@@ -296,9 +296,7 @@ export default function ArenaLobbyView({
             <PixelRankCrest
               tierId={myTier.tierId}
               division={myTier.division}
-              color={myTier.color}
-              bg={myTier.bg}
-              size={22}
+              size={28}
             />
             <span className="font-extrabold text-[#3D352E] truncate max-w-[110px]">{myName}</span>
             <span className="font-black" style={{ color: myTier.color }}>
@@ -1154,9 +1152,7 @@ export default function ArenaLobbyView({
                         <PixelRankCrest
                           tierId={rowTier.tierId}
                           division={rowTier.division}
-                          color={rowTier.color}
-                          bg={rowTier.bg}
-                          size={28}
+                          size={34}
                         />
                         <div className="min-w-0">
                           <div className="text-xs font-black text-[#3D352E] truncate">{row.displayName}</div>

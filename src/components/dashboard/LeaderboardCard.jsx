@@ -7,6 +7,7 @@ import { useLeaderboard } from '../../hooks/useLeaderboard.js';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { getRankTierById, getRankTierInfo } from '../../utils/xpConfig.js';
 import { CrayonCard, CrayonButton } from '../ui/crayon/index.jsx';
+import RankCrestBadge from '../common/RankCrestBadge.jsx';
 
 const PERIOD_TABS = [
   { id: 'weekly', label: 'Tuần này' },
@@ -101,8 +102,8 @@ function PodiumSlot({ entry, place, compact = false }) {
         {entry.displayName}
       </div>
 
-      <span className={`mt-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${tier.bgClass}`}>
-        <span>{tier.emoji}</span>
+      <span className={`mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${tier.bgClass}`}>
+        <RankCrestBadge tierId={tier.id} size={16} animated={false} />
         <span className="truncate max-w-[68px]">{tier.name}</span>
       </span>
 
@@ -294,10 +295,9 @@ export function LeaderboardCard({ variant = 'desktop', onRequireLogin }) {
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#7A6B62]">
-                          <span>
-                            {tier.emoji} {tier.name}
-                          </span>
+                        <div className="flex items-center gap-1 text-[10px] font-semibold text-[#7A6B62]">
+                          <RankCrestBadge tierId={tier.id} size={16} animated={false} />
+                          <span>{tier.name}</span>
                         </div>
                       </div>
                     </div>
@@ -349,7 +349,7 @@ export function LeaderboardCard({ variant = 'desktop', onRequireLogin }) {
                   {myRank?.rank ? `#${myRank.rank}` : 'Chưa xếp hạng'}
                 </span>
                 <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${myTierInfo.current.bgClass}`}>
-                  <span>{myTierInfo.current.emoji}</span>
+                  <RankCrestBadge tierId={myTierInfo.current.id} size={18} animated={false} />
                   <span>{myTierInfo.current.name}</span>
                 </span>
               </div>

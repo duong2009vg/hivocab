@@ -2,6 +2,7 @@
 // Crisp integer-grid SVG pixel/shonen fighter sprites, portraits & mode/skill emblems.
 import React from 'react';
 import { getCharacterById } from './CharacterRoster.js';
+import RankCrestBadge from '../common/RankCrestBadge.jsx';
 
 const INK = '#3D352E';
 
@@ -333,140 +334,20 @@ export function PixelPowerupIcon({ powerupId, size = 22, className = '' }) {
 }
 
 export function PixelRankCrest({
-  tierId = '',
+  tierId = 'bronze',
   division = null,
-  color = '#B86B35',
-  bg = '#FDF0E4',
   size = 38,
+  animated = true,
   className = '',
 }) {
-  const id = String(tierId || '').toLowerCase();
-  const showDiv = division != null && Number(division) >= 1 && Number(division) <= 5 && id !== 'master';
-
   return (
-    <span
-      className={`relative inline-flex items-center justify-center shrink-0 select-none ${className}`}
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 36 36" width={size} height={size} className="overflow-visible">
-        {id === 'master' ? (
-          <>
-            {/* Cao Thủ: Flaming Crimson-Gold Crown Crest */}
-            <polygon
-              points="18,2 23,8 32,7 28,17 31,26 18,34 5,26 8,17 4,7 13,8"
-              fill="#DE5D53"
-              stroke="#3D352E"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            <polygon
-              points="18,6 22,12 28,11 25,21 18,29 11,21 8,11 14,12"
-              fill="#ECA43B"
-              stroke="#3D352E"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-            <polygon points="18,11 22,18 18,24 14,18" fill="#FFFDF7" stroke="#3D352E" strokeWidth="1.4" />
-            <circle cx="18" cy="18" r="2" fill="#DE5D53" />
-          </>
-        ) : id === 'elite' ? (
-          <>
-            {/* Tinh Anh: Royal Amethyst Winged Emblem */}
-            <polygon
-              points="4,11 10,9 18,3 26,9 32,11 27,23 18,33 9,23"
-              fill="#7C3AED"
-              stroke="#3D352E"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            <polygon
-              points="18,7 25,13 23,22 18,28 13,22 11,13"
-              fill="#C084FC"
-              stroke="#3D352E"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-            <polygon points="18,11 22,17 18,23 14,17" fill="#FFFDF7" />
-          </>
-        ) : id === 'diamond' ? (
-          <>
-            {/* Kim Cương: Faceted Sky-Blue Crystal */}
-            <polygon
-              points="10,5 26,5 33,14 18,33 3,14"
-              fill="#0284C7"
-              stroke="#3D352E"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            <polygon points="10,5 26,5 22,14 14,14" fill="#7DD3FC" />
-            <polygon points="14,14 22,14 18,31" fill="#38BDF8" />
-            <polygon points="14,14 18,8 22,14 18,20" fill="#FFFDF7" opacity="0.92" />
-          </>
-        ) : id === 'gold' ? (
-          <>
-            {/* Vàng: Golden Winged Shield */}
-            <path
-              d="M6 6 H30 V18 C30 25 24 30 18 33 C12 30 6 25 6 18 Z"
-              fill="#ECA43B"
-              stroke="#3D352E"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M10 10 H26 V18 C26 23 22 26 18 28 C14 26 10 23 10 18 Z"
-              fill="#FEF08A"
-              stroke="#3D352E"
-              strokeWidth="1.4"
-            />
-            <polygon points="18,12 20,16 24,16.5 21,19.5 21.8,23.5 18,21.5 14.2,23.5 15,19.5 12,16.5 16,16" fill="#CA8A04" />
-          </>
-        ) : id === 'silver' ? (
-          <>
-            {/* Bạc: Faceted Silver Shield */}
-            <path
-              d="M7 6 H29 V18 C29 25 23.5 30 18 33 C12.5 30 7 25 7 18 Z"
-              fill="#94A3B8"
-              stroke="#3D352E"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M11 10 H25 V18 C25 22.5 21.5 26 18 28 C14.5 26 11 22.5 11 18 Z"
-              fill="#F1F5F9"
-              stroke="#3D352E"
-              strokeWidth="1.4"
-            />
-            <polygon points="18,13 22,18 18,23 14,18" fill="#64748B" />
-          </>
-        ) : (
-          <>
-            {/* Đồng (default): Classic Warm Bronze Shield */}
-            <path
-              d="M7 6 H29 V18 C29 25 23.5 30 18 33 C12.5 30 7 25 7 18 Z"
-              fill={color || '#B86B35'}
-              stroke="#3D352E"
-              strokeWidth="2.2"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M11 10 H25 V18 C25 22.5 21.5 26 18 28 C14.5 26 11 22.5 11 18 Z"
-              fill={bg || '#FDF0E4'}
-              stroke="#3D352E"
-              strokeWidth="1.4"
-            />
-            <circle cx="18" cy="18" r="3.5" fill={color || '#B86B35'} />
-          </>
-        )}
-      </svg>
-      {showDiv && size >= 24 && (
-        <span
-          className="absolute -bottom-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#3D352E] text-[#FFFDF6] border border-[#FAF5EB] text-[9.5px] font-black leading-none inline-flex items-center justify-center"
-        >
-          {division}
-        </span>
-      )}
-    </span>
+    <RankCrestBadge
+      tierId={tierId}
+      division={division}
+      size={size}
+      animated={animated}
+      className={className}
+    />
   );
 }
 

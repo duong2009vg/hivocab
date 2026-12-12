@@ -169,13 +169,16 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-white border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E] flex items-center justify-center shrink-0">
+                  <div
+                    className="w-14 h-14 rounded-2xl border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E,inset_0_1px_0_rgba(255,255,255,0.18)] flex items-center justify-center shrink-0"
+                    style={{
+                      background: 'radial-gradient(circle at 50% 35%, #272230 0%, #110F16 100%)',
+                    }}
+                  >
                     <ArenaRankBadge
                       tierId={tierAfter.tierId}
                       division={tierAfter.division}
-                      color={tierAfter.color}
-                      bg={tierAfter.bg}
-                      size={36}
+                      size={46}
                     />
                   </div>
                   <div className="min-w-0">

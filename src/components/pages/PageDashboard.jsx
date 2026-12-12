@@ -33,6 +33,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { getWordsDueForReview, getFSRSDesiredRetention } from '../../services/db.js';
 import { getFSRSLevelIntervals } from '../../utils/fsrs.js';
 import { awardActivityXp } from '../../services/xpService.js';
+import RankCrestBadge from '../common/RankCrestBadge.jsx';
 import { XP_SOURCES, getRankTierInfo, getVietnamDateKey } from '../../utils/xpConfig.js';
 import { IeltsGoalModal, getIeltsVocabStandard } from '../modals/IeltsGoalModal.jsx';
 import { LeaderboardCard } from '../dashboard/LeaderboardCard.jsx';
@@ -1246,7 +1247,7 @@ export function PageDashboard() {
                     title={`Hạng ${myRankInfo.current.name} · ${myRankInfo.totalXp.toLocaleString('vi-VN')} EXP`}
                     className="hidden xl:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FEF6E0] text-[#9A5B06] font-extrabold tabular-nums text-xs xl:text-sm border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] whitespace-nowrap shrink-0"
                   >
-                    <span>{myRankInfo.current.emoji}</span>
+                    <RankCrestBadge tierId={myRankInfo.current.id} size={20} animated={false} />
                     <span>{myRankInfo.totalXp.toLocaleString('vi-VN')} EXP</span>
                   </div>
                 )}

@@ -1986,6 +1986,29 @@ mark.thpt-word-highlight {
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 10px 100%);
 }
 
+@keyframes bvnRankAuraPulse {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 0.88;
+  }
+}
+
+.bvn-rank-aura {
+  animation: bvnRankAuraPulse 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bvn-rank-aura {
+    animation: none;
+    opacity: 0.55;
+  }
+}
+
 /* Eye-catching Jumping + Shimmering ULTI Ready Button (compositor-only transform, zero box-shadow repaints) */
 @keyframes bvnUltiJump {
   0%, 100% {

@@ -230,8 +230,8 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
             <div className="font-black text-sm sm:text-base text-[#3D352E] truncate max-w-full">
               {p1?.displayName || 'Bạn'} · <span className="text-[#557A46]">{myChar.shortName}</span>
             </div>
-            <CrayonChip tone="neutral" className="text-[11px]">
-              <PixelRankCrest tierId={t1.tierId} division={t1.division} color={t1.color} bg={t1.bg} size={20} />
+            <CrayonChip tone="neutral" className="text-[11px] py-1">
+              <PixelRankCrest tierId={t1.tierId} division={t1.division} size={26} />
               <span>{t1.name}</span>
             </CrayonChip>
           </CrayonCard>
@@ -258,8 +258,8 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
             <div className="font-black text-sm sm:text-base text-[#3D352E] truncate max-w-full">
               {p2?.displayName || 'Đối thủ'} · <span className="text-[#DE5D53]">{oppChar.shortName}</span>
             </div>
-            <CrayonChip tone="neutral" className="text-[11px]">
-              <PixelRankCrest tierId={t2.tierId} division={t2.division} color={t2.color} bg={t2.bg} size={20} />
+            <CrayonChip tone="neutral" className="text-[11px] py-1">
+              <PixelRankCrest tierId={t2.tierId} division={t2.division} size={26} />
               <span>{t2.name}</span>
             </CrayonChip>
           </CrayonCard>
