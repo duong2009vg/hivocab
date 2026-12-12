@@ -705,9 +705,9 @@ export function PronunciationResultCard({
         {/* 1. Compact Header (Score + Tool Criteria Summary) */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            {/* Open-bottom 270° score ring in the app's chunky outlined style */}
+            {/* Open-bottom 270° score ring: just the arc + number */}
             <div
-              className="relative w-[72px] h-[72px] shrink-0 select-none rounded-full bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E]"
+              className="relative w-[72px] h-[72px] shrink-0 select-none"
               role="img"
               aria-label={view.hasVoice ? `Điểm ${scoreRounded} trên 100` : 'Chưa chấm điểm'}
             >
@@ -716,19 +716,7 @@ export function PronunciationResultCard({
                 className="absolute inset-0 w-full h-full"
                 aria-hidden="true"
               >
-                {/* dark outline of track */}
-                <circle
-                  cx="38"
-                  cy="38"
-                  r={gaugeR}
-                  fill="none"
-                  stroke="#3D352E"
-                  strokeWidth="11"
-                  strokeLinecap="round"
-                  strokeDasharray={`${gaugeArc} ${gaugeCirc}`}
-                  transform="rotate(135 38 38)"
-                />
-                {/* cream track */}
+                {/* track */}
                 <circle
                   cx="38"
                   cy="38"
@@ -813,7 +801,7 @@ export function PronunciationResultCard({
         {/* Free-mode CTA to upgrade to Deep AI */}
         {!isDeepAi && view.hasVoice && typeof onRequestDeepAi === 'function' && (
           <div className="space-y-2.5 bg-[#FAF5EB] border border-[#D95D39]/35 rounded-xl px-3.5 py-2.5 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span className="font-semibold text-[#554D42]">
                 {deepAiLocked ? (
                   <>
@@ -829,7 +817,7 @@ export function PronunciationResultCard({
                 type="button"
                 onClick={onRequestDeepAi}
                 disabled={scoringDeepAi}
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-black border border-[#3D352E] cursor-pointer disabled:opacity-80 shrink-0 tabular-nums ${
+                className={`inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-black border border-[#3D352E] cursor-pointer disabled:opacity-80 shrink-0 tabular-nums w-full sm:w-[184px] h-8 whitespace-nowrap ${
                   deepAiLocked
                     ? 'bg-[#FFF3D1] hover:bg-[#FDE6A8] text-[#7C2D12]'
                     : 'bg-[#4D6B53] hover:bg-[#3f5844] text-white'
@@ -840,7 +828,7 @@ export function PronunciationResultCard({
                 ) : (
                   <Sparkles className="w-3 h-3 shrink-0" />
                 )}
-                <span>
+                <span className="truncate">
                   {scoringDeepAi
                     ? scoringCompleted
                       ? 'Hoàn tất · 100%'

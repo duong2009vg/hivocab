@@ -115,14 +115,14 @@ export function ThreePhaseProgress({
                 </span>
               )}
             </div>
-            <div className="text-[10px] font-bold text-[#786F66]">
+            <div className="text-[10px] font-bold text-[#786F66] truncate">
               {isDone ? subtitleDone : `Bước ${activeIdx + 1}/${phases.length} · ${subtitleRunning}`}
             </div>
           </div>
         </div>
 
         <span
-          className={`px-2.5 py-1 rounded-xl border-2 border-[#3D352E] font-mono font-black text-xs sm:text-sm tabular-nums shrink-0 transition-colors duration-200 ${
+          className={`min-w-[58px] text-center px-2.5 py-1 rounded-xl border-2 border-[#3D352E] font-mono font-black text-xs sm:text-sm tabular-nums shrink-0 transition-colors duration-200 ${
             isDone
               ? 'bg-[#4D6B53] text-white shadow-[1.5px_1.5px_0px_#3D352E]'
               : 'bg-[#FAF5EB] text-[#2E2823]'
