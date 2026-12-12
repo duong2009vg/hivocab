@@ -801,8 +801,8 @@ export function PronunciationResultCard({
         {/* Free-mode CTA to upgrade to Deep AI */}
         {!isDeepAi && view.hasVoice && typeof onRequestDeepAi === 'function' && (
           <div className="space-y-2.5 bg-[#FAF5EB] border border-[#D95D39]/35 rounded-xl px-3.5 py-2.5 text-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span className="font-semibold text-[#554D42]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#554D42] min-w-0">
                 {deepAiLocked ? (
                   <>
                     Đang chấm miễn phí. Nâng cấp <strong className="font-black text-[#7C2D12]">HiVocab Pro / Premium</strong> để mở khóa <strong className="font-black text-[#4D6B53]">Chấm sâu AI</strong> soi rõ từng âm sai &amp; mẹo sửa miệng.
@@ -817,7 +817,7 @@ export function PronunciationResultCard({
                 type="button"
                 onClick={onRequestDeepAi}
                 disabled={scoringDeepAi}
-                className={`inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-black border border-[#3D352E] cursor-pointer disabled:opacity-80 shrink-0 tabular-nums w-full sm:w-[184px] h-8 whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-black border border-[#3D352E] cursor-pointer disabled:opacity-80 shrink-0 tabular-nums w-[184px] h-8 whitespace-nowrap ${
                   deepAiLocked
                     ? 'bg-[#FFF3D1] hover:bg-[#FDE6A8] text-[#7C2D12]'
                     : 'bg-[#4D6B53] hover:bg-[#3f5844] text-white'
