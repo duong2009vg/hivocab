@@ -205,7 +205,6 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
     }
   }, [d.answer, speakWord]);
 
-  const firstLetter = (d.answer || '').trim()[0]?.toUpperCase() || 'A';
   const userTypedDisplay = formatTypedDisplayForParts(answerParts, values);
   const hasAnyInput = values.some(Boolean) || Boolean(wrongSlot);
   const wordPos = item?.word?.pos || d.pos;
@@ -224,31 +223,13 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
         ref={cardRef}
         className="w-full max-w-4xl max-h-[calc(100dvh-10rem)] sm:max-h-[calc(100dvh-9.5rem)] overflow-y-auto bg-white rounded-3xl border-2 border-[#3D352E] px-4 sm:px-9 py-4 sm:py-6 shadow-[0_4px_0px_#3D352E] relative transition-colors"
       >
-        {/* Top Mascot Hint & Report Header */}
-        <div className="flex items-center justify-between gap-2 pb-2.5 mb-3.5 sm:mb-4 border-b-2 border-[#EFE8DC]">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF5EB] border border-[#E76F51]/40 text-[#D36135] text-xs font-bold min-w-0">
-            <span className="w-4 h-4 rounded-full overflow-hidden flex items-center justify-center shrink-0">
-              <img
-                src="/mascot/mascot_cozy.png"
-                alt="Bé hổ"
-                className="w-full h-full object-contain mix-blend-multiply"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
-            </span>
-            <span className="truncate">
-              {answerParts.length > 1
-                ? `Churbito gợi ý: Cụm ${answerParts.length} từ (${answerParts.map((p) => p.length).join(' + ')} chữ), bắt đầu '${firstLetter}'`
-                : `Churbito gợi ý: Từ gồm ${totalLetters} ký tự, bắt đầu '${firstLetter}'`}
-            </span>
-          </div>
-
-          {onReport && (
+        {/* Top Report Header */}
+        {onReport && (
+          <div className="flex items-center justify-end gap-2 pb-2 mb-3 border-b-2 border-[#EFE8DC]">
             <button
               type="button"
               onClick={onReport}
-              className="px-2 py-1 flex items-center justify-center text-stone-400 hover:text-stone-700 text-xs transition cursor-pointer rounded-lg hover:bg-stone-50 shrink-0"
+              className="px-2.5 py-1 flex items-center justify-center text-stone-400 hover:text-stone-700 text-xs font-semibold transition cursor-pointer rounded-lg hover:bg-stone-50 shrink-0"
               title="Báo cáo lỗi câu này"
               aria-label="Báo cáo lỗi câu này"
             >
@@ -256,26 +237,28 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Báo lỗi
               </span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* ── Large Centered Vietnamese Meaning Prompt ── */}
-        <div className="w-full max-w-2xl mx-auto text-center space-y-2.5 mb-2">
-          <div className="flex items-center justify-center gap-2 flex-wrap">
-            <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
-              Nghĩa tiếng Việt
-            </span>
-            {wordPos && (
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-stone-700 border border-stone-300">
+        {/* ── Word POS Badge + Vietnamese Meaning inline with Audio Speaker ── */}
+        <div className="w-full max-w-2xl mx-auto text-center space-y-2 mb-2">
+          {wordPos && (
+            <div className="flex items-center justify-center">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FAF5EB] text-[#5C5248] border border-[#3D352E]/25">
                 {wordPos}
               </span>
-            )}
+            </div>
+          )}
+          <div className="flex items-center justify-center gap-2.5 sm:gap-3 px-2">
+            <p className="text-2xl sm:text-3xl font-extrabold text-[#2B303A] leading-snug tracking-tight select-text">
+              {vietnameseMeaning || 'Điền từ tiếng Anh thích hợp'}
+            </p>
             <button
               type="button"
               onClick={playAudio}
               aria-label="Phát âm từ vựng"
-              className="w-8 h-8 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-[#2B2523] text-sky-800 inline-flex items-center justify-center transition-transform hover:scale-105 active:scale-95 shadow-[1.5px_2px_0px_#2B2523] cursor-pointer shrink-0"
-              title="Nghe phát âm gợi ý"
+              className="w-9 h-9 rounded-full bg-sky-100 hover:bg-sky-200 border-2 border-[#2B2523] text-sky-800 inline-flex items-center justify-center transition-transform hover:scale-105 active:scale-95 shadow-[1.5px_2px_0px_#2B2523] cursor-pointer shrink-0"
+              title="Nghe phát âm từ vựng"
             >
               <svg className="w-4 h-4 text-sky-800" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                 <path
@@ -286,9 +269,6 @@ export default function ExerciseFill({ item, onSubmit, onNext, speakWord, onRepo
               </svg>
             </button>
           </div>
-          <p className="text-2xl sm:text-3xl font-extrabold text-[#2B303A] leading-snug tracking-tight select-text px-2">
-            {vietnameseMeaning || 'Điền từ tiếng Anh thích hợp'}
-          </p>
         </div>
 
         {/* ── Per-Letter Underline Typing Canvas with Instant Validation ── */}
