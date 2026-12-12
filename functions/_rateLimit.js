@@ -1,6 +1,7 @@
 // Shared Cloudflare Rate Limiting API helper.
 // Production must provide the configured RateLimit bindings from wrangler.toml
 // or the Cloudflare Pages dashboard. The in-memory fallback is local-only.
+import { timingSafeEqual } from './_security.js';
 
 const localCounters = new Map();
 
@@ -86,9 +87,41 @@ function localRateLimit(key, rule) {
   };
 }
 
+function isLoadTestBypassAllowed(request, env, ruleName) {
+  if (ruleName === 'payment' || ruleName === 'webhook') return false;
+  const secret = String(env?.LOADTEST_BYPASS_SECRET || '').trim();
+  if (secret.length < 24) return false;
+
+  let hostname = '';
+  try {
+    hostname = new URL(request.url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+
+  // Never allow bypass on primary production domains.
+  if (!hostname || hostname === 'hivocab.site' || hostname === 'www.hivocab.site') {
+    return false;
+  }
+
+  const isPreviewOrLocal =
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    /^[a-z0-9-]+\.hivocab\.pages\.dev$/i.test(hostname);
+  if (!isPreviewOrLocal) return false;
+
+  const provided = String(request.headers.get('x-loadtest-bypass') || '').trim();
+  if (!provided) return false;
+  return timingSafeEqual(provided, secret);
+}
+
 export async function checkRateLimit({ request, env, ruleName, subject }) {
   const rule = RATE_LIMIT_RULES[ruleName];
   if (!rule) throw new Error(`Unknown rate-limit rule: ${ruleName}`);
+
+  if (isLoadTestBypassAllowed(request, env, ruleName)) {
+    return { allowed: true, retryAfter: 0, source: 'loadtest-preview-bypass' };
+  }
 
   const key = `${ruleName}:${getRateLimitSubject(request, subject, env)}`;
 

@@ -71,6 +71,33 @@ export function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
+const VERIFIED_TOKEN_CACHE = new Map();
+const MAX_VERIFIED_TOKEN_CACHE = 500;
+const VERIFIED_TOKEN_TTL_MS = 45 * 1000;
+
+function extractJwtExpMs(token) {
+  try {
+    const parts = String(token || '').split('.');
+    if (parts.length !== 3) return 0;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const pad = (4 - (base64.length % 4)) % 4;
+    const payload = JSON.parse(atob(base64 + '='.repeat(pad)));
+    return Number.isFinite(payload?.exp) ? payload.exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function hashAuthToken(token) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  const bytes = new Uint8Array(digest);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
 export async function requireSupabaseUser(request, env, corsHeaders = {}) {
   const supabaseUrl = String(env?.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const supabaseAnonKey = String(env?.SUPABASE_ANON_KEY || '').trim();
@@ -95,6 +122,19 @@ export async function requireSupabaseUser(request, env, corsHeaders = {}) {
         headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
       }),
     };
+  }
+
+  const now = Date.now();
+  let tokenHash = '';
+  try {
+    tokenHash = await hashAuthToken(`${supabaseUrl}:${token}`);
+    const cached = VERIFIED_TOKEN_CACHE.get(tokenHash);
+    if (cached && cached.expiresAt > now) {
+      return { ok: true, user: cached.user, token };
+    }
+    if (cached) VERIFIED_TOKEN_CACHE.delete(tokenHash);
+  } catch {
+    tokenHash = '';
   }
 
   const controller = new AbortController();
@@ -126,6 +166,19 @@ export async function requireSupabaseUser(request, env, corsHeaders = {}) {
         }),
       };
     }
+
+    if (tokenHash) {
+      const jwtExpMs = extractJwtExpMs(token);
+      const maxValidUntil = jwtExpMs > 0 ? Math.min(now + VERIFIED_TOKEN_TTL_MS, jwtExpMs - 5000) : now + VERIFIED_TOKEN_TTL_MS;
+      if (maxValidUntil > now + 1000) {
+        if (VERIFIED_TOKEN_CACHE.size >= MAX_VERIFIED_TOKEN_CACHE) {
+          const oldestKey = VERIFIED_TOKEN_CACHE.keys().next().value;
+          if (oldestKey) VERIFIED_TOKEN_CACHE.delete(oldestKey);
+        }
+        VERIFIED_TOKEN_CACHE.set(tokenHash, { user, expiresAt: maxValidUntil });
+      }
+    }
+
     return { ok: true, user, token };
   } catch {
     return {

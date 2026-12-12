@@ -1,5 +1,6 @@
 // src/components/layout/MainSidebar.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   User,
   LogIn,
@@ -26,6 +27,66 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { useProfileStats } from '../../hooks/useProfileStats.js';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'hivocab_sidebar_collapsed';
+
+function NavBadge({ badge, badgeTooltip, badgeTabular, isActive }) {
+  const tagRef = useRef(null);
+  const [tooltipPos, setTooltipPos] = useState(null);
+
+  const showTooltip = () => {
+    if (!badgeTooltip || !tagRef.current) return;
+    const rect = tagRef.current.getBoundingClientRect();
+    setTooltipPos({
+      top: rect.top + rect.height / 2,
+      left: rect.right + 10,
+    });
+  };
+
+  const hideTooltip = () => setTooltipPos(null);
+
+  const badgeClass = badgeTooltip
+    ? isActive
+      ? 'bg-[#FDE68A] text-[#78350F] border-[#3D352E] shadow-[0_1px_0_rgba(56,46,43,0.35)] hover:scale-105'
+      : 'bg-[#FEF3C7] text-[#92400E] border-[#D97706]/55 shadow-[0_1px_0_rgba(146,64,14,0.18)] hover:scale-105'
+    : badgeTabular
+      ? 'tabular-nums bg-[#FAF5EB] text-[#382E2B] border-[#D5C7B2]'
+      : 'bg-[#F5E6C4] text-[#382E2B] border-[#382E2B]/40';
+
+  return (
+    <>
+      <span
+        ref={tagRef}
+        onMouseEnter={showTooltip}
+        onMouseLeave={hideTooltip}
+        onFocus={showTooltip}
+        onBlur={hideTooltip}
+        title={badgeTooltip || undefined}
+        aria-label={badgeTooltip ? `${badge}: ${badgeTooltip}` : undefined}
+        className={`px-2 py-0.5 text-[10px] font-extrabold rounded-full border shrink-0 transition-transform duration-150 ${
+          badgeTooltip ? 'uppercase tracking-[0.04em] cursor-help' : ''
+        } ${badgeClass}`}
+      >
+        {badge}
+      </span>
+      {tooltipPos &&
+        badgeTooltip &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{ top: `${tooltipPos.top}px`, left: `${tooltipPos.left}px` }}
+            className="fixed -translate-y-1/2 z-[9999] pointer-events-none px-3 py-1.5 rounded-xl bg-[#211A14] text-[#FAF5EB] text-[11.5px] font-bold border border-[#3D352E] shadow-[0_6px_18px_rgba(33,26,20,0.24)] whitespace-nowrap"
+          >
+            <span
+              aria-hidden="true"
+              className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rotate-45 bg-[#211A14] border-l border-b border-[#3D352E]"
+            />
+            {badgeTooltip}
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
 
 export function MainSidebar() {
   const { user, signOut, isPaidPro: isPro, isPremium } = useAuth();
@@ -154,13 +215,14 @@ export function MainSidebar() {
         },
         {
           id: 'studio',
-          label: 'Shadowing & AI',
-          badge: 'Mới',
+          label: 'Shadowing & Dictation',
+          badge: 'Beta',
+          badgeTooltip: 'Tính năng đang được phát triển',
           icon: <Mic className="w-[18px] h-[18px] shrink-0" />,
         },
         {
           id: 'arena',
-          label: 'Đấu trường 1v1',
+          label: 'Vocab Battle',
           badge: 'PvP',
           icon: <Gamepad2 className="w-[18px] h-[18px] shrink-0" />,
         },
@@ -276,7 +338,7 @@ export function MainSidebar() {
                     onMouseEnter={item.onMouseEnter}
                     title={item.label}
                     aria-label={item.label}
-                    className={`w-full flex items-center ${
+                    className={`${item.id === 'studio' ? 'show-ai ' : ''}w-full flex items-center ${
                       collapsed ? 'justify-center px-0' : 'justify-between gap-2 px-3 py-2'
                     } rounded-full cursor-pointer transition-all duration-150 shrink-0 text-left ${
                       isActive
@@ -297,22 +359,19 @@ export function MainSidebar() {
                       )}
                     </div>
 
-                    {!collapsed && isActive && (
+                    {!collapsed && isActive && !item.badgeTooltip && (
                       <span
                         aria-hidden="true"
                         className="w-2 h-2 rounded-full bg-[#F4D06F] ring-2 ring-white/80 shrink-0"
                       />
                     )}
-                    {!collapsed && !isActive && item.badge != null && (
-                      <span
-                        className={`px-2 py-0.5 text-[10.5px] font-extrabold rounded-full border shrink-0 ${
-                          item.badgeTabular
-                            ? 'tabular-nums bg-[#FAF5EB] text-[#382E2B] border-[#D5C7B2]'
-                            : 'bg-[#F5E6C4] text-[#382E2B] border-[#382E2B]/40'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
+                    {!collapsed && item.badge != null && (!isActive || item.badgeTooltip) && (
+                      <NavBadge
+                        badge={item.badge}
+                        badgeTooltip={item.badgeTooltip}
+                        badgeTabular={item.badgeTabular}
+                        isActive={isActive}
+                      />
                     )}
                   </button>
                 );

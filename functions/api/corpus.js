@@ -13,6 +13,21 @@ import phonemeStudy from '../_data/studio/phoneme-study.js';
 import minimalPairs from '../_data/studio/minimal-pairs.js';
 import kokoroVoices from '../_data/studio/kokoro-voices.js';
 
+const STATIC_JSON_CACHE = new Map();
+const SHADOWING_INDEX_MEM_TTL_MS = 60 * 1000;
+let shadowingIndexMemCache = { json: null, expiresAt: 0 };
+
+function getStaticJson(cacheKey, computePayload) {
+  let serialized = STATIC_JSON_CACHE.get(cacheKey);
+  if (serialized === undefined) {
+    serialized = JSON.stringify(computePayload());
+    if (STATIC_JSON_CACHE.size < 120) {
+      STATIC_JSON_CACHE.set(cacheKey, serialized);
+    }
+  }
+  return serialized;
+}
+
 function isValidExerciseId(id) {
   return typeof id === 'string' && /^[a-z0-9_-]{4,64}$/i.test(id);
 }
@@ -57,23 +72,24 @@ export async function onRequestGet(context) {
   const mode = String(url.searchParams.get('mode') || '').trim();
 
   let payload = null;
-  let cacheControl = 'private, max-age=300';
+  let preSerializedJson = null;
+  let cacheControl = 'public, max-age=300, s-maxage=600, stale-while-revalidate=600';
 
   switch (name) {
     case 'chuyen-de-exercises': {
-      payload = chuyenDeExercises;
+      preSerializedJson = getStaticJson('chuyen-de-exercises', () => chuyenDeExercises);
       break;
     }
     case 'chuyen-de-theory': {
       const theories = Array.isArray(chuyenDeTheories?.theories) ? chuyenDeTheories.theories : [];
       if (mode === 'meta') {
-        payload = {
+        preSerializedJson = getStaticJson('chuyen-de-theory:meta', () => ({
           meta: theories.map((t) => ({
             exercise_id: t.exercise_id,
             questions_count: t.questions_count || 0,
             examples_count: Array.isArray(t.examples) ? t.examples.length : 0,
           })),
-        };
+        }));
       } else {
         if (!isValidExerciseId(exerciseId)) {
           return new Response(JSON.stringify({ ok: false, error: 'Missing valid exercise_id' }), {
@@ -81,8 +97,9 @@ export async function onRequestGet(context) {
             headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
           });
         }
-        const match = theories.find((t) => t.exercise_id === exerciseId) || null;
-        payload = { theory: match };
+        preSerializedJson = getStaticJson(`chuyen-de-theory:${exerciseId}`, () => ({
+          theory: theories.find((t) => t.exercise_id === exerciseId) || null,
+        }));
       }
       break;
     }
@@ -102,23 +119,30 @@ export async function onRequestGet(context) {
       break;
     }
     case 'studio-shadowing': {
-      payload = shadowingCatalog;
+      preSerializedJson = getStaticJson('studio-shadowing', () => shadowingCatalog);
       break;
     }
     case 'studio-shadowing-index': {
+      const now = Date.now();
+      if (shadowingIndexMemCache.json && shadowingIndexMemCache.expiresAt > now) {
+        preSerializedJson = shadowingIndexMemCache.json;
+        break;
+      }
+
       const supabaseUrl = String(env?.SUPABASE_URL || '').trim().replace(/\/+$/, '');
       const supabaseAnonKey = String(env?.SUPABASE_ANON_KEY || '').trim();
       const edgeCache = typeof caches !== 'undefined' ? caches.default : null;
-      const edgeCacheKey = new Request('https://hivocab.internal/edge-cache/studio-shadowing-index-v2');
-      let dbClips = null;
+      const edgeCacheKey = new Request('https://hivocab.internal/edge-cache/studio-shadowing-index-v3');
 
       if (edgeCache) {
         try {
           const cached = await edgeCache.match(edgeCacheKey);
           if (cached) {
-            const cachedJson = await cached.json().catch(() => null);
-            if (Array.isArray(cachedJson) && cachedJson.length > 0) {
-              dbClips = cachedJson;
+            const cachedText = await cached.text();
+            if (cachedText && cachedText.length > 20) {
+              shadowingIndexMemCache = { json: cachedText, expiresAt: now + SHADOWING_INDEX_MEM_TTL_MS };
+              preSerializedJson = cachedText;
+              break;
             }
           }
         } catch {
@@ -126,7 +150,8 @@ export async function onRequestGet(context) {
         }
       }
 
-      if (!dbClips && supabaseUrl && supabaseAnonKey) {
+      let dbClips = null;
+      if (supabaseUrl && supabaseAnonKey) {
         try {
           const selectCols =
             'id,youtube_video_id,title,channel_name,author,genre,level,tags,start_seconds,end_seconds,cue_count,caption_status,translation_status,sort_order,is_pro,created_at';
@@ -148,18 +173,6 @@ export async function onRequestGet(context) {
                 provider: 'youtube',
                 cues: [], // Lazy-loaded via ?name=studio-shadowing-cues
               }));
-              if (edgeCache) {
-                const toCache = new Response(JSON.stringify(dbClips), {
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'Cache-Control': 'public, max-age=300',
-                  },
-                });
-                const putPromise = edgeCache.put(edgeCacheKey, toCache).catch(() => {});
-                if (typeof context.waitUntil === 'function') {
-                  context.waitUntil(putPromise);
-                }
-              }
             }
           }
         } catch {
@@ -168,15 +181,35 @@ export async function onRequestGet(context) {
       }
 
       if (dbClips && dbClips.length > 0) {
-        payload = { version: 2, source: 'supabase', count: dbClips.length, clips: dbClips };
+        preSerializedJson = JSON.stringify({
+          version: 2,
+          source: 'supabase',
+          count: dbClips.length,
+          clips: dbClips,
+        });
+        shadowingIndexMemCache = { json: preSerializedJson, expiresAt: now + SHADOWING_INDEX_MEM_TTL_MS };
+        if (edgeCache) {
+          const toCache = new Response(preSerializedJson, {
+            headers: {
+              'Content-Type': 'application/json',
+              'Cache-Control': 'public, max-age=300',
+            },
+          });
+          const putPromise = edgeCache.put(edgeCacheKey, toCache).catch(() => {});
+          if (typeof context.waitUntil === 'function') {
+            context.waitUntil(putPromise);
+          }
+        }
       } else {
-        const fallbackClips = (shadowingCatalog?.clips || []).map((c) => ({
-          ...c,
-          channel_name: c.channel_name || c.genre || 'YouTube',
-          cue_count: Array.isArray(c.cues) ? c.cues.length : 0,
-          cues: [],
-        }));
-        payload = { version: 2, source: 'static_fallback', count: fallbackClips.length, clips: fallbackClips };
+        preSerializedJson = getStaticJson('studio-shadowing-index:fallback', () => {
+          const fallbackClips = (shadowingCatalog?.clips || []).map((c) => ({
+            ...c,
+            channel_name: c.channel_name || c.genre || 'YouTube',
+            cue_count: Array.isArray(c.cues) ? c.cues.length : 0,
+            cues: [],
+          }));
+          return { version: 2, source: 'static_fallback', count: fallbackClips.length, clips: fallbackClips };
+        });
       }
       break;
     }
@@ -276,19 +309,19 @@ export async function onRequestGet(context) {
     }
     case 'studio-dictation': {
       // Optionally enforce auth for full premium dictation lists later; currently rate-limited per caller
-      payload = dictationLessons;
+      preSerializedJson = getStaticJson('studio-dictation', () => dictationLessons);
       break;
     }
     case 'studio-phoneme': {
-      payload = phonemeStudy;
+      preSerializedJson = getStaticJson('studio-phoneme', () => phonemeStudy);
       break;
     }
     case 'studio-minimal-pairs': {
-      payload = minimalPairs;
+      preSerializedJson = getStaticJson('studio-minimal-pairs', () => minimalPairs);
       break;
     }
     case 'studio-voices': {
-      payload = kokoroVoices;
+      preSerializedJson = getStaticJson('studio-voices', () => kokoroVoices);
       break;
     }
     default:
@@ -298,7 +331,7 @@ export async function onRequestGet(context) {
       });
   }
 
-  return new Response(JSON.stringify(payload), {
+  return new Response(preSerializedJson !== null ? preSerializedJson : JSON.stringify(payload), {
     status: 200,
     headers: {
       ...corsHeaders,

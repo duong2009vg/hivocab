@@ -605,7 +605,7 @@ function ShowcasePreviewThpt({ isEn }) {
       <div className="grid grid-cols-3 gap-2">
         {[
           { tag: isEn ? 'Book 1' : 'Quyển 1', title: isEn ? '38 Mock Exams' : '38 Đề Trường/Sở', bg: 'bg-[#2D5A3D]' },
-          { tag: isEn ? 'Book 2' : 'Quyển 2', title: isEn ? '29 Topics · 1k Qs' : '29 Chuyên Đề', bg: 'bg-[#B45309]' },
+          { tag: isEn ? 'Book 2' : 'Quyển 2', title: isEn ? '50 Topics · 1k Qs' : '50 Chuyên Đề', bg: 'bg-[#B45309]' },
           { tag: isEn ? 'Book 3' : 'Quyển 3', title: isEn ? '10 Forecast 2026' : '10 Đề Dự Đoán', bg: 'bg-[#1E3A8A]' },
         ].map((book, idx) => (
           <div
@@ -662,7 +662,7 @@ function ShowcasePreviewBookshelf({ isEn }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between bg-[#FAF5EB] border-2 border-[#3D352E] rounded-2xl px-3 py-2 text-xs font-black">
-        <span>{isEn ? '115+ Books • 77,786+ Vocabulary Words' : '115+ Cuốn Sách • 77.786+ Từ Vựng'}</span>
+        <span>{isEn ? '115+ Books • 84,370+ Vocabulary Words' : '115+ Cuốn Sách • 84.370+ Từ Vựng'}</span>
         <span className="px-2 py-0.5 rounded-lg bg-white border border-[#3D352E] text-[10px]">
           {isEn ? '3D Wooden Shelf' : 'Kệ Sách Gỗ 3D'}
         </span>
@@ -795,25 +795,25 @@ export function LandingShowcaseSection({ isEn, navigateTo }) {
   const pillars = [
     {
       id: 'studio-video',
-      tabLabel: isEn ? '294+ Shadowing Videos' : '294+ Video Shadowing',
+      tabLabel: isEn ? '300+ Shadowing Videos' : '300+ Video Shadowing',
       badge: isEn ? 'FREE' : 'FREE',
       icon: Video,
       accentBg: 'bg-[#FEEFEA]',
       accentText: 'text-[#DE5D53]',
       title: isEn
-        ? '294+ Free Shadowing Videos & AI Pronunciation Scoring'
-        : 'Kho 294+ Video Shadowing Miễn Phí & Chấm Phát Âm AI Từng Từ',
+        ? '300+ Free Shadowing Videos & AI Pronunciation Scoring'
+        : 'Kho 300+ Video Shadowing Miễn Phí & Chấm Phát Âm AI Từng Từ',
       desc: isEn
-        ? 'Practice shadowing across 294+ curated YouTube clips (100% free for all tiers) or paste your own link. AI highlights each word cleanly in green, yellow, or red strikethrough — click any word to inspect IPA errors.'
-        : 'Luyện Shadowing & chép chính tả qua kho 294+ video YouTube phân kênh miễn phí hoàn toàn hoặc dán link video cá nhân. AI tô màu tối giản trực tiếp trên câu (xanh đúng, vàng gần, đỏ gạch sai) — bấm vào từng từ để xem chi tiết âm IPA.',
+        ? 'Practice shadowing across 300+ curated YouTube clips (100% free for all tiers) or paste your own link. AI highlights each word cleanly in green, yellow, or red strikethrough — click any word to inspect IPA errors.'
+        : 'Luyện Shadowing & chép chính tả qua kho 300+ video YouTube phân kênh miễn phí hoàn toàn hoặc dán link video cá nhân. AI tô màu tối giản trực tiếp trên câu (xanh đúng, vàng gần, đỏ gạch sai) — bấm vào từng từ để xem chi tiết âm IPA.',
       bullets: isEn
         ? [
-            '294+ bilingual YouTube Shadowing clips organized by channel — free for all users',
+            '300+ bilingual YouTube Shadowing clips organized by channel — free for all users',
             'Minimalist word-level scoring: tap any word to inspect IPA & mouth-shape tips',
             'Switch smoothly between Shadowing AI scoring & cue-by-cue Dictation',
           ]
         : [
-            'Kho 294+ video YouTube song ngữ phân theo kênh — mở miễn phí cho mọi tài khoản',
+            'Kho 300+ video YouTube song ngữ phân theo kênh — mở miễn phí cho mọi tài khoản',
             'Giao diện chấm tối giản: bấm trực tiếp vào từng từ để xem lỗi âm vị /θ/, /tʃ/ & mẹo sửa',
             'Chuyển mượt giữa Shadowing chấm bài AI và Chép chính tả từng câu',
           ],
@@ -885,17 +885,17 @@ export function LandingShowcaseSection({ isEn, navigateTo }) {
         ? '3-Book THPT National Exam Roadmap & Authentic CBT Exam Room'
         : 'Kệ 3 Quyển Sách Ôn Thi THPT Quốc Gia & Phòng Thi CBT Chuẩn BGD',
       desc: isEn
-        ? 'Master the 2026 National Exam with a structured 3-book shelf: 38 official provincial mocks, 29 grammar-reading modules (1,004 explained questions), and 10 2026 prediction tests.'
-        : 'Lộ trình ôn thi bài bản qua 3 cuốn sách: 38 đề Trường/Sở, 29 chuyên đề (1.004 câu có giải thích) và Bộ 10 đề dự đoán 2026 chuẩn ma trận, làm bài trên giao diện phòng thi CBT.',
+        ? 'Master the 2026 National Exam with a structured 3-book shelf: 38 official provincial mocks, 50 grammar-reading modules (1,004 explained questions), and 10 2026 prediction tests.'
+        : 'Lộ trình ôn thi bài bản qua 3 cuốn sách: 38 đề Trường/Sở, 50 chuyên đề (1.004 câu có giải thích) và Bộ 10 đề dự đoán 2026 chuẩn ma trận, làm bài trên giao diện phòng thi CBT.',
       bullets: isEn
         ? [
             'Book 1: 38 School & Provincial Exams • Book 3: 10 Prediction Tests 2026',
-            'Book 2: 29 step-by-step mastery chapters with theory before drills',
+            'Book 2: 50 step-by-step mastery chapters with theory before drills',
             'Click numbered blanks (7) _______ to jump straight to questions & highlight clues',
           ]
         : [
             'Quyển 1: 38 đề Trường/Sở • Quyển 3: 10 đề dự đoán chuẩn ma trận 2026',
-            'Quyển 2: 29 chuyên đề học lý thuyết & chiến thuật trước khi làm bài',
+            'Quyển 2: 50 chuyên đề học lý thuyết & chiến thuật trước khi làm bài',
             'Bấm ô trống (7) _______ nhảy thẳng tới câu hỏi & highlight bằng chứng',
           ],
       cta: isEn ? 'Enter THPT Roadmap' : 'Mở Kệ Sách Ôn Thi THPT',
@@ -904,13 +904,13 @@ export function LandingShowcaseSection({ isEn, navigateTo }) {
     {
       id: 'bookshelf',
       tabLabel: isEn ? '3D Bookshelf (115+)' : 'Kệ Sách 3D (115+)',
-      badge: '77.7K+',
+      badge: '84.3K+',
       icon: Library,
       accentBg: 'bg-[#F3E8FF]',
       accentText: 'text-[#7C3AED]',
       title: isEn
-        ? '3D Wooden Bookshelf with 115+ Books & 77,786+ Academic Words'
-        : 'Kệ Sách Gỗ 3D Chứa 115+ Đầu Sách & 77.786+ Từ Vựng Chuẩn Hóa',
+        ? '3D Wooden Bookshelf with 115+ Books & 84,370+ Academic Words'
+        : 'Kệ Sách Gỗ 3D Chứa 115+ Đầu Sách & 84.370+ Từ Vựng Chuẩn Hóa',
       desc: isEn
         ? 'Browse your vocabulary like pulling hardcover books from a cozy 3D wooden shelf across Cambridge, IELTS, SAT, TOEIC, and CEFR — plus build your own books in seconds.'
         : 'Trải nghiệm tìm sách trực quan trên Kệ gỗ 3D đồng bộ với trọn bộ Cambridge 10–21, Destination C1-C2, SAT, TOEIC, THPT — kèm tính năng tự tạo sổ từ cá nhân.',

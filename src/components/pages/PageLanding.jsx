@@ -65,9 +65,9 @@ export function PageLanding() {
   const { openModal } = useModal();
   const { isEn } = useLandingLang();
 
-  const vocabCount = useCountUp(77786, 1600, 150);
+  const vocabCount = useCountUp(84370, 1600, 150);
   const examCount = useCountUp(48, 1200, 500);
-  const studioCount = useCountUp(294, 1300, 750);
+  const studioCount = useCountUp(300, 1300, 750);
 
   const [tigerMood, setTigerMood] = useState('wave');
 
@@ -335,7 +335,7 @@ export function PageLanding() {
                     </span>
                   </div>
                   <p className="text-[11px] font-black text-[#3D352E] leading-tight">
-                    {isEn ? 'Exams • 29 Topics' : 'Đề • 29 Chuyên đề'}
+                    {isEn ? 'Exams • 50 Topics' : 'Đề • 50 Chuyên đề'}
                   </p>
                 </div>
               </div>
@@ -504,18 +504,18 @@ export function PageLanding() {
                 </span>
                 <h3 className="crayon-heading font-extrabold text-xl sm:text-2xl text-[#3D352E] leading-snug">
                   {isEn
-                    ? '294+ Shadowing Videos 100% Free for Every Account'
-                    : 'Trọn kho 294+ Video Shadowing Miễn Phí Cho Mọi Tài Khoản'}
+                    ? '300+ Shadowing Videos 100% Free for Every Account'
+                    : 'Trọn kho 300+ Video Shadowing Miễn Phí Cho Mọi Tài Khoản'}
                 </h3>
                 <div className="flex flex-wrap gap-2 pt-1">
                   {(isEn
                     ? [
-                        'Free: 294+ Shadowing videos & 1,000 personal words',
+                        'Free: 300+ Shadowing videos & 1,000 personal words',
                         'Free: 5 custom YouTube videos & browser speech check',
                         'Pro / Premium: Deep AI pronunciation (1,000/day or ∞)',
                       ]
                     : [
-                        'Free: 294+ video Shadowing & 1.000 từ cá nhân',
+                        'Free: 300+ video Shadowing & 1.000 từ cá nhân',
                         'Free: 5 video YouTube cá nhân & chấm phát âm miễn phí',
                         'Pro / Premium: Chấm sâu AI (1.000 lượt/ngày hoặc ∞)',
                       ]

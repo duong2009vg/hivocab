@@ -25,14 +25,15 @@ const MORE_FEATURES = [
   },
   {
     id: 'studio',
-    label: 'Shadowing AI',
+    label: 'Shadowing & Dictation',
     sub: 'Video & 44 âm IPA',
     icon: 'mic',
-    badge: 'Mới',
+    badge: 'Beta',
+    badgeTooltip: 'Tính năng đang được phát triển',
   },
   {
     id: 'arena',
-    label: 'Đấu trường 1v1',
+    label: 'Vocab Battle',
     sub: 'PvP & Game phản xạ',
     icon: 'sports_esports',
     badge: 'PvP',
@@ -307,7 +308,7 @@ export function MobileBottomNav() {
                   type="button"
                   onClick={() => handleSelectMoreFeature(item)}
                   onTouchStart={item.onTouchPrefetch}
-                  className={`flex items-center gap-2.5 p-2.5 rounded-2xl text-left transition-all duration-150 active:scale-[0.97] cursor-pointer ${
+                  className={`${item.id === 'studio' ? 'show-ai ' : ''}flex items-center gap-2.5 p-2.5 rounded-2xl text-left transition-all duration-150 active:scale-[0.97] cursor-pointer ${
                     isItemActive
                       ? 'bg-[#3D6130] text-white shadow-[0_2px_0px_#3D352E]'
                       : 'bg-[#FAF5EB] hover:bg-[#FAEBE1] text-[#211A14]'
@@ -328,8 +329,22 @@ export function MobileBottomNav() {
                     </span>
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-extrabold leading-tight truncate">
-                      {item.label}
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-xs font-extrabold leading-tight truncate">
+                        {item.label}
+                      </span>
+                      {item.badge === 'Beta' && (
+                        <span
+                          title={item.badgeTooltip}
+                          className={`px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.04em] rounded-full border shrink-0 ${
+                            isItemActive
+                              ? 'bg-[#FDE68A] text-[#78350F] border-[#3D352E]'
+                              : 'bg-[#FEF3C7] text-[#92400E] border-[#D97706]/55'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
                     </div>
                     <div
                       className={`text-[10.5px] font-semibold truncate mt-0.5 ${
