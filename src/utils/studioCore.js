@@ -455,34 +455,118 @@ export function buildWordHighlightPlan(word, report, expectedPhones = []) {
   return { segments, unknown };
 }
 
+const IPA_PLAIN_GUIDE = Object.freeze({
+  'iː': { label: 'âm "i" kéo dài', sample: 'sheep', hint: 'căng nhẹ khóe miệng và ngân âm "i" dài hơn một nhịp' },
+  i: { label: 'âm "i" kéo dài', sample: 'see', hint: 'căng nhẹ khóe miệng và ngân âm "i" dài hơn một nhịp' },
+  ɪ: { label: 'âm "i" ngắn', sample: 'ship', hint: 'thả lỏng miệng, đọc ngắn và dứt khoát âm "i"' },
+  'uː': { label: 'âm "u" kéo dài', sample: 'food', hint: 'chu tròn môi và ngân âm "u" rõ hơn' },
+  u: { label: 'âm "u" kéo dài', sample: 'blue', hint: 'chu tròn môi và ngân âm "u" rõ hơn' },
+  ʊ: { label: 'âm "u" ngắn', sample: 'book', hint: 'thả lỏng môi, đọc ngắn giữa "u" và "ư"' },
+  ɛ: { label: 'âm "e" ngắn', sample: 'bed', hint: 'mở miệng vừa phải như chữ "e" gọn' },
+  e: { label: 'âm "e" gọn', sample: 'pen', hint: 'mở miệng vừa phải như chữ "e" gọn' },
+  æ: { label: 'âm "a/e" mở rộng', sample: 'cat', hint: 'mở rộng miệng xuống dưới, pha giữa chữ "a" và "e"' },
+  'ɑː': { label: 'âm "a" sâu', sample: 'car', hint: 'mở rộng khoang miệng và hạ thấp lưỡi' },
+  ɑ: { label: 'âm "o/a" mở', sample: 'hot', hint: 'mở tròn miệng tự nhiên, hạ hàm dưới xuống' },
+  'ɔː': { label: 'âm "o" dài', sample: 'door', hint: 'tròn môi và kéo nhẹ âm "o"' },
+  ɔ: { label: 'âm "o" tròn môi', sample: 'saw', hint: 'khum tròn hai môi và đọc rõ âm "o"' },
+  ə: { label: 'âm "ơ" nhẹ', sample: 'about', hint: 'thả lỏng hoàn toàn, đọc lướt nhẹ như chữ "ơ"' },
+  ʌ: { label: 'âm "ă/â" ngắn', sample: 'cup', hint: 'thả lỏng miệng, đọc ngắn gọn giữa "ă" và "â"' },
+  ɚ: { label: 'âm "ơ" cong lưỡi (er)', sample: 'teacher', hint: 'uốn nhẹ đầu lưỡi lên ở cuối để có màu chữ "r"' },
+  ɜ: { label: 'âm "ơ" kéo dài', sample: 'bird', hint: 'tròn nhẹ môi và hơi uốn lưỡi khi ngân "ơ"' },
+  ɝ: { label: 'âm "ơ" cong lưỡi', sample: 'bird', hint: 'hơi uốn đầu lưỡi vào trong khi kéo âm "ơ"' },
+  eɪ: { label: 'âm "ây" (ay/a)', sample: 'day', hint: 'lướt liền từ "ê" sang "i" nhẹ' },
+  aɪ: { label: 'âm "ai"', sample: 'time', hint: 'mở từ "a" rõ rồi khép nhẹ sang "i"' },
+  ɔɪ: { label: 'âm "oi"', sample: 'boy', hint: 'tròn môi từ "o" rồi lướt sang "i"' },
+  aʊ: { label: 'âm "ao"', sample: 'now', hint: 'mở miệng ở "a" rồi thu tròn môi sang "u"' },
+  oʊ: { label: 'âm "âu" (o/ow)', sample: 'go', hint: 'lướt từ "ô" rồi chu nhẹ môi về cuối' },
+  p: { label: 'âm bật "p"', sample: 'pen', hint: 'mím nhẹ hai môi rồi bật hơi (không rung cổ)' },
+  b: { label: 'âm "b"', sample: 'book', hint: 'mím hai môi rồi bật nhẹ có tiếng rung cổ' },
+  t: { label: 'âm bật "t"', sample: 'top', hint: 'đặt đầu lưỡi sau răng trên rồi bật hơi dứt khoát' },
+  d: { label: 'âm "d"', sample: 'day', hint: 'chạm đầu lưỡi sau răng trên và bật nhẹ có rung cổ' },
+  k: { label: 'âm bật "c/k"', sample: 'cat', hint: 'nâng cuống lưỡi chạm vòm mềm rồi bật hơi gọn' },
+  g: { label: 'âm "g"', sample: 'go', hint: 'nâng cuống lưỡi bật nhẹ có tiếng rung cổ' },
+  f: { label: 'âm thổi "f/ph"', sample: 'fish', hint: 'răng trên chạm nhẹ môi dưới rồi thổi hơi ra' },
+  v: { label: 'âm "v"', sample: 'very', hint: 'răng trên chạm nhẹ môi dưới và làm rung cổ họng' },
+  θ: { label: 'âm "th" (thổi hơi)', sample: 'thank', hint: 'đưa nhẹ đầu lưỡi ra giữa hai hàm răng rồi thổi hơi' },
+  ð: { label: 'âm "th" (rung cổ)', sample: 'this', hint: 'đặt đầu lưỡi giữa hai răng rồi rung cổ họng' },
+  s: { label: 'âm xì nhẹ "s"', sample: 'sun', hint: 'giữ môi phẳng, thổi nhẹ qua kẽ răng' },
+  z: { label: 'âm "z" (rung cổ)', sample: 'zoo', hint: 'thổi giống "s" nhưng sờ tay lên cổ phải thấy rung' },
+  ʃ: { label: 'âm "sh" (chu môi)', sample: 'she', hint: 'hơi chu môi và đẩy hơi mạnh giống khi ra hiệu "suỵt"' },
+  ʒ: { label: 'âm "gi/d" chu môi', sample: 'vision', hint: 'chu môi như "sh" nhưng làm rung cổ họng' },
+  h: { label: 'âm hơi "h"', sample: 'hat', hint: 'thở nhẹ hơi từ họng ra' },
+  l: { label: 'âm "l"', sample: 'like', hint: 'chạm đầu lưỡi lên phần lợi sau răng trên' },
+  ɹ: { label: 'âm "r" cong lưỡi', sample: 'red', hint: 'cong nhẹ đầu lưỡi vào trong, KHÔNG chạm vòm miệng' },
+  r: { label: 'âm "r" cong lưỡi', sample: 'red', hint: 'cong nhẹ đầu lưỡi vào trong, KHÔNG chạm vòm miệng' },
+  w: { label: 'âm "w" tròn môi', sample: 'we', hint: 'chu tròn hai môi lại trước khi mở sang nguyên âm sau' },
+  j: { label: 'âm "y/d"', sample: 'yes', hint: 'nâng giữa lưỡi lên gần vòm trên rồi lướt nhanh' },
+  m: { label: 'âm mũi "m"', sample: 'man', hint: 'khép hẳn hai môi để tiếng vang lên mũi' },
+  n: { label: 'âm mũi "n"', sample: 'no', hint: 'đặt đầu lưỡi sau răng trên cho hơi đi qua mũi' },
+  ŋ: { label: 'âm mũi "ng"', sample: 'sing', hint: 'đưa tiếng lên mũi giống vần "ng" cuối từ tiếng Việt' },
+  tʃ: { label: 'âm bật "ch"', sample: 'check', hint: 'đặt lưỡi sau răng trên rồi bật hơi mạnh như chữ "ch"' },
+  dʒ: { label: 'âm bật "j/gi"', sample: 'job', hint: 'chạm lưỡi vòm trên rồi bật rung như âm "gi/d"' },
+});
+
+function lookupPlainGuide(symbol) {
+  const raw = String(symbol || '').normalize('NFC').trim();
+  if (!raw) return null;
+  if (IPA_PLAIN_GUIDE[raw]) return IPA_PLAIN_GUIDE[raw];
+  const base = phoneNorm(raw);
+  return IPA_PLAIN_GUIDE[base] || null;
+}
+
+export function getPlainPhonemeGuide(expected, heard) {
+  const exp = String(expected || '').normalize('NFC').trim();
+  const act = typeof heard === 'string' ? heard.normalize('NFC').trim() : '';
+  const expGuide = lookupPlainGuide(exp);
+  const actGuide = act ? lookupPlainGuide(act) : null;
+
+  const expectedBadge = expGuide
+    ? `${expGuide.label} (${expGuide.sample})`
+    : `âm "${exp}"`;
+  const heardLabel = act
+    ? actGuide
+      ? actGuide.label
+      : `âm "${act}"`
+    : 'bị nuốt âm';
+
+  return {
+    expectedBadge,
+    expectedLabel: expGuide ? expGuide.label : `âm "${exp}"`,
+    sampleWord: expGuide?.sample || '',
+    heardLabel,
+    heardSampleWord: actGuide?.sample || '',
+    tip: getPhonemeCoachingTip(exp, act),
+  };
+}
+
 const PHONEME_PAIR_TIPS = Object.freeze({
-  'iː|ɪ': 'Kéo dài âm /iː/ ra một chút và hơi mỉm cười ngang miệng (khác với âm /ɪ/ ngắn trong "ship").',
-  'i|ɪ': 'Kéo dài và căng môi hơn cho âm /iː/, đừng đọc quá ngắn thành /ɪ/.',
-  'ɪ|iː': 'Thả lỏng miệng và đọc ngắn dứt khoát âm /ɪ/, đừng kéo dài thành chữ "i".',
-  'ɪ|i': 'Thả lỏng miệng và đọc ngắn dứt khoát âm /ɪ/, đừng kéo dài thành chữ "i".',
-  'θ|t': 'Đưa nhẹ đầu lưỡi ra giữa hai hàm răng rồi thổi hơi cho âm /θ/, đừng đọc thành chữ /t/.',
-  'θ|s': 'Chạm nhẹ đầu lưỡi vào mép răng trên để hơi lọt qua kẽ răng cho /θ/, tránh đọc thành /s/.',
-  'ð|d': 'Đặt nhẹ đầu lưỡi giữa hai răng và làm rung cổ họng cho âm /ð/, đừng bật mạnh thành /d/.',
-  'ð|z': 'Đặt đầu lưỡi giữa hai răng và rung cổ họng cho /ð/, tránh đọc thành /z/.',
-  's|ʃ': 'Giữ môi phẳng và thổi nhẹ qua kẽ răng cho /s/; tránh chu môi thành "s nặng" (/ʃ/).',
-  'ʃ|s': 'Hơi chu môi và đẩy hơi mạnh giống như khi ra hiệu "suỵt" cho /ʃ/, tránh đọc nhẹ thành /s/.',
-  'tʃ|ʃ': 'Đọc dứt khoát giống chữ "ch" mạnh (/tʃ/) chứ đừng kéo thành âm "s" (/ʃ/).',
-  'tʃ|t': 'Bật thành tiếng "ch" rõ (/tʃ/), đừng bỏ phần đuôi thành chữ /t/.',
-  'dʒ|z': 'Đặt lưỡi chạm vòm trên rồi bật rung như âm "gi/d" (/dʒ/), không chỉ đọc thành /z/.',
-  'dʒ|ʒ': 'Bật đầu âm rõ thành /dʒ/ trước khi rung giọng.',
-  'l|ɹ': 'Chạm đầu lưỡi lên lợi sau răng trên để ra âm /l/, khác với /ɹ/ cần cong lưỡi.',
-  'ɹ|l': 'Cong nhẹ đầu lưỡi vào trong và KHÔNG chạm vào lợi hay vòm miệng khi đọc /ɹ/.',
-  'r|l': 'Cong nhẹ đầu lưỡi vào trong và KHÔNG chạm vào lợi hay vòm miệng khi đọc /r/.',
-  'æ|ɛ': 'Mở rộng miệng xuống dưới như giữa "a" và "e" cho âm /æ/ (như từ "cat"), đừng đọc hẹp thành "e".',
-  'æ|e': 'Mở rộng miệng xuống dưới cho âm /æ/, tránh đọc hẹp thành chữ "e".',
-  'ʌ|ɑ': 'Thả lỏng lưỡi và miệng tự nhiên, đọc ngắn gọn âm /ʌ/.',
-  'ɑ|ʌ': 'Mở rộng khoang miệng sâu hơn khi đọc âm /ɑ/.',
-  'v|b': 'Đặt răng trên chạm nhẹ môi dưới rồi rung thành /v/, đừng mím hai môi thành /b/.',
-  'v|w': 'Răng trên chạm môi dưới cho âm /v/; nếu tròn hai môi sẽ biến thành /w/.',
-  'f|p': 'Răng trên chạm nhẹ môi dưới để thổi hơi thành /f/, không mím hai môi bật thành /p/.',
-  'z|s': 'Khi đọc /z/ cần làm rung cổ họng (sờ tay lên cổ thấy rung), đừng đọc thành /s/ không rung.',
-  'ŋ|n': 'Đưa âm lên mũi (giống vần "ng" cuối từ trong tiếng Việt) cho /ŋ/, đừng đẩy đầu lưỡi ra như /n/.',
-  'ɚ|ə': 'Hơi uốn cong nhẹ đầu lưỡi lên ở cuối âm để tạo tiếng "ơ" có màu chữ "r" (/ɚ/).',
+  'iː|ɪ': 'Kéo dài âm "i" hơn một nhịp và hơi mỉm cười ngang miệng (như từ "sheep"), đừng đọc ngắn quá thành "ship".',
+  'i|ɪ': 'Kéo dài và căng môi hơn cho âm "i" (như "see"), tránh đọc quá ngắn.',
+  'ɪ|iː': 'Thả lỏng miệng và đọc ngắn dứt khoát âm "i" (như "ship"), đừng kéo dài quá.',
+  'ɪ|i': 'Thả lỏng miệng và đọc ngắn dứt khoát âm "i" (như "ship"), đừng kéo dài quá.',
+  'θ|t': 'Đưa nhẹ đầu lưỡi ra giữa hai hàm răng rồi thổi hơi cho âm "th" (như "thank"), đừng đọc thành chữ "t".',
+  'θ|s': 'Chạm nhẹ đầu lưỡi vào mép răng trên cho hơi lọt qua kẽ răng (như "thank"), tránh đọc thành chữ "s".',
+  'ð|d': 'Đặt nhẹ đầu lưỡi giữa hai răng và làm rung cổ họng cho âm "th" (như "this"), đừng bật mạnh thành chữ "đ/d".',
+  'ð|z': 'Đặt đầu lưỡi giữa hai răng và rung cổ họng (như "this"), tránh đọc thành chữ "z".',
+  's|ʃ': 'Giữ môi phẳng và thổi nhẹ qua kẽ răng (như "sun"); tránh chu môi thành tiếng "s nặng" (như "she").',
+  'ʃ|s': 'Hơi chu môi và đẩy hơi mạnh giống khi ra hiệu "suỵt" (như "she"), tránh đọc nhẹ thành "s" thường.',
+  'tʃ|ʃ': 'Đọc dứt khoát giống chữ "ch" mạnh (như "check") chứ đừng kéo hơi thành "sh" (như "she").',
+  'tʃ|t': 'Bật thành tiếng "ch" rõ (như "check"), đừng bỏ phần đuôi thành chữ "t".',
+  'dʒ|z': 'Đặt lưỡi chạm vòm trên rồi bật rung như âm "j/gi" (như "job"), không chỉ xì thành "z".',
+  'dʒ|ʒ': 'Bật đầu âm rõ ràng thành "j/gi" (như "job") trước khi rung giọng.',
+  'l|ɹ': 'Chạm đầu lưỡi lên lợi sau răng trên để ra chữ "l" (như "like"), khác với "r" cần cong lưỡi.',
+  'ɹ|l': 'Cong nhẹ đầu lưỡi vào trong và KHÔNG chạm vào lợi hay vòm miệng khi đọc chữ "r" (như "red").',
+  'r|l': 'Cong nhẹ đầu lưỡi vào trong và KHÔNG chạm vào lợi hay vòm miệng khi đọc chữ "r" (như "red").',
+  'æ|ɛ': 'Mở rộng miệng xuống dưới như pha giữa "a" và "e" (như từ "cat"), đừng đọc hẹp thành "e".',
+  'æ|e': 'Mở rộng miệng xuống dưới cho âm "a/e" (như "cat"), tránh đọc hẹp thành chữ "e".',
+  'ʌ|ɑ': 'Thả lỏng lưỡi và miệng tự nhiên, đọc ngắn gọn âm "ă/â" (như "cup").',
+  'ɑ|ʌ': 'Mở rộng khoang miệng sâu hơn khi đọc âm "o/a" (như "hot").',
+  'v|b': 'Đặt răng trên chạm nhẹ môi dưới rồi rung thành "v" (như "very"), đừng mím hai môi thành "b".',
+  'v|w': 'Răng trên chạm môi dưới cho âm "v" (như "very"); nếu tròn hai môi sẽ biến thành "w".',
+  'f|p': 'Răng trên chạm nhẹ môi dưới để thổi hơi thành "f" (như "fish"), không mím hai môi bật thành "p".',
+  'z|s': 'Khi đọc chữ "z" (như "zoo") cần làm rung cổ họng (sờ tay lên cổ thấy rung), đừng đọc thành "s" không rung.',
+  'ŋ|n': 'Đưa âm lên mũi giống vần "ng" cuối từ trong tiếng Việt (như "sing"), đừng đẩy đầu lưỡi ra như "n".',
+  'ɚ|ə': 'Hơi uốn cong nhẹ đầu lưỡi lên ở cuối âm để tạo tiếng "ơ" có màu chữ "r" (như "teacher").',
 });
 
 const PHONEME_CLASS_DESCRIPTIONS = Object.freeze({
@@ -499,17 +583,21 @@ export function getPhonemeCoachingTip(expected, heard) {
   const act = typeof heard === 'string' ? heard.normalize('NFC').trim() : '';
   if (!exp) return '';
 
+  const expGuide = lookupPlainGuide(exp);
+  const actGuide = act ? lookupPlainGuide(act) : null;
+  const expName = expGuide ? `${expGuide.label} (như "${expGuide.sample}")` : `âm "${exp}"`;
+
   if (!act) {
     if (PHONEME_CLASS_DESCRIPTIONS.endingStops.has(exp)) {
-      return `Bạn đang bị nuốt mất âm đuôi /${exp}/. Hãy giữ hơi nhẹ rồi bật rõ tiếng /${exp}/ ở cuối từ.`;
+      return `Bạn bị nuốt mất ${expName}. Hãy giữ hơi nhẹ rồi bật rõ ở cuối từ${expGuide ? ` (${expGuide.hint})` : ''}.`;
     }
     if (PHONEME_CLASS_DESCRIPTIONS.fricatives.has(exp)) {
-      return `Bạn đọc thiếu tiếng thổi hơi /${exp}/. Hãy giữ hơi nhẹ rõ thêm một nhịp.`;
+      return `Bạn đọc thiếu tiếng thổi hơi ở ${expName}. Hãy ${expGuide ? expGuide.hint : 'giữ hơi rõ thêm một nhịp'}.`;
     }
     if (PHONEME_CLASS_DESCRIPTIONS.nasals.has(exp)) {
-      return `Chưa nghe rõ tiếng mũi của âm /${exp}/. Khép nhẹ miệng/lưỡi cuối từ để âm vang lên mũi.`;
+      return `Chưa nghe rõ tiếng mũi của ${expName}. Hãy ${expGuide ? expGuide.hint : 'khép nhẹ miệng/lưỡi để âm vang lên mũi'}.`;
     }
-    return `Bạn đọc thiếu hoặc lướt quá nhanh âm /${exp}/. Thử đọc chậm và rõ từng phần của từ này.`;
+    return `Bạn lướt hơi nhanh nên thiếu ${expName}. ${expGuide ? `Mẹo: ${expGuide.hint}.` : 'Thử nghe chậm và đọc rõ hơn.'}`;
   }
 
   const pairKey = `${exp}|${act}`;
@@ -520,7 +608,9 @@ export function getPhonemeCoachingTip(expected, heard) {
   if (PHONEME_PAIR_TIPS[basePairKey]) {
     return PHONEME_PAIR_TIPS[basePairKey];
   }
-  return `Bạn đọc /${exp}/ hơi giống sang âm /${act}/. Hãy nghe lại video mẫu để chỉnh miệng cho đúng âm /${exp}/.`;
+
+  const actName = actGuide ? `${actGuide.label} ("${actGuide.sample}")` : `âm "${act}"`;
+  return `Bạn đọc ${expName} hơi giống sang ${actName}. ${expGuide ? `Hãy ${expGuide.hint}.` : 'Nghe chậm lại để chỉnh khẩu hình miệng nhé.'}`;
 }
 
 function summarizeSentencePhonemes(wordViews) {

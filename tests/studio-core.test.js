@@ -199,7 +199,10 @@ export async function runStudioCoreTests() {
     'buildSentencePronunciationView: aggregates mismatched phonemes with Vietnamese coaching tips'
   );
   assert(
-    getPhonemeCoachingTip('ʃ', 's').includes('/ʃ/') && getPhonemeCoachingTip('k', '').includes('/k/'),
+    getPhonemeCoachingTip('ʃ', 's').includes('she') &&
+      !getPhonemeCoachingTip('ʃ', 's').includes('/ʃ/') &&
+      getPhonemeCoachingTip('k', '').includes('"c/k"') &&
+      !getPhonemeCoachingTip('k', '').includes('/k/'),
     'getPhonemeCoachingTip: provides concrete guidance for substituted and omitted phonemes'
   );
 

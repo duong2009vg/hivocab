@@ -24,15 +24,16 @@ import {
   buildSentencePronunciationView,
   getPhonemeCoachingTip,
   getPhonemeSeverity,
+  getPlainPhonemeGuide,
 } from '../../utils/studioCore.js';
 import { playStudioTts } from '../../services/studioService.js';
 import DeepAiScoringProgress from './DeepAiScoringProgress.jsx';
 
 const WORD_INLINE_STYLE = {
-  good: 'text-[#26502D] font-bold hover:bg-[#EEF6EC]',
-  near: 'text-[#A16207] font-extrabold border-b-2 border-[#D9822B] hover:bg-[#FFF7E2]',
-  bad: 'text-[#C83E2B] font-extrabold line-through decoration-[#D95D39] decoration-[1.5px] border-b-2 border-[#D95D39] hover:bg-[#FDECE8]',
-  neutral: 'text-[#554D42] font-semibold hover:bg-[#F4EDE0]',
+  good: 'px-2.5 rounded-full bg-[#E8F8ED] text-[#15803D] border-[1.5px] border-[#22C55E] font-extrabold hover:bg-[#DCFCE7] shadow-[0_1px_0_rgba(34,197,94,0.22)]',
+  near: 'px-1.5 rounded-md text-[#A16207] font-extrabold border-b-2 border-[#D9822B] hover:bg-[#FFF7E2]',
+  bad: 'px-1.5 rounded-md text-[#C83E2B] font-extrabold line-through decoration-[#D95D39] decoration-[1.5px] border-b-2 border-[#D95D39] hover:bg-[#FDECE8]',
+  neutral: 'px-1.5 rounded-md text-[#554D42] font-semibold hover:bg-[#F4EDE0]',
 };
 
 const WORD_TONE = {
@@ -60,8 +61,8 @@ const WORD_TONE = {
 
 const SEGMENT_MARK = {
   good: '',
-  near: 'underline decoration-[#D9822B] decoration-2 underline-offset-[3px] text-[#A16207]',
-  bad: 'underline decoration-[#D95D39] decoration-2 underline-offset-[3px] text-[#C83E2B] font-black',
+  near: 'inline-block px-1 mx-0.5 rounded-lg bg-[#FFF5DC] border border-[#D9822B]/45 underline decoration-[#D9822B] decoration-2 underline-offset-[3px] text-[#A16207]',
+  bad: 'inline-block px-1 mx-0.5 rounded-lg bg-[#FDECE8] border border-[#D95D39]/50 underline decoration-[#D95D39] decoration-2 underline-offset-[3px] text-[#C83E2B] font-black',
   neutral: '',
 };
 
@@ -135,6 +136,7 @@ export function PronunciationResultCard({
   const [selectedWordIdx, setSelectedWordIdx] = useState(null);
   const [showAllDetails, setShowAllDetails] = useState(false);
   const [showAllWordPhones, setShowAllWordPhones] = useState(false);
+  const [showIpaDetails, setShowIpaDetails] = useState(false);
   const [playingUserClip, setPlayingUserClip] = useState(false);
   const userAudioRef = useRef(null);
 
@@ -150,6 +152,7 @@ export function PronunciationResultCard({
 
   useEffect(() => {
     setShowAllWordPhones(false);
+    setShowIpaDetails(false);
   }, [selectedWordIdx]);
 
   useEffect(() => {
@@ -201,13 +204,18 @@ export function PronunciationResultCard({
     ? view.score
     : Math.round(view.score * 10) / 10;
 
-  const scoreBadgeTone = !view.hasVoice
-    ? 'bg-[#EFEAE0] text-[#786F66] border-[#3D352E]'
+  const scoreNum = view.hasVoice ? Math.max(0, Math.min(100, Number(view.score) || 0)) : 0;
+  const gaugeColors = !view.hasVoice
+    ? { stroke: '#C4B9AA', text: '#786F66', glow: 'rgba(120,111,102,0.12)' }
     : view.score >= threshold
-    ? 'bg-[#E5F2E3] text-[#26502D] border-[#3D352E]'
+    ? { stroke: '#22C55E', text: '#16A34A', glow: 'rgba(34,197,94,0.38)' }
     : view.score >= 50
-    ? 'bg-[#FFF3D1] text-[#A16207] border-[#3D352E]'
-    : 'bg-[#FDECE8] text-[#C83E2B] border-[#3D352E]';
+    ? { stroke: '#F59E0B', text: '#B45309', glow: 'rgba(245,158,11,0.32)' }
+    : { stroke: '#DE5D53', text: '#C83E2B', glow: 'rgba(222,93,83,0.32)' };
+  const gaugeR = 30;
+  const gaugeCirc = 2 * Math.PI * gaugeR;
+  const gaugeArc = gaugeCirc * 0.75; // 270° open-bottom arc
+  const gaugeFill = gaugeArc * (scoreNum / 100);
 
   const issueWords = view.wordViews.filter((w) => w.wordLevel === 'bad' || w.wordLevel === 'near');
   const issueWordIndices = issueWords.map((w) => w.index);
@@ -233,7 +241,12 @@ export function PronunciationResultCard({
       onPlaySample();
       return;
     }
-    playStudioTts({ text: selectedWord.word, voice, speed: 0.9 });
+    playStudioTts({ text: selectedWord.word, voice, speed: 0.92 });
+  };
+
+  const handlePlaySlowWordInPopup = () => {
+    if (!selectedWord) return;
+    playStudioTts({ text: selectedWord.word, voice, speed: 0.72 });
   };
 
   const handleToggleUserRecording = () => {
@@ -389,72 +402,25 @@ export function PronunciationResultCard({
 
               {/* Body */}
               <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
-                <div className="bg-[#FAF5EB] border border-[#E8DEC8] rounded-2xl p-3.5 space-y-3">
+                {/* 1. Side-by-side Audio Comparison (Slow Standard vs User Voice) */}
+                <div className="bg-[#FAF5EB] border border-[#E8DEC8] rounded-2xl p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#786F66]">
-                      Chi tiết âm IPA
+                      Nghe & so sánh
                     </span>
                     <span className="text-[10.5px] font-bold text-[#8C8175]">
-                      Trên: Chuẩn · Dưới: Bạn đọc
+                      Chậm để nghe rõ từng âm
                     </span>
                   </div>
 
-                  {selectedRibbonPhones.length > 0 ? (
-                    <div className="flex flex-wrap items-stretch gap-1.5">
-                      {selectedRibbonPhones.map((item) => {
-                        const isBad = item.severity === 'bad';
-                        const isNear = item.severity === 'near';
-                        const isGood = item.severity === 'good';
-                        const tileCls = isGood
-                          ? 'bg-[#EEF6EC] border-[#4D6B53]/45 text-[#26502D]'
-                          : isNear
-                          ? 'bg-[#FFF5DC] border-[#D9822B] text-[#A16207]'
-                          : isBad
-                          ? 'bg-[#FDECE8] border-[#D95D39] text-[#C83E2B]'
-                          : 'bg-white border-[#D7CEC0] text-[#3D352E]';
-                        return (
-                          <div
-                            key={item.idx}
-                            className={`min-w-[44px] px-2 py-1.5 rounded-xl border text-center flex flex-col items-center justify-center gap-0.5 ${tileCls}`}
-                          >
-                            <span className="font-mono text-sm font-black leading-none">
-                              /{item.expected}/
-                            </span>
-                            {isGood ? (
-                              <span className="text-[10px] font-extrabold opacity-75 leading-none">
-                                ✓
-                              </span>
-                            ) : isNear || isBad ? (
-                              <span className="font-mono text-[10px] font-black leading-none">
-                                {item.heard ? `→ ${item.heard}` : 'thiếu'}
-                              </span>
-                            ) : (
-                              <span className="text-[10px] opacity-50 leading-none">·</span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="text-xs font-semibold text-[#786F66]">
-                      Chưa có dữ liệu phiên âm cho từ này.
-                    </p>
-                  )}
-
-                  <div className={`grid gap-2 pt-0.5 ${recordedUrl ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  <div className={`grid gap-2 ${recordedUrl ? 'grid-cols-2' : 'grid-cols-1'}`}>
                     <button
                       type="button"
-                      onClick={handlePlaySampleInPopup}
+                      onClick={handlePlaySlowWordInPopup}
                       className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#4D6B53] hover:bg-[#3e5843] text-white text-xs font-extrabold border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer"
                     >
-                      <Volume2 className={`w-3.5 h-3.5 ${samplePlaying ? 'animate-pulse' : ''}`} />
-                      <span>
-                        {typeof onPlaySample === 'function'
-                          ? samplePlaying
-                            ? 'Dừng mẫu video'
-                            : 'Nghe mẫu video'
-                          : 'Nghe chuẩn'}
-                      </span>
+                      <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>Nghe chậm (0.72x)</span>
                     </button>
 
                     {recordedUrl && (
@@ -472,30 +438,36 @@ export function PronunciationResultCard({
                       </button>
                     )}
                   </div>
+
+                  {typeof onPlaySample === 'function' && (
+                    <button
+                      type="button"
+                      onClick={handlePlaySampleInPopup}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[#F4EDE0] text-[#554D42] text-[11px] font-bold border border-[#D7CEC0] transition-colors cursor-pointer"
+                    >
+                      <Volume2 className={`w-3 h-3 ${samplePlaying ? 'animate-pulse text-[#4D6B53]' : ''}`} />
+                      <span>{samplePlaying ? 'Dừng cả câu mẫu video' : 'Nghe lại cả câu trong video'}</span>
+                    </button>
+                  )}
                 </div>
 
+                {/* 2. Plain-Language Pronunciation Guides (No IPA required) */}
                 {selectedIssuePhones.length > 0 ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <h4 className="text-xs font-extrabold uppercase tracking-wide text-[#554D42]">
-                        Điểm cần sửa ({selectedIssuePhones.length} âm)
+                        Cách sửa nhanh ({selectedIssuePhones.length} chỗ cần chỉnh)
                       </h4>
-                      {selectedGoodPhones.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setShowAllWordPhones((v) => !v)}
-                          className="text-[11px] font-bold text-[#786F66] hover:text-[#2E2823] underline underline-offset-2 cursor-pointer"
-                        >
-                          {showAllWordPhones
-                            ? 'Ẩn âm đã đúng'
-                            : `Xem ${selectedGoodPhones.length} âm đúng`}
-                        </button>
-                      )}
                     </div>
 
                     <div className="space-y-2">
                       {selectedIssuePhones.map((item) => {
                         const isBad = item.severity === 'bad';
+                        const guide = getPlainPhonemeGuide(item.expected, item.heard);
+                        const matchedLetters = selectedWord.segments
+                          .filter((s) => s.phone && s.phone === item.expected && (s.level === 'bad' || s.level === 'near'))
+                          .map((s) => s.text)
+                          .join('');
                         return (
                           <div
                             key={item.idx}
@@ -506,16 +478,17 @@ export function PronunciationResultCard({
                             }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 text-xs font-black">
+                              <div className="flex flex-wrap items-center gap-1.5 text-xs font-black">
                                 <span
                                   className={`px-2 py-0.5 rounded-full text-[10px] text-white ${
                                     isBad ? 'bg-[#D95D39]' : 'bg-[#D9822B]'
                                   }`}
                                 >
-                                  {item.heard ? 'Đọc nhầm' : 'Thiếu âm'}
+                                  {matchedLetters ? `Chữ "${matchedLetters}"` : item.heard ? 'Đọc chưa chuẩn' : 'Bị thiếu âm'}
                                 </span>
-                                <span className="font-mono text-sm">
-                                  /{item.expected}/ → {item.heard ? `/${item.heard}/` : '∅'}
+                                <span className="text-[12.5px]">
+                                  {guide.expectedBadge}
+                                  {item.heard ? ` → nghe như ${guide.heardLabel}` : ' → bị nuốt âm'}
                                 </span>
                               </div>
                               {isDeepAi && item.confPct !== null && (
@@ -525,30 +498,16 @@ export function PronunciationResultCard({
                               )}
                             </div>
 
-                            {item.tip && (
+                            {guide.tip && (
                               <p className="text-xs font-semibold leading-relaxed flex items-start gap-1.5">
                                 <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                                <span>{item.tip}</span>
+                                <span>{guide.tip}</span>
                               </p>
                             )}
                           </div>
                         );
                       })}
                     </div>
-
-                    {selectedGoodPhones.length > 0 && showAllWordPhones && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {selectedGoodPhones.map((item) => (
-                          <span
-                            key={item.idx}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#EEF6EC] border border-[#4D6B53]/40 text-[#26502D] font-mono text-xs font-bold"
-                          >
-                            <Check className="w-3 h-3" />
-                            <span>/{item.expected}/</span>
-                          </span>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 ) : (
                   <div className="rounded-2xl bg-[#EEF6EC] border border-[#4D6B53]/40 px-3.5 py-3 flex items-start gap-2.5 text-[#26502D]">
@@ -565,10 +524,99 @@ export function PronunciationResultCard({
                         {selectedWord.acceptedVariant
                           ? 'Cách phát âm biến thể này được hệ thống chấp nhận là đúng.'
                           : selectedWord.wordLevel === 'good'
-                          ? 'Các âm vị trong từ khớp tốt với mẫu chuẩn.'
-                          : 'Hãy nghe lại câu mẫu và đọc rõ hơn.'}
+                          ? 'Bạn phát âm rõ và khớp tốt với giọng mẫu.'
+                          : 'Hãy bấm "Nghe chậm" rồi đọc chậm lại từng phần nhé.'}
                       </p>
                     </div>
+                  </div>
+                )}
+
+                {/* 3. Optional Collapsed IPA Breakdown (hidden by default for beginners) */}
+                {selectedRibbonPhones.length > 0 && (
+                  <div className="border border-[#E8DEC8] rounded-2xl bg-[#FAF5EB]/70 overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setShowIpaDetails((v) => !v)}
+                      className="w-full px-3.5 py-2 flex items-center justify-between gap-2 text-[11px] font-extrabold text-[#6B6259] hover:text-[#2E2823] hover:bg-[#EFE7DA]/60 transition-colors cursor-pointer"
+                    >
+                      <span>Xem ký hiệu IPA nâng cao (nếu bạn đã học IPA)</span>
+                      {showIpaDetails ? (
+                        <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                    </button>
+
+                    {showIpaDetails && (
+                      <div className="px-3.5 pb-3 pt-1 space-y-2.5 border-t border-[#E8DEC8]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] font-bold text-[#8C8175]">
+                            Trên: Chuẩn IPA · Dưới: Bạn đọc
+                          </span>
+                          {selectedGoodPhones.length > 0 && selectedIssuePhones.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setShowAllWordPhones((v) => !v)}
+                              className="text-[10.5px] font-bold text-[#786F66] hover:text-[#2E2823] underline underline-offset-2 cursor-pointer"
+                            >
+                              {showAllWordPhones
+                                ? 'Ẩn danh sách đúng'
+                                : `${selectedGoodPhones.length} âm đúng`}
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-stretch gap-1.5">
+                          {selectedRibbonPhones.map((item) => {
+                            const isBad = item.severity === 'bad';
+                            const isNear = item.severity === 'near';
+                            const isGood = item.severity === 'good';
+                            const tileCls = isGood
+                              ? 'bg-[#EEF6EC] border-[#4D6B53]/45 text-[#26502D]'
+                              : isNear
+                              ? 'bg-[#FFF5DC] border-[#D9822B] text-[#A16207]'
+                              : isBad
+                              ? 'bg-[#FDECE8] border-[#D95D39] text-[#C83E2B]'
+                              : 'bg-white border-[#D7CEC0] text-[#3D352E]';
+                            return (
+                              <div
+                                key={item.idx}
+                                className={`min-w-[44px] px-2 py-1.5 rounded-xl border text-center flex flex-col items-center justify-center gap-0.5 ${tileCls}`}
+                              >
+                                <span className="font-mono text-sm font-black leading-none">
+                                  /{item.expected}/
+                                </span>
+                                {isGood ? (
+                                  <span className="text-[10px] font-extrabold opacity-75 leading-none">
+                                    ✓
+                                  </span>
+                                ) : isNear || isBad ? (
+                                  <span className="font-mono text-[10px] font-black leading-none">
+                                    {item.heard ? `→ ${item.heard}` : 'thiếu'}
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] opacity-50 leading-none">·</span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {selectedGoodPhones.length > 0 && showAllWordPhones && (
+                          <div className="flex flex-wrap gap-1.5 pt-0.5">
+                            {selectedGoodPhones.map((item) => (
+                              <span
+                                key={item.idx}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#EEF6EC] border border-[#4D6B53]/40 text-[#26502D] font-mono text-[11px] font-bold"
+                              >
+                                <Check className="w-3 h-3" />
+                                <span>/{item.expected}/</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -657,13 +705,47 @@ export function PronunciationResultCard({
         {/* 1. Compact Header (Score + Tool Criteria Summary) */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
+            {/* Open-bottom 270° glowing score ring gauge */}
             <div
-              className={`w-14 h-14 rounded-2xl border-2 flex flex-col items-center justify-center shadow-[2px_2px_0px_#3D352E] shrink-0 ${scoreBadgeTone}`}
+              className="relative w-[68px] h-[68px] flex items-center justify-center shrink-0 select-none"
+              aria-label={view.hasVoice ? `Điểm ${scoreRounded} trên 100` : 'Chưa chấm điểm'}
             >
-              <span className="text-xl font-black leading-none tabular-nums">
+              <svg viewBox="0 0 76 76" className="w-full h-full overflow-visible" aria-hidden="true">
+                <circle
+                  cx="38"
+                  cy="38"
+                  r={gaugeR}
+                  fill="none"
+                  stroke="#EAE0D0"
+                  strokeWidth="6.5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${gaugeArc} ${gaugeCirc}`}
+                  transform="rotate(135 38 38)"
+                />
+                {view.hasVoice && gaugeFill > 0 && (
+                  <circle
+                    cx="38"
+                    cy="38"
+                    r={gaugeR}
+                    fill="none"
+                    stroke={gaugeColors.stroke}
+                    strokeWidth="6.5"
+                    strokeLinecap="round"
+                    strokeDasharray={`${gaugeFill} ${gaugeCirc}`}
+                    transform="rotate(135 38 38)"
+                    style={{
+                      filter: `drop-shadow(0 0 6px ${gaugeColors.glow})`,
+                      transition: 'stroke-dasharray 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+                    }}
+                  />
+                )}
+              </svg>
+              <span
+                style={{ color: gaugeColors.text }}
+                className="relative z-10 text-[20px] font-black leading-none tabular-nums mt-0.5"
+              >
                 {view.hasVoice ? scoreRounded : '—'}
               </span>
-              <span className="text-[10px] font-bold opacity-75">/ 100</span>
             </div>
 
             <div className="min-w-0 space-y-1">
@@ -782,7 +864,7 @@ export function PronunciationResultCard({
             </span>
             <div className="flex items-center gap-3 text-[10.5px] font-bold text-[#6E6259]">
               <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[#26502D]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
                 <span>Đúng ({view.goodCount})</span>
               </span>
               <span className="inline-flex items-center gap-1">
@@ -796,7 +878,7 @@ export function PronunciationResultCard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1.5 leading-relaxed">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 leading-relaxed">
             {view.wordViews.map((wv) => {
               const isSelected = selectedWordIdx === wv.index;
               const level = wv.wordLevel || 'neutral';
@@ -807,8 +889,8 @@ export function PronunciationResultCard({
                   key={`${wv.word}-${wv.index}`}
                   type="button"
                   onClick={() => setSelectedWordIdx(wv.index)}
-                  className={`inline-block px-1 py-0.5 rounded-md text-base sm:text-[17px] transition-colors cursor-pointer ${inlineCls} ${
-                    isSelected ? 'ring-2 ring-[#3D352E] bg-[#FAF5EB]' : ''
+                  className={`inline-block py-0.5 text-base sm:text-[17px] transition-colors cursor-pointer ${inlineCls} ${
+                    isSelected ? 'ring-2 ring-[#3D352E]' : ''
                   }`}
                   title="Ấn vào từ để xem chi tiết phát âm"
                 >
@@ -844,6 +926,7 @@ export function PronunciationResultCard({
                   {(showAllDetails ? topPhonemeIssues : previewIssues).map((issue, idx) => {
                     const isBad = issue.severity === 'bad';
                     const targetIdx = view.wordViews.findIndex((w) => w.word === issue.words[0]);
+                    const issueGuide = getPlainPhonemeGuide(issue.expected, issue.heard);
                     return (
                       <div
                         key={idx}
@@ -851,15 +934,15 @@ export function PronunciationResultCard({
                       >
                         <div className="flex items-start gap-2 min-w-0">
                           <span
-                            className={`font-mono font-black text-[11px] px-2 py-0.5 rounded-lg border shrink-0 mt-0.5 ${
+                            className={`font-extrabold text-[11px] px-2 py-0.5 rounded-lg border shrink-0 mt-0.5 ${
                               isBad
                                 ? 'bg-[#FDECE8] text-[#C83E2B] border-[#D95D39]/50'
                                 : 'bg-[#FFF5DC] text-[#A16207] border-[#D9822B]/50'
                             }`}
                           >
                             {issue.heard
-                              ? `/${issue.expected}/ → /${issue.heard}/`
-                              : `Thiếu /${issue.expected}/`}
+                              ? issueGuide.expectedBadge
+                              : `Thiếu ${issueGuide.expectedBadge}`}
                           </span>
                           <p className="text-[11.5px] font-semibold text-[#4A423A] leading-snug">
                             {issue.tip}
@@ -917,7 +1000,7 @@ export function PronunciationResultCard({
                     {isDeepAi && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                         <div className="bg-white border border-[#E8DEC8] rounded-xl px-3 py-2">
-                          <div className="text-[10.5px] font-bold text-[#786F66]">Độ chuẩn âm vị (IPA)</div>
+                          <div className="text-[10.5px] font-bold text-[#786F66]">Độ chuẩn từng âm</div>
                           <div className="text-sm font-black text-[#2E2823] tabular-nums">
                             {view.phonemeScore !== null ? `${view.phonemeScore}%` : '—'}
                           </div>
