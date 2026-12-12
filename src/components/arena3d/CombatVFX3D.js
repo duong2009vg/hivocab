@@ -7,6 +7,7 @@
 // - Procedural soft-painted Sakura Petals, Ice Crystals, Flame Wisps, Starburst Flares, Ground Dust & Cracks
 import * as THREE from 'three';
 import { createToonMaterial, disposeObject3D } from './toonMaterials.js';
+import { createSignatureUltis3D } from './SignatureUltis3D.js';
 import {
   createCrossedBeamGeo,
   createEnergyRibbonMaterial,
@@ -1122,286 +1123,31 @@ export function createCombatVFX3D(scene) {
     });
   }
 
-  // ── Half-Screen Mega Ulti Engine (4 signature archetypes covering all 16 fighters) ──
-  // Uses oversized shared geometries (2-5 draw calls) + adaptive particle budget for locked 60fps on mobile.
-  function spawnMegaUlti({ attackerX, defenderX, facing, color, kind = 'crescent_slash' }) {
-    const mainColor = color || '#F97316';
-    const spanCenterX = (attackerX + defenderX) * 0.5 + facing * 1.1;
+  // ── 16 Character-Specific 3D Signature Ultimates (matching each fighter's 2D BVN Ulti) ──
+  const signatureUltis = createSignatureUltis3D({
+    root,
+    items,
+    isCompactGpu,
+    vfxScaleCount,
+    glowTex,
+    starburstTex,
+    vortexTex,
+    flameTex,
+    sakuraTex,
+    iceTex,
+    unitPlaneGeo,
+    beamGeo,
+    beamCoreGeo,
+    slashBladeGeo,
+    slashOuterGeo,
+    createEnergyRibbonMaterial,
+    spawnEnergyMote,
+    spawnLightningBolt,
+    spawnGroundCrack,
+  });
 
-    // 1. MEGA BEAM (Cero / Rasengan / Amaterasu Fire — spans half the arena horizontally!)
-    if (kind === 'cero_orb' || kind === 'rasengan_orb' || kind === 'fireball_orb') {
-      const g = new THREE.Group();
-      const startX = attackerX + facing * 0.55;
-      const beamLen = Math.max(6.8, Math.abs(defenderX - startX) + 3.6);
-      g.position.set(startX + (facing * beamLen) * 0.5, 1.35, 0.22);
-
-      const outerMat = createEnergyRibbonMaterial(mainColor, {
-        coreColor: '#FFFBEB',
-        opacity: 0.98,
-        speed: 18.0,
-        noiseScale: 3.4,
-      });
-      const outerBeam = new THREE.Mesh(beamGeo, outerMat);
-      outerBeam.scale.set(beamLen, 2.75, 2.75);
-      g.add(outerBeam);
-
-      const coreMat = new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.96,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const coreBeam = new THREE.Mesh(beamCoreGeo, coreMat);
-      coreBeam.scale.set(beamLen * 1.02, 1.65, 1.65);
-      g.add(coreBeam);
-
-      const muzzleMat = new THREE.MeshBasicMaterial({
-        map: starburstTex,
-        color: new THREE.Color(mainColor),
-        transparent: true,
-        opacity: 1,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const muzzle = new THREE.Mesh(unitPlaneGeo, muzzleMat);
-      muzzle.position.set(-facing * beamLen * 0.48, 0, 0.15);
-      muzzle.scale.setScalar(3.4);
-      g.add(muzzle);
-
-      const impactNova = new THREE.Mesh(unitPlaneGeo, muzzleMat.clone());
-      impactNova.position.set(facing * (Math.abs(defenderX - startX) - beamLen * 0.5), 0, 0.18);
-      impactNova.scale.setScalar(4.2);
-      g.add(impactNova);
-
-      root.add(g);
-      items.push({
-        mesh: g,
-        age: 0,
-        maxAge: 0.72,
-        update(dt, p) {
-          outerMat.uniforms.uTime.value += dt;
-          const swell = p < 0.16 ? 0.35 + (p / 0.16) * 0.85 : p < 0.72 ? 1.15 + Math.sin(p * 42) * 0.08 : Math.max(0.05, 1.15 * (1 - (p - 0.72) / 0.28));
-          outerBeam.scale.set(beamLen, 2.75 * swell, 2.75 * swell);
-          coreBeam.scale.set(beamLen * 1.02, 1.65 * swell, 1.65 * swell);
-          const alpha = p > 0.68 ? Math.max(0, 1 - (p - 0.68) / 0.32) : 1;
-          outerMat.uniforms.uOpacity.value = alpha * 0.98;
-          coreMat.opacity = alpha * 0.96;
-          muzzleMat.opacity = alpha;
-          impactNova.material.opacity = alpha;
-          muzzle.rotation.z += dt * 7;
-          impactNova.rotation.z -= dt * 9;
-          impactNova.scale.setScalar(3.6 + p * 2.4);
-        },
-      });
-
-      const motes = vfxScaleCount(16);
-      for (let i = 0; i < motes; i += 1) {
-        const mx = startX + facing * (Math.random() * beamLen * 0.85);
-        spawnEnergyMote(mx, 0.5 + Math.random() * 2.1, 0.2, kind === 'fireball_orb' ? '#F97316' : mainColor, {
-          vx: facing * (5.5 + Math.random() * 5),
-          vy: (Math.random() - 0.5) * 3.4,
-          size: 0.34 + Math.random() * 0.32,
-          stretch: 2.8,
-          maxAge: 0.48,
-          tex: kind === 'fireball_orb' ? flameTex : glowTex,
-        });
-      }
-      spawnGroundCrack(defenderX, 0, mainColor, true);
-      return;
-    }
-
-    // 2. SKY-TO-GROUND LIGHTNING BARRAGE (Chidori / Kirin / Raikiri — 5 giant bolts across enemy half)
-    if (kind === 'chidori_bolt') {
-      const boltCount = vfxScaleCount(6);
-      for (let i = 0; i < boltCount; i += 1) {
-        const spread = (i - (boltCount - 1) / 2) * 1.05;
-        const start = new THREE.Vector3(defenderX - facing * 1.4 + spread * 0.6, 6.2 + (i % 2) * 0.7, 0.15);
-        const end = new THREE.Vector3(defenderX + spread, 0.05, 0.15);
-        spawnLightningBolt(start, end, i % 2 === 0 ? mainColor : '#E0F2FE', {
-          halfWidth: i === Math.floor(boltCount / 2) ? 0.28 : 0.17,
-          maxAge: 0.56,
-          segments: 8,
-          jitter: 0.58,
-          fork: !isCompactGpu,
-        });
-      }
-      // Giant vertical impact shockwave flare on enemy half
-      const g = new THREE.Group();
-      g.position.set(defenderX, 1.5, 0.24);
-      const flareMat = new THREE.MeshBasicMaterial({
-        map: starburstTex,
-        color: new THREE.Color(mainColor),
-        transparent: true,
-        opacity: 1,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const flare = new THREE.Mesh(unitPlaneGeo, flareMat);
-      flare.scale.set(5.4, 4.6, 1);
-      g.add(flare);
-      root.add(g);
-      items.push({
-        mesh: g,
-        age: 0,
-        maxAge: 0.55,
-        update(dt, p) {
-          flare.rotation.z += dt * 4.5;
-          flare.scale.set(5.4 * (0.85 + p * 0.55), 4.6 * (0.85 + p * 0.45), 1);
-          flareMat.opacity = Math.max(0, 1 - p * p);
-        },
-      });
-      spawnGroundCrack(defenderX, 0, mainColor, true);
-      spawnGroundCrack(defenderX + facing * 1.2, 0, '#E0F2FE', false);
-      return;
-    }
-
-    // 3. HALF-SCREEN ELEMENTAL DOMAIN STORM (Senbonzakura Sakura / Ice Vortex / Sand Tsunami)
-    if (kind === 'sakura_storm' || kind === 'ice_shard' || kind === 'sand_wave') {
-      const stormTex = kind === 'sakura_storm' ? sakuraTex : kind === 'ice_shard' ? iceTex : flameTex;
-      const g = new THREE.Group();
-      g.position.set(defenderX, 1.75, 0.15);
-
-      const vortexMat = new THREE.MeshBasicMaterial({
-        map: vortexTex,
-        color: new THREE.Color(mainColor),
-        transparent: true,
-        opacity: 0.92,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const vortex = new THREE.Mesh(unitPlaneGeo, vortexMat);
-      vortex.scale.set(6.2, 4.8, 1);
-      g.add(vortex);
-
-      const pillarMat = createEnergyRibbonMaterial(mainColor, {
-        coreColor: '#FFFFFF',
-        opacity: 0.85,
-        speed: 11,
-        noiseScale: 4.5,
-      });
-      const pillar = new THREE.Mesh(beamGeo, pillarMat);
-      pillar.rotation.z = Math.PI / 2;
-      pillar.scale.set(5.6, 2.4, 2.4);
-      g.add(pillar);
-
-      root.add(g);
-      items.push({
-        mesh: g,
-        age: 0,
-        maxAge: 0.85,
-        update(dt, p) {
-          pillarMat.uniforms.uTime.value += dt;
-          vortex.rotation.z += dt * 6.5 * facing;
-          const sScale = p < 0.2 ? 0.4 + (p / 0.2) * 0.8 : 1.2 + p * 0.25;
-          vortex.scale.set(6.2 * sScale, 4.8 * sScale, 1);
-          const alpha = p > 0.65 ? Math.max(0, 1 - (p - 0.65) / 0.35) : 0.92;
-          vortexMat.opacity = alpha;
-          pillarMat.uniforms.uOpacity.value = alpha * 0.85;
-        },
-      });
-
-      const swirlCount = vfxScaleCount(32);
-      for (let i = 0; i < swirlCount; i += 1) {
-        const px = spanCenterX + (Math.random() - 0.35) * 4.8;
-        const py = 0.25 + Math.random() * 3.4;
-        spawnEnergyMote(px, py, (Math.random() - 0.5) * 0.8, kind === 'sakura_storm' ? '#FBCFE8' : mainColor, {
-          vx: facing * (3.2 + Math.random() * 4.5),
-          vy: 1.0 + Math.random() * 2.8,
-          size: kind === 'sakura_storm' ? 0.36 + Math.random() * 0.22 : 0.42 + Math.random() * 0.28,
-          stretch: kind === 'ice_shard' ? 1.8 : 1.05,
-          maxAge: 0.65 + Math.random() * 0.25,
-          tex: stormTex,
-        });
-      }
-      spawnGroundCrack(defenderX, 0, mainColor, true);
-      return;
-    }
-
-    // 4. HALF-SCREEN MEGA GETSUGA SLASH WAVE (Ichigo / Bankai / Kenpachi — giant crescent sweeping across half screen!)
-    const g = new THREE.Group();
-    const startX = attackerX + facing * 0.3;
-    const travelDist = Math.max(5.6, Math.abs(defenderX - startX) + 3.0);
-    g.position.set(startX, 1.55, 0.2);
-
-    const bladeMat = createEnergyRibbonMaterial(mainColor, {
-      coreColor: '#FFFFFF',
-      opacity: 1,
-      speed: 16.0,
-      noiseScale: 3.6,
-    });
-    const outerBlade = new THREE.Mesh(slashOuterGeo, bladeMat);
-    outerBlade.scale.set(facing * 3.35, 3.85, 1);
-    g.add(outerBlade);
-
-    const innerMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.92,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const innerBlade = new THREE.Mesh(slashBladeGeo, innerMat);
-    innerBlade.scale.set(facing * 2.85, 3.25, 1);
-    innerBlade.position.z = 0.06;
-    g.add(innerBlade);
-
-    const haloMat = new THREE.MeshBasicMaterial({
-      map: glowTex,
-      color: new THREE.Color(mainColor),
-      transparent: true,
-      opacity: 0.85,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const halo = new THREE.Mesh(unitPlaneGeo, haloMat);
-    halo.scale.set(4.2, 5.0, 1);
-    halo.position.z = -0.05;
-    g.add(halo);
-
-    root.add(g);
-    items.push({
-      mesh: g,
-      age: 0,
-      maxAge: 0.62,
-      update(dt, p) {
-        bladeMat.uniforms.uTime.value += dt;
-        const ease = 1 - Math.pow(1 - p, 2.2);
-        g.position.x = startX + facing * travelDist * ease;
-        const scaleGrow = 0.85 + p * 0.45;
-        outerBlade.scale.set(facing * 3.35 * scaleGrow, 3.85 * scaleGrow, 1);
-        innerBlade.scale.set(facing * 2.85 * scaleGrow, 3.25 * scaleGrow, 1);
-        const alpha = p > 0.6 ? Math.max(0, 1 - (p - 0.6) / 0.4) : 1;
-        bladeMat.uniforms.uOpacity.value = alpha;
-        innerMat.opacity = alpha * 0.92;
-        haloMat.opacity = alpha * 0.8;
-      },
-    });
-
-    const motes = vfxScaleCount(18);
-    for (let i = 0; i < motes; i += 1) {
-      spawnEnergyMote(
-        startX + facing * (Math.random() * travelDist * 0.8),
-        0.35 + Math.random() * 2.9,
-        0.18,
-        i % 3 === 0 ? '#FDE047' : mainColor,
-        {
-          vx: facing * (4.5 + Math.random() * 5.2),
-          vy: (Math.random() - 0.4) * 3.0,
-          size: 0.3 + Math.random() * 0.28,
-          stretch: 2.6,
-          maxAge: 0.45,
-        }
-      );
-    }
-    spawnGroundCrack(defenderX - facing * 0.8, 0, mainColor, false);
-    spawnGroundCrack(defenderX + facing * 0.4, 0, mainColor, true);
+  function spawnMegaUlti(params) {
+    signatureUltis.spawnSignatureUlti(params);
   }
 
   function update(dt) {
@@ -1502,6 +1248,7 @@ export function createCombatVFX3D(scene) {
 
   function dispose() {
     clear();
+    signatureUltis.dispose();
     scene.remove(root);
     unitPlaneGeo.dispose();
     smokeGeo.dispose();

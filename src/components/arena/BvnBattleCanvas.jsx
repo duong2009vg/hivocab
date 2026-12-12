@@ -407,16 +407,19 @@ export default function BvnBattleCanvas({
             {
               at: 0.25,
               fn: () => {
-                // Half-screen Mega Ulti wave/beam sweeping across the enemy half of the 2D arena
+                // Half-screen character-specific signature Ulti on 2D Canvas
                 s.megaEffects.push({
                   kind: 'mega_ulti',
+                  fighterId: attackerMeta?.id || 'ichigo',
                   x: attacker.x + attacker.facing * 24,
+                  targetX: defender.x,
                   y: groundY - 88,
+                  groundY,
                   facing: attacker.facing,
                   length: Math.max(WORLD_W * 0.54, Math.abs(defender.x - attacker.x) + 180),
                   color: accent,
                   age: 0,
-                  maxAge: 0.68,
+                  maxAge: 0.78,
                 });
                 applyDefenderImpact(defender, attacker.facing, accent, { isSuper: true, knock: 28, withSmoke: true });
               },
@@ -1118,30 +1121,175 @@ export default function BvnBattleCanvas({
           continue;
         }
 
-        // Half-screen sweeping energy beam + crescent shock arcs
-        ctx.scale(fx.facing, 1);
-        const swell = p < 0.18 ? 0.35 + (p / 0.18) * 0.8 : 1.05 + Math.sin(p * 34) * 0.08;
-        const beamH = 112 * swell;
-        const beamLen = fx.length * Math.min(1, p * 4.2 + 0.35);
+        // Character-specific 2D Signature Ulti visuals covering all 16 fighters
+        const fid = fx.fighterId || 'ichigo';
+        const tx = (fx.targetX ?? fx.x + fx.facing * 240) - fx.x;
+        const gy = (fx.groundY ?? fx.y + 88) - fx.y;
 
-        ctx.globalAlpha = alpha * 0.42;
-        ctx.fillStyle = fx.color;
-        ctx.fillRect(0, -beamH * 0.72, beamLen, beamH * 1.44);
+        if (fid === 'madara') {
+          // Falling Flaming Meteor + Fire Shockwave Dome
+          const fall = Math.min(1, p / 0.45);
+          const mx = tx - fx.facing * 180 * (1 - fall * fall);
+          const my = -240 * (1 - fall * fall);
+          ctx.globalAlpha = alpha * 0.92;
+          ctx.fillStyle = '#451A03';
+          ctx.strokeStyle = '#F97316';
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.arc(mx, my, 86, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (p > 0.42) {
+            const ep = (p - 0.42) / 0.58;
+            ctx.globalAlpha = alpha * 0.62;
+            ctx.fillStyle = '#EA580C';
+            ctx.beginPath();
+            ctx.arc(tx, gy - 20, 70 + ep * 180, Math.PI, 0);
+            ctx.fill();
+          }
+        } else if (fid === 'itachi') {
+          // Giant Blood Moon + Swooping Black Crows
+          ctx.globalAlpha = alpha * 0.85;
+          ctx.fillStyle = '#DC2626';
+          ctx.beginPath();
+          ctx.arc(tx - fx.facing * 40, -110, 96, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#09090B';
+          ctx.strokeStyle = '#EF4444';
+          ctx.lineWidth = 2;
+          for (let c = 0; c < 10; c += 1) {
+            const cx = fx.facing * (p * fx.length * 1.15 - c * 42);
+            const cy = -90 + (c % 5) * 42 + Math.sin(p * 16 + c) * 18;
+            ctx.beginPath();
+            ctx.moveTo(cx - 18, cy - 8);
+            ctx.quadraticCurveTo(cx, cy + 6, cx + 18, cy - 8);
+            ctx.lineTo(cx, cy + 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else if (fid === 'aizen') {
+          // Hadō #90 Black Coffin + Piercing Violet Spears
+          const drop = Math.min(1, p / 0.25);
+          const cy = -180 * (1 - drop);
+          ctx.globalAlpha = alpha * 0.92;
+          ctx.fillStyle = '#090512';
+          ctx.strokeStyle = '#A855F7';
+          ctx.lineWidth = 5;
+          ctx.fillRect(tx - 64, cy - 110, 128, 195);
+          ctx.strokeRect(tx - 64, cy - 110, 128, 195);
+          if (p > 0.26) {
+            ctx.strokeStyle = '#E9D5FF';
+            ctx.lineWidth = 4;
+            for (let sIdx = 0; sIdx < 6; sIdx += 1) {
+              const ang = (sIdx / 6) * Math.PI * 2;
+              ctx.beginPath();
+              ctx.moveTo(tx + Math.cos(ang) * 155, cy - 12 + Math.sin(ang) * 125);
+              ctx.lineTo(tx + Math.cos(ang) * 28, cy - 12 + Math.sin(ang) * 24);
+              ctx.stroke();
+            }
+          }
+        } else if (fid === 'rukia' || fid === 'byakuya' || fid === 'gaara' || fid === 'toushirou') {
+          // Towering Elemental Pillar / Sand Pyramid / Ice Dragon Surge
+          ctx.globalAlpha = alpha * 0.72;
+          ctx.fillStyle = fx.color;
+          if (fid === 'gaara') {
+            ctx.beginPath();
+            ctx.moveTo(tx, gy - 210);
+            ctx.lineTo(tx - 120, gy);
+            ctx.lineTo(tx + 120, gy);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#FEF3C7';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+          } else {
+            const w = fid === 'byakuya' ? 170 : 128;
+            ctx.fillRect(tx - w / 2, gy - 320, w, 320);
+            ctx.globalAlpha = alpha * 0.9;
+            ctx.fillStyle = '#FFFDF7';
+            ctx.fillRect(tx - w * 0.2, gy - 320, w * 0.4, 320);
+          }
+        } else if (fid === 'sasuke' || fid === 'kakashi') {
+          // Kirin Sky Lightning Pillar / Kamui Dimensional Vortex
+          if (fid === 'kakashi') {
+            ctx.translate(tx, -12);
+            ctx.rotate(-p * 10 * fx.facing);
+            for (let r = 0; r < 4; r += 1) {
+              ctx.strokeStyle = r % 2 === 0 ? '#0EA5E9' : '#EF4444';
+              ctx.lineWidth = 6;
+              ctx.globalAlpha = alpha * 0.9;
+              ctx.beginPath();
+              ctx.arc(0, 0, (24 + r * 26) * (1 - p * 0.3), 0, Math.PI * 1.65);
+              ctx.stroke();
+            }
+            ctx.fillStyle = '#050508';
+            ctx.beginPath();
+            ctx.arc(0, 0, 26, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.globalAlpha = alpha * 0.95;
+            for (let b = -1; b <= 1; b += 1) {
+              ctx.strokeStyle = b === 0 ? '#FFFFFF' : '#60A5FA';
+              ctx.lineWidth = b === 0 ? 14 : 7;
+              ctx.beginPath();
+              ctx.moveTo(tx + b * 55, gy - 340);
+              ctx.lineTo(tx + b * 40 + 22, gy - 210);
+              ctx.lineTo(tx + b * 30 - 20, gy - 105);
+              ctx.lineTo(tx + b * 45, gy);
+              ctx.stroke();
+            }
+          }
+        } else if (fid === 'naruto' || fid === 'naruto_hermit') {
+          // Giant Swirling Odama Rasengan / 4-Blade Rasenshuriken Wind Dome
+          const fly = Math.min(1, p * 2.1);
+          const rx = tx * fly;
+          const radius = fid === 'naruto_hermit' && p > 0.45 ? 64 + (p - 0.45) * 210 : 54 + p * 46;
+          ctx.translate(rx, -10);
+          ctx.rotate(p * 18 * fx.facing);
+          ctx.globalAlpha = alpha * 0.82;
+          ctx.fillStyle = '#38BDF8';
+          ctx.beginPath();
+          ctx.arc(0, 0, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+          if (fid === 'naruto_hermit') {
+            ctx.fillStyle = '#E0F2FE';
+            for (let blade = 0; blade < 4; blade += 1) {
+              ctx.rotate(Math.PI / 2);
+              ctx.beginPath();
+              ctx.ellipse(radius * 0.85, 0, radius * 0.65, radius * 0.22, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else {
+          // Half-screen Mega Beam / Getsuga / Black-Core Cero / Susanoo Arrow + Black Flames
+          ctx.scale(fx.facing, 1);
+          const swell = p < 0.18 ? 0.35 + (p / 0.18) * 0.8 : 1.05 + Math.sin(p * 34) * 0.08;
+          const beamH = 112 * swell;
+          const beamLen = fx.length * Math.min(1, p * 4.2 + 0.35);
 
-        ctx.globalAlpha = alpha * 0.88;
-        ctx.fillStyle = fx.color;
-        ctx.fillRect(0, -beamH * 0.42, beamLen, beamH * 0.84);
+          ctx.globalAlpha = alpha * 0.45;
+          ctx.fillStyle = fx.color;
+          ctx.fillRect(0, -beamH * 0.72, beamLen, beamH * 1.44);
 
-        ctx.globalAlpha = alpha * 0.96;
-        ctx.fillStyle = '#FFFDF7';
-        ctx.fillRect(0, -beamH * 0.2, beamLen, beamH * 0.4);
+          ctx.globalAlpha = alpha * 0.9;
+          ctx.fillStyle = fx.color;
+          ctx.fillRect(0, -beamH * 0.42, beamLen, beamH * 0.84);
 
-        // Sweeping crescent energy crest at beam tip
-        ctx.strokeStyle = '#FFFDF7';
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.arc(beamLen * 0.78, 0, beamH * 0.82, -1.15, 1.15);
-        ctx.stroke();
+          ctx.globalAlpha = alpha * 0.96;
+          ctx.fillStyle = fid === 'ulquiorra' || fid === 'ichigo_bankai' ? '#09090B' : '#FFFDF7';
+          ctx.fillRect(0, -beamH * 0.22, beamLen, beamH * 0.44);
+
+          ctx.strokeStyle = fid === 'ichigo_bankai' ? '#EF4444' : '#FFFDF7';
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.arc(beamLen * 0.78, 0, beamH * 0.82, -1.15, 1.15);
+          ctx.stroke();
+        }
         ctx.restore();
       }
 

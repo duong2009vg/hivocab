@@ -128,11 +128,11 @@ export default function BattleArena3DCanvas({
   stateRef.current.p2Meta = getCharacterById(p2Id);
   stateRef.current.stageMeta = getStageById(stageId);
 
-  const triggerDramaticSpeedlines = (accent = '#ECA43B', durationMs = 620) => {
+  const triggerDramaticSpeedlines = (accent = '#ECA43B', durationMs = 620, { isUlti = false } = {}) => {
     const s = stateRef.current;
     if (s.reduceFlash) return;
     if (s.dramaticTimer) clearTimeout(s.dramaticTimer);
-    setDramaticState({ id: Date.now(), accent });
+    setDramaticState({ id: Date.now(), accent, isUlti });
     s.dramaticTimer = setTimeout(() => {
       setDramaticState(null);
       s.dramaticTimer = null;
@@ -303,36 +303,53 @@ export default function BattleArena3DCanvas({
     attacker.currentStep = null;
 
     if (mode === 'ultimate') {
-      attacker.auraTimer = 1.45;
-      showCutInBanner(attackerMeta, 820);
-      triggerDramaticSpeedlines(accent, 880);
+      const fighterId = attackerMeta?.id || attacker.id || 'ichigo';
+      attacker.auraTimer = 1.75;
+      showCutInBanner(attackerMeta, 680);
+      triggerDramaticSpeedlines(accent, 1180, { isUlti: true });
       s.vfx?.spawnGroundDust(attacker.x, 0, attacker.facing, 6);
-      s.camPosTarget.set(defender.restX * 0.18, 2.25, 8.2);
-      s.camLookTarget.set(defender.restX * 0.32, 1.15, 0);
-      s.camRollTarget = attacker.facing * 0.045;
+      // Opening Cut-In dolly-in + subtle Dutch angle on caster
+      s.camPosTarget.set(attacker.x * 0.35, 2.1, 7.8);
+      s.camLookTarget.set(attacker.x * 0.25, 1.2, 0);
+      s.camRollTarget = attacker.facing * 0.055;
 
-      const isRangedMega =
-        projKind === 'cero_orb' ||
-        projKind === 'rasengan_orb' ||
-        projKind === 'fireball_orb' ||
-        projKind === 'chidori_bolt' ||
-        projKind === 'sakura_storm' ||
-        projKind === 'ice_shard' ||
-        projKind === 'sand_wave';
-      const launchX = isRangedMega ? midX : meleeX;
+      const isMeleeUlti =
+        fighterId === 'ichigo_bankai' ||
+        fighterId === 'kenpachi' ||
+        fighterId === 'naruto' ||
+        fighterId === 'kakashi';
+      const launchX = isMeleeUlti ? meleeX : midX;
 
       attacker.queue.push(
-        { type: 'move', clip: 'dash', targetX: launchX, speed: 15.0, ghosts: true },
+        // 0.36s Dramatic Cut-In windup charge before unleashing the signature 3D Ulti
+        {
+          type: 'anim',
+          clip: 'skill',
+          duration: 0.36,
+          impacts: [
+            {
+              at: 0.85,
+              fn: () => {
+                // Widen frame to showcase full half-screen signature 3D Ulti
+                s.camPosTarget.set(defender.restX * 0.16, 2.3, 8.5);
+                s.camLookTarget.set(defender.restX * 0.28, 1.2, 0);
+                s.camRollTarget = attacker.facing * 0.035;
+              },
+            },
+          ],
+        },
+        { type: 'move', clip: 'dash', targetX: launchX, speed: 16.0, ghosts: true },
         {
           type: 'anim',
           clip: 'super',
-          duration: 0.82,
+          duration: 0.86,
           impacts: [
             {
-              at: 0.24,
+              at: 0.2,
               fn: () => {
-                // Unleash half-screen signature Mega Ulti across the enemy half of the stage!
+                // Unleash character-specific signature 3D Ulti!
                 s.vfx?.spawnMegaUlti({
+                  fighterId,
                   attackerX: attacker.x,
                   defenderX: defender.x,
                   facing: attacker.facing,
@@ -375,7 +392,7 @@ export default function BattleArena3DCanvas({
             },
           ],
         },
-        { type: 'move', clip: 'dash', targetX: attacker.restX, speed: 12.0, ghosts: true, resetCam: true }
+        { type: 'move', clip: 'dash', targetX: attacker.restX, speed: 12.5, ghosts: true, resetCam: true }
       );
       return;
     }
@@ -1088,8 +1105,9 @@ export default function BattleArena3DCanvas({
           key={dramaticState.id}
           className="absolute inset-0 pointer-events-none z-15 overflow-hidden"
           style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(11,14,20,0.08) 32%, rgba(11,14,20,0.48) 100%)',
+            background: dramaticState.isUlti
+              ? 'radial-gradient(ellipse at center, rgba(6,8,14,0.28) 22%, rgba(6,8,14,0.74) 100%)'
+              : 'radial-gradient(ellipse at center, rgba(11,14,20,0.08) 32%, rgba(11,14,20,0.48) 100%)',
           }}
         >
           <svg
@@ -1129,11 +1147,15 @@ export default function BattleArena3DCanvas({
       {cutInState && !reduceFlash && (
         <div
           key={cutInState.id}
-          className="absolute inset-x-0 top-[18%] sm:top-[20%] z-30 pointer-events-none overflow-hidden"
+          className="absolute inset-x-0 top-[15%] sm:top-[17%] z-30 pointer-events-none overflow-hidden"
         >
           <div
-            className="bvn-cutin-slide relative flex items-center justify-center gap-3 sm:gap-5 px-4 sm:px-8 py-2 sm:py-2.5 bg-[#0B0E14]/90 border-y-[3px] shadow-[0_0_28px_rgba(0,0,0,0.85)]"
-            style={{ borderColor: cutInState.accent }}
+            className="bvn-cutin-slide relative flex items-center justify-center gap-3 sm:gap-5 px-5 sm:px-9 py-2.5 sm:py-3.5 bg-[#080B12]/92 border-y-[3px] shadow-[0_0_32px_rgba(0,0,0,0.92)]"
+            style={{
+              borderColor: cutInState.accent,
+              clipPath: 'polygon(0 12%, 100% 0, 100% 88%, 0 100%)',
+              backgroundImage: `linear-gradient(105deg, rgba(8,11,18,0.95) 0%, ${cutInState.accent}30 48%, rgba(8,11,18,0.95) 100%)`,
+            }}
           >
             {cutInState.faceUrl && (
               <img
