@@ -271,39 +271,21 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
         ref={cardRef}
         className="w-full max-w-4xl max-h-[calc(100dvh-10rem)] sm:max-h-[calc(100dvh-9.5rem)] overflow-y-auto bg-white border-2 border-[#3D352E] rounded-3xl shadow-[0_4px_0px_#3D352E] px-4 sm:px-9 py-4 sm:py-6 flex flex-col items-center relative transition-colors"
       >
-        {/* Top Mascot Guidance & Report Header */}
-        <div className="w-full flex items-center justify-between gap-2 pb-2.5 mb-3.5 sm:mb-4 border-b-2 border-[#EFE8DC]">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-400/50 text-blue-700 text-xs font-bold min-w-0">
-            <span className="w-4 h-4 rounded-full overflow-hidden flex items-center justify-center shrink-0">
-              <img
-                src="/mascot/mascot_cozy.png"
-                alt="Bé hổ"
-                className="w-full h-full object-contain mix-blend-multiply"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
-            </span>
-            <span className="truncate">
-              {answerParts.length > 1
-                ? `Churbito: Nghe & gõ ${answerParts.length} từ (${answerParts.map((p) => p.length).join(' + ')} chữ)`
-                : `Churbito: Nghe & gõ lại từ tiếng Anh (${totalLetters} ký tự)`}
-            </span>
-          </div>
-
-          {onReport && (
+        {/* Top Report Header */}
+        {onReport && (
+          <div className="w-full flex items-center justify-end gap-2 pb-2 mb-3 border-b-2 border-[#EFE8DC]">
             <button
               type="button"
               onClick={onReport}
-              className="text-stone-400 hover:text-stone-700 text-xs transition cursor-pointer px-1.5 py-0.5 rounded-lg hover:bg-stone-50 shrink-0"
+              className="text-stone-400 hover:text-stone-700 text-xs transition cursor-pointer px-2 py-1 rounded-lg hover:bg-stone-50 shrink-0"
               title="Báo cáo câu hỏi"
             >
               <span className="inline-flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Báo lỗi
               </span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Visual Fallback Button when browser autoplay is blocked */}
         {autoplayBlocked && (

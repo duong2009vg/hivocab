@@ -239,27 +239,13 @@ export default function ExerciseMCQ({ item, onSubmit, onNext, onReport, sessionI
         className="w-full max-w-xl bg-white border-[3px] border-[#292524] rounded-[24px] sm:rounded-[30px] shadow-[4px_6px_0px_#292524] px-4 sm:px-6 pt-4 sm:pt-5 pb-5 sm:pb-6 relative my-auto max-h-[calc(100dvh-130px)] overflow-y-auto no-scrollbar"
         data-purpose="mcq-card"
       >
-        {/* Top Little Tiger Badge Header */}
-        <div className="flex items-center justify-between pb-2 mb-2 border-b-2 border-stone-100">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF5EB] border border-[#E76F51]/40 text-[#D36135] text-[11px] sm:text-xs font-bold">
-            <span className="w-4 h-4 rounded-full overflow-hidden flex items-center justify-center">
-              <img
-                src="/mascot/mascot_cozy.png"
-                alt="Bé hổ"
-                className="w-full h-full object-contain mix-blend-multiply"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
-            </span>
-            <span>Bé Hổ nhắc: Nhấn chọn đáp án đúng nhé</span>
-          </div>
-
-          {onReport && (
+        {/* Top Report Header */}
+        {onReport && (
+          <div className="flex items-center justify-end pb-1.5 mb-2 border-b-2 border-stone-100">
             <button
               type="button"
               onClick={onReport}
-              className="min-h-[44px] min-w-[44px] px-2.5 py-2 flex items-center justify-center text-stone-400 hover:text-stone-700 text-xs transition cursor-pointer rounded-xl hover:bg-stone-50"
+              className="min-h-[40px] min-w-[40px] px-2.5 py-1.5 flex items-center justify-center text-stone-400 hover:text-stone-700 text-xs transition cursor-pointer rounded-xl hover:bg-stone-50"
               title="Báo cáo lỗi câu này"
               aria-label="Báo cáo lỗi câu này"
             >
@@ -267,8 +253,8 @@ export default function ExerciseMCQ({ item, onSubmit, onNext, onReport, sessionI
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Báo lỗi
               </span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* ── Question Prompt Header (Subtype-Aware) ── */}
         <div className="text-center pt-0.5 pb-2">
