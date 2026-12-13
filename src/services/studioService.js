@@ -13,6 +13,7 @@ const STUDIO_URL_STORAGE_KEY = 'hivocab_studio_api_url';
 const STUDIO_VOICE_STORAGE_KEY = 'hivocab_studio_voice';
 const STUDIO_CREDIT_SAVER_KEY = 'hivocab_studio_credit_saver';
 const STUDIO_PROGRESS_KEY = 'hivocab_studio_progress_v1';
+const STUDIO_VIDEO_DICTATION_NOTES_KEY = 'hivocab_video_dictation_notes_v1';
 const STUDIO_GUEST_CLIPS_KEY = 'hivocab_studio_guest_clips_v1';
 const TTS_CACHE_NAME = 'hivocab-kokoro-tts-v1';
 export const MAX_USER_YOUTUBE_VIDEOS = 5;
@@ -736,7 +737,7 @@ export async function translateShadowingTexts(texts = []) {
 
 export function loadStudioProgress() {
   if (typeof window === 'undefined') {
-    return { dictation: {}, pronunciation: {}, shadowingChecked: {}, shadowingWatched: {} };
+    return { dictation: {}, pronunciation: {}, shadowingChecked: {}, shadowingWatched: {}, videoDictation: {} };
   }
   try {
     const parsed = JSON.parse(window.localStorage.getItem(STUDIO_PROGRESS_KEY) || '{}');
@@ -747,9 +748,11 @@ export function loadStudioProgress() {
         parsed?.shadowingChecked && typeof parsed.shadowingChecked === 'object' ? parsed.shadowingChecked : {},
       shadowingWatched:
         parsed?.shadowingWatched && typeof parsed.shadowingWatched === 'object' ? parsed.shadowingWatched : {},
+      videoDictation:
+        parsed?.videoDictation && typeof parsed.videoDictation === 'object' ? parsed.videoDictation : {},
     };
   } catch (_) {
-    return { dictation: {}, pronunciation: {}, shadowingChecked: {}, shadowingWatched: {} };
+    return { dictation: {}, pronunciation: {}, shadowingChecked: {}, shadowingWatched: {}, videoDictation: {} };
   }
 }
 
@@ -831,6 +834,49 @@ export function saveShadowingWatchProgress(clipId, patch = {}) {
   return current;
 }
 
+export function saveVideoDictationCueScore(clipId, cueIndex, score) {
+  if (!clipId) return loadStudioProgress();
+  const current = loadStudioProgress();
+  if (!current.videoDictation[clipId]) current.videoDictation[clipId] = {};
+  const key = String(cueIndex);
+  const prev = current.videoDictation[clipId][key];
+  if (typeof prev !== 'number' || score > prev) {
+    current.videoDictation[clipId][key] = score;
+    persistStudioProgress(current);
+  }
+  return current;
+}
+
+export function loadVideoDictationNotes(clipId) {
+  if (typeof window === 'undefined' || !clipId) return {};
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(STUDIO_VIDEO_DICTATION_NOTES_KEY) || '{}');
+    const clipNotes = parsed?.[clipId];
+    return clipNotes && typeof clipNotes === 'object' ? clipNotes : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+export function saveVideoDictationNote(clipId, cueIndex, noteText) {
+  if (typeof window === 'undefined' || !clipId) return {};
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(STUDIO_VIDEO_DICTATION_NOTES_KEY) || '{}');
+    const nextClip = { ...(parsed?.[clipId] && typeof parsed[clipId] === 'object' ? parsed[clipId] : {}) };
+    const clean = String(noteText || '').trim();
+    if (clean) {
+      nextClip[String(cueIndex)] = clean;
+    } else {
+      delete nextClip[String(cueIndex)];
+    }
+    parsed[clipId] = nextClip;
+    window.localStorage.setItem(STUDIO_VIDEO_DICTATION_NOTES_KEY, JSON.stringify(parsed));
+    return nextClip;
+  } catch (_) {
+    return {};
+  }
+}
+
 export function removeShadowingWatchProgress(clipId) {
   if (!clipId) return loadStudioProgress();
   const current = loadStudioProgress();
@@ -841,6 +887,10 @@ export function removeShadowingWatchProgress(clipId) {
   }
   if (current.shadowingChecked && clipId in current.shadowingChecked) {
     delete current.shadowingChecked[clipId];
+    changed = true;
+  }
+  if (current.videoDictation && clipId in current.videoDictation) {
+    delete current.videoDictation[clipId];
     changed = true;
   }
   if (changed) {

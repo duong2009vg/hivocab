@@ -10,9 +10,7 @@ import {
   Video,
   Mic,
   Keyboard,
-  CheckCircle2,
   Loader2,
-  HelpCircle,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -25,7 +23,6 @@ import {
   extractYoutubeVideoId,
   formatCueTime,
   resolveActiveCueIndex,
-  compareShadowingWords,
 } from '../../utils/studioCore.js';
 import {
   MAX_USER_YOUTUBE_VIDEOS,
@@ -37,6 +34,7 @@ import {
   updateUserYoutubeVideoCues,
   loadStudioProgress,
   saveShadowingCueScore,
+  saveVideoDictationCueScore,
   saveShadowingWatchProgress,
   removeShadowingWatchProgress,
   stopStudioAudio,
@@ -48,6 +46,10 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { awardActivityXp } from '../../services/xpService.js';
 import { XP_SOURCES, calculateStudioScoreXp, getVietnamDateKey } from '../../utils/xpConfig.js';
 import StudioVoiceRecorder from './StudioVoiceRecorder.jsx';
+import VideoDictationWorkspace, {
+  VideoDictationLeftFooter,
+  VideoDictationProgressCard,
+} from './VideoDictationWorkspace.jsx';
 import ChannelVideoRow from './ChannelVideoRow.jsx';
 import ChannelFilterStrip from './ChannelFilterStrip.jsx';
 import ShadowingHeroBillboard from './ShadowingHeroBillboard.jsx';
@@ -288,6 +290,7 @@ export function ShadowingTab({
   const [showSubtitle, setShowSubtitle] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
   const [practiceMode, setPracticeMode] = useState('shadowing'); // 'shadowing' | 'dictation'
+  const [dictAutoStop, setDictAutoStop] = useState(true);
   const [mobileCuesOpen, setMobileCuesOpen] = useState(false);
   const [samplePlaying, setSamplePlaying] = useState(false);
   const [progress, setProgress] = useState(() => loadStudioProgress());
@@ -354,21 +357,26 @@ export function ShadowingTab({
     }
   }, [customClips.length, videoLimit, isPremium, isUserAuthenticated, onQuotaChange]);
 
-  // In-video dictation state per cue index
-  const [dictInputs, setDictInputs] = useState({});
-  const [dictChecked, setDictChecked] = useState({});
-  const [dictHinted, setDictHinted] = useState({});
-
   const loopRef = useRef(loopActiveCue);
   const activeCueIdxRef = useRef(activeCueIdx);
   const cuesRef = useRef(cues);
   const clipRef = useRef(selectedClip);
+  const practiceModeRef = useRef(practiceMode);
+  const dictAutoStopRef = useRef(dictAutoStop);
   const sampleEndRef = useRef(null);
   const lastPolledTimeRef = useRef(0);
 
   useEffect(() => {
     loopRef.current = loopActiveCue;
   }, [loopActiveCue]);
+
+  useEffect(() => {
+    practiceModeRef.current = practiceMode;
+  }, [practiceMode]);
+
+  useEffect(() => {
+    dictAutoStopRef.current = dictAutoStop;
+  }, [dictAutoStop]);
 
   useEffect(() => {
     activeCueIdxRef.current = activeCueIdx;
@@ -388,12 +396,9 @@ export function ShadowingTab({
     if (!clip) {
       setActiveCueIdx(0);
       setYtError('');
-      setDictInputs({});
-      setDictChecked({});
       sampleEndRef.current = null;
       lastPolledTimeRef.current = 0;
       setSamplePlaying(false);
-      setDictHinted({});
       return;
     }
 
@@ -404,12 +409,9 @@ export function ShadowingTab({
 
     setActiveCueIdx(restoredCue);
     setYtError('');
-    setDictInputs({});
-    setDictChecked({});
     sampleEndRef.current = null;
     lastPolledTimeRef.current = restoredTime;
     setSamplePlaying(false);
-    setDictHinted({});
 
     const updated = saveShadowingWatchProgress(clip.id, {
       cueIndex: restoredCue,
@@ -581,6 +583,24 @@ export function ShadowingTab({
               return;
             }
 
+            if (
+              practiceModeRef.current === 'dictation' &&
+              dictAutoStopRef.current &&
+              pinnedCue &&
+              playerState === 1
+            ) {
+              const stopAt = Math.max(
+                Number(pinnedCue.start || 0) + 0.6,
+                Number(pinnedCue.end || Number(pinnedCue.start || 0) + 4)
+              );
+              if (localTime >= stopAt - 0.06) {
+                sampleEndRef.current = null;
+                setSamplePlaying(false);
+                player.pauseVideo?.();
+              }
+              return;
+            }
+
             if (!loopRef.current && (playerState === 1 || scrubbedWhilePaused)) {
               const found = resolveActiveCueIndex(localTime, clip, currentCues);
               if (found >= 0 && found !== activeCueIdxRef.current) {
@@ -689,6 +709,36 @@ export function ShadowingTab({
     try {
       ytPlayerRef.current.seekTo?.(startSec, true);
       ytPlayerRef.current.playVideo?.();
+    } catch (_) {
+      sampleEndRef.current = null;
+      setSamplePlaying(false);
+    }
+  };
+
+  const handlePlayDictationCue = (idx = activeCueIdx, toggleIfActive = false) => {
+    if (idx < 0 || idx >= cues.length) return;
+    const cue = cues[idx];
+    if (!cue || !selectedClip) return;
+
+    if (toggleIfActive && idx === activeCueIdx && samplePlaying && ytPlayerRef.current) {
+      sampleEndRef.current = null;
+      setSamplePlaying(false);
+      try {
+        ytPlayerRef.current.pauseVideo?.();
+      } catch (_) {}
+      return;
+    }
+
+    const cueStart = Number(cue.start || 0);
+    const cueEnd = Math.max(cueStart + 0.6, Number(cue.end || cueStart + 4));
+    lastPolledTimeRef.current = cueStart;
+    setActiveCueIdx(idx);
+    sampleEndRef.current = dictAutoStop ? cueEnd : null;
+    setSamplePlaying(true);
+    try {
+      const targetSec = Number(selectedClip.start_seconds || 0) + cueStart;
+      ytPlayerRef.current?.seekTo?.(targetSec, true);
+      ytPlayerRef.current?.playVideo?.();
     } catch (_) {
       sampleEndRef.current = null;
       setSamplePlaying(false);
@@ -973,12 +1023,13 @@ export function ShadowingTab({
 
   const handleOpenClip = useCallback((clipId, mode = 'shadowing') => {
     setPracticeMode(mode);
+    if (mode === 'dictation') {
+      setPlaybackRate(0.9);
+    }
     setSelectedClipId(clipId);
   }, []);
 
   const activeCue = cues[activeCueIdx] || cues[0] || null;
-  const activeDictValue = dictInputs[activeCueIdx] || '';
-  const activeDictReport = dictChecked[activeCueIdx] || null;
 
   const clipScores = useMemo(
     () => (selectedClip ? progress.shadowingChecked?.[selectedClip.id] || {} : {}),
@@ -986,6 +1037,30 @@ export function ShadowingTab({
   );
   const practicedCount = Object.keys(clipScores).length;
   const progressPct = cues.length > 0 ? Math.min(100, Math.round((practicedCount / cues.length) * 100)) : 0;
+
+  const dictScores = useMemo(
+    () => (selectedClip ? progress.videoDictation?.[selectedClip.id] || {} : {}),
+    [progress, selectedClip]
+  );
+  const dictCompletedCount = useMemo(
+    () => Object.values(dictScores).filter((score) => Number(score) >= 80).length,
+    [dictScores]
+  );
+  const dictProgressPct =
+    cues.length > 0 ? Math.min(100, Math.round((dictCompletedCount / cues.length) * 100)) : 0;
+
+  const handleTogglePracticeMode = (nextMode) => {
+    if (nextMode === practiceMode) return;
+    sampleEndRef.current = null;
+    setSamplePlaying(false);
+    try {
+      ytPlayerRef.current?.pauseVideo?.();
+    } catch (_) {}
+    setPracticeMode(nextMode);
+    if (nextMode === 'dictation' && playbackRate === 1) {
+      handleRateChange(0.9);
+    }
+  };
 
   const handleClosePlayer = () => {
     stopStudioAudio();
@@ -1248,11 +1323,11 @@ export function ShadowingTab({
           )}
         </div>
       ) : (
-        /* STEP 2: Full-width Shadowing & Dictation Workspace (Left MainSidebar hidden) */
+        /* STEP 2: Full-width Shadowing / Independent Dictation Workspace (Left MainSidebar hidden) */
         <div className="space-y-3">
-          {/* Compact Top Return-to-Library Bar */}
+          {/* Compact Top Bar: Library Return + Title + Top-Right Shadowing/Dictation Switch */}
           <div className="flex flex-wrap items-center justify-between gap-2 bg-[#fffcf7] border-2 border-[#3D352E] rounded-2xl px-3 py-2 shadow-[2px_2px_0px_#3D352E]">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={handleClosePlayer}
@@ -1261,132 +1336,187 @@ export function ShadowingTab({
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Thư viện Video</span>
               </button>
-              <h2 className="text-xs sm:text-sm font-black text-[#2E2823] truncate">
-                {selectedClip.title}
-              </h2>
+              <div className="min-w-0">
+                <h2 className="text-xs sm:text-sm font-black text-[#2E2823] truncate">
+                  {selectedClip.title}
+                </h2>
+                {practiceMode === 'dictation' ? (
+                  <p className="text-[11px] font-bold text-[#786F66] tabular-nums">
+                    Đã hoàn thành {dictCompletedCount}/{cues.length} câu
+                  </p>
+                ) : selectedClip.genre ? (
+                  <p className="hidden md:block text-[11px] font-bold text-[#786F66] truncate">
+                    {selectedClip.genre}
+                  </p>
+                ) : null}
+              </div>
             </div>
 
-            {selectedClip.genre && (
-              <span className="hidden md:inline-block text-[11px] font-bold text-[#786F66] shrink-0">
-                {selectedClip.genre}
-              </span>
-            )}
+            {/* Top-Right Shadowing <-> Dictation Toggle Switch (Nút gạt) */}
+            <div
+              role="tablist"
+              aria-label="Chuyển đổi giữa Shadowing và Dictation"
+              className="inline-flex items-center p-1 rounded-full bg-[#FAEBE1] border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] shrink-0"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={practiceMode === 'shadowing'}
+                onClick={() => handleTogglePracticeMode('shadowing')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
+                  practiceMode === 'shadowing'
+                    ? 'bg-[#4D6B53] text-white border border-[#3D352E] shadow-[0_1.5px_0px_#3D352E]'
+                    : 'text-[#554D42] hover:text-[#2E2823] border border-transparent'
+                }`}
+              >
+                <Mic className="w-3.5 h-3.5 shrink-0" />
+                <span>Shadowing</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={practiceMode === 'dictation'}
+                onClick={() => handleTogglePracticeMode('dictation')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
+                  practiceMode === 'dictation'
+                    ? 'bg-[#4D6B53] text-white border border-[#3D352E] shadow-[0_1.5px_0px_#3D352E]'
+                    : 'text-[#554D42] hover:text-[#2E2823] border border-transparent'
+                }`}
+              >
+                <Keyboard className="w-3.5 h-3.5 shrink-0" />
+                <span>Dictation</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
-          {/* LEFT MAIN COLUMN: Top Taskbar + YouTube Player + Subtitle + Shadowing/Dictation All On One Screen */}
-          <div className="lg:col-span-7 xl:col-span-8">
+          {/* LEFT COLUMN: Persistent YouTube Player (wide in Shadowing, compact in Dictation with Progress underneath) */}
+          <div
+            className={
+              practiceMode === 'dictation'
+                ? 'lg:col-span-5 xl:col-span-5 space-y-3'
+                : 'lg:col-span-7 xl:col-span-8'
+            }
+          >
             <div className="bg-[#fffcf7] border-2 border-[#3D352E] rounded-2xl sm:rounded-3xl overflow-hidden shadow-[3px_3px_0px_#3D352E]">
-              {/* Single Compact Horizontal Taskbar Above Video (Full Controls) */}
-              <div className="px-2.5 sm:px-3 py-1.5 bg-[#FAF5EB] border-b-2 border-[#3D352E] flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
-                {/* Cue Meta + Prev / Play / Next */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="px-2 py-0.5 rounded-lg bg-white border border-[#3D352E]/40 text-[11px] font-black text-[#2E2823] whitespace-nowrap">
-                    {activeCueIdx + 1}/{cues.length}
-                    {activeCue ? ` · ${formatCueTime(activeCue.start)}` : ''}
-                  </span>
-                  {activeCue?.speaker && (
-                    <span className="hidden xl:inline text-[11px] font-black text-[#4D6B53] truncate max-w-[96px]">
-                      {activeCue.speaker}
+              {/* Shadowing-only Top Taskbar Above Video */}
+              {practiceMode === 'shadowing' && (
+                <div className="px-2.5 sm:px-3 py-1.5 bg-[#FAF5EB] border-b-2 border-[#3D352E] flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
+                  {/* Cue Meta + Prev / Play / Next */}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="px-2 py-0.5 rounded-lg bg-white border border-[#3D352E]/40 text-[11px] font-black text-[#2E2823] whitespace-nowrap">
+                      {activeCueIdx + 1}/{cues.length}
+                      {activeCue ? ` · ${formatCueTime(activeCue.start)}` : ''}
                     </span>
-                  )}
+                    {activeCue?.speaker && (
+                      <span className="hidden xl:inline text-[11px] font-black text-[#4D6B53] truncate max-w-[96px]">
+                        {activeCue.speaker}
+                      </span>
+                    )}
 
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      type="button"
-                      disabled={activeCueIdx <= 0}
-                      onClick={() => seekToCue(activeCueIdx - 1, true)}
-                      title="Câu trước"
-                      aria-label="Câu trước"
-                      className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-[#3D352E] text-[#2E2823] hover:bg-[#F4E3B4] disabled:opacity-40 cursor-pointer"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => seekToCue(activeCueIdx, true)}
-                      title="Phát câu hiện tại trên video"
-                      className="inline-flex items-center gap-1 px-2 h-7 rounded-lg bg-[#F4E3B4] hover:bg-[#edd79d] text-[#3D352E] text-[11px] font-black border border-[#3D352E] cursor-pointer whitespace-nowrap"
-                    >
-                      <Play className="w-3 h-3 fill-current" />
-                      <span>Phát</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={activeCueIdx >= cues.length - 1}
-                      onClick={() => seekToCue(activeCueIdx + 1, true)}
-                      title="Câu sau"
-                      aria-label="Câu sau"
-                      className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-[#3D352E] text-[#2E2823] hover:bg-[#F4E3B4] disabled:opacity-40 cursor-pointer"
-                    >
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Playback Speed + Loop + Subtitle + Translation */}
-                <div className="flex items-center gap-1 shrink-0">
-                  <div className="flex items-center gap-0.5 bg-white p-0.5 rounded-lg border border-[#3D352E]/40">
-                    {[0.75, 1, 1.25].map((rate) => (
+                    <div className="flex items-center gap-0.5">
                       <button
-                        key={rate}
                         type="button"
-                        onClick={() => handleRateChange(rate)}
-                        title={`Tốc độ ${rate}x`}
-                        className={`px-1.5 h-6 rounded-md text-[10px] font-black cursor-pointer whitespace-nowrap ${
-                          playbackRate === rate
-                            ? 'bg-[#2E2823] text-white'
-                            : 'text-[#554D42] hover:bg-[#FAF5EB]'
-                        }`}
+                        disabled={activeCueIdx <= 0}
+                        onClick={() => seekToCue(activeCueIdx - 1, true)}
+                        title="Câu trước"
+                        aria-label="Câu trước"
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-[#3D352E] text-[#2E2823] hover:bg-[#F4E3B4] disabled:opacity-40 cursor-pointer"
                       >
-                        {rate}x
+                        <ChevronLeft className="w-3.5 h-3.5" />
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={() => seekToCue(activeCueIdx, true)}
+                        title="Phát câu hiện tại trên video"
+                        className="inline-flex items-center gap-1 px-2 h-7 rounded-lg bg-[#F4E3B4] hover:bg-[#edd79d] text-[#3D352E] text-[11px] font-black border border-[#3D352E] cursor-pointer whitespace-nowrap"
+                      >
+                        <Play className="w-3 h-3 fill-current" />
+                        <span>Phát</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={activeCueIdx >= cues.length - 1}
+                        onClick={() => seekToCue(activeCueIdx + 1, true)}
+                        title="Câu sau"
+                        aria-label="Câu sau"
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-[#3D352E] text-[#2E2823] hover:bg-[#F4E3B4] disabled:opacity-40 cursor-pointer"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setLoopActiveCue((v) => !v)}
-                    title={loopActiveCue ? 'Tắt lặp câu' : 'Bật lặp lại câu hiện tại'}
-                    className={`inline-flex items-center gap-1 px-2 h-7 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-all whitespace-nowrap ${
-                      loopActiveCue
-                        ? 'bg-[#D96B43] text-white border-[#3D352E]'
-                        : 'bg-white text-[#3D352E] border-[#3D352E] hover:bg-[#FAF5EB]'
-                    }`}
-                  >
-                    <Repeat className="w-3 h-3 shrink-0" />
-                    <span>{loopActiveCue ? 'Đang lặp' : 'Lặp'}</span>
-                  </button>
+                  {/* Playback Speed + Loop + Subtitle + Translation */}
+                  <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-0.5 bg-white p-0.5 rounded-lg border border-[#3D352E]/40">
+                      {[0.75, 1, 1.25].map((rate) => (
+                        <button
+                          key={rate}
+                          type="button"
+                          onClick={() => handleRateChange(rate)}
+                          title={`Tốc độ ${rate}x`}
+                          className={`px-1.5 h-6 rounded-md text-[10px] font-black cursor-pointer whitespace-nowrap ${
+                            playbackRate === rate
+                              ? 'bg-[#2E2823] text-white'
+                              : 'text-[#554D42] hover:bg-[#FAF5EB]'
+                          }`}
+                        >
+                          {rate}x
+                        </button>
+                      ))}
+                    </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowSubtitle((v) => !v)}
-                    title={showSubtitle ? 'Ẩn lời thoại tiếng Anh' : 'Hiện lời thoại tiếng Anh'}
-                    className={`inline-flex items-center gap-1 px-2 h-7 rounded-lg text-[11px] font-extrabold border border-[#3D352E] cursor-pointer whitespace-nowrap ${
-                      showSubtitle ? 'bg-[#EEF5EC] text-[#355A3B]' : 'bg-white text-[#786F66]'
-                    }`}
-                  >
-                    {showSubtitle ? <Eye className="w-3 h-3 shrink-0" /> : <EyeOff className="w-3 h-3 shrink-0" />}
-                    <span>Thoại</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setLoopActiveCue((v) => !v)}
+                      title={loopActiveCue ? 'Tắt lặp câu' : 'Bật lặp lại câu hiện tại'}
+                      className={`inline-flex items-center gap-1 px-2 h-7 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-all whitespace-nowrap ${
+                        loopActiveCue
+                          ? 'bg-[#D96B43] text-white border-[#3D352E]'
+                          : 'bg-white text-[#3D352E] border-[#3D352E] hover:bg-[#FAF5EB]'
+                      }`}
+                    >
+                      <Repeat className="w-3 h-3 shrink-0" />
+                      <span>{loopActiveCue ? 'Đang lặp' : 'Lặp'}</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowTranslation((v) => !v)}
-                    title={showTranslation ? 'Ẩn dịch tiếng Việt' : 'Hiện dịch tiếng Việt'}
-                    className={`inline-flex items-center gap-1 px-2 h-7 rounded-lg text-[11px] font-extrabold border border-[#3D352E] cursor-pointer whitespace-nowrap ${
-                      showTranslation ? 'bg-[#EEF5EC] text-[#355A3B]' : 'bg-white text-[#786F66]'
-                    }`}
-                  >
-                    <Languages className="w-3 h-3 shrink-0" />
-                    <span>Dịch VI</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowSubtitle((v) => !v)}
+                      title={showSubtitle ? 'Ẩn lời thoại tiếng Anh' : 'Hiện lời thoại tiếng Anh'}
+                      className={`inline-flex items-center gap-1 px-2 h-7 rounded-lg text-[11px] font-extrabold border border-[#3D352E] cursor-pointer whitespace-nowrap ${
+                        showSubtitle ? 'bg-[#EEF5EC] text-[#355A3B]' : 'bg-white text-[#786F66]'
+                      }`}
+                    >
+                      {showSubtitle ? <Eye className="w-3 h-3 shrink-0" /> : <EyeOff className="w-3 h-3 shrink-0" />}
+                      <span>Thoại</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowTranslation((v) => !v)}
+                      title={showTranslation ? 'Ẩn dịch tiếng Việt' : 'Hiện dịch tiếng Việt'}
+                      className={`inline-flex items-center gap-1 px-2 h-7 rounded-lg text-[11px] font-extrabold border border-[#3D352E] cursor-pointer whitespace-nowrap ${
+                        showTranslation ? 'bg-[#EEF5EC] text-[#355A3B]' : 'bg-white text-[#786F66]'
+                      }`}
+                    >
+                      <Languages className="w-3 h-3 shrink-0" />
+                      <span>Dịch VI</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* Video Player Frame (bounded max-height on huge screens so practice popup stays visible together) */}
+              {/* Video Player Frame (persistent DOM node across Shadowing <-> Dictation toggle) */}
               <div className="w-full bg-[#1E1B17]">
-                <div className="aspect-video w-full max-h-[360px] xl:max-h-[385px] mx-auto relative">
+                <div
+                  className={`aspect-video w-full mx-auto relative ${
+                    practiceMode === 'dictation'
+                      ? 'max-h-[300px] xl:max-h-[340px]'
+                      : 'max-h-[360px] xl:max-h-[385px]'
+                  }`}
+                >
                   <div ref={playerContainerRef} className="w-full h-full" />
                   {ytError && (
                     <div className="absolute inset-0 flex items-center justify-center p-4 bg-[#1E1B17]/90 text-white text-xs sm:text-sm font-bold text-center">
@@ -1396,324 +1526,251 @@ export function ShadowingTab({
                 </div>
               </div>
 
-              {/* Compact Active Subtitle Strip Below Video */}
-              <div className="px-3 py-2 sm:px-4 bg-[#FAF5EB] border-t-2 border-[#3D352E]">
-                {loadingCues ? (
-                  <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4D6B53]">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Đang tải phụ đề Anh – Việt...</span>
-                  </p>
-                ) : cuesLoadError ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#B53D2A]">
-                    <span>{cuesLoadError}</span>
-                    <button
-                      type="button"
-                      onClick={() => setCuesLoadNonce((n) => n + 1)}
-                      className="px-2.5 py-1 rounded-lg bg-white border border-[#3D352E] text-[11px] font-black text-[#2E2823] hover:bg-[#F4E3B4] cursor-pointer"
-                    >
-                      Thử tải lại
-                    </button>
-                  </div>
-                ) : !showSubtitle ? (
-                  <p className="text-xs font-bold italic text-[#786F66]">
-                    Phụ đề đang ẩn để luyện nghe chủ động. Bấm &ldquo;Thoại&rdquo; trên thanh tác vụ khi cần đối chiếu.
-                  </p>
-                ) : activeCue ? (
-                  <div className="space-y-0.5">
-                    <p className="text-xs sm:text-sm font-black text-[#2E2823] leading-snug">
-                      {activeCue.text}
-                    </p>
-                    {showTranslation && activeCue.vietnamese_translation && (
-                      <p className="text-[11px] sm:text-xs font-semibold text-[#4D6B53] leading-snug">
-                        {activeCue.vietnamese_translation}
+              {practiceMode === 'dictation' ? (
+                /* Dictation Left Video Footer: Phát câu này + Timestamp + Auto-Stop Pill */
+                <VideoDictationLeftFooter
+                  activeCue={activeCue}
+                  isPlayingCue={samplePlaying}
+                  playbackRate={playbackRate}
+                  autoStopAtCueEnd={dictAutoStop}
+                  onPlayCurrentCue={() => handlePlayDictationCue(activeCueIdx, true)}
+                  onToggleAutoStop={() => setDictAutoStop((v) => !v)}
+                />
+              ) : (
+                <>
+                  {/* Shadowing Active Subtitle Strip Below Video */}
+                  <div className="px-3 py-2 sm:px-4 bg-[#FAF5EB] border-t-2 border-[#3D352E]">
+                    {loadingCues ? (
+                      <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4D6B53]">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Đang tải phụ đề Anh – Việt...</span>
                       </p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-xs font-semibold text-[#786F66]">Chưa có lời thoại cho video này.</p>
-                )}
-              </div>
-
-              {/* Unified Shadowing & Dictation Workspace Directly Visible With Video */}
-              <div className="px-3 py-2 sm:px-4 sm:py-2.5 bg-[#fffcf7] border-t border-[#E8DEC8] space-y-2">
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setPracticeMode('shadowing')}
-                    className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-black border-2 border-[#3D352E] cursor-pointer transition-all ${
-                      practiceMode === 'shadowing'
-                        ? 'bg-[#4D6B53] text-white shadow-[1.5px_1.5px_0px_#3D352E]'
-                        : 'bg-white text-[#554D42] hover:bg-[#FAF5EB]'
-                    }`}
-                  >
-                    <Mic className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Shadowing &amp; Chấm bài</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPracticeMode('dictation')}
-                    className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-xl text-xs font-black border-2 border-[#3D352E] cursor-pointer transition-all ${
-                      practiceMode === 'dictation'
-                        ? 'bg-[#4D6B53] text-white shadow-[1.5px_1.5px_0px_#3D352E]'
-                        : 'bg-white text-[#554D42] hover:bg-[#FAF5EB]'
-                    }`}
-                  >
-                    <Keyboard className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Chép chính tả câu</span>
-                  </button>
-                </div>
-
-                {practiceMode === 'shadowing' ? (
-                  activeCue ? (
-                    <StudioVoiceRecorder
-                      expectedText={activeCue.text}
-                      voice={voice}
-                      compact
-                      showSampleButton
-                      onPlaySample={handleToggleCueVideoSample}
-                      externalSamplePlaying={samplePlaying}
-                      onOpenSetup={onOpenSetup}
-                      onScored={(data) => {
-                        const rounded = Math.round(data.score);
-                        const updated = saveShadowingCueScore(selectedClip.id, activeCueIdx, rounded);
-                        setProgress({ ...updated });
-                        const cueXp = calculateStudioScoreXp('shadowing', rounded);
-                        const todayKey = getVietnamDateKey();
-                        if (cueXp > 0) {
-                          void awardActivityXp({
-                            source: XP_SOURCES.STUDIO_SHADOWING,
-                            amount: cueXp,
-                            sourceRef: `${selectedClip.id}:cue:${activeCueIdx}:${todayKey}`,
-                            meta: { clipId: selectedClip.id, cueIdx: activeCueIdx, score: rounded },
-                          });
-                        }
-                        const clipMap = updated.shadowingChecked?.[selectedClip.id] || {};
-                        const passedCount = Object.values(clipMap).filter((v) => Number(v) >= 60).length;
-                        const totalCues = Array.isArray(cues) ? cues.length : 0;
-                        if (totalCues >= 3 && passedCount >= Math.ceil(totalCues * 0.7)) {
-                          void awardActivityXp({
-                            source: XP_SOURCES.STUDIO_SHADOWING,
-                            amount: 40,
-                            sourceRef: `${selectedClip.id}:complete:${todayKey}`,
-                            meta: { clipId: selectedClip.id, passedCount, totalCues },
-                          });
-                        }
-                      }}
-                    />
-                  ) : null
-                ) : activeCue ? (
-                  <div className="space-y-2">
-                    {dictHinted[activeCueIdx] && (
-                      <p className="text-xs font-bold text-[#8C5311] bg-[#FFF3D1] rounded-xl px-3 py-1 border border-[#D9822B]/30">
-                        Từ đầu tiên: <span className="font-black">{activeCue.text.split(/\s+/)[0]}…</span>
-                      </p>
-                    )}
-
-                    <textarea
-                      rows={2}
-                      value={activeDictValue}
-                      onChange={(e) =>
-                        setDictInputs((prev) => ({ ...prev, [activeCueIdx]: e.target.value }))
-                      }
-                      placeholder="Vừa xem video vừa gõ chính xác câu bạn nghe được..."
-                      className="w-full px-3 py-2 rounded-2xl bg-white border-2 border-[#3D352E] text-xs sm:text-sm font-bold text-[#2E2823] focus:outline-none focus:ring-2 focus:ring-[#4D6B53]/40"
-                    />
-
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
+                    ) : cuesLoadError ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#B53D2A]">
+                        <span>{cuesLoadError}</span>
                         <button
                           type="button"
-                          onClick={() => {
-                            const rep = compareShadowingWords(activeCue.text, activeDictValue);
-                            setDictChecked((prev) => ({ ...prev, [activeCueIdx]: rep }));
-                            const dictXp = calculateStudioScoreXp('dictation', rep.score);
-                            if (dictXp > 0 && selectedClip?.id) {
-                              void awardActivityXp({
-                                source: XP_SOURCES.STUDIO_DICTATION,
-                                amount: dictXp,
-                                sourceRef: `shdict:${selectedClip.id}:${activeCueIdx}:${getVietnamDateKey()}`,
-                                meta: { clipId: selectedClip.id, cueIdx: activeCueIdx, score: rep.score },
-                              });
-                            }
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#4D6B53] text-white text-xs font-black border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] cursor-pointer min-h-[34px]"
+                          onClick={() => setCuesLoadNonce((n) => n + 1)}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-[#3D352E] text-[11px] font-black text-[#2E2823] hover:bg-[#F4E3B4] cursor-pointer"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Kiểm tra</span>
+                          Thử tải lại
                         </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDictHinted((prev) => ({ ...prev, [activeCueIdx]: true }))
+                      </div>
+                    ) : !showSubtitle ? (
+                      <p className="text-xs font-bold italic text-[#786F66]">
+                        Phụ đề đang ẩn để luyện nghe chủ động. Bấm &ldquo;Thoại&rdquo; trên thanh tác vụ khi cần đối chiếu.
+                      </p>
+                    ) : activeCue ? (
+                      <div className="space-y-0.5">
+                        <p className="text-xs sm:text-sm font-black text-[#2E2823] leading-snug">
+                          {activeCue.text}
+                        </p>
+                        {showTranslation && activeCue.vietnamese_translation && (
+                          <p className="text-[11px] sm:text-xs font-semibold text-[#4D6B53] leading-snug">
+                            {activeCue.vietnamese_translation}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xs font-semibold text-[#786F66]">Chưa có lời thoại cho video này.</p>
+                    )}
+                  </div>
+
+                  {/* Shadowing Voice Recorder Directly Below Subtitle */}
+                  <div className="px-3 py-2.5 sm:px-4 sm:py-3 bg-[#fffcf7] border-t border-[#E8DEC8]">
+                    {activeCue ? (
+                      <StudioVoiceRecorder
+                        expectedText={activeCue.text}
+                        voice={voice}
+                        compact
+                        showSampleButton
+                        onPlaySample={handleToggleCueVideoSample}
+                        externalSamplePlaying={samplePlaying}
+                        onOpenSetup={onOpenSetup}
+                        onScored={(data) => {
+                          const rounded = Math.round(data.score);
+                          const updated = saveShadowingCueScore(selectedClip.id, activeCueIdx, rounded);
+                          setProgress({ ...updated });
+                          const cueXp = calculateStudioScoreXp('shadowing', rounded);
+                          const todayKey = getVietnamDateKey();
+                          if (cueXp > 0) {
+                            void awardActivityXp({
+                              source: XP_SOURCES.STUDIO_SHADOWING,
+                              amount: cueXp,
+                              sourceRef: `${selectedClip.id}:cue:${activeCueIdx}:${todayKey}`,
+                              meta: { clipId: selectedClip.id, cueIdx: activeCueIdx, score: rounded },
+                            });
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white text-xs font-extrabold border border-[#3D352E] cursor-pointer min-h-[34px]"
-                        >
-                          <HelpCircle className="w-3.5 h-3.5" />
-                          <span>Gợi ý</span>
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={activeCueIdx <= 0}
-                          onClick={() => seekToCue(activeCueIdx - 1, true)}
-                          className="px-2.5 py-1 rounded-xl bg-white border border-[#3D352E] text-xs font-bold disabled:opacity-40 cursor-pointer min-h-[32px]"
-                        >
-                          ← Câu trước
-                        </button>
-                        <button
-                          type="button"
-                          disabled={activeCueIdx >= cues.length - 1}
-                          onClick={() => seekToCue(activeCueIdx + 1, true)}
-                          className="px-2.5 py-1 rounded-xl bg-white border border-[#3D352E] text-xs font-bold disabled:opacity-40 cursor-pointer min-h-[32px]"
-                        >
-                          Câu sau →
-                        </button>
-                      </div>
-                    </div>
-
-                    {activeDictReport && (
-                      <div className="bg-[#FAF5EB] border border-[#E8DEC8] rounded-2xl p-2.5 space-y-1.5">
-                        <div className="text-xs font-black text-[#2E2823]">
-                          {activeDictReport.correct
-                            ? 'Chính xác hoàn toàn!'
-                            : `Khớp ${activeDictReport.matched.size}/${activeDictReport.expected.length} từ (${activeDictReport.score}%)`}
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {activeDictReport.expected.map((w, wi) => {
-                            const hit = activeDictReport.matched.has(wi);
-                            return (
-                              <span
-                                key={wi}
-                                className={`px-2 py-0.5 rounded-lg text-xs font-bold ${
-                                  hit
-                                    ? 'bg-[#E8F4E5] text-[#355A3B]'
-                                    : 'bg-[#FDECE8] text-[#B53D2A]'
-                                }`}
-                              >
-                                {hit ? w : '•••'}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
+                          const clipMap = updated.shadowingChecked?.[selectedClip.id] || {};
+                          const passedCount = Object.values(clipMap).filter((v) => Number(v) >= 60).length;
+                          const totalCues = Array.isArray(cues) ? cues.length : 0;
+                          if (totalCues >= 3 && passedCount >= Math.ceil(totalCues * 0.7)) {
+                            void awardActivityXp({
+                              source: XP_SOURCES.STUDIO_SHADOWING,
+                              amount: 40,
+                              sourceRef: `${selectedClip.id}:complete:${todayKey}`,
+                              meta: { clipId: selectedClip.id, passedCount, totalCues },
+                            });
+                          }
+                        }}
+                      />
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
+                </>
+              )}
             </div>
+
+            {/* Dictation Progress Bar Pushed Below Video (matches screenshot) */}
+            {practiceMode === 'dictation' && (
+              <VideoDictationProgressCard
+                completedCount={dictCompletedCount}
+                totalCues={cues.length}
+                progressPct={dictProgressPct}
+              />
+            )}
           </div>
 
-          {/* RIGHT SIDEBAR COLUMN: Compact Progress Bar + Synchronized Transcript Beside Video */}
-          <aside className="lg:col-span-5 xl:col-span-4 space-y-3 lg:sticky lg:top-4">
-            {/* Compact Progress Card */}
-            <div className="bg-[#fffcf7] border-2 border-[#3D352E] rounded-2xl sm:rounded-3xl p-3.5 shadow-[2.5px_2.5px_0px_#3D352E] space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] sm:text-xs font-extrabold">
-                <span className="text-[#786F66]">Tiến độ đã chấm phát âm</span>
-                <span className="text-[#4D6B53]">
-                  {practicedCount}/{cues.length} câu ({progressPct}%)
-                </span>
-              </div>
-              <div className="w-full h-2.5 rounded-full bg-[#FAF5EB] border border-[#3D352E]/40 overflow-hidden">
-                <div
-                  className="h-full bg-[#4D6B53] transition-all duration-300"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
+          {/* RIGHT COLUMN: Expanded Independent Dictation Panel OR Shadowing Transcript Sidebar */}
+          {practiceMode === 'dictation' ? (
+            <div className="lg:col-span-7 xl:col-span-7 min-w-0">
+              <VideoDictationWorkspace
+                clip={selectedClip}
+                cues={cues}
+                activeCueIdx={activeCueIdx}
+                loadingCues={loadingCues}
+                cuesLoadError={cuesLoadError}
+                onRetryLoadCues={() => setCuesLoadNonce((n) => n + 1)}
+                voice={voice}
+                playbackRate={playbackRate}
+                isPlayingCue={samplePlaying}
+                dictationScores={dictScores}
+                onPlayCurrentCue={() => handlePlayDictationCue(activeCueIdx, true)}
+                onReplayCue={() => handlePlayDictationCue(activeCueIdx, false)}
+                onSelectCue={(idx, autoPlay) => {
+                  if (autoPlay) {
+                    handlePlayDictationCue(idx, false);
+                  } else {
+                    seekToCue(idx, false);
+                  }
+                }}
+                onRateChange={handleRateChange}
+                onScoreSaved={(cueIdx, score) => {
+                  if (!selectedClip?.id) return;
+                  const updated = saveVideoDictationCueScore(selectedClip.id, cueIdx, score);
+                  setProgress({ ...updated });
+                }}
+              />
             </div>
-
-            {/* Mobile Toggle Button for Transcript List */}
-            <button
-              type="button"
-              onClick={() => setMobileCuesOpen((v) => !v)}
-              className="lg:hidden w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-[#fffcf7] border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] text-xs font-black text-[#2E2823] cursor-pointer"
-            >
-              <span>Danh sách lời thoại ({cues.length} câu)</span>
-              <span className="inline-flex items-center gap-1 text-[#4D6B53]">
-                <span>{mobileCuesOpen ? 'Thu gọn' : 'Mở xem'}</span>
-                {mobileCuesOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </span>
-            </button>
-
-            {/* Synchronized Scrollable Cue List Beside Video */}
-            <div
-              className={`bg-[#fffcf7] border-2 border-[#3D352E] rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-[2.5px_2.5px_0px_#3D352E] space-y-2.5 ${
-                mobileCuesOpen ? 'block' : 'hidden lg:block'
-              }`}
-            >
-              <div className="flex items-center justify-between text-[11px] sm:text-xs font-black text-[#786F66]">
-                <span>DANH SÁCH CÂU THOẠI ({cues.length})</span>
-                <span className="hidden sm:inline">Bấm câu để nhảy video</span>
+          ) : (
+            <aside className="lg:col-span-5 xl:col-span-4 space-y-3 lg:sticky lg:top-4">
+              {/* Compact Progress Card */}
+              <div className="bg-[#fffcf7] border-2 border-[#3D352E] rounded-2xl sm:rounded-3xl p-3.5 shadow-[2.5px_2.5px_0px_#3D352E] space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] sm:text-xs font-extrabold">
+                  <span className="text-[#786F66]">Tiến độ đã chấm phát âm</span>
+                  <span className="text-[#4D6B53]">
+                    {practicedCount}/{cues.length} câu ({progressPct}%)
+                  </span>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-[#FAF5EB] border border-[#3D352E]/40 overflow-hidden">
+                  <div
+                    className="h-full bg-[#4D6B53] transition-all duration-300"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
               </div>
-              <div
-                ref={cueListRef}
-                className="relative max-h-[420px] lg:max-h-[min(540px,calc(100vh-220px))] xl:max-h-[min(620px,calc(100vh-210px))] overflow-y-auto space-y-2 pr-1 pb-32"
+
+              {/* Mobile Toggle Button for Transcript List */}
+              <button
+                type="button"
+                onClick={() => setMobileCuesOpen((v) => !v)}
+                className="lg:hidden w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-[#fffcf7] border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] text-xs font-black text-[#2E2823] cursor-pointer"
               >
-                {loadingCues && cues.length === 0 ? (
-                  <div className="flex items-center justify-center gap-2 py-8 text-xs font-bold text-[#4D6B53]">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang tải danh sách câu thoại...</span>
-                  </div>
-                ) : cuesLoadError && cues.length === 0 ? (
-                  <div className="p-3 rounded-xl bg-[#FDECE8] border border-[#D96B43] text-xs font-bold text-[#B53D2A] space-y-2">
-                    <p>{cuesLoadError}</p>
-                    <button
-                      type="button"
-                      onClick={() => setCuesLoadNonce((n) => n + 1)}
-                      className="px-2.5 py-1 rounded-lg bg-white border border-[#3D352E] text-[#2E2823] font-black cursor-pointer"
-                    >
-                      Tải lại phụ đề
-                    </button>
-                  </div>
-                ) : cues.map((cue, idx) => {
-                  const isActive = idx === activeCueIdx;
-                  const cueScore = clipScores[String(idx)];
-                  return (
-                    <button
-                      key={idx}
-                      ref={isActive ? activeCueItemRef : null}
-                      type="button"
-                      onClick={() => seekToCue(idx, true)}
-                      className={`w-full text-left rounded-2xl p-3 border-2 transition-all cursor-pointer ${
-                        isActive
-                          ? 'bg-[#EEF5EC] border-[#3D352E] shadow-[2px_2px_0px_#3D352E]'
-                          : 'bg-white border-[#E8DEC8] hover:border-[#3D352E]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold text-[#786F66] mb-1">
-                        <span>
-                          #{idx + 1} · {formatCueTime(cue.start)}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          {typeof cueScore === 'number' && (
-                            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#E8F4E5] text-[#355A3B] border border-[#4D6B53]/30">
-                              {cueScore}%
-                            </span>
-                          )}
-                          <span>{cue.speaker || 'Speaker'}</span>
+                <span>Danh sách lời thoại ({cues.length} câu)</span>
+                <span className="inline-flex items-center gap-1 text-[#4D6B53]">
+                  <span>{mobileCuesOpen ? 'Thu gọn' : 'Mở xem'}</span>
+                  {mobileCuesOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </span>
+              </button>
+
+              {/* Synchronized Scrollable Cue List Beside Video */}
+              <div
+                className={`bg-[#fffcf7] border-2 border-[#3D352E] rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-[2.5px_2.5px_0px_#3D352E] space-y-2.5 ${
+                  mobileCuesOpen ? 'block' : 'hidden lg:block'
+                }`}
+              >
+                <div className="flex items-center justify-between text-[11px] sm:text-xs font-black text-[#786F66]">
+                  <span>DANH SÁCH CÂU THOẠI ({cues.length})</span>
+                  <span className="hidden sm:inline">Bấm câu để nhảy video</span>
+                </div>
+                <div
+                  ref={cueListRef}
+                  className="relative max-h-[420px] lg:max-h-[min(540px,calc(100vh-220px))] xl:max-h-[min(620px,calc(100vh-210px))] overflow-y-auto space-y-2 pr-1 pb-32"
+                >
+                  {loadingCues && cues.length === 0 ? (
+                    <div className="flex items-center justify-center gap-2 py-8 text-xs font-bold text-[#4D6B53]">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Đang tải danh sách câu thoại...</span>
+                    </div>
+                  ) : cuesLoadError && cues.length === 0 ? (
+                    <div className="p-3 rounded-xl bg-[#FDECE8] border border-[#D96B43] text-xs font-bold text-[#B53D2A] space-y-2">
+                      <p>{cuesLoadError}</p>
+                      <button
+                        type="button"
+                        onClick={() => setCuesLoadNonce((n) => n + 1)}
+                        className="px-2.5 py-1 rounded-lg bg-white border border-[#3D352E] text-[#2E2823] font-black cursor-pointer"
+                      >
+                        Tải lại phụ đề
+                      </button>
+                    </div>
+                  ) : cues.map((cue, idx) => {
+                    const isActive = idx === activeCueIdx;
+                    const cueScore = clipScores[String(idx)];
+                    return (
+                      <button
+                        key={idx}
+                        ref={isActive ? activeCueItemRef : null}
+                        type="button"
+                        onClick={() => seekToCue(idx, true)}
+                        className={`w-full text-left rounded-2xl p-3 border-2 transition-all cursor-pointer ${
+                          isActive
+                            ? 'bg-[#EEF5EC] border-[#3D352E] shadow-[2px_2px_0px_#3D352E]'
+                            : 'bg-white border-[#E8DEC8] hover:border-[#3D352E]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold text-[#786F66] mb-1">
+                          <span>
+                            #{idx + 1} · {formatCueTime(cue.start)}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {typeof cueScore === 'number' && (
+                              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#E8F4E5] text-[#355A3B] border border-[#4D6B53]/30">
+                                {cueScore}%
+                              </span>
+                            )}
+                            <span>{cue.speaker || 'Speaker'}</span>
+                          </div>
                         </div>
-                      </div>
-                      {showSubtitle ? (
-                        <>
-                          <p className="text-xs sm:text-sm font-bold text-[#2E2823] leading-snug">
-                            {cue.text}
-                          </p>
-                          {showTranslation && cue.vietnamese_translation && (
-                            <p className="text-xs font-semibold text-[#786F66] mt-0.5">
-                              {cue.vietnamese_translation}
+                        {showSubtitle ? (
+                          <>
+                            <p className="text-xs sm:text-sm font-bold text-[#2E2823] leading-snug">
+                              {cue.text}
                             </p>
-                          )}
-                        </>
-                      ) : (
-                        <p className="text-xs italic text-[#786F66]">[Đang ẩn lời thoại — bấm "Hiện lời thoại" để xem]</p>
-                      )}
-                    </button>
-                  );
-                })}
+                            {showTranslation && cue.vietnamese_translation && (
+                              <p className="text-xs font-semibold text-[#786F66] mt-0.5">
+                                {cue.vietnamese_translation}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-xs italic text-[#786F66]">[Đang ẩn lời thoại — bấm "Hiện lời thoại" để xem]</p>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          </aside>
+            </aside>
+          )}
           </div>
         </div>
       )}
