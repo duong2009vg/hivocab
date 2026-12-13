@@ -205,9 +205,9 @@ export function buildMapMuyecun(group) {
   const sprigTex = createLeafSprigTexture({ inkColor: '#172919', seed: 202 });
   const ink = 0x26211a;
 
-  // 1. Wide Sunlit Konoha Dirt Street (covers z = -14 .. +10 so foreground bottom stays 100% grounded!)
+  // 1. Wide Sunlit Konoha Dirt Street (extended to 96x46 so wide & ultrawide cams NEVER expose empty edges!)
   const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 38),
+    new THREE.PlaneGeometry(96, 46),
     createCelMaterial(0xffffff, { map: streetTex, bands: 2 })
   );
   floor.rotation.x = -Math.PI / 2;
@@ -215,14 +215,20 @@ export function buildMapMuyecun(group) {
   floor.receiveShadow = true;
   group.add(floor);
 
-  // Soft green grass verge strips hugging the cedar fence & tree roots (authentic muyecun.png right side!)
-  const grassVerge = new THREE.Mesh(
-    new THREE.PlaneGeometry(11.5, 1.8),
-    createCelMaterial(0x7ca644, { bands: 2 })
-  );
-  grassVerge.rotation.x = -Math.PI / 2;
-  grassVerge.position.set(5.4, 0.015, -6.5);
-  group.add(grassVerge);
+  // Soft green grass verge strips hugging left & right roadside edges
+  for (const [gx, gw] of [
+    [-16.2, 12.5],
+    [6.5, 16.5],
+    [18.8, 11.5],
+  ]) {
+    const grassVerge = new THREE.Mesh(
+      new THREE.PlaneGeometry(gw, 2.0),
+      createCelMaterial(0x7ca644, { bands: 2 })
+    );
+    grassVerge.rotation.x = -Math.PI / 2;
+    grassVerge.position.set(gx, 0.015, -6.5);
+    group.add(grassVerge);
+  }
 
   // 2. UDON & SOBA SHOP (`うどん・そば`, x = -8.6, z = -7.4)
   const udon = new THREE.Group();
@@ -278,16 +284,103 @@ export function buildMapMuyecun(group) {
   addKonohaWaterTank(udon, 0.65, 2.65, -0.45, { radius: 0.55, height: 1.25 });
   group.add(udon);
 
-  // Far-left partial Konoha shop edge framing left border cleanly
-  addInkedMesh(group, new THREE.BoxGeometry(3.2, 3.3, 2.8), 0xe6d29c, {
-    position: [-12.5, 1.65, -7.4],
+  // Far-left Complete 2-Story Konoha Tea & Noodle House (`茶`, x = -12.75, z = -7.4) + Outer Shop + Oak Trees!
+  const teaShop = new THREE.Group();
+  teaShop.name = 'konoha_left_tea_shop';
+  teaShop.position.set(-12.75, 0, -7.4);
+  addInkedMesh(teaShop, new THREE.BoxGeometry(4.0, 3.1, 2.8), 0xebd9a4, {
+    position: [0, 1.55, 0],
+    outline: 0.022,
+    outlineColor: ink,
+    creaseColor: 0x5c4b2c,
+  });
+  addInkedMesh(teaShop, new THREE.BoxGeometry(4.35, 0.9, 3.15), 0xffffff, {
+    position: [0, 3.45, 0.06],
+    rotation: [0.16, 0, 0],
+    map: oliveRoofTex,
     outline: 0.022,
     outlineColor: ink,
   });
-  addInkedMesh(group, new THREE.BoxGeometry(3.5, 0.55, 3.1), 0x7d7668, {
-    position: [-12.5, 3.45, -7.35],
-    outline: 0.02,
+  addInkedMesh(teaShop, new THREE.BoxGeometry(4.2, 0.45, 1.25), 0x546e38, {
+    position: [0, 1.52, 1.42],
+    rotation: [0.32, 0, 0],
+    outline: 0.016,
     outlineColor: ink,
+  });
+  const teaSignTex = createSignTex('#f5edd4', '#3d2c1e', '茶処', '#2b1e14', { fontSize: 46, w: 160, h: 80 });
+  addInkedMesh(teaShop, new THREE.BoxGeometry(1.5, 0.62, 0.12), 0xffffff, {
+    position: [0.45, 2.38, 1.46],
+    map: teaSignTex,
+    outline: 0.014,
+    outlineColor: ink,
+  });
+  // Dark indigo noren & lattice windows
+  addInkedMesh(teaShop, new THREE.BoxGeometry(1.35, 0.48, 0.14), 0x2c426b, {
+    position: [-0.85, 1.18, 1.44],
+    outline: 0.012,
+    outlineColor: ink,
+  });
+  addInkedMesh(teaShop, new THREE.BoxGeometry(1.15, 0.72, 0.12), 0x6b4b30, {
+    position: [-0.95, 2.52, 1.42],
+    outline: 0.012,
+    outlineColor: ink,
+  });
+  addKonohaWaterTank(teaShop, -0.75, 3.8, -0.35, { radius: 0.52, height: 1.25 });
+  group.add(teaShop);
+
+  // Far-left Outer Konoha Timber Shop (`x = -17.3, z = -7.5`) + Volumetric Oak Trees closing the left horizon!
+  const farLeftShop = new THREE.Group();
+  farLeftShop.position.set(-17.35, 0, -7.5);
+  addInkedMesh(farLeftShop, new THREE.BoxGeometry(4.4, 2.65, 2.9), 0xe3cf98, {
+    position: [0, 1.325, 0],
+    outline: 0.022,
+    outlineColor: ink,
+  });
+  addInkedMesh(farLeftShop, new THREE.BoxGeometry(4.75, 0.85, 3.2), 0xffffff, {
+    position: [0, 2.98, 0.05],
+    rotation: [0.16, 0, 0],
+    map: darkGreenRoofTex,
+    outline: 0.022,
+    outlineColor: ink,
+  });
+  addInkedMesh(farLeftShop, new THREE.BoxGeometry(1.4, 0.5, 0.14), 0x8a2424, {
+    position: [0.8, 1.25, 1.48],
+    outline: 0.012,
+    outlineColor: ink,
+  });
+  group.add(farLeftShop);
+
+  addVolumetricTree(group, -15.1, 0, -6.35, sprigTex, {
+    height: 3.1,
+    trunkRadius: 0.25,
+    trunkColor: 0x5c3e26,
+    shadowHex: 0x245826,
+    midHex: 0x489c38,
+    highlightHex: 0x82cf4e,
+    sprigCount: 54,
+    canopyRadius: 1.65,
+    canopySquashY: 0.84,
+    seed: 215,
+  });
+  addVolumetricTree(group, -20.6, 0, -6.7, sprigTex, {
+    height: 3.4,
+    trunkRadius: 0.28,
+    trunkColor: 0x593922,
+    shadowHex: 0x204e22,
+    midHex: 0x429134,
+    highlightHex: 0x7ac74a,
+    sprigCount: 58,
+    canopyRadius: 1.85,
+    canopySquashY: 0.82,
+    seed: 216,
+  });
+  addVolumetricBush(group, -11.1, 0, -6.2, sprigTex, {
+    shadowHex: 0x225426,
+    midHex: 0x439136,
+    highlightHex: 0x7bc44c,
+    radius: 0.82,
+    sprigCount: 20,
+    seed: 217,
   });
 
   // 3. YAMANAKA FLOWER SHOP (`花`, x = -4.65, z = -7.35) + 3D FLOWER BUCKETS + SILVER KONOHA WATER TANKS!
@@ -606,8 +699,85 @@ export function buildMapMuyecun(group) {
   cart.add(lantern);
   group.add(cart);
 
-  // 6b. VER 2 KONOHA STREET GROUND & FOREGROUND DRESSING (Curbs, Stepping Stones, Puddle, Dappled Sun, Leaves & Props!)
-  addStoneCurbRow(group, -3.15, -14.5, 14.5, {
+  // Far-right Konoha Ninja Tool Shop (`忍具`, x = +14.9, z = -7.4) + Cedar Fence Continuation + Towering Oak Trees!
+  const ninjaShop = new THREE.Group();
+  ninjaShop.name = 'konoha_right_ninja_shop';
+  ninjaShop.position.set(14.9, 0, -7.4);
+  addInkedMesh(ninjaShop, new THREE.BoxGeometry(4.5, 3.05, 2.85), 0xe9ddb0, {
+    position: [0, 1.525, 0],
+    outline: 0.022,
+    outlineColor: ink,
+    creaseColor: 0x5c4f32,
+  });
+  addInkedMesh(ninjaShop, new THREE.BoxGeometry(4.85, 0.92, 3.2), 0xffffff, {
+    position: [0, 3.42, 0.06],
+    rotation: [0.16, 0, 0],
+    map: darkGreenRoofTex,
+    outline: 0.022,
+    outlineColor: ink,
+  });
+  addInkedMesh(ninjaShop, new THREE.BoxGeometry(4.6, 0.48, 1.3), 0xffffff, {
+    position: [0, 1.56, 1.44],
+    rotation: [0.34, 0, 0],
+    map: goldRoofTex,
+    outline: 0.016,
+    outlineColor: ink,
+  });
+  const ninjaSignTex = createSignTex('#3d4e34', '#1d2918', '忍具', '#f8f1d4', { fontSize: 52, w: 160, h: 84 });
+  addInkedMesh(ninjaShop, new THREE.BoxGeometry(1.55, 0.65, 0.12), 0xffffff, {
+    position: [-0.45, 2.38, 1.48],
+    map: ninjaSignTex,
+    outline: 0.014,
+    outlineColor: ink,
+  });
+  addInkedMesh(ninjaShop, new THREE.BoxGeometry(1.15, 0.5, 0.14), 0x8a2424, {
+    position: [-0.95, 1.15, 1.46],
+    outline: 0.012,
+    outlineColor: ink,
+  });
+  addInkedMesh(ninjaShop, new THREE.BoxGeometry(1.25, 1.25, 0.12), 0xc4a464, {
+    position: [0.9, 0.65, 1.44],
+    outline: 0.012,
+    outlineColor: ink,
+  });
+  addKonohaWaterTank(ninjaShop, 0.85, 3.75, -0.35, { radius: 0.55, height: 1.35 });
+  group.add(ninjaShop);
+
+  // Far-right compound continuation & shade oaks closing off the right horizon completely
+  addInkedMesh(group, new THREE.BoxGeometry(4.6, 2.25, 0.35), 0xffffff, {
+    position: [19.6, 1.125, -7.45],
+    map: fenceTex,
+    outline: 0.022,
+    outlineColor: ink,
+  });
+  addInkedMesh(group, new THREE.BoxGeometry(4.8, 0.38, 0.65), 0xd19438, {
+    position: [19.6, 2.38, -7.4],
+    outline: 0.018,
+    outlineColor: ink,
+  });
+  addVolumetricTree(group, 18.8, 0, -6.4, sprigTex, {
+    height: 3.45,
+    trunkRadius: 0.28,
+    trunkColor: 0x593922,
+    shadowHex: 0x204e22,
+    midHex: 0x439335,
+    highlightHex: 0x7ccc4b,
+    sprigCount: 60,
+    canopyRadius: 1.9,
+    canopySquashY: 0.82,
+    seed: 218,
+  });
+  addVolumetricBush(group, 12.2, 0, -6.25, sprigTex, {
+    shadowHex: 0x225426,
+    midHex: 0x439136,
+    highlightHex: 0x7bc44c,
+    radius: 0.88,
+    sprigCount: 22,
+    seed: 219,
+  });
+
+  // 6b. VER 2 KONOHA STREET GROUND & FOREGROUND DRESSING (extended cleanly across x = -24 .. +24!)
+  addStoneCurbRow(group, -3.15, -24.5, 24.5, {
     blockLen: 1.5,
     height: 0.11,
     depth: 0.24,
@@ -615,7 +785,7 @@ export function buildMapMuyecun(group) {
     altColor: 0x999183,
     inkColor: ink,
   });
-  addStoneCurbRow(group, 3.45, -14.5, 14.5, {
+  addStoneCurbRow(group, 3.45, -24.5, 24.5, {
     blockLen: 1.6,
     height: 0.12,
     depth: 0.26,
@@ -635,8 +805,8 @@ export function buildMapMuyecun(group) {
   ]);
 
   // Subtle wagon tracks, dappled oak sunlight pools, storefront contact shadow & sky-reflecting rain puddle!
-  addWheelRuts(group, 0.2, 26, { color: '#9c7c4e', opacity: 0.32 });
-  addGroundContactShadow(group, 0, -4.6, 28, 2.4, { opacity: 0.26, color: '#3b2c1a' });
+  addWheelRuts(group, 0.2, 48, { color: '#9c7c4e', opacity: 0.32 });
+  addGroundContactShadow(group, 0, -4.6, 48, 2.4, { opacity: 0.26, color: '#3b2c1a' });
   addGroundPoolDecal(group, -2.8, 1.35, 5.2, 2.2, {
     color: 'rgba(255, 248, 198, 0.46)',
     edgeColor: 'rgba(255, 248, 198, 0)',
@@ -673,14 +843,19 @@ export function buildMapMuyecun(group) {
   });
   group.add(aFrame);
 
-  // Foreground crate & basket framing clusters at street corners (safe |x| > 5, z > 2.6!)
+  // Foreground crate & basket framing clusters across inner & outer street corners
   addStreetCrateCluster(group, -5.65, 2.85, { scale: 0.92 });
+  addStreetCrateCluster(group, -11.4, 2.95, { flip: -1, scale: 0.86 });
   addStreetCrateCluster(group, 5.85, 2.95, { flip: -1, scale: 0.88 });
+  addStreetCrateCluster(group, 11.6, 2.9, { scale: 0.9 });
 
-  // Lush Konoha grass tufts peeking along fence, curbs & foreground corners
+  // Lush Konoha grass tufts peeking along fence, curbs & outer left/right street edges
   addGrassTufts(
     group,
     [
+      [-13.2, 3.1, 1.05],
+      [-10.4, -2.95, 0.96],
+      [-8.8, 3.25, 0.9],
       [-6.5, 2.75, 1.05],
       [-4.6, 3.25, 0.85],
       [-5.2, -2.95, 0.92],
@@ -688,18 +863,21 @@ export function buildMapMuyecun(group) {
       [3.8, -2.95, 0.88],
       [4.5, 3.2, 0.9],
       [6.6, 2.85, 1.0],
+      [9.4, -2.95, 0.95],
+      [10.2, 3.25, 0.92],
+      [13.4, 3.05, 1.04],
       [0.4, 3.35, 0.82],
     ],
     { color: 0x4b9940, tipColor: 0x7fd45b, inkColor: 0x224a1c, height: 0.34, seed: 251 }
   );
 
-  // Instanced fallen Konoha leaves & tiny street pebbles (1 draw call each!)
+  // Instanced fallen Konoha leaves & tiny street pebbles (expanded to x = -18..+18, 1 draw call each!)
   addInstancedGroundScatter(group, {
     seed: 261,
-    count: 68,
+    count: 92,
     geometry: 'leaf',
     palette: [0x6ec25a, 0x9ce06c, 0xf2c94c, 0xd49b38],
-    xRange: [-10.8, 10.8],
+    xRange: [-18.5, 18.5],
     zBands: [
       [-2.85, -1.05],
       [1.05, 5.2],
@@ -710,10 +888,10 @@ export function buildMapMuyecun(group) {
   });
   addInstancedGroundScatter(group, {
     seed: 262,
-    count: 46,
+    count: 64,
     geometry: 'pebble',
     palette: [0x9e917a, 0xb8a88e, 0x7d7262],
-    xRange: [-10.5, 10.5],
+    xRange: [-18.5, 18.5],
     zBands: [
       [-3.0, -1.2],
       [1.3, 5.2],
@@ -722,9 +900,12 @@ export function buildMapMuyecun(group) {
     name: 'konoha_pebbles',
   });
 
-  // 7. MULTI-LAYERED DISTANT KONOHA VILLAGE SKYLINE (blue conical tower, green roofs framing Hokage Mansion!)
+  // 7. MULTI-LAYERED DISTANT KONOHA VILLAGE SKYLINE (extended full-bleed x = -25..+25 flanking Hokage Mansion!)
   const bgLayer = new THREE.Group();
   for (const [bx, bw, bh, bz, wallCol, roofCol, isDome] of [
+    [-23.5, 4.4, 3.1, -13.6, 0xd7e2dc, 0x628058, false],
+    [-19.2, 3.6, 3.0, -14.0, 0xd9e0d2, 0xa84b3a, false],
+    [-15.4, 2.3, 3.3, -14.4, 0xc8d9de, 0x5c7c8a, true],
     [-12.2, 3.2, 2.9, -13.8, 0xd9e8e4, 0xd49c3d, false],
     [-8.6, 2.1, 3.1, -14.2, 0xc8d9de, 0x2e7fa3, true],
     [-6.0, 3.6, 2.5, -13.0, 0xd6d1c4, 0xa84132, false],
@@ -732,6 +913,9 @@ export function buildMapMuyecun(group) {
     [6.8, 3.4, 2.7, -14.8, 0xcfdce0, 0x5c8566, false],
     [9.8, 1.9, 3.2, -15.0, 0xc8dbd4, 0x9c6e3b, true],
     [13.4, 4.0, 2.9, -13.8, 0xd8e0d5, 0x7c8a56, false],
+    [17.6, 3.8, 3.1, -14.2, 0xd4dfd8, 0xa85842, false],
+    [21.6, 2.4, 3.3, -14.5, 0xc8d9de, 0x46786b, true],
+    [25.2, 4.4, 3.0, -13.8, 0xd8e2d8, 0x7a8858, false],
   ]) {
     addInkedMesh(bgLayer, new THREE.BoxGeometry(bw, bh, 2.2), wallCol, {
       position: [bx, bh / 2, bz],
@@ -788,17 +972,17 @@ export function buildMapMuyecun(group) {
     hemiSky: 0xd9f2ff,
     hemiGround: 0x9e8458,
     hemiIntensity: 1.28,
-    // Slightly widened panoramic camera so all 5 Hokage faces on Hokage Rock tower clearly behind Konoha village!
+    // Balanced panoramic Konoha camera: keeps foreground shops & fighters lush while framing all 5 Hokage faces cleanly!
     cameraOverride: {
-      fovDelta: 6,
-      lobbyPos: [0, 2.55, 11.6],
-      lobbyLook: [0, 1.55, 0],
-      battlePos: [0, 2.75, 12.6],
-      battleLook: [0, 0.95, 0],
-      mobileLobbyPos: [0, 2.5, 12.0],
-      mobileLobbyLook: [0, 1.05, 0],
-      mobileBattlePos: [0, 2.75, 13.2],
-      mobileBattleLook: [0, 0.5, 0],
+      fovDelta: 3,
+      lobbyPos: [0, 2.45, 10.6],
+      lobbyLook: [0, 1.48, 0],
+      battlePos: [0, 2.65, 11.5],
+      battleLook: [0, 0.92, 0],
+      mobileLobbyPos: [0, 2.45, 11.4],
+      mobileLobbyLook: [0, 1.0, 0],
+      mobileBattlePos: [0, 2.7, 12.6],
+      mobileBattleLook: [0, 0.45, 0],
     },
     update(dt, t) {
       leaves.update(dt, t);

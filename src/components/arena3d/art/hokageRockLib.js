@@ -1,539 +1,1027 @@
 // src/components/arena3d/art/hokageRockLib.js
-// Iconic 3D Cel-Shaded Hokage Rock Monument (Núi Hokage — Konohagakure)
-// Reconstructs the towering sandstone Hokage cliff & all 5 sculpted stone Hokage faces:
-//   1. Hashirama Senju (Đệ Nhất) — Konoha headband + long straight side locks
-//   2. Tobirama Senju (Đệ Nhị) — Armored happuri cheek/brow guard + spiky swept-up mane + 3 clan marks
-//   3. Hiruzen Sarutobi (Đệ Tam) — Tallest central spiky crown mane + weathered brow + pointed goatee
-//   4. Minato Namikaze (Đệ Tứ) — Iconic wild spiky layered bangs + cheek locks + Konoha headband peek
-//   5. Tsunade (Đệ Ngũ) — Graceful sculpted jawline + center-parted flowing bangs + Byakugō forehead diamond
-// Plus zig-zag cliff stairs, wooden cliffside landings, Konoha ridge observatory domes & Red Hokage Mansion (火)!
+// Anime Cel-Shaded 3D Bas-Relief Hokage Rock Monument (Núi Hokage — Konohagakure)
+// Combines:
+// - High-resolution 2048x896 cel-shaded anime sandstone sculpture illustration of all 5 Hokage
+//   (Hashirama, Tobirama, Hiruzen, Minato, Tsunade) carved seamlessly into the living cliff face
+// - Real 3D vertex-displaced bas-relief cliff geometry (132x36 mesh) pushing each Hokage bust,
+//   ridge crest & canyon walls into true 3D depth with camera parallax
+// - 3D foreground/midground Konoha forest canopy belt & Red Hokage Residence Mansion (`火`)!
 import * as THREE from 'three';
-import { addInkedMesh, createSculptedRockGeo, makeCanvasTex, seededRand } from './toonPipeline.js';
+import { addInkedMesh, makeCanvasTex, seededRand } from './toonPipeline.js';
 import { addVolumetricTree } from './foliageLib.js';
 
-// Warm ochre-sandstone cliff texture with vertical sedimentary striations & carved anime shadow bands
-function createHokageSandstoneTex(seed = 808) {
-  const rand = seededRand(seed);
-  return makeCanvasTex(512, 512, (ctx) => {
-    const bg = ctx.createLinearGradient(0, 0, 0, 512);
-    bg.addColorStop(0, '#dfc092');
-    bg.addColorStop(0.55, '#cfa874');
-    bg.addColorStop(1, '#b58957');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, 512);
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
 
-    // Vertical anime cliff flutes & weathered fissures (signature look of Hokage Rock!)
-    for (let x = 0; x < 512; x += 14) {
-      const shade = rand();
-      ctx.fillStyle =
-        shade > 0.65
-          ? 'rgba(255, 240, 206, 0.24)'
-          : shade > 0.3
-            ? 'rgba(122, 86, 48, 0.22)'
-            : 'rgba(84, 56, 30, 0.30)';
-      ctx.fillRect(x, 0, 5 + rand() * 9, 512);
-    }
+function gauss2(dx, dy, sx, sy) {
+  return Math.exp(-((dx * dx) / (2 * sx * sx) + (dy * dy) / (2 * sy * sy)));
+}
 
-    // Horizontal rock strata shelves
-    for (let y = 24; y < 512; y += 54) {
-      ctx.fillStyle = 'rgba(92, 62, 34, 0.16)';
-      ctx.fillRect(0, y, 512, 6 + rand() * 8);
-    }
+const PAL = {
+  hi: '#f4dfba',       // Bright sunlit sandstone edge
+  light: '#e5c696',    // Sunlit warm face plane
+  base: '#d2ab77',     // Main sandstone ochre
+  mid: '#b68c59',      // Sculpted shadow plane
+  deep: '#87623a',     // Deep carved recess (under brow, nose, chin, cliff clefts)
+  dark: '#573c21',     // Darkest chisel shadow (eye sockets, mouth line, clan marks)
+  ink: '#3a2614',      // Crisp anime ink outline
+  gorgeMid: '#766353', // Shadowed right canyon wall
+  gorgeDark: '#52443a',
+  domeRed: '#a8534b',
+  domeShadow: '#73342f',
+  peakRock: '#b9966a',
+  peakDark: '#876846',
+};
 
-    // Crisp inked rock crack lines
-    ctx.strokeStyle = 'rgba(62, 42, 22, 0.48)';
+// Helper: draw crisp anime stone eye with upper brow shadow, chiseled socket & pale stone iris
+function drawCarvedEye(ctx, x, y, w, h, side, { stern = 0, feminine = false } = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(side * stern);
+
+  // Recessed orbital shadow under brow
+  ctx.fillStyle = PAL.deep;
+  ctx.beginPath();
+  ctx.ellipse(0, -h * 0.25, w * 1.18, h * 1.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Dark carved almond eye cavity
+  ctx.fillStyle = PAL.dark;
+  ctx.beginPath();
+  ctx.moveTo(-w, 0);
+  ctx.quadraticCurveTo(0, -h * (feminine ? 1.05 : 0.92), w, -h * 0.12);
+  ctx.quadraticCurveTo(0, h * (feminine ? 0.92 : 0.78), -w, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Pale carved stone sclera / eye surface
+  ctx.fillStyle = PAL.light;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.78, 0.5);
+  ctx.quadraticCurveTo(0, -h * (feminine ? 0.62 : 0.48), w * 0.76, -h * 0.08);
+  ctx.quadraticCurveTo(0, h * (feminine ? 0.58 : 0.46), -w * 0.78, 0.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle carved iris ring (stone monument look — hollow/matte carved eye, NOT cartoon pupils)
+  ctx.strokeStyle = PAL.deep;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(side * 1.5, 0.5, h * 0.36, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Bold anime upper lash / brow crease
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = feminine ? 2.4 : 2.8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-w * 1.05, h * 0.05);
+  ctx.quadraticCurveTo(0, -h * 1.08, w * 1.02, -h * 0.14);
+  ctx.stroke();
+
+  // Subtle lower eyelid highlight rim
+  ctx.strokeStyle = PAL.hi;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.6, h * 0.78);
+  ctx.quadraticCurveTo(0, h * 1.08, w * 0.6, h * 0.72);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+// Helper: draw sculpted anime stone nose with sunlit ridge, right shadow plane & cast nostril shadow
+function drawCarvedNose(ctx, cx, yTop, yTip, width) {
+  // Right shadow side of nose wedge
+  ctx.fillStyle = PAL.mid;
+  ctx.beginPath();
+  ctx.moveTo(cx + 1, yTop);
+  ctx.lineTo(cx + width * 0.95, yTip - 2);
+  ctx.lineTo(cx + 2, yTip + 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sunlit left ridge of nose bridge
+  ctx.fillStyle = PAL.hi;
+  ctx.beginPath();
+  ctx.moveTo(cx - width * 0.35, yTop);
+  ctx.lineTo(cx + width * 0.18, yTop);
+  ctx.lineTo(cx + width * 0.25, yTip - 1);
+  ctx.lineTo(cx - width * 0.42, yTip - 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sharp cast shadow underneath nose tip & nostril indentations
+  ctx.fillStyle = PAL.dark;
+  ctx.beginPath();
+  ctx.moveTo(cx - width * 0.75, yTip + 1);
+  ctx.quadraticCurveTo(cx, yTip + 11, cx + width * 0.85, yTip);
+  ctx.lineTo(cx + width * 0.52, yTip - 4);
+  ctx.quadraticCurveTo(cx, yTip + 2, cx - width * 0.48, yTip - 3);
+  ctx.closePath();
+  ctx.fill();
+
+  // Crisp ink outline along nose bridge shadow side
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  ctx.moveTo(cx + width * 0.18, yTop + 4);
+  ctx.lineTo(cx + width * 0.72, yTip - 1);
+  ctx.lineTo(cx, yTip + 6);
+  ctx.stroke();
+}
+
+// Helper: draw sculpted stone lips & chin cleft shadow
+function drawCarvedMouth(ctx, cx, y, halfW, { frown = 0, feminine = false } = {}) {
+  // Upper lip soft highlight
+  ctx.fillStyle = PAL.hi;
+  ctx.beginPath();
+  ctx.ellipse(cx, y - 4, halfW * 0.75, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Carved mouth crease
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = feminine ? 2.4 : 3.0;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - halfW, y + frown);
+  ctx.quadraticCurveTo(cx, y - frown * 0.65 + (feminine ? 2.5 : 0), cx + halfW, y + frown);
+  ctx.stroke();
+
+  // Lower lip cast shadow crescent
+  ctx.fillStyle = PAL.deep;
+  ctx.beginPath();
+  ctx.ellipse(cx, y + 8, halfW * 0.56, 3.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// Helper: draw sculpted base head contour (anatomical anime jawline + sunlit left plane + shadowed right plane)
+function drawStoneHeadBase(ctx, cx, cy, w, h, { jawWidth = 0.52, chinY = 1.0, neckExtend = 95 } = {}) {
+  // Tapered organic rock buttress below chin fading smoothly into cliff striations (no hard bottom rectangle!)
+  const neckGrad = ctx.createLinearGradient(cx, cy + h * 0.5, cx, cy + h + neckExtend * 1.4);
+  neckGrad.addColorStop(0, PAL.base);
+  neckGrad.addColorStop(0.42, 'rgba(182, 140, 89, 0.72)');
+  neckGrad.addColorStop(1, 'rgba(182, 140, 89, 0)');
+  ctx.fillStyle = neckGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.78, cy + h * 0.45);
+  ctx.lineTo(cx + w * 0.78, cy + h * 0.45);
+  ctx.quadraticCurveTo(cx + w * 1.25, cy + h * 1.3, cx + w * 1.38, cy + h + neckExtend * 1.4);
+  ctx.lineTo(cx - w * 1.38, cy + h + neckExtend * 1.4);
+  ctx.quadraticCurveTo(cx - w * 1.25, cy + h * 1.3, cx - w * 0.78, cy + h * 0.45);
+  ctx.closePath();
+  ctx.fill();
+
+  // Soft sculpted cast shadow right beneath jawline & chin
+  ctx.fillStyle = 'rgba(110, 74, 38, 0.55)';
+  ctx.beginPath();
+  ctx.ellipse(cx + 3, cy + h * chinY + 10, w * jawWidth * 0.96, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Anatomical anime head silhouette path (rounded brow -> cheekbone -> crisp jaw corner -> tapered chin)
+  const buildHeadPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - h * 0.96);
+    ctx.bezierCurveTo(cx + w * 0.92, cy - h * 0.95, cx + w * 1.04, cy - h * 0.25, cx + w * 0.94, cy + h * 0.22);
+    ctx.lineTo(cx + w * jawWidth, cy + h * 0.72);
+    ctx.quadraticCurveTo(cx + w * 0.22, cy + h * chinY, cx, cy + h * chinY);
+    ctx.quadraticCurveTo(cx - w * 0.22, cy + h * chinY, cx - w * jawWidth, cy + h * 0.72);
+    ctx.lineTo(cx - w * 0.94, cy + h * 0.22);
+    ctx.bezierCurveTo(cx - w * 1.04, cy - h * 0.25, cx - w * 0.92, cy - h * 0.95, cx, cy - h * 0.96);
+    ctx.closePath();
+  };
+
+  // Base sunlit stone fill
+  const faceGrad = ctx.createLinearGradient(cx - w, cy - h * 0.5, cx + w, cy + h * 0.8);
+  faceGrad.addColorStop(0, PAL.hi);
+  faceGrad.addColorStop(0.52, PAL.light);
+  faceGrad.addColorStop(0.84, PAL.base);
+  faceGrad.addColorStop(1, PAL.mid);
+  ctx.fillStyle = faceGrad;
+  buildHeadPath();
+  ctx.fill();
+
+  // Right-side sculptural cheek/jaw cel shadow plane (gives crisp 3D monument chiseling!)
+  ctx.save();
+  buildHeadPath();
+  ctx.clip();
+  ctx.fillStyle = 'rgba(135, 98, 58, 0.42)';
+  ctx.beginPath();
+  ctx.moveTo(cx + w * 0.38, cy - h);
+  ctx.lineTo(cx + w * 1.2, cy - h);
+  ctx.lineTo(cx + w * 1.2, cy + h * 1.2);
+  ctx.lineTo(cx + w * 0.08, cy + h * 1.2);
+  ctx.quadraticCurveTo(cx + w * 0.52, cy + h * 0.42, cx + w * 0.58, cy + h * 0.04);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle left cheek plane contour
+  ctx.fillStyle = 'rgba(155, 114, 68, 0.22)';
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.98, cy + h * 0.15);
+  ctx.quadraticCurveTo(cx - w * 0.55, cy + h * 0.42, cx - w * 0.42, cy + h * 0.98);
+  ctx.lineTo(cx - w * 1.1, cy + h * 1.1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Crisp anime ink jawline contour
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 2.8;
+  buildHeadPath();
+  ctx.stroke();
+}
+
+// 1ST HOKAGE — HASHIRAMA SENJU (Broad noble face, wide Konoha headband, long thick straight hair)
+function paintHashirama(ctx, cx, cy) {
+  const w = 52;
+  const h = 68;
+
+  // Thick long straight stone hair mass flanking both sides behind jawline
+  ctx.fillStyle = PAL.mid;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 1.38, cy - h * 0.35);
+  ctx.quadraticCurveTo(cx - w * 1.55, cy + h * 0.65, cx - w * 1.32, cy + h * 1.48);
+  ctx.lineTo(cx + w * 1.32, cy + h * 1.48);
+  ctx.quadraticCurveTo(cx + w * 1.55, cy + h * 0.65, cx + w * 1.38, cy - h * 0.35);
+  ctx.quadraticCurveTo(cx, cy - h * 1.32, cx - w * 1.38, cy - h * 0.35);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 2.8;
+  ctx.stroke();
+
+  // Vertical carved hair lock grooves
+  ctx.strokeStyle = PAL.deep;
+  ctx.lineWidth = 2.2;
+  for (const sx of [-1.22, -1.04, 1.04, 1.22]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + w * sx, cy - h * 0.25);
+    ctx.lineTo(cx + w * sx * 1.04, cy + h * 1.35);
+    ctx.stroke();
+  }
+
+  // Sculpted noble face
+  drawStoneHeadBase(ctx, cx, cy, w, h, { jawWidth: 0.62, chinY: 0.98, neckExtend: 85 });
+
+  // Wide curved Konoha headband wrapping cleanly across upper brow
+  ctx.fillStyle = PAL.base;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 1.06, cy - h * 0.56);
+  ctx.quadraticCurveTo(cx, cy - h * 0.72, cx + w * 1.06, cy - h * 0.56);
+  ctx.lineTo(cx + w * 1.02, cy - h * 0.18);
+  ctx.quadraticCurveTo(cx, cy - h * 0.32, cx - w * 1.02, cy - h * 0.18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Forehead metal plate with carved Konoha swirl
+  ctx.fillStyle = PAL.hi;
+  ctx.beginPath();
+  ctx.roundRect(cx - 32, cy - h * 0.55, 64, 24, 3);
+  ctx.fill();
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  // Konoha Leaf swirl emblem
+  ctx.strokeStyle = PAL.dark;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(cx - 2, cy - h * 0.37, 7, 0.2, Math.PI * 1.85);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx + 4, cy - h * 0.35);
+  ctx.lineTo(cx + 12, cy - h * 0.32);
+  ctx.stroke();
+
+  // Calm heroic eyebrows, wide-set eyes, strong nose & firm mouth
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 34, cy - 8);
+  ctx.lineTo(cx - 11, cy - 6);
+  ctx.moveTo(cx + 11, cy - 6);
+  ctx.lineTo(cx + 34, cy - 8);
+  ctx.stroke();
+
+  drawCarvedEye(ctx, cx - 22, cy + 4, 13, 6.2, -1, { stern: 0.04 });
+  drawCarvedEye(ctx, cx + 22, cy + 4, 13, 6.2, 1, { stern: 0.04 });
+  drawCarvedNose(ctx, cx, cy - 4, cy + 28, 13);
+  drawCarvedMouth(ctx, cx, cy + 44, 16, { frown: 1.2 });
+}
+
+// 2ND HOKAGE — TOBIRAMA SENJU (Curved happuri face-guard helmet + spiky swept mane + 3 clan marks!)
+function paintTobirama(ctx, cx, cy) {
+  const w = 48;
+  const h = 66;
+
+  // Layered spiky swept-up stone hair crown rising above happuri helmet
+  const spikes = [
+    [-54, -36, -68, -72, -32, -52],
+    [-38, -50, -48, -96, -16, -64],
+    [-16, -60, -14, -108, 12, -62],
+    [10, -60, 26, -104, 34, -52],
+    [32, -50, 58, -86, 52, -34],
+  ];
+  for (const [x1, y1, tx, ty, x2, y2] of spikes) {
+    ctx.fillStyle = PAL.light;
+    ctx.beginPath();
+    ctx.moveTo(cx + x1, cy + y1);
+    ctx.quadraticCurveTo(cx + (x1 + tx) * 0.5, cy + ty * 0.85, cx + tx, cy + ty);
+    ctx.quadraticCurveTo(cx + (x2 + tx) * 0.5, cy + ty * 0.8, cx + x2, cy + y2);
+    ctx.closePath();
+    ctx.fill();
+    // Shadow edge on right half of each spike
+    ctx.fillStyle = PAL.mid;
+    ctx.beginPath();
+    ctx.moveTo(cx + tx, cy + ty);
+    ctx.lineTo(cx + (x1 + x2) * 0.5, cy + (y1 + y2) * 0.5);
+    ctx.lineTo(cx + x2, cy + y2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = PAL.ink;
     ctx.lineWidth = 2.4;
+    ctx.stroke();
+  }
+
+  // Sculpted stern face
+  drawStoneHeadBase(ctx, cx, cy, w, h, { jawWidth: 0.56, chinY: 0.98, neckExtend: 80 });
+
+  // ICONIC HAPPURI ARMORED FACE-GUARD curving across brow & hugging BOTH cheeks down to jaw!
+  ctx.fillStyle = PAL.base;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 1.12, cy - h * 0.56);
+  ctx.quadraticCurveTo(cx, cy - h * 0.82, cx + w * 1.12, cy - h * 0.56);
+  ctx.lineTo(cx + w * 1.16, cy + h * 0.52);
+  ctx.lineTo(cx + w * 0.78, cy + h * 0.72);
+  ctx.lineTo(cx + w * 0.72, cy - h * 0.14);
+  ctx.lineTo(cx + w * 0.22, cy - h * 0.22);
+  ctx.lineTo(cx, cy - h * 0.08); // Center pointed brow visor!
+  ctx.lineTo(cx - w * 0.22, cy - h * 0.22);
+  ctx.lineTo(cx - w * 0.72, cy - h * 0.14);
+  ctx.lineTo(cx - w * 0.78, cy + h * 0.72);
+  ctx.lineTo(cx - w * 1.16, cy + h * 0.52);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sunlit top bevel on happuri brow band
+  ctx.fillStyle = PAL.hi;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 1.06, cy - h * 0.54);
+  ctx.quadraticCurveTo(cx, cy - h * 0.78, cx + w * 1.06, cy - h * 0.54);
+  ctx.lineTo(cx + w * 0.96, cy - h * 0.36);
+  ctx.quadraticCurveTo(cx, cy - h * 0.56, cx - w * 0.96, cy - h * 0.36);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Re-stroke full happuri outline crisply
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 1.12, cy - h * 0.56);
+  ctx.quadraticCurveTo(cx, cy - h * 0.82, cx + w * 1.12, cy - h * 0.56);
+  ctx.lineTo(cx + w * 1.16, cy + h * 0.52);
+  ctx.lineTo(cx + w * 0.78, cy + h * 0.72);
+  ctx.lineTo(cx + w * 0.72, cy - h * 0.14);
+  ctx.lineTo(cx + w * 0.22, cy - h * 0.22);
+  ctx.lineTo(cx, cy - h * 0.08);
+  ctx.lineTo(cx - w * 0.22, cy - h * 0.22);
+  ctx.lineTo(cx - w * 0.72, cy - h * 0.14);
+  ctx.lineTo(cx - w * 0.78, cy + h * 0.72);
+  ctx.lineTo(cx - w * 1.16, cy + h * 0.52);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Stern furrowed brows, intense eyes, sharp nose, firm mouth
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 31, cy - 7);
+  ctx.lineTo(cx - 9, cy - 2);
+  ctx.moveTo(cx + 9, cy - 2);
+  ctx.lineTo(cx + 31, cy - 7);
+  ctx.stroke();
+
+  drawCarvedEye(ctx, cx - 20, cy + 6, 11.5, 5.5, -1, { stern: 0.12 });
+  drawCarvedEye(ctx, cx + 20, cy + 6, 11.5, 5.5, 1, { stern: 0.12 });
+  drawCarvedNose(ctx, cx, cy - 2, cy + 28, 12);
+  drawCarvedMouth(ctx, cx, cy + 43, 14, { frown: 2.2 });
+
+  // ICONIC 3 CARVED SENJU CLAN MARKS (2 diagonal cheek marks + 1 chin vertical bar!)
+  ctx.strokeStyle = PAL.dark;
+  ctx.lineWidth = 3.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 31, cy + 24);
+  ctx.lineTo(cx - 19, cy + 31);
+  ctx.moveTo(cx + 31, cy + 24);
+  ctx.lineTo(cx + 19, cy + 31);
+  ctx.moveTo(cx, cy + 52);
+  ctx.lineTo(cx, cy + 62);
+  ctx.stroke();
+}
+
+// 3RD HOKAGE — HIRUZEN SARUTOBI (Tallest central lion-like spiky crown mane + weathered brow + pointed goatee!)
+function paintHiruzen(ctx, cx, cy) {
+  const w = 55;
+  const h = 72;
+
+  // Majestic sweeping spiky mane framing top & sides (tallest silhouette breaking sky cleanly!)
+  const mane = [
+    [-64, 18, -82, -16, -50, -24],
+    [-58, -18, -76, -68, -36, -54],
+    [-40, -52, -52, -114, -14, -68],
+    [-16, -66, -4, -128, 16, -66],
+    [14, -68, 44, -116, 40, -52],
+    [36, -54, 74, -72, 58, -18],
+    [50, -24, 82, -18, 64, 18],
+  ];
+  // Inner mane rock base
+  ctx.fillStyle = PAL.base;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 24, w * 1.18, h * 0.92, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (const [x1, y1, tx, ty, x2, y2] of mane) {
+    ctx.fillStyle = PAL.hi;
+    ctx.beginPath();
+    ctx.moveTo(cx + x1, cy + y1);
+    ctx.quadraticCurveTo(cx + (x1 + tx) * 0.55, cy + ty * 0.85, cx + tx, cy + ty);
+    ctx.quadraticCurveTo(cx + (x2 + tx) * 0.55, cy + ty * 0.8, cx + x2, cy + y2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = PAL.mid;
+    ctx.beginPath();
+    ctx.moveTo(cx + tx, cy + ty);
+    ctx.lineTo(cx + (x1 + x2) * 0.5, cy + (y1 + y2) * 0.5);
+    ctx.lineTo(cx + x2, cy + y2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+  }
+
+  // Sculpted elder face
+  drawStoneHeadBase(ctx, cx, cy, w, h, { jawWidth: 0.52, chinY: 0.96, neckExtend: 95 });
+
+  // Organic swept-back hairline tufts framing Hiruzen's brow (NO flat headband bar!)
+  ctx.fillStyle = PAL.light;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.96, cy - h * 0.16);
+  ctx.quadraticCurveTo(cx - w * 0.82, cy - h * 0.68, cx - w * 0.42, cy - h * 0.62);
+  ctx.quadraticCurveTo(cx - w * 0.18, cy - h * 0.82, cx, cy - h * 0.66);
+  ctx.quadraticCurveTo(cx + w * 0.18, cy - h * 0.82, cx + w * 0.42, cy - h * 0.62);
+  ctx.quadraticCurveTo(cx + w * 0.82, cy - h * 0.68, cx + w * 0.96, cy - h * 0.16);
+  ctx.lineTo(cx + w * 1.08, cy - h * 0.72);
+  ctx.quadraticCurveTo(cx, cy - h * 1.08, cx - w * 1.08, cy - h * 0.72);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.94, cy - h * 0.18);
+  ctx.quadraticCurveTo(cx - w * 0.8, cy - h * 0.68, cx - w * 0.42, cy - h * 0.62);
+  ctx.quadraticCurveTo(cx - w * 0.18, cy - h * 0.82, cx, cy - h * 0.66);
+  ctx.quadraticCurveTo(cx + w * 0.18, cy - h * 0.82, cx + w * 0.42, cy - h * 0.62);
+  ctx.quadraticCurveTo(cx + w * 0.8, cy - h * 0.68, cx + w * 0.94, cy - h * 0.18);
+  ctx.stroke();
+
+  // Iconic sculpted pointed goatee beard jutting seamlessly from chin!
+  ctx.fillStyle = PAL.light;
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, cy + h * 0.78);
+  ctx.quadraticCurveTo(cx - 20, cy + h * 1.18, cx, cy + h * 1.34);
+  ctx.quadraticCurveTo(cx + 20, cy + h * 1.18, cx + 24, cy + h * 0.78);
+  ctx.quadraticCurveTo(cx, cy + h * 0.92, cx - 24, cy + h * 0.78);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = PAL.mid;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + h * 0.86);
+  ctx.lineTo(cx + 24, cy + h * 0.78);
+  ctx.quadraticCurveTo(cx + 18, cy + h * 1.16, cx, cy + h * 1.34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, cy + h * 0.78);
+  ctx.quadraticCurveTo(cx - 20, cy + h * 1.18, cx, cy + h * 1.34);
+  ctx.quadraticCurveTo(cx + 20, cy + h * 1.18, cx + 24, cy + h * 0.78);
+  ctx.stroke();
+
+  // Mature furrowed eyebrows, deep nasolabial wrinkles, noble nose & stern mouth
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 3.8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 38, cy - 15);
+  ctx.quadraticCurveTo(cx - 20, cy - 20, cx - 8, cy - 10);
+  ctx.moveTo(cx + 8, cy - 10);
+  ctx.quadraticCurveTo(cx + 20, cy - 20, cx + 38, cy - 15);
+  ctx.stroke();
+
+  // Forehead frown lines & weathered cheek folds
+  ctx.strokeStyle = PAL.deep;
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(cx - 5, cy - 24);
+  ctx.lineTo(cx - 5, cy - 12);
+  ctx.moveTo(cx + 5, cy - 24);
+  ctx.lineTo(cx + 5, cy - 12);
+  ctx.moveTo(cx - 17, cy + 22);
+  ctx.quadraticCurveTo(cx - 29, cy + 36, cx - 26, cy + 52);
+  ctx.moveTo(cx + 17, cy + 22);
+  ctx.quadraticCurveTo(cx + 29, cy + 36, cx + 26, cy + 52);
+  ctx.stroke();
+
+  drawCarvedEye(ctx, cx - 23, cy - 1, 13, 6.0, -1, { stern: 0.14 });
+  drawCarvedEye(ctx, cx + 23, cy - 1, 13, 6.0, 1, { stern: 0.14 });
+  drawCarvedNose(ctx, cx, cy - 8, cy + 25, 14);
+  drawCarvedMouth(ctx, cx, cy + 42, 18, { frown: 4.5 });
+}
+
+// 4TH HOKAGE — MINATO NAMIKAZE (Youthful sharp V-jaw, wild layered spiky blonde-stone bangs & long side locks!)
+function paintMinato(ctx, cx, cy) {
+  const w = 46;
+  const h = 64;
+
+  // Back spiky outer hair tufts flaring wildly around crown (Yellow Flash silhouette!)
+  const outerSpikes = [
+    [-46, 12, -78, 22, -46, -12],
+    [-48, -14, -80, -34, -42, -38],
+    [-40, -40, -64, -80, -20, -56],
+    [-20, -56, -18, -100, 6, -62],
+    [6, -62, 28, -96, 32, -52],
+    [32, -52, 68, -76, 46, -34],
+    [46, -34, 80, -28, 48, -8],
+    [46, -8, 76, 22, 44, 16],
+  ];
+  for (const [x1, y1, tx, ty, x2, y2] of outerSpikes) {
+    ctx.fillStyle = PAL.light;
+    ctx.beginPath();
+    ctx.moveTo(cx + x1, cy + y1);
+    ctx.lineTo(cx + tx, cy + ty);
+    ctx.lineTo(cx + x2, cy + y2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+  }
+
+  // Sharp youthful V-jaw face
+  drawStoneHeadBase(ctx, cx, cy, w, h, { jawWidth: 0.44, chinY: 0.98, neckExtend: 82 });
+
+  // Subtle Konoha headband tucked across brow beneath spiky bangs
+  ctx.fillStyle = PAL.base;
+  ctx.fillRect(cx - 32, cy - 34, 64, 15);
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 1.8;
+  ctx.strokeRect(cx - 32, cy - 34, 64, 15);
+
+  // Calm sharp eyes, slender nose, confident composed mouth
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(cx - 30, cy - 6);
+  ctx.lineTo(cx - 10, cy - 3);
+  ctx.moveTo(cx + 10, cy - 3);
+  ctx.lineTo(cx + 30, cy - 6);
+  ctx.stroke();
+
+  drawCarvedEye(ctx, cx - 19, cy + 6, 11.5, 5.6, -1, { stern: 0.06 });
+  drawCarvedEye(ctx, cx + 19, cy + 6, 11.5, 5.6, 1, { stern: 0.06 });
+  drawCarvedNose(ctx, cx, cy - 2, cy + 26, 10.5);
+  drawCarvedMouth(ctx, cx, cy + 41, 13, { frown: 0.8 });
+
+  // Iconic FOREGROUND layered spiky bangs & 2 long cheek-framing side bangs!
+  const frontBangs = [
+    // Left long jaw-framing lock
+    [[-46, -42], [-56, 8], [-44, 66], [-32, 16], [-34, -36]],
+    // Right long jaw-framing lock
+    [[46, -42], [56, 8], [44, 66], [32, 16], [34, -36]],
+    // 3 sharp forehead bangs sweeping right down to eyebrow line
+    [[-34, -56], [-36, -24], [-24, -8], [-16, -26], [-12, -56]],
+    [[-12, -62], [-8, -28], [2, -6], [10, -28], [14, -62]],
+    [[14, -56], [18, -26], [28, -9], [36, -24], [36, -54]],
+  ];
+  for (const pts of frontBangs) {
+    ctx.fillStyle = PAL.hi;
+    ctx.beginPath();
+    ctx.moveTo(cx + pts[0][0], cy + pts[0][1]);
+    for (let i = 1; i < pts.length; i += 1) {
+      ctx.lineTo(cx + pts[i][0], cy + pts[i][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+  }
+}
+
+// 5TH HOKAGE — TSUNADE (Graceful feminine anime jawline, Byakugō forehead diamond, thick center-parted flowing waves!)
+function paintTsunade(ctx, cx, cy) {
+  const w = 48;
+  const h = 66;
+
+  // Back voluminous stone hair silhouette framing shoulders & neck
+  ctx.fillStyle = PAL.base;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h * 1.18);
+  ctx.bezierCurveTo(cx + w * 1.45, cy - h * 1.12, cx + w * 1.65, cy + h * 0.15, cx + w * 1.38, cy + h * 1.42);
+  ctx.lineTo(cx - w * 1.38, cy + h * 1.42);
+  ctx.bezierCurveTo(cx - w * 1.65, cy + h * 0.15, cx - w * 1.45, cy - h * 1.12, cx, cy - h * 1.18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 2.8;
+  ctx.stroke();
+
+  // Graceful sculpted feminine face
+  drawStoneHeadBase(ctx, cx, cy, w, h, { jawWidth: 0.45, chinY: 0.96, neckExtend: 85 });
+
+  // ICONIC BYAKUGŌ DIAMOND SEAL carved crisply at forehead center!
+  ctx.fillStyle = PAL.dark;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 42);
+  ctx.lineTo(cx + 5.5, cy - 32);
+  ctx.lineTo(cx, cy - 22);
+  ctx.lineTo(cx - 5.5, cy - 32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = PAL.base;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 37);
+  ctx.lineTo(cx + 2.5, cy - 32);
+  ctx.lineTo(cx, cy - 27);
+  ctx.lineTo(cx - 2.5, cy - 32);
+  ctx.closePath();
+  ctx.fill();
+
+  // Refined serene eyebrows, expressive feminine anime eyes, delicate nose & calm lips
+  ctx.strokeStyle = PAL.ink;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 31, cy - 10);
+  ctx.quadraticCurveTo(cx - 19, cy - 14, cx - 10, cy - 8);
+  ctx.moveTo(cx + 10, cy - 8);
+  ctx.quadraticCurveTo(cx + 19, cy - 14, cx + 31, cy - 10);
+  ctx.stroke();
+
+  drawCarvedEye(ctx, cx - 20, cy + 2, 12.2, 6.6, -1, { stern: 0.03, feminine: true });
+  drawCarvedEye(ctx, cx + 20, cy + 2, 12.2, 6.6, 1, { stern: 0.03, feminine: true });
+  drawCarvedNose(ctx, cx, cy - 5, cy + 23, 9.5);
+  drawCarvedMouth(ctx, cx, cy + 39, 13.5, { frown: -0.5, feminine: true });
+
+  // Thick center-parted flowing S-curved hair bangs framing BOTH cheeks gracefully!
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = side < 0 ? PAL.hi : PAL.light;
+    ctx.beginPath();
+    ctx.moveTo(cx + side * 4, cy - h * 1.12);
+    ctx.bezierCurveTo(
+      cx + side * w * 1.25,
+      cy - h * 0.96,
+      cx + side * w * 1.36,
+      cy + h * 0.25,
+      cx + side * w * 0.92,
+      cy + h * 1.24
+    );
+    ctx.quadraticCurveTo(cx + side * w * 0.72, cy + h * 0.78, cx + side * w * 0.86, cy + h * 0.14);
+    ctx.bezierCurveTo(
+      cx + side * w * 0.96,
+      cy - h * 0.44,
+      cx + side * w * 0.56,
+      cy - h * 0.74,
+      cx + side * 4,
+      cy - h * 0.78
+    );
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Flowing hair strand crease inside each wave
+    ctx.strokeStyle = PAL.mid;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(cx + side * w * 0.55, cy - h * 0.88);
+    ctx.bezierCurveTo(
+      cx + side * w * 1.12,
+      cy - h * 0.45,
+      cx + side * w * 1.15,
+      cy + h * 0.35,
+      cx + side * w * 0.94,
+      cy + h * 1.05
+    );
+    ctx.stroke();
+  }
+}
+
+// Paint the complete 2048x896 Anime Cel-Shaded Hokage Mountain Cliff & 5 Carved Hokage Faces!
+// Top edge above the mountain ridge is transparent (alphaTest cutout) so Hiruzen's spiky mane,
+// ridge peaks, and terracotta observatory domes silhouette cleanly against the bright blue Konoha sky!
+function createHokageMonumentCanvasTex() {
+  const W = 2048;
+  const H = 896;
+  const rand = seededRand(909);
+
+  return makeCanvasTex(W, H, (ctx) => {
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Distant mountain peaks & 3 iconic Konoha observatory domes rising behind the ridge crest!
+    const drawPeak = (px, py, pw, ph, col, darkCol) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(px - pw, py + ph);
+      ctx.lineTo(px - pw * 0.35, py + ph * 0.18);
+      ctx.lineTo(px, py);
+      ctx.lineTo(px + pw * 0.4, py + ph * 0.25);
+      ctx.lineTo(px + pw, py + ph);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = darkCol;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + pw * 0.4, py + ph * 0.25);
+      ctx.lineTo(px + pw, py + ph);
+      ctx.lineTo(px + pw * 0.08, py + ph);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = PAL.ink;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    };
+    drawPeak(480, 76, 130, 160, PAL.peakRock, PAL.peakDark);
+    drawPeak(1190, 56, 150, 180, PAL.peakRock, PAL.peakDark);
+    drawPeak(1560, 108, 175, 165, PAL.gorgeMid, PAL.gorgeDark);
+
+    // 3 Iconic terracotta observatory domes atop the left mountain ridge (aspect-corrected 1:1!)
+    for (const [dx, dy, dr, dh] of [
+      [780, 174, 34, 48],
+      [855, 180, 30, 42],
+      [918, 184, 26, 36],
+    ]) {
+      ctx.fillStyle = PAL.domeRed;
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, dr, dh, 0, Math.PI, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = PAL.domeShadow;
+      ctx.beginPath();
+      ctx.ellipse(dx + dr * 0.28, dy, dr * 0.72, dh * 0.94, 0, Math.PI * 1.48, Math.PI * 2);
+      ctx.lineTo(dx + dr * 0.28, dy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#4a201c';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, dr, dh, 0, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 2. Main organic jagged sandstone mountain cliff silhouette (full width 0..2048!)
+    const ridgeY = (x) => {
+      const centerLift = Math.exp(-Math.pow((x - 1024) / 340, 2)) * 22;
+      const rightDrop = smoothstep(1440, 1680, x) * 32 - smoothstep(1680, 1980, x) * 44;
+      return (
+        186 -
+        centerLift +
+        rightDrop +
+        Math.sin(x * 0.0085) * 18 +
+        Math.cos(x * 0.021 + 0.7) * 11 +
+        Math.sin(x * 0.052) * 5
+      );
+    };
+
+    const buildCliffPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      ctx.lineTo(0, ridgeY(0));
+      for (let x = 16; x <= W; x += 16) {
+        ctx.lineTo(x, ridgeY(x));
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+    };
+
+    const cliffGrad = ctx.createLinearGradient(0, 150, 0, H);
+    cliffGrad.addColorStop(0, PAL.hi);
+    cliffGrad.addColorStop(0.28, PAL.light);
+    cliffGrad.addColorStop(0.68, PAL.base);
+    cliffGrad.addColorStop(1, PAL.mid);
+    ctx.fillStyle = cliffGrad;
+    buildCliffPath();
+    ctx.fill();
+
+    // Clip all cliff rock striations, clefts, shadowed right gorge & stairs strictly inside the cliff silhouette!
+    ctx.save();
+    buildCliffPath();
+    ctx.clip();
+
+    // Sculpted vertical sandstone rock facets & diagonal anime cliff shadows (NO horizontal plaid grid!)
+    for (let i = 0; i < 140; i += 1) {
+      const rx = rand() * W;
+      const ry = 150 + rand() * 340;
+      const rw = 10 + rand() * 38;
+      const rh = 240 + rand() * 480;
+      ctx.fillStyle =
+        i % 3 === 0
+          ? 'rgba(255, 244, 218, 0.26)'
+          : i % 3 === 1
+            ? 'rgba(136, 98, 56, 0.24)'
+            : 'rgba(92, 62, 32, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx + rw, ry + 14);
+      ctx.lineTo(rx + rw * 0.78 + (rand() - 0.5) * 18, ry + rh);
+      ctx.lineTo(rx - rw * 0.22, ry + rh);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Crisp vertical anime rock fracture ink lines
+    ctx.strokeStyle = 'rgba(72, 48, 24, 0.45)';
+    ctx.lineWidth = 2.0;
     ctx.lineCap = 'round';
-    for (let i = 0; i < 28; i += 1) {
-      let cx = rand() * 512;
-      let cy = rand() * 512;
+    for (let i = 0; i < 65; i += 1) {
+      let cx = rand() * W;
+      let cy = 185 + rand() * 280;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
-      for (let s = 0; s < 3; s += 1) {
-        cx += (rand() - 0.5) * 28;
-        cy += 24 + rand() * 54;
+      for (let s = 0; s < 4; s += 1) {
+        cx += (rand() - 0.5) * 20;
+        cy += 45 + rand() * 75;
         ctx.lineTo(cx, cy);
       }
       ctx.stroke();
     }
-  }, { repeatX: 3, repeatY: 1 });
-}
 
-// High-contrast cel-shaded carved stone facial relief texture tailored to each Hokage's distinct likeness
-function createHokageFaceReliefTex(id) {
-  return makeCanvasTex(256, 256, (ctx) => {
-    // Warm sunlit sandstone base + left/right sculptural shading
-    const grad = ctx.createLinearGradient(0, 0, 256, 256);
-    grad.addColorStop(0, '#ebd0a4');
-    grad.addColorStop(0.55, '#d5b07e');
-    grad.addColorStop(1, '#a97e4f');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
+    // Dramatic shadowed right gorge mountain wall (exact signature contrast from anime ref image 2!)
+    ctx.fillStyle = PAL.gorgeMid;
+    ctx.beginPath();
+    ctx.moveTo(1485, 230);
+    ctx.quadraticCurveTo(1640, 210, 1780, 170);
+    ctx.lineTo(W, 140);
+    ctx.lineTo(W, H);
+    ctx.lineTo(1380, H);
+    ctx.quadraticCurveTo(1430, 520, 1485, 230);
+    ctx.closePath();
+    ctx.fill();
 
-    // Subtle stone chisel texture
-    ctx.fillStyle = 'rgba(98, 66, 36, 0.08)';
-    for (let i = 0; i < 18; i += 1) {
-      ctx.fillRect(10 + i * 13, 0, 4, 256);
+    ctx.fillStyle = PAL.gorgeDark;
+    ctx.beginPath();
+    ctx.moveTo(1570, 260);
+    ctx.lineTo(W, 180);
+    ctx.lineTo(W, H);
+    ctx.lineTo(1465, H);
+    ctx.quadraticCurveTo(1515, 510, 1570, 260);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle carved zig-zag stone cliff stairway descending along left sandstone face (ref image 2!)
+    ctx.strokeStyle = PAL.hi;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(690, 320);
+    ctx.lineTo(445, 422);
+    ctx.lineTo(630, 488);
+    ctx.lineTo(395, 580);
+    ctx.stroke();
+    ctx.strokeStyle = PAL.deep;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(690, 326);
+    ctx.lineTo(445, 428);
+    ctx.lineTo(630, 494);
+    ctx.lineTo(395, 586);
+    ctx.stroke();
+
+    // Tiny cantilevered wooden maintenance landings clinging below the faces
+    for (const [lx, ly] of [
+      [530, 560],
+      [785, 515],
+      [965, 505],
+    ]) {
+      ctx.fillStyle = '#efe2c2';
+      ctx.fillRect(lx - 18, ly, 36, 16);
+      ctx.fillStyle = '#7c4132';
+      ctx.fillRect(lx - 22, ly - 5, 44, 7);
+      ctx.strokeStyle = PAL.ink;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(lx - 18, ly, 36, 16);
     }
 
-    // Cheekbone shadow planes (classic anime stone monument contrast)
-    ctx.fillStyle = 'rgba(110, 74, 40, 0.28)';
+    ctx.restore();
+
+    // Crisp anime ridge crest outline separating sandstone cliff from blue sky
+    ctx.strokeStyle = PAL.ink;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(16, 118);
-    ctx.lineTo(54, 150);
-    ctx.lineTo(44, 232);
-    ctx.lineTo(12, 232);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(240, 118);
-    ctx.lineTo(202, 150);
-    ctx.lineTo(212, 232);
-    ctx.lineTo(244, 232);
-    ctx.closePath();
-    ctx.fill();
-
-    // Deep recessed eye sockets (bold readability from distance!)
-    const isFemale = id === 'tsunade';
-    const isElder = id === 'hiruzen';
-    const browY = isElder ? 92 : 96;
-
-    // Furrowed brow shadow arch
-    ctx.fillStyle = '#6c4928';
-    ctx.beginPath();
-    ctx.moveTo(46, browY - 4);
-    ctx.lineTo(116, browY + (isElder ? 10 : 4));
-    ctx.lineTo(128, browY + 12);
-    ctx.lineTo(140, browY + (isElder ? 10 : 4));
-    ctx.lineTo(210, browY - 4);
-    ctx.lineTo(206, browY + 16);
-    ctx.lineTo(142, browY + 24);
-    ctx.lineTo(128, browY + 20);
-    ctx.lineTo(114, browY + 24);
-    ctx.lineTo(50, browY + 16);
-    ctx.closePath();
-    ctx.fill();
-
-    // Sculpted stone eyes (almond lids + hollow shadow + pale carved sclera)
-    for (const side of [-1, 1]) {
-      const ex = 128 + side * 46;
-      const ey = browY + 24;
-      // Dark carved upper lid recess
-      ctx.fillStyle = '#472d16';
-      ctx.beginPath();
-      ctx.ellipse(ex, ey, 24, isFemale ? 11 : 10, side * (isElder ? -0.14 : -0.06), 0, Math.PI * 2);
-      ctx.fill();
-
-      // Pale sandstone eyeball relief
-      ctx.fillStyle = '#e7caa0';
-      ctx.beginPath();
-      ctx.ellipse(ex, ey + 2, 17, isFemale ? 7 : 6, side * -0.04, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Subtle carved pupil depression
-      ctx.fillStyle = '#5c3c1e';
-      ctx.beginPath();
-      ctx.arc(ex, ey + 2, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Center nose bridge highlight + shadow underside
-    ctx.fillStyle = '#f2d9b1';
-    ctx.fillRect(120, browY + 18, 16, 48);
-    ctx.fillStyle = '#6e4a28';
-    ctx.beginPath();
-    ctx.moveTo(112, 168);
-    ctx.lineTo(128, 178);
-    ctx.lineTo(144, 168);
-    ctx.lineTo(136, 160);
-    ctx.lineTo(120, 160);
-    ctx.closePath();
-    ctx.fill();
-
-    // Sculpted mouth & lower lip shadow
-    ctx.strokeStyle = '#4b2f17';
-    ctx.lineWidth = isFemale ? 5 : 6.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    if (isElder) {
-      ctx.moveTo(96, 200);
-      ctx.quadraticCurveTo(128, 190, 160, 200);
-    } else if (isFemale) {
-      ctx.moveTo(104, 196);
-      ctx.quadraticCurveTo(128, 201, 152, 196);
-    } else {
-      ctx.moveTo(96, 198);
-      ctx.lineTo(160, 198);
+    ctx.moveTo(0, ridgeY(0));
+    for (let x = 16; x <= W; x += 16) {
+      ctx.lineTo(x, ridgeY(x));
     }
     ctx.stroke();
 
-    // Lower lip carved shadow crescent
-    ctx.fillStyle = 'rgba(84, 54, 28, 0.55)';
-    ctx.beginPath();
-    ctx.ellipse(128, 211, isFemale ? 18 : 22, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // 3. PAINT ALL 5 ANIME-ACCURATE SCULPTED HOKAGE FACES SEAMLESSLY INTO THE SANDSTONE CLIFF!
+    // Apply exact world-space aspect correction (mesh 66x14.2 vs canvas 2048x896 => ratio 2.033)
+    // so EVERY Hokage face has true 1:1 undistorted heroic anime proportions (zero horizontal stretching!)
+    const WORLD_ASPECT_COMP = (896 / 2048) * (66 / 14.2); // ~2.033
+    const paintFaceAspectFixed = (drawFn, cx, cy, scale = 1.28) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale / WORLD_ASPECT_COMP, scale);
+      drawFn(ctx, 0, 0);
+      ctx.restore();
+    };
 
-    // Character-specific iconic carved markings
-    if (id === 'tobirama') {
-      // Tobirama's iconic 3 diagonal clan markings on cheeks & chin!
-      ctx.strokeStyle = '#5e381a';
-      ctx.lineWidth = 7;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(46, 158);
-      ctx.lineTo(74, 174);
-      ctx.moveTo(210, 158);
-      ctx.lineTo(182, 174);
-      ctx.moveTo(128, 218);
-      ctx.lineTo(128, 240);
-      ctx.stroke();
-    } else if (id === 'hiruzen') {
-      // Mature weathered nasolabial & forehead frown lines
-      ctx.strokeStyle = '#6b4726';
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(102, 166);
-      ctx.quadraticCurveTo(84, 186, 86, 208);
-      ctx.moveTo(154, 166);
-      ctx.quadraticCurveTo(172, 186, 170, 208);
-      ctx.moveTo(120, 68);
-      ctx.lineTo(120, 88);
-      ctx.moveTo(136, 68);
-      ctx.lineTo(136, 88);
-      ctx.stroke();
-    } else if (id === 'tsunade') {
-      // Tsunade's iconic Byakugō diamond seal carved on center of forehead!
-      ctx.fillStyle = '#6c4527';
-      ctx.beginPath();
-      ctx.moveTo(128, 52);
-      ctx.lineTo(138, 68);
-      ctx.lineTo(128, 84);
-      ctx.lineTo(118, 68);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#c89e6b';
-      ctx.beginPath();
-      ctx.moveTo(128, 59);
-      ctx.lineTo(133, 68);
-      ctx.lineTo(128, 77);
-      ctx.lineTo(123, 68);
-      ctx.closePath();
-      ctx.fill();
-    }
+    paintFaceAspectFixed(paintHashirama, 818, 304, 1.32);
+    paintFaceAspectFixed(paintTobirama, 920, 356, 1.30);
+    paintFaceAspectFixed(paintHiruzen, 1024, 276, 1.36);
+    paintFaceAspectFixed(paintMinato, 1126, 358, 1.28);
+    paintFaceAspectFixed(paintTsunade, 1230, 296, 1.34);
   });
 }
 
-// Konoha Leaf headband plate texture (carved sandstone) for Hashirama & Minato
-function createSandstoneHeadbandTex() {
-  return makeCanvasTex(256, 80, (ctx) => {
-    ctx.fillStyle = '#e4c798';
-    ctx.fillRect(0, 0, 256, 80);
-    ctx.strokeStyle = '#5c3e20';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(4, 4, 248, 72);
-    // Konoha leaf spiral carved in stone
-    ctx.strokeStyle = '#4f3319';
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(128, 42, 18, 0.25, Math.PI * 1.85);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(128, 42, 8, 0, Math.PI * 1.55);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(144, 48);
-    ctx.lineTo(166, 56);
-    ctx.stroke();
-  });
-}
-
-// Helper: curved tapered stone hair lock for Hokage monument hair crowns
-function createStoneSpikeLock(points, baseR = 0.28, tipR = 0.04) {
-  const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-  const geo = new THREE.TubeGeometry(curve, 8, baseR, 5, false);
+// Real 3D Vertex-Displaced Bas-Relief Cliff Mesh carrying the 2048x896 Hokage Sculpture!
+function createHokageReliefCliffMesh() {
+  const width = 66;
+  const height = 14.2;
+  const geo = new THREE.PlaneGeometry(width, height, 132, 34);
   const pos = geo.attributes.position;
+
+  // World-space face centers matching aspect-corrected canvas positions (x = (cx - 1024) / 2048 * 66, y = (1 - cy / 896) * 14.2)
+  const faceBulges = [
+    { x: -6.65, y: 9.4, rx: 1.55, ry: 2.35, push: 1.45 }, // Hashirama
+    { x: -3.35, y: 8.55, rx: 1.45, ry: 2.25, push: 1.38 }, // Tobirama
+    { x: 0.0, y: 9.85, rx: 1.65, ry: 2.55, push: 1.65 },   // Hiruzen (tallest central relief)
+    { x: 3.30, y: 8.52, rx: 1.42, ry: 2.20, push: 1.38 },  // Minato
+    { x: 6.65, y: 9.52, rx: 1.55, ry: 2.35, push: 1.45 },  // Tsunade
+  ];
+
   for (let i = 0; i < pos.count; i += 1) {
-    const ring = Math.floor(i / 6);
-    const t = Math.min(1, ring / 8);
-    const c = curve.getPoint(t);
-    const taper = 1 - t + t * (tipR / baseR);
-    pos.setXYZ(
-      i,
-      c.x + (pos.getX(i) - c.x) * taper,
-      c.y + (pos.getY(i) - c.y) * taper,
-      c.z + (pos.getZ(i) - c.z) * taper
-    );
+    const x = pos.getX(i);
+    const yLocal = pos.getY(i); // -height/2 .. +height/2
+    const yWorld = yLocal + height / 2;
+
+    // Gentle canyon curvature bowing forward at far left & far right edges + organic rock flutes
+    const canyonBow = smoothstep(11, 32, Math.abs(x)) * 3.8;
+    const rockFlutes = Math.sin(x * 0.45) * 0.35 + Math.cos(x * 1.1 + yWorld * 0.3) * 0.18;
+
+    // True 3D bas-relief protrusion behind each sculpted Hokage face!
+    let facePush = 0;
+    for (const f of faceBulges) {
+      facePush += f.push * gauss2(x - f.x, yWorld - f.y, f.rx, f.ry);
+    }
+
+    pos.setXYZ(i, x, yWorld, canyonBow + rockFlutes + facePush);
   }
   geo.computeVertexNormals();
-  return geo;
+
+  const tex = createHokageMonumentCanvasTex();
+  tex.anisotropy = 4;
+
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    alphaTest: 0.35,
+    transparent: false,
+    side: THREE.DoubleSide,
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'hokage_rock_bas_relief_cliff';
+  return mesh;
 }
 
-// Sculpted 3D Stone Hokage Head protruding directly out of the sandstone cliff face!
-function addSculptedHokageFace(parent, id, x, y, z, { scale = 1, sandstoneTex, headbandTex }) {
-  const g = new THREE.Group();
-  g.name = `hokage_face_${id}`;
-  g.position.set(x, y, z);
-  g.scale.setScalar(scale);
-
-  const stoneLight = 0xe2c394;
-  const stoneMid = 0xcfa874;
-  const stoneDark = 0x9c7446;
-  const ink = 0x3b2817;
-  const faceTex = createHokageFaceReliefTex(id);
-
-  // Carved rocky shoulder/neck plinth fusing face seamlessly into the cliff wall
-  addInkedMesh(g, new THREE.CylinderGeometry(1.05, 1.38, 1.75, 8), stoneDark, {
-    position: [0, -1.65, -0.35],
-    map: sandstoneTex,
-    outline: 0.032,
-    outlineColor: ink,
-    creases: false,
-  });
-
-  // Main sculpted cranium & angled jawline protruding forward from the cliff
-  const jawW = id === 'tsunade' ? 1.56 : id === 'minato' ? 1.6 : 1.74;
-  const headH = id === 'hiruzen' ? 2.24 : 2.12;
-  addInkedMesh(g, new THREE.BoxGeometry(jawW, headH, 1.45), stoneMid, {
-    position: [0, 0, 0.05],
-    map: sandstoneTex,
-    outline: 0.038,
-    outlineColor: ink,
-    creaseColor: ink,
-    creaseAngle: 32,
-  });
-
-  // Sculpted front face relief plane slightly recessed/curved onto the stone head
-  const facePlate = new THREE.Mesh(
-    new THREE.PlaneGeometry(jawW * 0.94, headH * 0.92),
-    new THREE.MeshBasicMaterial({ map: faceTex })
-  );
-  facePlate.position.set(0, -0.02, 0.79);
-  g.add(facePlate);
-
-  // Tapered chin wedge under face for strong 3D profile silhouette
-  addInkedMesh(g, new THREE.BoxGeometry(jawW * 0.64, 0.44, 0.96), stoneLight, {
-    position: [0, -headH * 0.52, 0.25],
-    rotation: [0.18, 0, 0],
-    outline: 0.026,
-    outlineColor: ink,
-    creases: false,
-  });
-
-  // Real 3D protruding sculpted stone nose bridge & brow ridge so directional light casts anime shadows!
-  addInkedMesh(g, new THREE.ConeGeometry(0.17, 0.56, 4), stoneLight, {
-    position: [0, -0.14, 0.91],
-    rotation: [Math.PI * 0.42, Math.PI / 4, 0],
-    outline: 0.02,
-    outlineColor: ink,
-    creases: false,
-  });
-  addInkedMesh(g, new THREE.BoxGeometry(jawW * 0.84, id === 'tsunade' ? 0.14 : 0.2, 0.3), stoneLight, {
-    position: [0, id === 'tsunade' ? 0.26 : 0.34, 0.76],
-    outline: 0.02,
-    outlineColor: ink,
-    creases: false,
-  });
-
-  // Distinct signature hair / helmet / beard sculptures for each of the 5 Hokage
-  if (id === 'hashirama') {
-    // 1ST HOKAGE: Wide Konoha forehead protector headband + thick long straight stone hair framing cheeks
-    addInkedMesh(g, new THREE.BoxGeometry(1.94, 0.52, 1.56), 0xd4b282, {
-      position: [0, 0.76, 0.14],
-      outline: 0.034,
-      outlineColor: ink,
-    });
-    addInkedMesh(g, new THREE.BoxGeometry(1.36, 0.42, 0.18), 0xffffff, {
-      position: [0, 0.76, 0.92],
-      map: headbandTex,
-      outline: 0.02,
-      outlineColor: ink,
-    });
-    // Rounded crown hair cap above headband
-    addInkedMesh(g, new THREE.SphereGeometry(1.06, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), stoneMid, {
-      position: [0, 0.92, -0.02],
-      scale: [1.0, 0.72, 0.88],
-      map: sandstoneTex,
-      outline: 0.032,
-      outlineColor: ink,
-      creases: false,
-    });
-    // Long thick straight side hair columns framing Hashirama's face
-    for (const sx of [-1.05, 1.05]) {
-      addInkedMesh(g, new THREE.BoxGeometry(0.46, 2.35, 1.08), stoneDark, {
-        position: [sx, -0.18, -0.04],
-        rotation: [0, 0, sx < 0 ? 0.06 : -0.06],
-        map: sandstoneTex,
-        outline: 0.03,
-        outlineColor: ink,
-      });
-    }
-  } else if (id === 'tobirama') {
-    // 2ND HOKAGE: Iconic armored happuri face-guard framing forehead & cheeks + swept-up spiky stone hair!
-    // Curved forehead armor band
-    addInkedMesh(g, new THREE.BoxGeometry(1.92, 0.44, 1.54), 0xc7a372, {
-      position: [0, 0.68, 0.16],
-      outline: 0.034,
-      outlineColor: ink,
-    });
-    // Center brow visor point dipping slightly between eyebrows (signature Tobirama happuri!)
-    addInkedMesh(g, new THREE.ConeGeometry(0.26, 0.34, 4), 0xdab888, {
-      position: [0, 0.44, 0.9],
-      rotation: [Math.PI, Math.PI / 4, 0],
-      outline: 0.02,
-      outlineColor: ink,
-      creases: false,
-    });
-    // Rigid side cheek/jaw armor plates flanking both sides of Tobirama's face
-    for (const sx of [-0.94, 0.94]) {
-      addInkedMesh(g, new THREE.BoxGeometry(0.36, 1.72, 1.15), 0xbe9866, {
-        position: [sx, -0.22, 0.24],
-        rotation: [0, 0, sx < 0 ? -0.06 : 0.06],
-        outline: 0.03,
-        outlineColor: ink,
-      });
-      // Rectangular armored ear-rivet plates
-      addInkedMesh(g, new THREE.BoxGeometry(0.24, 0.56, 0.56), 0xd8b786, {
-        position: [sx * 1.12, -0.12, 0.22],
-        outline: 0.024,
-        outlineColor: ink,
-      });
-    }
-    // Swept-up spiky silver-stone hair spikes fanning above the happuri crown
-    const tobiSpikes = [
-      [[0, 0.85, 0.15], [0, 1.48, -0.05], [0, 1.92, -0.45]],
-      [[-0.45, 0.82, 0.15], [-0.68, 1.4, -0.02], [-0.88, 1.78, -0.35]],
-      [[0.45, 0.82, 0.15], [0.68, 1.4, -0.02], [0.88, 1.78, -0.35]],
-      [[-0.82, 0.72, 0.1], [-1.18, 1.18, -0.05], [-1.36, 1.42, -0.35]],
-      [[0.82, 0.72, 0.1], [1.18, 1.18, -0.05], [1.36, 1.42, -0.35]],
-    ];
-    for (const pts of tobiSpikes) {
-      addInkedMesh(g, createStoneSpikeLock(pts, 0.34, 0.06), stoneLight, {
-        map: sandstoneTex,
-        outline: 0.03,
-        outlineColor: ink,
-        creases: false,
-      });
-    }
-  } else if (id === 'hiruzen') {
-    // 3RD HOKAGE: Tallest central majestic swept-up spiky crown mane + iconic pointed stone goatee beard!
-    const hiruzenCrown = [
-      [[0, 0.96, 0.15], [0, 1.72, 0.0], [0, 2.38, -0.35]],
-      [[-0.46, 0.92, 0.12], [-0.72, 1.62, -0.02], [-0.95, 2.18, -0.32]],
-      [[0.46, 0.92, 0.12], [0.72, 1.62, -0.02], [0.95, 2.18, -0.32]],
-      [[-0.86, 0.78, 0.08], [-1.26, 1.32, -0.05], [-1.52, 1.72, -0.35]],
-      [[0.86, 0.78, 0.08], [1.26, 1.32, -0.05], [1.52, 1.72, -0.35]],
-      [[-1.02, 0.35, 0.02], [-1.34, 0.42, -0.1], [-1.46, 0.12, -0.35]],
-      [[1.02, 0.35, 0.02], [1.34, 0.42, -0.1], [1.46, 0.12, -0.35]],
-    ];
-    for (const pts of hiruzenCrown) {
-      addInkedMesh(g, createStoneSpikeLock(pts, 0.38, 0.06), stoneLight, {
-        map: sandstoneTex,
-        outline: 0.034,
-        outlineColor: ink,
-        creases: false,
-      });
-    }
-    // Iconic sculpted pointed goatee beard jutting cleanly below Hiruzen's chin!
-    addInkedMesh(g, new THREE.ConeGeometry(0.46, 0.92, 6), stoneLight, {
-      position: [0, -1.42, 0.44],
-      rotation: [Math.PI, 0, 0],
-      outline: 0.03,
-      outlineColor: ink,
-      creases: false,
-    });
-  } else if (id === 'minato') {
-    // 4TH HOKAGE: Iconic wild spiky layered blonde-stone hair tufts + long cheek-framing side bangs!
-    // Subtle Konoha headband tucked under bangs
-    addInkedMesh(g, new THREE.BoxGeometry(1.52, 0.32, 0.18), 0xffffff, {
-      position: [0, 0.62, 0.84],
-      map: headbandTex,
-      outline: 0.016,
-      outlineColor: ink,
-    });
-    const minatoSpikes = [
-      // Wild jagged top & outer radial spikes (unmistakable Yellow Flash silhouette!)
-      [[0, 0.9, 0.12], [-0.15, 1.48, 0.02], [-0.32, 1.92, -0.2]],
-      [[0.22, 0.92, 0.12], [0.46, 1.5, 0.02], [0.72, 1.88, -0.2]],
-      [[-0.56, 0.82, 0.1], [-1.05, 1.24, 0.0], [-1.52, 1.38, -0.18]],
-      [[0.56, 0.82, 0.1], [1.05, 1.24, 0.0], [1.52, 1.38, -0.18]],
-      [[-0.84, 0.45, 0.08], [-1.36, 0.56, -0.02], [-1.72, 0.32, -0.2]],
-      [[0.84, 0.45, 0.08], [1.36, 0.56, -0.02], [1.72, 0.32, -0.2]],
-      // 3 crisp spiky bangs dropping across forehead (stopped cleanly above eyes!)
-      [[-0.42, 0.95, 0.52], [-0.46, 0.58, 0.88], [-0.36, 0.24, 0.92]],
-      [[0.02, 0.98, 0.54], [0.05, 0.62, 0.92], [-0.04, 0.28, 0.94]],
-      [[0.44, 0.95, 0.52], [0.48, 0.58, 0.88], [0.38, 0.24, 0.92]],
-      // 2 long iconic jaw-framing bangs dropping past cheeks
-      [[-0.78, 0.74, 0.38], [-0.94, -0.18, 0.62], [-0.76, -1.24, 0.54]],
-      [[0.78, 0.74, 0.38], [0.94, -0.18, 0.62], [0.76, -1.24, 0.54]],
-    ];
-    for (const pts of minatoSpikes) {
-      addInkedMesh(g, createStoneSpikeLock(pts, 0.28, 0.045), stoneLight, {
-        map: sandstoneTex,
-        outline: 0.028,
-        outlineColor: ink,
-        creases: false,
-      });
-    }
-  } else if (id === 'tsunade') {
-    // 5TH HOKAGE: Smooth arched crown + 3D Byakugō forehead diamond seal + center-parted flowing bangs!
-    addInkedMesh(g, new THREE.OctahedronGeometry(0.14, 0), 0x8a5b32, {
-      position: [0, 0.52, 0.82],
-      scale: [0.75, 1.35, 0.35],
-      outline: 0.014,
-      outlineColor: ink,
-      creases: false,
-    });
-    addInkedMesh(g, new THREE.SphereGeometry(1.12, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), stoneLight, {
-      position: [0, 0.84, -0.04],
-      scale: [1.08, 0.78, 0.92],
-      map: sandstoneTex,
-      outline: 0.034,
-      outlineColor: ink,
-      creases: false,
-    });
-    // Thick sweeping parted bangs framing left & right sides gracefully down past jaw
-    const tsunadeLocks = [
-      [[-0.12, 1.18, 0.32], [-0.88, 0.82, 0.52], [-1.08, -0.25, 0.48], [-0.92, -1.35, 0.34]],
-      [[0.12, 1.18, 0.32], [0.88, 0.82, 0.52], [1.08, -0.25, 0.48], [0.92, -1.35, 0.34]],
-      [[-0.55, 1.05, 0.1], [-1.22, 0.42, 0.14], [-1.26, -0.82, 0.06]],
-      [[0.55, 1.05, 0.1], [1.22, 0.42, 0.14], [1.26, -0.82, 0.06]],
-    ];
-    for (const pts of tsunadeLocks) {
-      addInkedMesh(g, createStoneSpikeLock(pts, 0.38, 0.14), stoneLight, {
-        map: sandstoneTex,
-        outline: 0.032,
-        outlineColor: ink,
-        creases: false,
-      });
-    }
-  }
-
-  parent.add(g);
-  return g;
-}
-
-// Iconic Red Konoha Hokage Residence Mansion (`火` plaque + domed roof with white ribs!)
+// Iconic Red Konoha Hokage Residence Mansion (`火` plaque + white-ribbed dome roof)
 function addHokageResidenceMansion(parent, x, z) {
   const g = new THREE.Group();
   g.name = 'hokage_residence_mansion';
   g.position.set(x, 0, z);
   const ink = 0x3b1d18;
 
-  // Wide lower red-terracotta tiered base
   addInkedMesh(g, new THREE.CylinderGeometry(2.35, 2.75, 2.55, 12), 0xbe4b3d, {
     position: [0, 1.28, 0],
     outline: 0.024,
     outlineColor: ink,
   });
-  // Upper stepped tier + golden cornice trim
   addInkedMesh(g, new THREE.CylinderGeometry(1.78, 2.1, 1.05, 12), 0xcf5646, {
     position: [0, 3.05, 0],
     outline: 0.022,
     outlineColor: ink,
   });
-  // Signature domed white-ribbed rooftop crown
   addInkedMesh(g, new THREE.SphereGeometry(1.68, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), 0xdce4e8, {
     position: [0, 3.55, 0],
     scale: [1, 0.72, 1],
@@ -541,7 +1029,6 @@ function addHokageResidenceMansion(parent, x, z) {
     outlineColor: 0x3b4852,
     creases: false,
   });
-  // Iconic circular `火` (Fire) Hokage emblem plaque on front facade
   const fireTex = makeCanvasTex(128, 128, (ctx) => {
     ctx.fillStyle = '#f8f1dc';
     ctx.fillRect(0, 0, 128, 128);
@@ -565,156 +1052,30 @@ function addHokageResidenceMansion(parent, x, z) {
   return g;
 }
 
-// Complete Hokage Rock Monument Backdrop (Mountain Cliff + 5 Hokage Faces + Stairs + Ridge Domes + Forest Belt)
+// Complete Hokage Rock Monument Backdrop (3D Bas-Relief Cliff + 5 Anime Hokage Faces + Forest Belt + Hokage Mansion)
 export function addHokageRockMonument(parent, sprigTex) {
   const monument = new THREE.Group();
   monument.name = 'konoha_hokage_rock_monument';
+  const cliffZ = -23.5;
 
-  const sandstoneTex = createHokageSandstoneTex(808);
-  const headbandTex = createSandstoneHeadbandTex();
-  const ink = 0x3a2817;
+  // 1. 3D Bas-Relief Sculpted Hokage Mountain Cliff (2048x896 crisp anime carving + real 3D relief depth!)
+  const cliffMesh = createHokageReliefCliffMesh();
+  cliffMesh.position.set(0, 0.25, cliffZ);
+  monument.add(cliffMesh);
 
-  // 1. MASSIVE SANDSTONE HOKAGE MOUNTAIN CLIFF FACE (spanning x = -28..+28, rising to y = 10.7!)
-  const cliffZ = -23.8;
-
-  // Main broad sandstone cliff wall backing all 5 Hokage faces (raised +0.7 so all 5 chins clear every shop roof/tank!)
-  addInkedMesh(monument, new THREE.BoxGeometry(27.5, 11.4, 5.2), 0xd4ae7a, {
-    position: [0, 5.7, cliffZ - 1.2],
-    map: sandstoneTex,
-    outline: 0.05,
-    outlineColor: ink,
-    creaseColor: 0x5c3e20,
-    creaseAngle: 30,
-  });
-
-  // Sculpted buttress rock pillars framing between & around the 5 Hokage faces for rich relief depth
-  for (const [bx, by, bw, bh, bz, col] of [
-    [-11.8, 5.5, 6.8, 11.0, cliffZ - 0.9, 0xcca470],
-    [-17.6, 5.3, 7.6, 10.6, cliffZ - 0.3, 0xc39a65],
-    [-23.8, 5.1, 7.2, 10.2, cliffZ + 0.5, 0xb88f5c],
-    [11.6, 5.6, 6.4, 11.2, cliffZ - 0.8, 0xc9a06c],
-    // Dramatic shadowed right canyon ravine slope (matches reference image 2!)
-    [17.4, 5.9, 7.8, 11.8, cliffZ + 0.6, 0x7a6552],
-    [23.5, 6.1, 8.2, 12.2, cliffZ + 1.8, 0x625042],
-  ]) {
-    addInkedMesh(monument, new THREE.BoxGeometry(bw, bh, 4.6), col, {
-      position: [bx, by, bz],
-      map: sandstoneTex,
-      outline: 0.045,
-      outlineColor: ink,
-      creaseAngle: 32,
-    });
-  }
-
-  // Rugged organic mountain rock crags & peaks crowning the top of Hokage Cliff (y = 11.4..13.2)
-  for (const [rx, ry, rz, rad, sx, sy, col, seed] of [
-    [-15.2, 11.6, cliffZ - 2.6, 2.2, 1.35, 1.15, 0xbc9566, 811],
-    [-9.5, 11.4, cliffZ - 2.2, 1.85, 1.6, 0.72, 0xcba474, 812],
-    [5.2, 11.8, cliffZ - 3.2, 2.35, 1.45, 1.18, 0xb89062, 813],
-    [12.4, 11.6, cliffZ - 2.4, 2.15, 1.55, 0.88, 0x9b7a58, 814],
-    [19.2, 11.7, cliffZ - 1.2, 2.4, 1.5, 0.92, 0x735e4c, 815],
-  ]) {
-    addInkedMesh(
-      monument,
-      createSculptedRockGeo(rad, { seed, stretchX: sx, stretchY: sy, stretchZ: 0.85 }),
-      col,
-      {
-        position: [rx, ry, rz],
-        map: sandstoneTex,
-        outline: 0.042,
-        outlineColor: ink,
-        creaseAngle: 34,
-      }
-    );
-  }
-
-  // Iconic Konoha ridge observatory domes perched atop the left crest of Hokage Rock (from anime ref image 2!)
-  for (const [dx, dr, dh] of [
-    [-8.6, 1.45, 1.05],
-    [-5.8, 1.35, 0.92],
-    [-3.1, 1.25, 0.85],
-  ]) {
-    addInkedMesh(monument, new THREE.SphereGeometry(dr, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.5), 0xa85652, {
-      position: [dx, 11.4, cliffZ - 2.2],
-      scale: [1, dh / dr, 0.85],
-      outline: 0.026,
-      outlineColor: 0x452220,
-      creases: false,
-    });
-  }
-
-  // 2. ALL 5 SCULPTED 3D HOKAGE FACES (Hashirama -> Tobirama -> Hiruzen -> Minato -> Tsunade)
-  // Staggered heights match both reference photos verbatim; elevated cleanly above every rooftop & water tank!
-  const faceZ = cliffZ + 1.45;
-  addSculptedHokageFace(monument, 'hashirama', -7.25, 9.35, faceZ, {
-    scale: 1.04,
-    sandstoneTex,
-    headbandTex,
-  });
-  addSculptedHokageFace(monument, 'tobirama', -3.65, 8.6, faceZ + 0.1, {
-    scale: 1.02,
-    sandstoneTex,
-    headbandTex,
-  });
-  addSculptedHokageFace(monument, 'hiruzen', 0.0, 9.7, faceZ + 0.22, {
-    scale: 1.1,
-    sandstoneTex,
-    headbandTex,
-  });
-  addSculptedHokageFace(monument, 'minato', 3.65, 8.5, faceZ + 0.12, {
-    scale: 1.0,
-    sandstoneTex,
-    headbandTex,
-  });
-  addSculptedHokageFace(monument, 'tsunade', 7.3, 9.45, faceZ + 0.06, {
-    scale: 1.06,
-    sandstoneTex,
-    headbandTex,
-  });
-
-  // 3. ZIG-ZAG CLIFFSIDE STAIRS & WOODEN MAINTENANCE LANDINGS (signature detail from anime ref image 2!)
-  const stairMatColor = 0xe8cfa0;
-  // Upper-left diagonal stairway descending from Hashirama's chin toward far left cliff
-  addInkedMesh(monument, new THREE.BoxGeometry(6.8, 0.24, 0.5), stairMatColor, {
-    position: [-12.6, 7.75, faceZ - 0.15],
-    rotation: [0, 0, 0.28],
-    outline: 0.016,
-    outlineColor: ink,
-  });
-  // Lower zig-zag stair flight returning right
-  addInkedMesh(monument, new THREE.BoxGeometry(6.2, 0.24, 0.5), stairMatColor, {
-    position: [-12.2, 6.25, faceZ - 0.1],
-    rotation: [0, 0, -0.24],
-    outline: 0.016,
-    outlineColor: ink,
-  });
-  // Small cantilevered cliffside wooden shelters beneath the monument
-  for (const [sx, sy] of [
-    [-10.4, 5.25],
-    [-4.8, 5.45],
-    [-1.4, 5.55],
-  ]) {
-    addInkedMesh(monument, new THREE.BoxGeometry(1.15, 0.56, 0.65), 0xe6d6b5, {
-      position: [sx, sy, faceZ - 0.05],
-      outline: 0.016,
-      outlineColor: ink,
-    });
-    addInkedMesh(monument, new THREE.BoxGeometry(1.32, 0.18, 0.82), 0x804232, {
-      position: [sx, sy + 0.35, faceZ - 0.02],
-      outline: 0.014,
-      outlineColor: ink,
-    });
-  }
-
-  // 4. LUSH KONOHA FOREST CANOPY BELT hugging the foot of Hokage Rock (z = -18.8)
+  // 2. Lush Konoha Forest Canopy Belt hugging the full mountain base (x = -24 .. +24)
   for (const [tx, tz, rad, seed] of [
+    [-22.5, -18.2, 2.2, 829],
+    [-18.0, -18.5, 2.05, 830],
     [-13.5, -18.8, 1.95, 831],
     [-9.6, -18.6, 1.75, 832],
     [-5.8, -18.9, 1.65, 833],
     [1.8, -18.8, 1.75, 834],
     [5.9, -18.7, 1.85, 835],
     [10.2, -18.5, 1.95, 836],
-    [14.2, -18.2, 2.05, 837],
+    [14.4, -18.2, 2.05, 837],
+    [18.8, -17.9, 2.15, 838],
+    [23.2, -17.6, 2.25, 839],
   ]) {
     addVolumetricTree(monument, tx, 0.4, tz, sprigTex, {
       height: 2.6,
@@ -723,14 +1084,14 @@ export function addHokageRockMonument(parent, sprigTex) {
       shadowHex: 0x1e4c26,
       midHex: 0x3b7d38,
       highlightHex: 0x6cb54c,
-      sprigCount: 34,
+      sprigCount: 30,
       canopyRadius: rad,
       canopySquashY: 0.78,
       seed,
     });
   }
 
-  // 5. Iconic Red Hokage Residence Mansion (`火`) nestled in front of the mountain base!
+  // 3. Iconic Red Hokage Residence Mansion (`火`) nestled in front of the mountain base
   addHokageResidenceMansion(monument, -1.85, -15.6);
 
   parent.add(monument);

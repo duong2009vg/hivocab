@@ -65,12 +65,13 @@ export function createCelMaterial(color, opts = {}) {
     side = THREE.FrontSide,
     depthWrite = !transparent,
     alphaTest = 0,
+    vertexColors = false,
   } = opts;
 
   // Share immutable MeshToonMaterials across props to cut GPU shader/state switches
   const canShare = !map;
   if (canShare) {
-    const cacheKey = `${color}|${bands}|${emissive}|${emissiveIntensity}|${transparent ? 1 : 0}|${opacity}|${side}|${depthWrite ? 1 : 0}|${alphaTest}`;
+    const cacheKey = `${color}|${bands}|${emissive}|${emissiveIntensity}|${transparent ? 1 : 0}|${opacity}|${side}|${depthWrite ? 1 : 0}|${alphaTest}|${vertexColors ? 1 : 0}`;
     const existing = celMatCache.get(cacheKey);
     if (existing) return existing;
     const mat = new THREE.MeshToonMaterial({
@@ -84,6 +85,7 @@ export function createCelMaterial(color, opts = {}) {
       side,
       depthWrite,
       alphaTest,
+      vertexColors,
     });
     mat.userData.shared = true;
     celMatCache.set(cacheKey, mat);
@@ -101,6 +103,7 @@ export function createCelMaterial(color, opts = {}) {
     side,
     depthWrite,
     alphaTest,
+    vertexColors,
   });
 }
 
