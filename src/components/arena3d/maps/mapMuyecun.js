@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { addInkedMesh, createCelMaterial, makeCanvasTex, seededRand } from '../art/toonPipeline.js';
 import { addVolumetricBush, addVolumetricTree, createLeafSprigTexture, createWeatherParticles } from '../art/foliageLib.js';
 import { addAnimeClouds } from '../art/waterSkyLib.js';
+import { addHokageRockMonument } from '../art/hokageRockLib.js';
 import {
   addGrassTufts,
   addGroundContactShadow,
@@ -721,16 +722,16 @@ export function buildMapMuyecun(group) {
     name: 'konoha_pebbles',
   });
 
-  // 7. MULTI-LAYERED DISTANT KONOHA VILLAGE SKYLINE (conical spires, domed towers, red/green roofs!)
+  // 7. MULTI-LAYERED DISTANT KONOHA VILLAGE SKYLINE (blue conical tower, green roofs framing Hokage Mansion!)
   const bgLayer = new THREE.Group();
   for (const [bx, bw, bh, bz, wallCol, roofCol, isDome] of [
-    [-11.8, 3.4, 3.2, -13.5, 0xd9e8e4, 0xd49c3d, false],
-    [-8.6, 2.2, 3.4, -14.2, 0xc8d9de, 0x59636b, true],
-    [-6.0, 4.2, 2.9, -12.6, 0xd6d1c4, 0xa84132, false],
-    [1.6, 4.6, 3.0, -14.5, 0xdce6e0, 0x528070, false],
-    [6.4, 3.6, 3.1, -15.0, 0xcfdce0, 0x678a7c, false],
-    [9.2, 1.9, 3.6, -15.4, 0xc8dbd4, 0x568558, true],
-    [13.4, 4.2, 3.1, -13.8, 0xd8e0d5, 0x7c8a56, false],
+    [-12.2, 3.2, 2.9, -13.8, 0xd9e8e4, 0xd49c3d, false],
+    [-8.6, 2.1, 3.1, -14.2, 0xc8d9de, 0x2e7fa3, true],
+    [-6.0, 3.6, 2.5, -13.0, 0xd6d1c4, 0xa84132, false],
+    [2.6, 4.0, 2.6, -14.4, 0xdce6e0, 0x4b8756, false],
+    [6.8, 3.4, 2.7, -14.8, 0xcfdce0, 0x5c8566, false],
+    [9.8, 1.9, 3.2, -15.0, 0xc8dbd4, 0x9c6e3b, true],
+    [13.4, 4.0, 2.9, -13.8, 0xd8e0d5, 0x7c8a56, false],
   ]) {
     addInkedMesh(bgLayer, new THREE.BoxGeometry(bw, bh, 2.2), wallCol, {
       position: [bx, bh / 2, bz],
@@ -739,14 +740,14 @@ export function buildMapMuyecun(group) {
       creaseColor: 0x627378,
     });
     if (isDome) {
-      addInkedMesh(bgLayer, new THREE.ConeGeometry(bw * 0.56, 1.55, 8), roofCol, {
-        position: [bx, bh + 0.72, bz],
+      addInkedMesh(bgLayer, new THREE.ConeGeometry(bw * 0.56, 1.45, 8), roofCol, {
+        position: [bx, bh + 0.68, bz],
         outline: 0.016,
         outlineColor: 0x3b484d,
       });
     } else {
-      addInkedMesh(bgLayer, new THREE.BoxGeometry(bw + 0.4, 0.72, 2.5), roofCol, {
-        position: [bx, bh + 0.34, bz],
+      addInkedMesh(bgLayer, new THREE.BoxGeometry(bw + 0.4, 0.68, 2.5), roofCol, {
+        position: [bx, bh + 0.32, bz],
         outline: 0.016,
         outlineColor: 0x3b484d,
       });
@@ -754,12 +755,15 @@ export function buildMapMuyecun(group) {
   }
   group.add(bgLayer);
 
-  // 8. Fluffy Konoha daytime clouds drifting VERY SLOWLY ("gió thổi hiu hiu") + soft floating green leaves!
+  // 7b. ICONIC HOKAGE ROCK MONUMENT (Núi Hokage + 5 Carved Stone Hokage Faces + Ridge Domes + Hokage Residence!)
+  addHokageRockMonument(group, sprigTex);
+
+  // 8. Fluffy Konoha daytime clouds drifting VERY SLOWLY above Hokage Mountain ("gió thổi hiu hiu") + floating leaves!
   const clouds = addAnimeClouds(group, [
-    [-11.8, 6.4, -22, 6.4, 2.2],
-    [-3.5, 7.6, -24, 7.6, 2.5],
-    [5.8, 6.2, -22, 6.2, 2.1],
-    [13.2, 7.4, -23, 7.0, 2.3],
+    [-14.5, 13.0, -31, 7.6, 2.4],
+    [-2.5, 14.2, -33, 8.8, 2.6],
+    [9.5, 12.8, -31, 7.2, 2.3],
+    [19.0, 13.8, -32, 7.8, 2.5],
   ]);
 
   const leaves = createWeatherParticles(group, {
@@ -774,21 +778,33 @@ export function buildMapMuyecun(group) {
   });
 
   return {
-    skyGradientCss: 'linear-gradient(180deg, #3292e6 0%, #64b6f5 48%, #a6d8fc 78%, #e7cfa0 100%)',
+    skyGradientCss: 'linear-gradient(180deg, #2784de 0%, #59aef5 48%, #9ed4fc 78%, #e7cfa0 100%)',
     fogColor: 0x9cd1f7,
-    fogNear: 28,
-    fogFar: 74,
+    fogNear: 38,
+    fogFar: 102,
     keyLightColor: 0xfff9e6,
     keyLightIntensity: 2.55,
-    keyLightPos: [8, 17, 12],
+    keyLightPos: [9, 19, 14],
     hemiSky: 0xd9f2ff,
     hemiGround: 0x9e8458,
     hemiIntensity: 1.28,
+    // Slightly widened panoramic camera so all 5 Hokage faces on Hokage Rock tower clearly behind Konoha village!
+    cameraOverride: {
+      fovDelta: 6,
+      lobbyPos: [0, 2.55, 11.6],
+      lobbyLook: [0, 1.55, 0],
+      battlePos: [0, 2.75, 12.6],
+      battleLook: [0, 0.95, 0],
+      mobileLobbyPos: [0, 2.5, 12.0],
+      mobileLobbyLook: [0, 1.05, 0],
+      mobileBattlePos: [0, 2.75, 13.2],
+      mobileBattleLook: [0, 0.5, 0],
+    },
     update(dt, t) {
       leaves.update(dt, t);
       lantern.rotation.z = Math.sin(t * 2.2) * 0.08;
       clouds.children.forEach((c, idx) => {
-        c.position.x = ((c.position.x + dt * (0.036 + idx * 0.006) + 28) % 56) - 28;
+        c.position.x = ((c.position.x + dt * (0.036 + idx * 0.006) + 32) % 64) - 32;
       });
     },
   };
