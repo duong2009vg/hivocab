@@ -213,29 +213,6 @@ export default function BattleArena3DCanvas({
           s.hemiLight.groundColor.setHex(stage.hemiGround);
           s.hemiLight.intensity = stage.hemiIntensity;
         }
-        // Apply optional per-stage wide-angle camera framing (e.g. Konoha Hokage Rock panorama)
-        if (s.camera) {
-          const rect = containerRef.current?.getBoundingClientRect();
-          const w = rect?.width || 1280;
-          const baseFov = w < 640 ? 52 : 44;
-          const nextFov = baseFov + (stage.cameraOverride?.fovDelta || 0);
-          if (Math.abs(s.camera.fov - nextFov) > 0.05) {
-            s.camera.fov = nextFov;
-            s.camera.updateProjectionMatrix();
-          }
-          if (s.lobbyMode) {
-            const nextRestX = getLobbyRestX(s.camera);
-            s.p1.restX = nextRestX;
-            if (!s.p1.currentStep && !s.p1.queue.length) s.p1.x = nextRestX;
-          } else if (!s.previewMode) {
-            const bx = getBattleRestX(s.camera);
-            s.p1.restX = -bx;
-            s.p2.restX = bx;
-            if (!s.p1.currentStep && !s.p1.queue.length) s.p1.x = -bx;
-            if (!s.p2.currentStep && !s.p2.queue.length) s.p2.x = bx;
-          }
-        }
-        resetCameraToRest();
       })
       .catch((err) => {
         console.warn('[BattleArena3DCanvas] Stage load failed:', err?.message || err);
@@ -300,37 +277,17 @@ export default function BattleArena3DCanvas({
   const resetCameraToRest = () => {
     const s = stateRef.current;
     const isMobilePortrait = (s.camera?.aspect || 16 / 9) < 0.95;
-    const ov = s.stage?.cameraOverride || null;
     if (s.previewMode) {
       s.camPosTarget.set(0, 1.32, 4.4);
       s.camLookTarget.set(0, 1.0, 0);
     } else if (s.lobbyMode) {
-      const pos = isMobilePortrait ? ov?.mobileLobbyPos : ov?.lobbyPos;
-      const look = isMobilePortrait ? ov?.mobileLobbyLook : ov?.lobbyLook;
-      s.camPosTarget.set(
-        pos ? pos[0] : 0,
-        pos ? pos[1] : 2.35,
-        pos ? pos[2] : isMobilePortrait ? 10.6 : 9.8
-      );
-      s.camLookTarget.set(
-        look ? look[0] : 0,
-        look ? look[1] : isMobilePortrait ? 0.25 : 0.9,
-        look ? look[2] : 0
-      );
+      // Straight centered camera; on tall narrow mobile screens shift lookAt down slightly so hero stands cleanly above the mobile bottom menu!
+      s.camPosTarget.set(0, 2.35, isMobilePortrait ? 10.6 : 9.8);
+      s.camLookTarget.set(0, isMobilePortrait ? 0.25 : 0.9, 0);
     } else {
       // Lower lookAt Y shifts both fighters higher into the upper half — completely clear of the bottom quiz pop-up!
-      const pos = isMobilePortrait ? ov?.mobileBattlePos : ov?.battlePos;
-      const look = isMobilePortrait ? ov?.mobileBattleLook : ov?.battleLook;
-      s.camPosTarget.set(
-        pos ? pos[0] : 0,
-        pos ? pos[1] : 2.65,
-        pos ? pos[2] : isMobilePortrait ? 12.2 : 10.8
-      );
-      s.camLookTarget.set(
-        look ? look[0] : 0,
-        look ? look[1] : isMobilePortrait ? -0.1 : 0.15,
-        look ? look[2] : 0
-      );
+      s.camPosTarget.set(0, 2.65, isMobilePortrait ? 12.2 : 10.8);
+      s.camLookTarget.set(0, isMobilePortrait ? -0.1 : 0.15, 0);
     }
     s.camRollTarget = 0;
   };
@@ -617,7 +574,7 @@ export default function BattleArena3DCanvas({
     renderer.toneMapping = THREE.NoToneMapping;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 130);
+    const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 90);
 
     // Crisp anime directional key light + hemisphere sky/ground fill
     const hemiLight = new THREE.HemisphereLight(0xbef5ea, 0x3a6b48, 1.15);
@@ -694,22 +651,25 @@ export default function BattleArena3DCanvas({
       lastH = h;
       camera.aspect = w / h;
       // Wide cinematic FOV so the sprawling 3D world breathes across desktop and mobile
-      const baseFov = w < 640 ? 52 : 44;
-      camera.fov = baseFov + (s.stage?.cameraOverride?.fovDelta || 0);
+      camera.fov = w < 640 ? 52 : 44;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
       if (s.lobbyMode) {
         const nextRestX = getLobbyRestX(camera);
         s.p1.restX = nextRestX;
         if (!s.p1.currentStep && !s.p1.queue.length) s.p1.x = nextRestX;
-        resetCameraToRest();
+        const isMobilePortrait = (camera.aspect || 16 / 9) < 0.95;
+        s.camPosTarget.set(0, 2.35, isMobilePortrait ? 10.6 : 9.8);
+        s.camLookTarget.set(0, isMobilePortrait ? 0.25 : 0.9, 0);
       } else if (!s.previewMode) {
         const bx = getBattleRestX(camera);
         s.p1.restX = -bx;
         s.p2.restX = bx;
         if (!s.p1.currentStep && !s.p1.queue.length) s.p1.x = -bx;
         if (!s.p2.currentStep && !s.p2.queue.length) s.p2.x = bx;
-        resetCameraToRest();
+        const isMobilePortrait = (camera.aspect || 16 / 9) < 0.95;
+        s.camPosTarget.set(0, 2.65, isMobilePortrait ? 12.2 : 10.8);
+        s.camLookTarget.set(0, isMobilePortrait ? -0.1 : 0.15, 0);
       }
     };
 
