@@ -2009,6 +2009,33 @@ mark.thpt-word-highlight {
   }
 }
 
+/* Semantic <progress> bar for Topic Showcase cards (Modern Web Guidance compliant) */
+progress.hi-topic-progress {
+  appearance: none;
+  border: 0 solid;
+  border-radius: 9999px;
+  overflow: clip;
+  background: var(--progress-bar-track, rgba(0, 0, 0, 0.34));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+  display: block;
+}
+
+progress.hi-topic-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress.hi-topic-progress::-webkit-progress-value {
+  background: var(--progress-bar-fill, #FDE068);
+  border-radius: 9999px;
+  transition: inline-size 0.3s ease;
+}
+
+progress.hi-topic-progress::-moz-progress-bar {
+  background: var(--progress-bar-fill, #FDE068);
+  border-radius: 9999px;
+  transition: inline-size 0.3s ease;
+}
+
 /* Eye-catching Jumping + Shimmering ULTI Ready Button (compositor-only transform, zero box-shadow repaints) */
 @keyframes bvnUltiJump {
   0%, 100% {

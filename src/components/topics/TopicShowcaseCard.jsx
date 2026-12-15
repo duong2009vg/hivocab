@@ -132,6 +132,8 @@ function CambridgeBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRenam
   const paletteIdx = (Number.parseInt(editionNum, 10) || hashString(book.id || book.title) + index) % CAMBRIDGE_PALETTES.length;
   const pal = CAMBRIDGE_PALETTES[Math.abs(paletteIdx)];
   const isPureCam = /\b(?:cambridge|cam)\s*\d+/i.test(book.title || book.shortSpine);
+  const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
+  const isCompleted = pct >= 100 && Number(book.wordCount || 0) > 0;
 
   return (
     <article
@@ -186,16 +188,25 @@ function CambridgeBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRenam
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {isCompleted && !book.isLockedPro && (
+            <span
+              title="Đã hoàn thành 100% chủ đề"
+              aria-label="Đã hoàn thành chủ đề"
+              className="w-5.5 h-5.5 rounded-full bg-[#22C55E] text-white border-[1.5px] border-white shadow-xs inline-flex items-center justify-center"
+            >
+              <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
+            </span>
+          )}
           {book.isLockedPro ? (
             <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#8C5311] border border-[#3D352E] text-[9px] font-black inline-flex items-center gap-0.5">
               <Crown className="w-2.5 h-2.5 fill-[#F4B41A]" />
               <span>PRO</span>
             </span>
-          ) : book.progress > 0 ? (
+          ) : (
             <span className="px-1.5 py-0.5 rounded-full bg-black/25 border border-white/25 text-[9.5px] font-black tabular-nums">
-              {book.progress}%
+              {pct}%
             </span>
-          ) : null}
+          )}
           <CustomCardActions book={book} onRenameTopic={onRenameTopic} onDeleteTopic={onDeleteTopic} dark />
         </div>
       </div>
@@ -229,31 +240,35 @@ function CambridgeBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRenam
         </div>
       </div>
 
-      {/* Bottom Checklist & Progress */}
+      {/* Bottom Progress Bar */}
       <div className="relative z-10 pl-2 space-y-1.5">
-        <div className="space-y-0.5 text-[9px] sm:text-[10px] font-bold text-white/95">
-          <div className="flex items-center gap-1">
-            <span className="w-3 h-3 rounded-[3px] bg-white text-[#3D352E] flex items-center justify-center shrink-0">
-              <Check className="w-2 h-2 stroke-[3]" style={{ color: pal.bg }} />
-            </span>
-            <span className="truncate">{book.wordCount > 0 ? `${book.wordCount} từ vựng` : 'FSRS Vocab'}</span>
-          </div>
-          <div className="hidden sm:flex items-center gap-1">
-            <span className="w-3 h-3 rounded-[3px] bg-white text-[#3D352E] flex items-center justify-center shrink-0">
-              <Check className="w-2 h-2 stroke-[3]" style={{ color: pal.bg }} />
-            </span>
-            <span>With Audio &amp; Reading</span>
-          </div>
+        <div className="hidden sm:flex items-center gap-1 text-[10px] font-bold text-white/95">
+          <span className="w-3 h-3 rounded-[3px] bg-white text-[#3D352E] flex items-center justify-center shrink-0">
+            <Check className="w-2 h-2 stroke-[3]" style={{ color: pal.bg }} />
+          </span>
+          <span>With Audio &amp; Reading</span>
         </div>
 
-        {book.progress > 0 && (
-          <div className="w-full h-1.5 rounded-full bg-black/25 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-white transition-all duration-300"
-              style={{ width: `${Math.min(100, book.progress)}%` }}
-            />
-          </div>
-        )}
+        <div className="flex items-center gap-1.5">
+          <progress
+            value={pct}
+            max={100}
+            aria-label={`Tiến độ hoàn thành ${book.shortSpine || book.title}: ${pct}%`}
+            style={{
+              '--progress-bar-track': 'rgba(0, 0, 0, 0.3)',
+              '--progress-bar-fill': isCompleted ? '#4ADE80' : '#FFFFFF',
+            }}
+            className="hi-topic-progress flex-1 h-1.5 min-w-0"
+          />
+          <span className="inline-flex items-center gap-1 text-[9.5px] font-black tabular-nums text-white shrink-0">
+            {isCompleted && (
+              <span className="w-3.5 h-3.5 rounded-full bg-[#22C55E] text-white inline-flex items-center justify-center">
+                <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />
+              </span>
+            )}
+            <span>{pct}%</span>
+          </span>
+        </div>
       </div>
     </article>
   );
@@ -266,7 +281,9 @@ export function IeltsVolBookCard({ book, shelf, index, onOpenBook, onPrefetch, o
   const volNum = extractNumberToken(book.title || book.shortSpine, index + 1);
   const paletteIdx = (Number.parseInt(volNum, 10) - 1 + VOL_PALETTES.length) % VOL_PALETTES.length;
   const pal = VOL_PALETTES[Number.isFinite(paletteIdx) && paletteIdx >= 0 ? paletteIdx : index % VOL_PALETTES.length];
-  const topBadge = book.countBadge || (book.wordCount > 0 ? `${book.wordCount} từ` : book.cefr);
+  const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
+  const isCompleted = !book.countBadge && pct >= 100 && Number(book.wordCount || 0) > 0;
+  const topBadge = book.countBadge || `${pct}%`;
 
   return (
     <article
@@ -310,6 +327,15 @@ export function IeltsVolBookCard({ book, shelf, index, onOpenBook, onPrefetch, o
             <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#8C5311] border border-[#3D352E] text-[9px] font-black inline-flex items-center gap-0.5">
               <Crown className="w-2.5 h-2.5 fill-[#F4B41A]" />
               <span>PRO</span>
+            </span>
+          ) : isCompleted ? (
+            <span
+              title="Đã hoàn thành 100% chủ đề"
+              aria-label="Đã hoàn thành chủ đề"
+              className="px-1.5 py-0.5 rounded-full bg-[#22C55E] text-white border border-white/80 text-[9.5px] font-black inline-flex items-center gap-0.5 shadow-xs"
+            >
+              <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />
+              <span>100%</span>
             </span>
           ) : (
             topBadge && (
@@ -404,15 +430,25 @@ export function IeltsVolBookCard({ book, shelf, index, onOpenBook, onPrefetch, o
           </g>
         </svg>
 
-        {book.progress > 0 && (
+        {!book.countBadge && (
           <div className="mt-1.5 flex items-center gap-1.5">
-            <div className="flex-1 h-1.5 rounded-full bg-black/25 overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{ width: `${Math.min(100, book.progress)}%`, backgroundColor: pal.volText }}
-              />
-            </div>
-            <span className="text-[9.5px] font-black tabular-nums text-white/90">{book.progress}%</span>
+            <progress
+              value={pct}
+              max={100}
+              aria-label={`Tiến độ hoàn thành ${book.shortSpine || book.title}: ${pct}%`}
+              style={{
+                '--progress-bar-track': 'rgba(0, 0, 0, 0.3)',
+                '--progress-bar-fill': isCompleted ? '#4ADE80' : pal.volText,
+              }}
+              className="hi-topic-progress flex-1 h-1.5 min-w-0"
+            />
+            <span
+              style={{ color: isCompleted ? '#4ADE80' : 'rgba(255,255,255,0.92)' }}
+              className="inline-flex items-center gap-0.5 text-[9.5px] font-black tabular-nums shrink-0"
+            >
+              {isCompleted && <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />}
+              <span>{pct}%</span>
+            </span>
           </div>
         )}
       </div>
@@ -536,6 +572,7 @@ function SatDigitalBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRena
   const pal = SAT_PALETTES[idx % SAT_PALETTES.length];
   const emblemVariant = idx % 6;
   const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
+  const isCompleted = pct >= 100 && Number(book.wordCount || 0) > 0;
 
   return (
     <article
@@ -576,17 +613,15 @@ function SatDigitalBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRena
           ) : (
             <div className="space-y-0.5 text-[8.5px] sm:text-[9.5px] font-extrabold leading-tight">
               <div className="flex items-center gap-1">
-                <Check className="w-2.5 h-2.5 shrink-0 stroke-[3]" style={{ color: pal.badgeInk }} />
-                <span className="truncate tabular-nums">
-                  {book.wordCount > 0 ? `${book.wordCount} từ` : 'FSRS'}
-                </span>
+                {isCompleted ? (
+                  <span className="w-3.5 h-3.5 rounded-full bg-[#22C55E] text-white inline-flex items-center justify-center shrink-0">
+                    <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <Check className="w-2.5 h-2.5 shrink-0 stroke-[3]" style={{ color: pal.badgeInk }} />
+                )}
+                <span className={`tabular-nums ${isCompleted ? 'text-[#15803D]' : ''}`}>{pct}%</span>
               </div>
-              {pct > 0 && (
-                <div className="flex items-center gap-1">
-                  <Check className="w-2.5 h-2.5 shrink-0 stroke-[3]" style={{ color: '#15803D' }} />
-                  <span className="tabular-nums">{pct}%</span>
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -625,14 +660,26 @@ function SatDigitalBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRena
       <div className="relative z-10 mt-auto pt-1.5">
         <SatStudyEmblem variant={emblemVariant} pal={pal} />
 
-        {pct > 0 && (
-          <div className="mt-1 w-full h-1.5 rounded-full bg-black/25 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#FEF08A] transition-all duration-300"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        )}
+        <div className="mt-1 flex items-center gap-1.5">
+          <progress
+            value={pct}
+            max={100}
+            aria-label={`Tiến độ hoàn thành ${book.shortSpine || book.title}: ${pct}%`}
+            style={{
+              '--progress-bar-track': 'rgba(0, 0, 0, 0.28)',
+              '--progress-bar-fill': isCompleted ? '#4ADE80' : '#FEF08A',
+            }}
+            className="hi-topic-progress flex-1 h-1.5 min-w-0"
+          />
+          <span className="inline-flex items-center gap-0.5 text-[9.5px] font-black tabular-nums text-white shrink-0">
+            {isCompleted && (
+              <span className="w-3.5 h-3.5 rounded-full bg-[#22C55E] text-white inline-flex items-center justify-center">
+                <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />
+              </span>
+            )}
+            <span>{pct}%</span>
+          </span>
+        </div>
       </div>
     </article>
   );

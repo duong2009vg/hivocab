@@ -123,10 +123,14 @@ export function useTopics() {
     window.addEventListener('hi:topics-updated', onTopicsUpdated);
     window.addEventListener('hivocab:word-added', onWordsUpdated);
     window.addEventListener('hivocab:words-bulk-added', onWordsUpdated);
+    window.addEventListener('hivocab:word-reviewed', onWordsUpdated);
+    window.addEventListener('hivocab:study-session-completed', onWordsUpdated);
     return () => {
       window.removeEventListener('hi:topics-updated', onTopicsUpdated);
       window.removeEventListener('hivocab:word-added', onWordsUpdated);
       window.removeEventListener('hivocab:words-bulk-added', onWordsUpdated);
+      window.removeEventListener('hivocab:word-reviewed', onWordsUpdated);
+      window.removeEventListener('hivocab:study-session-completed', onWordsUpdated);
     };
   }, [applyTopics, fetchTopics]);
 

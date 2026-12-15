@@ -2,7 +2,7 @@
 // Kawaii Stationery UI Component Kit for Regular / 60 Common Words Topic Cards
 // Semantic topic-matched SVG icons × 10 pastel stationery palettes × 5 CSS paper patterns × 4 tape styles
 import React from 'react';
-import { Crown, Pencil, Trash2 } from 'lucide-react';
+import { Check, Crown, Pencil, Trash2 } from 'lucide-react';
 import { CuteTopicMascot, resolveTopicMascotVariant } from './kawaiiTopicIcons.jsx';
 
 export { CuteTopicMascot, resolveTopicMascotVariant };
@@ -213,9 +213,18 @@ export function TopicCardShell({ onClick, onPrefetch, style, patternClass = '', 
 // ============================================================================
 // PRIMITIVE 3: TopicQuickActions (PRO crown or Custom Rename/Delete stickers)
 // ============================================================================
-export function TopicQuickActions({ book, onRenameTopic, onDeleteTopic }) {
+export function TopicQuickActions({ book, isCompleted = false, onRenameTopic, onDeleteTopic }) {
   return (
     <div className="flex items-center gap-1 shrink-0">
+      {isCompleted && !book.isLockedPro && (
+        <span
+          title="Đã hoàn thành 100% chủ đề"
+          aria-label="Đã hoàn thành chủ đề"
+          className="w-6 h-6 sm:w-6.5 sm:h-6.5 rounded-full bg-[#22C55E] text-white border-[1.5px] border-[#3D352E] shadow-[0_1.5px_0_#3D352E] inline-flex items-center justify-center shrink-0"
+        >
+          <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
+        </span>
+      )}
       {book.isLockedPro && (
         <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#8C5311] border-[1.5px] border-[#3D352E] shadow-[0_1.5px_0_#3D352E] text-[9px] font-black inline-flex items-center gap-0.5">
           <Crown className="w-2.5 h-2.5 fill-[#F4B41A]" />
@@ -296,6 +305,7 @@ export function KawaiiTopicCard({
   const patternClass = PAPER_PATTERNS[(folderOffset + idx * 2) % PAPER_PATTERNS.length];
   const tapeVariant = TAPE_STYLES[(folderOffset + idx) % TAPE_STYLES.length];
   const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
+  const isCompleted = pct >= 100 && Number(book.wordCount || 0) > 0;
 
   return (
     <TopicCardShell
@@ -316,6 +326,7 @@ export function KawaiiTopicCard({
       <div className="relative z-10 w-full px-2.5 pt-2.5 sm:px-3 sm:pt-3 flex items-center justify-end min-h-[28px]">
         <TopicQuickActions
           book={book}
+          isCompleted={isCompleted}
           onRenameTopic={onRenameTopic}
           onDeleteTopic={onDeleteTopic}
         />
@@ -360,36 +371,36 @@ export function KawaiiTopicCard({
         </div>
       </div>
 
-      {/* Bottom Text Block: Only Topic Title & Word Count (crystal-clear contrast) */}
-      <div className="relative z-10 px-2.5 pb-3 sm:px-3.5 sm:pb-4 pt-1 flex flex-col items-center gap-1.5">
+      {/* Bottom Text Block: Topic Title & Progress Bar (with green check at 100%) */}
+      <div className="relative z-10 px-2.5 pb-3 sm:px-3.5 sm:pb-3.5 pt-1 flex flex-col items-center gap-1.5 w-full">
         <h3 className="font-display font-black text-[13.5px] sm:text-[15.5px] leading-snug text-[#2B221D] line-clamp-2 drop-shadow-[0_1px_0_rgba(255,255,255,0.85)]">
           {book.shortSpine || book.title}
         </h3>
 
-        {book.wordCount > 0 && (
-          <TopicMetaPill bg="#FFFDF9" textColor={palette.pillText}>
-            <span>{book.wordCount} từ</span>
-            {pct > 0 && (
-              <span
-                className="ml-0.5 pl-1.5 border-l border-[#3D352E]/20 font-black"
-                style={{ color: palette.accent }}
-              >
-                {pct}%
+        <div className="w-full flex items-center gap-1.5 bg-[#FFFDF9]/90 px-2 py-1 rounded-full border-[1.5px] border-[#3D352E]/25">
+          <progress
+            value={pct}
+            max={100}
+            aria-label={`Tiến độ hoàn thành ${book.shortSpine || book.title}: ${pct}%`}
+            style={{
+              '--progress-bar-track': 'rgba(61, 53, 46, 0.14)',
+              '--progress-bar-fill': isCompleted ? '#22C55E' : palette.progressFill,
+            }}
+            className="hi-topic-progress flex-1 h-2 min-w-0"
+          />
+          <span
+            style={{ color: isCompleted ? '#16A34A' : palette.pillText }}
+            className="inline-flex items-center gap-1 text-[10px] font-black tabular-nums shrink-0"
+          >
+            {isCompleted && (
+              <span className="w-3.5 h-3.5 rounded-full bg-[#22C55E] text-white inline-flex items-center justify-center">
+                <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />
               </span>
             )}
-          </TopicMetaPill>
-        )}
-      </div>
-
-      {/* Slim bottom progress strip only when user has started this topic */}
-      {pct > 0 && (
-        <div className="relative z-20 w-full h-1.5 bg-white/55">
-          <div
-            className="h-full transition-all duration-300"
-            style={{ width: `${pct}%`, backgroundColor: palette.progressFill }}
-          />
+            <span>{pct}%</span>
+          </span>
         </div>
-      )}
+      </div>
     </TopicCardShell>
   );
 }

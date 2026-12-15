@@ -162,6 +162,19 @@ function lsSet(topics, uid = getStoredAuthUid()) {
   } catch { /* quota full — ignore */ }
 }
 
+function invalidateTopicsProgressCache(uid = getStoredAuthUid()) {
+  topicsRequest = null;
+  topicsRequestUid = null;
+  MEM.topics = null;
+  MEM.topicsAt = 0;
+  MEM.progress = null;
+  MEM.progressUid = null;
+  try {
+    localStorage.removeItem(getTopicsStorageKey(uid));
+    localStorage.removeItem(LS_KEY_PREFIX);
+  } catch (_) {}
+}
+
 export function clearTopicCache(uid = getStoredAuthUid()) {
   topicsRequest = null;
   topicsRequestUid = null;
@@ -228,8 +241,13 @@ async function fetchTopicsFromSupabase() {
   if (!rpcError && Array.isArray(rpcData) && rpcData.length > 0) {
     const topics = rpcData.map((t) => {
       const total = Number(t.total_words ?? t.totalWords ?? 0);
-      const reviewed = Number(t.reviewed_words ?? t.reviewedWords ?? 0);
-      const progress = total > 0 ? Math.round((reviewed / total) * 100) : Number(t.progress ?? 0);
+      const hasReviewedCount =
+        t.reviewed_words !== undefined || t.reviewedWords !== undefined || t.learned_words !== undefined || t.learnedWords !== undefined;
+      const reviewed = Number(t.reviewed_words ?? t.reviewedWords ?? t.learned_words ?? t.learnedWords ?? 0);
+      const progress =
+        hasReviewedCount && total > 0
+          ? Math.round((reviewed / total) * 100)
+          : Number(t.progress ?? 0);
       const resolvedUserId = t.user_id || (uid && ownedTopicIds.has(String(t.id)) ? uid : null);
       return {
         id: t.id,
@@ -295,7 +313,8 @@ async function fetchTopicsFromSupabase() {
         .from('word_progress')
         .select('word_id, words!inner(topic_id)')
         .eq('user_id', uid)
-        .gt('level', 0);
+        .gt('level', 0)
+        .limit(50000);
       if (userProgs) {
         userProgs.forEach((up) => {
           const tid = up.words?.topic_id;
@@ -1590,6 +1609,7 @@ export async function applyFSRSDesiredRetention(retention) {
 
   clearTopicDetailCache();
   clearLessonWordsCache();
+  invalidateTopicsProgressCache();
   MEM.dashboardStatsAt = 0;
   MEM.dashboardNextReviewAt = undefined;
 
@@ -1801,6 +1821,7 @@ export async function reviewWord(wordId, rating) {
 
   clearTopicDetailCache();
   clearLessonWordsCache();
+  invalidateTopicsProgressCache();
   MEM.dashboardStatsAt = 0;
 
   return {
@@ -1833,6 +1854,7 @@ export async function reviewWordToLevel(wordId, targetLevel) {
 
   clearTopicDetailCache();
   clearLessonWordsCache();
+  invalidateTopicsProgressCache();
   MEM.dashboardStatsAt = 0;
 
   if (typeof window !== 'undefined') {

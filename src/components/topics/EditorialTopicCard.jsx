@@ -5,7 +5,7 @@
 //  - 16 distinct flat-vector editorial illustrations (zero repetition across consecutive cards)
 //  - Top-left displays the exact folder name; bottom shows high-contrast Topic Title + Word Count
 import React from 'react';
-import { Crown, Pencil, Trash2 } from 'lucide-react';
+import { Check, Crown, Pencil, Trash2 } from 'lucide-react';
 
 const EDITORIAL_PALETTES = [
   {
@@ -192,9 +192,18 @@ function hashSeed(str) {
   return h;
 }
 
-function EditorialActions({ book, onRenameTopic, onDeleteTopic }) {
+function EditorialActions({ book, isCompleted = false, onRenameTopic, onDeleteTopic }) {
   return (
     <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+      {isCompleted && !book.isLockedPro && (
+        <span
+          title="Đã hoàn thành 100% chủ đề"
+          aria-label="Đã hoàn thành chủ đề"
+          className="w-6 h-6 sm:w-6.5 sm:h-6.5 rounded-full bg-[#22C55E] text-white border-[1.5px] border-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] inline-flex items-center justify-center shrink-0"
+        >
+          <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
+        </span>
+      )}
       {book.isLockedPro && (
         <span className="px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#8C5311] border-[1.5px] border-[#3D352E] text-[9px] font-black inline-flex items-center gap-0.5 shadow-xs">
           <Crown className="w-2.5 h-2.5 fill-[#F4B41A]" />
@@ -673,6 +682,7 @@ export function EditorialTopicCard({
 
   const folderLabel = String(shelf?.code || book.category || 'VOCAB').trim();
   const pct = Math.min(100, Math.max(0, Math.round(book.progress || 0)));
+  const isCompleted = !book.countLabel && pct >= 100 && Number(book.wordCount || 0) > 0;
   const footerLabel = book.countLabel || (book.wordCount > 0 ? `${book.wordCount} từ` : 'Học ngay');
 
   return (
@@ -718,6 +728,7 @@ export function EditorialTopicCard({
 
         <EditorialActions
           book={book}
+          isCompleted={isCompleted}
           onRenameTopic={onRenameTopic}
           onDeleteTopic={onDeleteTopic}
         />
@@ -728,7 +739,7 @@ export function EditorialTopicCard({
         <EditorialStudyScene scene={scene} pal={pal} />
       </div>
 
-      {/* Bottom High-Contrast Title & Word Count Block */}
+      {/* Bottom High-Contrast Title & Progress Block */}
       <div
         style={{ backgroundColor: `${pal.panel}EB` }}
         className="relative z-10 rounded-2xl border-[1.5px] border-white/25 p-2 sm:p-2.5 backdrop-blur-[2px]"
@@ -737,37 +748,48 @@ export function EditorialTopicCard({
           {book.shortSpine || book.title}
         </h3>
 
-        <div className="mt-1.5 flex items-center justify-between gap-1.5">
-          <span
-            style={{ backgroundColor: pal.accent, color: pal.accentInk }}
-            className="px-2 py-0.5 rounded-full text-[10px] font-black tabular-nums"
-          >
-            {footerLabel}
-          </span>
-          {book.badgeSubLabel && (
-            <span
-              style={{ color: pal.subAccent }}
-              className="text-[10px] font-extrabold truncate"
-            >
-              {book.badgeSubLabel}
-            </span>
-          )}
-          {pct > 0 && (
-            <span
-              style={{ color: pal.subAccent }}
-              className="text-[10px] font-black tabular-nums"
-            >
-              {pct}%
-            </span>
-          )}
-        </div>
-
-        {pct > 0 && (
-          <div className="mt-1.5 w-full h-1.5 rounded-full bg-black/30 overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{ width: `${pct}%`, backgroundColor: pal.accent }}
+        {book.countLabel ? (
+          <>
+            <div className="mt-1.5 flex items-center justify-between gap-1.5">
+              <span
+                style={{ backgroundColor: pal.accent, color: pal.accentInk }}
+                className="px-2 py-0.5 rounded-full text-[10px] font-black tabular-nums"
+              >
+                {footerLabel}
+              </span>
+              {book.badgeSubLabel && (
+                <span
+                  style={{ color: pal.subAccent }}
+                  className="text-[10px] font-extrabold truncate"
+                >
+                  {book.badgeSubLabel}
+                </span>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="mt-2 flex items-center gap-2">
+            <progress
+              value={pct}
+              max={100}
+              aria-label={`Tiến độ hoàn thành ${book.shortSpine || book.title}: ${pct}%`}
+              style={{
+                '--progress-bar-track': 'rgba(0, 0, 0, 0.36)',
+                '--progress-bar-fill': isCompleted ? '#4ADE80' : pal.accent,
+              }}
+              className="hi-topic-progress flex-1 h-2 min-w-0"
             />
+            <span
+              style={{ color: isCompleted ? '#4ADE80' : '#FFFDF5' }}
+              className="inline-flex items-center gap-1 text-[10.5px] font-black tabular-nums shrink-0"
+            >
+              {isCompleted && (
+                <span className="w-4 h-4 rounded-full bg-[#22C55E] text-white inline-flex items-center justify-center shadow-xs">
+                  <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />
+                </span>
+              )}
+              <span>{pct}%</span>
+            </span>
           </div>
         )}
       </div>
