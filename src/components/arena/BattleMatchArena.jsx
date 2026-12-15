@@ -147,7 +147,7 @@ function DockActionBar({ arena, myChar }) {
       ) : (
         <span
           title="Trả lời đúng để nạp đầy 100% Mana và mở khóa Ulti!"
-          className="h-6 px-2.5 rounded-full border-[1.5px] border-[#3D352E]/55 bg-white text-[#3D352E] text-[10px] font-extrabold select-none inline-flex items-center gap-1 leading-none tabular-nums shadow-[0_1.5px_0px_rgba(61,53,46,0.2)]"
+          className="h-6 px-2.5 rounded-full border-[1.5px] border-[#3D352E]/55 bg-white/75 text-[#3D352E] text-[10px] font-extrabold select-none inline-flex items-center gap-1 leading-none tabular-nums shadow-[0_1.5px_0px_rgba(61,53,46,0.2)]"
         >
           <span>⚡ Ulti</span>
           <span className="text-[#2A7BA0] font-black">{Math.round(selfMana)}%</span>
@@ -167,8 +167,8 @@ function DockActionBar({ arena, myChar }) {
             title={pu.desc}
             className={`px-focus h-6 inline-flex items-center gap-1 px-2.5 rounded-full border-[1.5px] text-[10px] font-extrabold transition-all leading-none ${
               disabled
-                ? 'bg-[#EFE7DA] border-[#3D352E]/25 text-[#9A8F82] cursor-not-allowed'
-                : 'bg-white hover:bg-[#FDF4DC] border-[#3D352E] text-[#3D352E] shadow-[0_1.5px_0px_#3D352E] active:translate-y-[1px] cursor-pointer'
+                ? 'bg-[#EFE7DA]/65 border-[#3D352E]/25 text-[#6E6259] cursor-not-allowed'
+                : 'bg-white/78 hover:bg-[#FDF4DC]/92 border-[#3D352E] text-[#3D352E] shadow-[0_1.5px_0px_#3D352E] active:translate-y-[1px] cursor-pointer'
             }`}
           >
             <span>{label}</span>
@@ -222,10 +222,10 @@ function SpeedOrAudioRound({ arena, myChar, disabledByPause }) {
 
   return (
     <div className="space-y-1.5">
-      {/* Compact Warm White-Yellow Question Box — question only (zero meta clutter!) */}
+      {/* Compact Translucent Frosted Question Box — crisp dark text, subtle arena peek-through */}
       <div
-        className="rounded-2xl border-[1.5px] border-[#3D352E]/30 px-2.5 py-1.5"
-        style={{ backgroundColor: 'rgba(255, 253, 246, 0.94)' }}
+        className="rounded-2xl border-[1.5px] border-[#3D352E]/35 px-2.5 py-1.5"
+        style={{ backgroundColor: 'rgba(255, 253, 246, 0.76)' }}
       >
         <div className="text-center space-y-0.5">
           {subtitleText && (
@@ -272,16 +272,16 @@ function SpeedOrAudioRound({ arena, myChar, disabledByPause }) {
             String(opt).trim().toLowerCase() === String(feedback.correctAnswer || '').trim().toLowerCase();
 
           let btnCls =
-            'bg-white/95 hover:bg-[#FDF4DC] border-2 border-[#3D352E] text-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:-translate-y-[1px] active:translate-y-[1px] active:shadow-[0_1px_0px_#3D352E]';
+            'bg-[#FFFDF7]/78 hover:bg-[#FDF4DC]/92 border-2 border-[#3D352E] text-[#3D352E] shadow-[0_2px_0px_#3D352E] hover:-translate-y-[1px] active:translate-y-[1px] active:shadow-[0_1px_0px_#3D352E]';
           if (isEliminated) {
             btnCls =
-              'bg-[#EFE7DA]/70 border-[1.5px] border-[#3D352E]/25 text-[#9A8F82] opacity-50 cursor-not-allowed line-through';
+              'bg-[#EFE7DA]/55 border-[1.5px] border-[#3D352E]/25 text-[#8A7E72] opacity-50 cursor-not-allowed line-through';
           } else if (feedback) {
             if (isCorrectChoice) {
               btnCls =
-                'bg-[#EAF3E7] border-2 border-[#557A46] text-[#2C4F20] shadow-[0_2px_0px_#557A46]';
+                'bg-[#EAF3E7]/95 border-2 border-[#557A46] text-[#2C4F20] shadow-[0_2px_0px_#557A46]';
             } else {
-              btnCls = 'bg-[#FAF5EB]/80 border-[1.5px] border-[#3D352E]/25 text-[#8A7E72]';
+              btnCls = 'bg-[#FAF5EB]/70 border-[1.5px] border-[#3D352E]/25 text-[#786F66]';
             }
           }
 
@@ -342,8 +342,8 @@ function WordDuelRound({ arena, disabledByPause }) {
   return (
     <div className="space-y-1.5">
       <div
-        className="rounded-2xl border-[1.5px] border-[#3D352E]/30 px-2.5 py-1.5 space-y-1.5 text-[#3D352E]"
-        style={{ backgroundColor: 'rgba(255, 253, 246, 0.94)' }}
+        className="rounded-2xl border-[1.5px] border-[#3D352E]/35 px-2.5 py-1.5 space-y-1.5 text-[#3D352E]"
+        style={{ backgroundColor: 'rgba(255, 253, 246, 0.76)' }}
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -395,8 +395,8 @@ function WordDuelRound({ arena, disabledByPause }) {
                   onClick={() => arena.submitWordDuelLetter(letter)}
                   className={`px-focus flex-1 max-w-[36px] h-9 sm:h-8 rounded-lg font-mono font-black text-xs sm:text-[11px] border-[1.5px] transition-all cursor-pointer ${
                     used
-                      ? 'bg-[#EFE7DA] border-[#3D352E]/20 text-[#A89E92] cursor-default'
-                      : 'bg-white hover:bg-[#FDF4DC] border-[#3D352E] text-[#3D352E] shadow-[0_1.5px_0_#3D352E] active:translate-y-[1px]'
+                      ? 'bg-[#EFE7DA]/65 border-[#3D352E]/20 text-[#9A8F82] cursor-default'
+                      : 'bg-[#FFFDF7]/78 hover:bg-[#FDF4DC]/92 border-[#3D352E] text-[#3D352E] shadow-[0_1.5px_0_#3D352E] active:translate-y-[1px]'
                   }`}
                 >
                   {letter}
@@ -435,7 +435,7 @@ function FlashMatchRound({ arena }) {
   return (
     <div className="text-[#3D352E] space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10.5px] font-black px-2.5 py-0.5 rounded-full bg-[#FFFDF7] border-[1.5px] border-[#3D352E]/55 text-[#3D352E]">
+        <span className="text-[10.5px] font-black px-2.5 py-0.5 rounded-full bg-[#FFFDF7]/80 border-[1.5px] border-[#3D352E]/55 text-[#3D352E]">
           Đợt {arena.currentRound + 1}/{arena.totalRounds} · {matchedPairCount}/{q?.pairCount || 6} cặp
         </span>
         {arena.doubleStrikeActive && (
@@ -465,7 +465,7 @@ function FlashMatchRound({ arena }) {
                       ? 'bg-[#FFF0EE] border-[#DE5D53] text-[#A93630]'
                       : active
                         ? 'bg-[#ECA43B] border-[#3D352E] text-[#3D352E] shadow-[0_2px_0_#3D352E]'
-                        : 'bg-white hover:bg-[#FDF4DC] border-[#3D352E] text-[#3D352E] shadow-[0_1.5px_0_#3D352E]'
+                        : 'bg-[#FFFDF7]/78 hover:bg-[#FDF4DC]/92 border-[#3D352E] text-[#3D352E] shadow-[0_1.5px_0_#3D352E]'
                 }`}
               >
                 <span className="font-extrabold text-[11px] whitespace-normal break-words leading-tight block">
@@ -493,8 +493,8 @@ function FlashMatchRound({ arena }) {
                     : isWrong
                       ? 'bg-[#FFF0EE] border-[#DE5D53] text-[#A93630]'
                       : selectedLeft
-                        ? 'bg-white hover:bg-[#EAF3E7] border-[#3D352E] text-[#3D352E] shadow-[0_1.5px_0_#3D352E]'
-                        : 'bg-[#FFFDF7] border-[#3D352E]/50 text-[#3D352E]'
+                        ? 'bg-[#FFFDF7]/80 hover:bg-[#EAF3E7]/92 border-[#3D352E] text-[#3D352E] shadow-[0_1.5px_0_#3D352E]'
+                        : 'bg-[#FFFDF7]/75 border-[#3D352E]/50 text-[#3D352E]'
                 }`}
               >
                 <span className="font-extrabold text-[11px] whitespace-normal break-words leading-tight">
@@ -822,13 +822,22 @@ export default function BattleMatchArena({
         }
       >
         <div
+          style={
+            is3DMode
+              ? {
+                  backgroundColor: 'rgba(250, 245, 235, 0.54)',
+                  backdropFilter: 'blur(2.5px)',
+                  WebkitBackdropFilter: 'blur(2.5px)',
+                }
+              : undefined
+          }
           className={
             is3DMode
               ? `pointer-events-auto max-w-[460px] w-full mx-auto ${
                   arena.selectedMode === 'flash_match' || arena.selectedMode === 'word_duel'
                     ? 'max-h-[50dvh]'
                     : 'max-h-[44dvh]'
-                } overflow-y-auto overscroll-contain rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E,0_12px_28px_rgba(61,53,46,0.22)] px-2.5 sm:px-3 pt-2 pb-2 bg-[#FAF5EB]/95 sm:bg-[#FAF5EB]/88 sm:backdrop-blur-md`
+                } overflow-y-auto overscroll-contain rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E,0_12px_28px_rgba(61,53,46,0.22)] px-2.5 sm:px-3 pt-2 pb-2`
               : 'max-w-[500px] w-full mx-auto overscroll-contain'
           }
         >
