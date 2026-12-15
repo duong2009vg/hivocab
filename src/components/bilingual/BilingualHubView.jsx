@@ -212,7 +212,7 @@ export function BilingualHubView({
 
   return (
     <div
-      id="page-bilingual-reading"
+      id="page-bilingual-hub"
       className="page active min-h-screen bg-[#FAF5EB] font-nunito antialiased text-[#382E2B] lg:pl-[var(--sidebar-w,244px)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-12 pwa-safe-top"
     >
       <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-6 sm:space-y-8">
