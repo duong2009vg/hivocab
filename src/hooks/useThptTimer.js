@@ -1,17 +1,19 @@
 // src/hooks/useThptTimer.js
-// Đếm ngược thời gian thi với auto-submit callback
+// Đếm ngược thời gian thi với auto-submit callback; đếm tiến thời gian học cho chế độ chuyên đề (initialSeconds === 0)
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 export function useThptTimer({ initialSeconds, onTimeUp }) {
   const [configuredInitialSeconds, setConfiguredInitialSeconds] = useState(initialSeconds);
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const intervalRef = useRef(null);
   const onTimeUpRef = useRef(onTimeUp);
 
-  // Keep onTimeUp ref stable
-  useEffect(() => { onTimeUpRef.current = onTimeUp; }, [onTimeUp]);
+  useEffect(() => {
+    onTimeUpRef.current = onTimeUp;
+  }, [onTimeUp]);
 
   const stop = useCallback(() => {
     if (intervalRef.current) {
@@ -21,27 +23,31 @@ export function useThptTimer({ initialSeconds, onTimeUp }) {
     setIsRunning(false);
   }, []);
 
-  const start = useCallback((fromSeconds, totalInitialSeconds) => {
-    stop();
-    if (totalInitialSeconds !== undefined) {
-      setConfiguredInitialSeconds(totalInitialSeconds);
-    } else if (fromSeconds !== undefined) {
-      setConfiguredInitialSeconds(fromSeconds);
-    }
-    if (fromSeconds !== undefined) setSecondsLeft(fromSeconds);
-    setIsRunning(true);
-  }, [stop]);
+  const start = useCallback(
+    (fromSeconds, totalInitialSeconds) => {
+      stop();
+      if (totalInitialSeconds !== undefined) {
+        setConfiguredInitialSeconds(totalInitialSeconds);
+      } else if (fromSeconds !== undefined) {
+        setConfiguredInitialSeconds(fromSeconds);
+      }
+      if (fromSeconds !== undefined) setSecondsLeft(fromSeconds);
+      setElapsedSeconds(0);
+      setIsRunning(true);
+    },
+    [stop]
+  );
 
   // Tick every second
   useEffect(() => {
-    if (!isRunning) return;
+    if (!isRunning) return undefined;
 
     intervalRef.current = setInterval(() => {
-      setSecondsLeft(prev => {
-        // Chế độ luyện tập không giới hạn thời gian (configuredInitialSeconds === 0): hiển thị 99:99 không đếm lùi
-        if (configuredInitialSeconds === 0) {
-          return 0;
-        }
+      if (configuredInitialSeconds === 0) {
+        setElapsedSeconds((prev) => prev + 1);
+        return;
+      }
+      setSecondsLeft((prev) => {
         if (prev <= 1) {
           clearInterval(intervalRef.current);
           intervalRef.current = null;
@@ -58,20 +64,22 @@ export function useThptTimer({ initialSeconds, onTimeUp }) {
     };
   }, [isRunning, configuredInitialSeconds]);
 
-  // Format mm:ss display
+  const isUnlimited = configuredInitialSeconds === 0;
+
+  // Format mm:ss display (countdown for timed exam; elapsed time for unlimited exercise)
   const displayText = (() => {
-    if (configuredInitialSeconds === 0) {
-      return '99:99';
-    }
-    const m = Math.floor(secondsLeft / 60);
-    const s = secondsLeft % 60;
+    const val = isUnlimited ? elapsedSeconds : secondsLeft;
+    const m = Math.floor(val / 60);
+    const s = val % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   })();
 
-  const isWarning = configuredInitialSeconds > 0 && secondsLeft <= 300;
+  const isWarning = !isUnlimited && secondsLeft <= 300;
 
   return {
     secondsLeft,
+    elapsedSeconds,
+    isUnlimited,
     isRunning,
     displayText,
     isWarning,

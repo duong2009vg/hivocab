@@ -290,7 +290,11 @@ export function PageExercises() {
     let list = currentBookExams;
     if (activeFilter === 'free') list = list.filter((e) => !e.is_pro);
     else if (activeFilter === 'pro') list = list.filter((e) => Boolean(e.is_pro));
-    else if (activeFilter === 'completed') {
+    else if (activeFilter === 'uncompleted') {
+      list = list.filter(
+        (e) => !bestScores[e.id] && (attemptHistoryMap[e.id] || []).length === 0
+      );
+    } else if (activeFilter === 'completed') {
       list = list.filter(
         (e) => Boolean(bestScores[e.id] || (attemptHistoryMap[e.id] || []).length > 0)
       );
@@ -303,6 +307,26 @@ export function PageExercises() {
     }
     return list;
   }, [currentBookExams, activeFilter, searchQuery, bestScores, attemptHistoryMap]);
+
+  const uncompletedCount = useMemo(
+    () =>
+      currentBookExams.filter(
+        (e) => !bestScores[e.id] && (attemptHistoryMap[e.id] || []).length === 0
+      ).length,
+    [currentBookExams, bestScores, attemptHistoryMap]
+  );
+
+  const recommendedExam = useMemo(
+    () =>
+      currentBookExams.find(
+        (e) => !e.is_pro && !bestScores[e.id] && (attemptHistoryMap[e.id] || []).length === 0
+      ) ||
+      currentBookExams.find(
+        (e) => !bestScores[e.id] && (attemptHistoryMap[e.id] || []).length === 0
+      ) ||
+      null,
+    [currentBookExams, bestScores, attemptHistoryMap]
+  );
 
   const freeCount = useMemo(() => currentBookExams.filter((e) => !e.is_pro).length, [currentBookExams]);
   const proCount = useMemo(() => currentBookExams.filter((e) => Boolean(e.is_pro)).length, [currentBookExams]);
@@ -591,6 +615,17 @@ export function PageExercises() {
                     )}
                     <button
                       type="button"
+                      onClick={() => setActiveFilter('uncompleted')}
+                      className={`${pillBase} ${
+                        activeFilter === 'uncompleted'
+                          ? 'bg-[#D95D39] text-white shadow-[0_2px_0px_#3D352E]'
+                          : 'bg-[#FBECE7] text-[#D95D39] hover:bg-[#f9dcd4] hover:-translate-y-0.5 active:translate-y-0.5 shadow-[0_2px_0px_#3D352E]'
+                      }`}
+                    >
+                      Chưa làm ({uncompletedCount})
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setActiveFilter('completed')}
                       className={`${pillBase} ${
                         activeFilter === 'completed'
@@ -601,6 +636,30 @@ export function PageExercises() {
                       Đã làm ({completedCount})
                     </button>
                   </div>
+
+                  {recommendedExam && !searchQuery.trim() && activeFilter === 'all' && (
+                    <div className="mt-2 pt-2.5 border-t border-dashed border-[#E3D7C5] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="min-w-0">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#4D6B53] uppercase tracking-wider">
+                          <Sparkles className="w-3 h-3 shrink-0" />
+                          <span>Đề gợi ý tiếp theo · Đã làm {completedCount}/{currentBookExams.length}</span>
+                        </span>
+                        <div className="text-sm font-bold text-[#382E2B] truncate mt-0.5">
+                          {recommendedExam.title}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleStart(recommendedExam.id, recommendedExam.duration_minutes || recommendedExam.time_limit || 50)
+                        }
+                        className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs font-bold border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] shrink-0 cursor-pointer inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span>Làm ngay</span>
+                        <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    </div>
+                  )}
                 </CrayonCard>
 
                 {/* Exam List State */}

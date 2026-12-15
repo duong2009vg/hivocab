@@ -1,7 +1,7 @@
 // src/components/thpt/ExamModals.jsx
 // 3 modals: Confirm Submit, Results, Custom Time — Chuẩn theme HiVocab Pure React
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Send,
   Award,
@@ -17,7 +17,10 @@ import {
   X,
   Calendar,
   Eye,
+  Share2,
 } from 'lucide-react';
+import { StudyIdentityCardSheet } from '../common/StudyIdentityCardSheet.jsx';
+import { useProfileStats } from '../../hooks/useProfileStats.js';
 
 // ============================================
 // Modal xác nhận nộp bài
@@ -82,119 +85,162 @@ export function ExamConfirmModal({ exam, answers = {}, onConfirm, onCancel }) {
 }
 
 // ============================================
-// Modal kết quả
+// Modal kết quả (Peak-End Cozy Crayon + Phân tích dạng bài + Thẻ chia sẻ điểm)
 // ============================================
-export function ExamResultsModal({ results, onReview, onRetake, onExit }) {
+export function ExamResultsModal({ exam, results, onReview, onRetake, onExit }) {
+  const [shareOpen, setShareOpen] = useState(false);
+  const { streak, masteredCount } = useProfileStats();
+
+  const sectionBreakdown = useMemo(() => {
+    if (!exam?.sections?.length || !results?.details) return [];
+    return exam.sections.slice(0, 6).map((sec) => {
+      const startQ = Number(sec.startQ ?? sec.start_q ?? sec.from_question ?? 1);
+      const endQ = Number(sec.endQ ?? sec.end_q ?? sec.to_question ?? 40);
+      let totalSec = 0;
+      let correctSec = 0;
+      for (let qNum = startQ; qNum <= endQ; qNum++) {
+        const entry = results.details[qNum];
+        if (entry) {
+          totalSec++;
+          if (entry.isCorrect) correctSec++;
+        }
+      }
+      return {
+        label: sec.name || sec.group || `Phần ${sec.index || ''}`,
+        correct: correctSec,
+        total: totalSec,
+        pct: totalSec > 0 ? Math.round((correctSec / totalSec) * 100) : 0,
+      };
+    }).filter((s) => s.total > 0);
+  }, [exam, results]);
+
   if (!results) return null;
 
+  const isExercise = Boolean(exam?.is_exercise);
   const m = Math.floor(results.timeSpentSeconds / 60);
   const s = results.timeSpentSeconds % 60;
   const scoreColor =
     results.score >= 8
-      ? 'text-[#5a7d4d]'
+      ? 'text-[#4D6B53]'
       : results.score >= 5
-      ? 'text-[#D36135]'
-      : 'text-rose-600';
+      ? 'text-[#D98A1C]'
+      : 'text-[#D95D39]';
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-[#FFFDF9] rounded-3xl border-2 border-[#382E2B] shadow-[6px_8px_0px_#382E2B] w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-7 space-y-4 sm:space-y-5 font-sans select-none">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-150">
+      <div className="hi-peak-pop bg-[#FFFDF9] rounded-3xl border-2 border-[#382E2B] shadow-[5px_6px_0px_#382E2B] w-full max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-6 space-y-4 font-sans select-none">
         {/* Header */}
-        <div className="text-center space-y-1.5">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#5a7d4d]/10 border-2 border-[#5a7d4d]/30 text-[#5a7d4d] flex items-center justify-center mb-2 shadow-2xs">
-            <Award className="w-8 h-8" />
+        <div className="text-center space-y-1">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-[#E8F1E8] border-[1.5px] border-[#4D6B53]/35 text-[#4D6B53] flex items-center justify-center mb-1.5">
+            <Award className="w-7 h-7" />
           </div>
-          <h3 className="font-heading font-black text-[#382E2B] text-lg sm:text-xl">Kết quả bài thi THPT</h3>
-          <p className="text-xs font-semibold text-[#766C5F] truncate max-w-xs mx-auto">{results.title}</p>
+          <h3 className="font-heading font-bold text-[#382E2B] text-lg">
+            {isExercise ? 'Tổng kết bài luyện chuyên đề' : 'Kết quả bài thi THPT'}
+          </h3>
+          <p className="text-xs font-semibold text-[#6E6259] line-clamp-2 max-w-xs mx-auto">
+            {results.title}
+          </p>
         </div>
 
         {/* Score */}
-        <div className="text-center bg-[#FAF5EB] p-4 rounded-2xl border border-[#EFE8D6]">
-          <div className={`text-5xl sm:text-6xl font-black tabular-nums tracking-tight font-heading ${scoreColor}`}>
+        <div className="text-center bg-[#FAF5EB] p-4 rounded-2xl border border-[#E3D7C5]">
+          <div className={`text-5xl font-bold tabular-nums tracking-tight font-mono ${scoreColor}`}>
             {results.score.toFixed(2)}
           </div>
-          <div className="text-xs font-black uppercase tracking-wider text-[#766C5F] mt-1">/ 10.00 điểm</div>
-        </div>
-
-        {/* Stats grid */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
-            <div className="text-2xl font-black text-emerald-800 tabular-nums">{results.correct}</div>
-            <div className="text-xs text-emerald-700 font-bold mt-0.5 flex items-center justify-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Câu đúng</span>
-            </div>
-          </div>
-          <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-center">
-            <div className="text-2xl font-black text-rose-800 tabular-nums">{results.wrong}</div>
-            <div className="text-xs text-rose-700 font-bold mt-0.5 flex items-center justify-center gap-1">
-              <XCircle className="w-3.5 h-3.5" />
-              <span>Câu sai</span>
-            </div>
-          </div>
-          <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-center">
-            <div className="text-2xl font-black text-amber-800 tabular-nums">{results.unanswered}</div>
-            <div className="text-xs text-amber-700 font-bold mt-0.5 flex items-center justify-center gap-1">
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span>Chưa làm</span>
-            </div>
-          </div>
-          <div className="p-3 rounded-2xl bg-[#5a7d4d]/10 border border-[#5a7d4d]/20 text-center">
-            <div className="text-2xl font-black text-[#486b3c] tabular-nums">{m}p {s}s</div>
-            <div className="text-xs text-[#486b3c] font-bold mt-0.5 flex items-center justify-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              <span>Thời gian làm</span>
-            </div>
+          <div className="text-xs font-bold uppercase tracking-wider text-[#6E6259] mt-1">
+            {results.correct}/{results.total} câu đúng · {results.percentage}%
           </div>
         </div>
 
-        {/* Percentage bar */}
-        <div className="space-y-1.5">
-          <div className="flex justify-between text-xs font-bold text-[#6B5A4E]">
-            <span>Tỷ lệ chính xác</span>
-            <span className="font-black text-[#2D2422]">{results.percentage}%</span>
+        {/* Compact Stats Grid */}
+        <div className="grid grid-cols-3 gap-2">
+          <div className="p-2.5 rounded-2xl bg-[#E8F1E8] border border-[#E3D7C5] text-center">
+            <div className="text-lg font-bold text-[#4D6B53] font-mono tabular-nums">{results.correct}</div>
+            <div className="text-[11px] text-[#4D6B53] font-semibold">Đúng</div>
           </div>
-          <div className="h-3 bg-[#FAF5EB] rounded-full overflow-hidden p-0.5 border border-[#EFE8D6]">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                results.score >= 8
-                  ? 'bg-[#5a7d4d]'
-                  : results.score >= 5
-                  ? 'bg-[#D36135]'
-                  : 'bg-rose-500'
-              }`}
-              style={{ width: `${results.percentage}%` }}
-            />
+          <div className="p-2.5 rounded-2xl bg-[#FBECE7] border border-[#E3D7C5] text-center">
+            <div className="text-lg font-bold text-[#D95D39] font-mono tabular-nums">{results.wrong}</div>
+            <div className="text-[11px] text-[#D95D39] font-semibold">Sai</div>
+          </div>
+          <div className="p-2.5 rounded-2xl bg-[#EAF4FB] border border-[#E3D7C5] text-center">
+            <div className="text-lg font-bold text-[#2A7BA0] font-mono tabular-nums">{m}p {s}s</div>
+            <div className="text-[11px] text-[#2A7BA0] font-semibold">Thời gian</div>
           </div>
         </div>
+
+        {/* Per-Section Breakdown (when exam has reading/arrangement sections) */}
+        {sectionBreakdown.length > 0 && (
+          <div className="bg-[#FAF5EB] rounded-2xl border border-[#E3D7C5] p-3 space-y-2 text-left">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#6E6259]">
+              Phân tích theo phần trong đề
+            </div>
+            <div className="space-y-2">
+              {sectionBreakdown.map((sec, idx) => (
+                <div key={idx} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#382E2B] gap-2">
+                    <span className="truncate">{sec.label}</span>
+                    <span className="font-mono font-bold text-[#4D6B53] shrink-0 tabular-nums">
+                      {sec.correct}/{sec.total} ({sec.pct}%)
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-[#EBDDCB] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#4D6B53] transition-all duration-500"
+                      style={{ width: `${sec.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onExit}
-            className="w-full sm:flex-1 min-h-[44px] py-2.5 px-4 rounded-xl border border-[#EFE8D6] text-[#766C5F] hover:text-[#382E2B] text-xs sm:text-sm font-bold hover:bg-[#FAF5EB] transition-colors cursor-pointer flex items-center justify-center"
-          >
-            Thoát
-          </button>
-          <button
-            type="button"
-            onClick={onRetake}
-            className="w-full sm:flex-1 min-h-[44px] py-2.5 px-4 rounded-xl border border-[#5a7d4d]/30 text-[#486b3c] hover:bg-[#5a7d4d]/10 text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-1"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Làm lại</span>
-          </button>
+        <div className="space-y-2 pt-1">
           <button
             type="button"
             onClick={onReview}
-            className="w-full sm:flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#5a7d4d] hover:bg-[#4d6d41] text-white text-xs sm:text-sm font-black transition-all border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-1"
+            className="w-full min-h-[46px] py-2.5 px-4 rounded-2xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-sm font-bold transition-all border-2 border-[#382E2B] hi-crayon-btn-highlight active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-1.5"
           >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Xem đáp án</span>
+            <BookOpen className="w-4 h-4" />
+            <span>Xem đáp án &amp; giải chi tiết</span>
           </button>
+
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={onExit}
+              className="min-h-[42px] py-2 px-2.5 rounded-xl border border-[#E3D7C5] text-[#6E6259] hover:text-[#382E2B] text-xs font-bold hover:bg-[#FAF5EB] transition-colors cursor-pointer flex items-center justify-center"
+            >
+              Thoát
+            </button>
+            <button
+              type="button"
+              onClick={onRetake}
+              className="min-h-[42px] py-2 px-2.5 rounded-xl border border-[#4D6B53]/35 text-[#4D6B53] hover:bg-[#E8F1E8] text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Làm lại</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className="min-h-[42px] py-2 px-2.5 rounded-xl border border-[#D98A1C]/40 bg-[#FFF7E8] text-[#92400E] hover:bg-[#FDECC8] text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Khoe điểm</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      <StudyIdentityCardSheet
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        streak={streak}
+        masteredCount={masteredCount}
+        accuracyPct={results.percentage}
+      />
     </div>
   );
 }

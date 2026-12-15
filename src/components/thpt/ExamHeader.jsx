@@ -19,14 +19,13 @@ import {
 
 export function ExamHeader({
   exam,
+  answers = {},
   currentQIndex,
   answeredCount,
   isReviewMode,
   results,
   timerDisplay,
   isTimerWarning,
-  mobileView,
-  showPassagePanel = true,
   onPrev,
   onNext,
   onChangeFontSize,
@@ -34,11 +33,22 @@ export function ExamHeader({
   onConfirmSubmit,
   onShowResults,
   onExit,
-  onSetMobileView,
 }) {
   const totalQ = exam?.total_questions || 40;
   const currentQNum = currentQIndex + 1;
+  const isExercise = Boolean(exam?.is_exercise || exam?.duration_minutes === 0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const exerciseCorrectCount = isExercise
+    ? (exam?.questions || []).reduce((acc, q) => {
+        const num = q.number ?? q.question_number;
+        const userAns = answers?.[num];
+        if (!userAns) return acc;
+        return String(userAns).toUpperCase() === String(q.correct_answer || '').toUpperCase()
+          ? acc + 1
+          : acc;
+      }, 0)
+    : 0;
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -116,27 +126,41 @@ export function ExamHeader({
             </button>
           </div>
 
-          {/* Đồng hồ đếm ngược */}
+          {/* Đồng hồ: Đếm ngược cho đề thi thật; Đếm tiến "Tự do · mm:ss" cho chuyên đề */}
           {!isReviewMode && (
             <div
-              className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] md:min-h-0 rounded-full md:rounded-xl border text-xs sm:text-sm font-black transition-colors ${
-                isTimerWarning
+              className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] md:min-h-0 rounded-full md:rounded-xl border text-xs sm:text-sm font-bold transition-colors ${
+                isExercise
+                  ? 'bg-[#E8F1E8]/80 text-[#4D6B53] border-[#4D6B53]/30'
+                  : isTimerWarning
                   ? 'bg-[#FBECE7] text-[#D95D39] border-[#D95D39] animate-pulse'
                   : 'bg-[#FAF5EB] text-[#8C5311] border-[#E3D7C5]'
               }`}
-              title="Thời gian còn lại"
+              title={isExercise ? 'Thời gian đã luyện (không giới hạn)' : 'Thời gian còn lại'}
             >
-              <Clock className={`w-3.5 h-3.5 ${isTimerWarning ? 'text-[#D95D39]' : 'text-[#D98A1C]'}`} />
-              <span className="tabular-nums tracking-wider">{timerDisplay}</span>
+              <Clock
+                className={`w-3.5 h-3.5 ${
+                  isExercise ? 'text-[#4D6B53]' : isTimerWarning ? 'text-[#D95D39]' : 'text-[#D98A1C]'
+                }`}
+              />
+              {isExercise && <span className="hidden sm:inline text-[11px] font-bold">Tự do ·</span>}
+              <span className="tabular-nums font-mono tracking-tight">{timerDisplay}</span>
             </div>
           )}
 
-          {/* Tiến độ hoàn thành bài thi */}
+          {/* Tiến độ hoàn thành bài thi / Độ chính xác tức thì chuyên đề */}
           <div className="hidden lg:flex items-center gap-1.5 text-xs font-bold text-[#6E6259] bg-[#FAF5EB] border border-[#E3D7C5] px-2.5 py-1 rounded-xl">
             {isReviewMode && results ? (
               <span className="text-emerald-800 flex items-center gap-1">
                 <Award className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Đúng: <strong>{results.correct}</strong>/{results.total} ({results.score.toFixed(2)}đ)</span>
+              </span>
+            ) : isExercise ? (
+              <span className="flex items-center gap-1 tabular-nums text-[#4D6B53]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#4D6B53]" />
+                <span>
+                  Đúng <strong>{exerciseCorrectCount}</strong>/{answeredCount} ({answeredCount}/{totalQ})
+                </span>
               </span>
             ) : (
               <span className="flex items-center gap-1 tabular-nums">
@@ -184,7 +208,7 @@ export function ExamHeader({
             )}
           </button>
 
-          {/* Nút Nộp Bài / Xem Kết Quả */}
+          {/* Nút Nộp Bài / Tổng Kết / Xem Kết Quả */}
           {isReviewMode ? (
             <button
               type="button"
@@ -201,13 +225,13 @@ export function ExamHeader({
               className="px-3.5 py-1.5 min-h-[40px] md:min-h-0 rounded-full md:rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white font-black text-xs uppercase tracking-wider border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] active:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <Send className="w-3.5 h-3.5 shrink-0" />
-              <span>Nộp bài</span>
+              <span>{isExercise ? 'Tổng kết' : 'Nộp bài'}</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Mobile Ergonomic Sub-Bar (<md): Spacious Question Stepper + Clean Bài đọc / Câu hỏi toggle */}
+      {/* Mobile Ergonomic Sub-Bar (<md): Compact Question Stepper + Live Exercise Score (Passage toggle moved to bottom Thumb Zone) */}
       <div className="md:hidden px-3 pb-2 pt-0.5 flex items-center justify-between gap-2">
         <div className="flex items-center bg-[#FAF5EB] border border-[#E3D7C5] rounded-full p-0.5">
           <button
@@ -232,28 +256,13 @@ export function ExamHeader({
           </button>
         </div>
 
-        {showPassagePanel && (
-          <div className="flex items-center bg-[#F5EFE3] border border-[#E3D7C5] p-0.5 rounded-full text-xs font-extrabold">
-            {[
-              { id: 'passage', label: 'Bài đọc' },
-              { id: 'questions', label: 'Câu hỏi' },
-            ].map((tab) => {
-              const active = mobileView === tab.id || (mobileView === 'both' && tab.id === 'questions');
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => onSetMobileView(tab.id)}
-                  className={`px-3 py-1.5 min-h-[36px] rounded-full transition-colors cursor-pointer ${
-                    active ? 'bg-[#382E2B] text-white' : 'text-[#6E6259]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <span className="text-xs font-bold text-[#6E6259] tabular-nums truncate">
+          {isReviewMode && results
+            ? `${results.correct}/${results.total} (${results.score.toFixed(1)}đ)`
+            : isExercise
+            ? `Đúng ${exerciseCorrectCount}/${answeredCount}`
+            : `Đã làm ${answeredCount}/${totalQ}`}
+        </span>
       </div>
     </header>
   );

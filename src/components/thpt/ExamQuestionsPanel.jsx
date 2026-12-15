@@ -12,10 +12,14 @@ import {
   CheckCircle2,
   XCircle,
   HelpCircle,
+  ArrowRight,
+  Award,
 } from 'lucide-react';
 import { formatPromptHtml } from '../../utils/thptPassageUtils';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
+const BOILERPLATE_BLANK_RE =
+  /^Mark\s+the\s+letter\s+A,\s*B,\s*C,?\s+or\s+D\s+on\s+your\s+answer\s+sheet\s+to\s+indicate\s+the\s+option\s+that\s+best\s+fits\s+(?:the\s+)?(?:numbered\s+)?blank\s*\(?\s*(\d+)\s*\)?\.?$/i;
 
 // ---------------------------------------------------------------------------
 // Option Button
@@ -346,6 +350,7 @@ function QuestionCard({
   q,
   exam,
   qIndex,
+  totalQ,
   currentQIndex,
   answers,
   flags,
@@ -355,6 +360,8 @@ function QuestionCard({
   onSelectAnswer,
   onToggleFlag,
   onJumpToQuestion,
+  onNextQuestion,
+  onOpenResults,
   onReportAnswer,
 }) {
   const qNum = q.number;
@@ -362,6 +369,8 @@ function QuestionCard({
   const userAnswer = answers?.[qNum] ?? null;
   const isFlagged = Boolean(flags?.[qNum]);
   const isExercise = Boolean(exam?.is_exercise);
+  const rawPrompt = String(q.prompt || q.question || '').trim();
+  const blankPromptMatch = rawPrompt.match(BOILERPLATE_BLANK_RE);
 
   // Ở chế độ luyện tập 29 chuyên đề: hiển thị giải thích và kết quả ngay khi chọn đáp án
   const showReview = isReviewMode || (isExercise && Boolean(userAnswer));
@@ -374,11 +383,11 @@ function QuestionCard({
   const isArrangement = q.type === 'arrangement' || Boolean(q.is_arrangement);
 
   let cardCls =
-    'question-card scroll-mt-4 mb-4 p-4 sm:p-6 rounded-2xl bg-white border transition-all duration-200 shadow-xs';
+    'question-card scroll-mt-4 mb-4 p-4 sm:p-6 rounded-2xl bg-[#FFFDF9] border transition-all duration-200';
   if (isCurrent) {
-    cardCls += ' ring-2 ring-[#5a7d4d]/30 border-[#5a7d4d] shadow-sm';
+    cardCls += ' ring-2 ring-[#4D6B53]/25 border-[#4D6B53] hi-crayon-soft-shadow';
   } else {
-    cardCls += ' border-[#EFE8D6] hover:border-[#382E2B]/20';
+    cardCls += ' border-[#E3D7C5] hover:border-[#382E2B]/35';
   }
 
   return (
@@ -388,16 +397,25 @@ function QuestionCard({
         <div className="flex-1 min-w-0">
           <button
             type="button"
-            className="text-xs font-black text-[#486b3c] bg-[#5a7d4d]/10 hover:bg-[#5a7d4d]/20 border border-[#5a7d4d]/20 rounded-full px-3 py-1 mr-2.5 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
+            className="text-xs font-bold text-[#4D6B53] bg-[#E8F1E8] hover:bg-[#D8E8D8] border border-[#4D6B53]/25 rounded-full px-3 py-1 mr-2.5 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
             onClick={() => onJumpToQuestion(qNum)}
             title="Nhảy đến câu này"
           >
             <span>Câu {qNum}</span>
           </button>
-          <span
-            className={`font-bold text-[#2D2422] leading-snug font-sans whitespace-pre-line ${fontSizeClass ?? 'text-sm sm:text-base'}`}
-            dangerouslySetInnerHTML={{ __html: formatPromptHtml(q.prompt || q.question || '') }}
-          />
+          {blankPromptMatch ? (
+            <span
+              title={rawPrompt}
+              className={`font-bold text-[#382E2B] leading-snug font-sans ${fontSizeClass ?? 'text-sm sm:text-base'}`}
+            >
+              Chỗ trống <span className="font-mono text-[#2A7BA0]">({blankPromptMatch[1]})</span> — chọn từ điền phù hợp
+            </span>
+          ) : (
+            <span
+              className={`font-bold text-[#2D2422] leading-snug font-sans whitespace-pre-line ${fontSizeClass ?? 'text-sm sm:text-base'}`}
+              dangerouslySetInnerHTML={{ __html: formatPromptHtml(rawPrompt) }}
+            />
+          )}
         </div>
 
         {/* Action buttons */}
@@ -469,6 +487,31 @@ function QuestionCard({
 
       {/* ── Solution box ────────────────────────────────────────────── */}
       {showReview && <SolutionBox explanation={q.explanation} fontSizeClass={fontSizeClass} />}
+
+      {/* ── Next question quick action in immediate-feedback Exercise mode ── */}
+      {showReview && isExercise && !isReviewMode && (
+        <div className="mt-3 flex justify-end">
+          {qIndex + 1 < totalQ ? (
+            <button
+              type="button"
+              onClick={() => onNextQuestion?.()}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs font-bold border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] active:translate-y-0.5 inline-flex items-center gap-1.5 cursor-pointer transition-all"
+            >
+              <span>Câu tiếp theo</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onOpenResults?.()}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D95D39] hover:brightness-105 text-white text-xs font-bold border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] active:translate-y-0.5 inline-flex items-center gap-1.5 cursor-pointer transition-all"
+            >
+              <Award className="w-3.5 h-3.5 shrink-0" />
+              <span>Xem tổng kết</span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -490,6 +533,8 @@ export function ExamQuestionsPanel({
   onSelectAnswer,
   onToggleFlag,
   onJumpToQuestion,
+  onNextQuestion,
+  onOpenResults,
   onReportAnswer,
 }) {
   if (!exam) return null;
@@ -523,6 +568,7 @@ export function ExamQuestionsPanel({
             q={q}
             exam={exam}
             qIndex={idx}
+            totalQ={questions.length}
             currentQIndex={currentQIndex}
             answers={answers}
             flags={flags}
@@ -532,9 +578,20 @@ export function ExamQuestionsPanel({
             onSelectAnswer={onSelectAnswer}
             onToggleFlag={onToggleFlag}
             onJumpToQuestion={onJumpToQuestion}
+            onNextQuestion={onNextQuestion}
+            onOpenResults={onOpenResults}
             onReportAnswer={onReportAnswer}
           />
         ))}
+
+        {/* Quiet Desktop Keyboard Shortcuts Strip */}
+        <div className="hidden lg:flex items-center justify-center gap-4 pt-2 pb-4 text-[12px] font-semibold text-[#6E6259]/80">
+          <span><kbd className="font-mono font-bold text-[#382E2B]">A–D</kbd> / <kbd className="font-mono font-bold text-[#382E2B]">1–4</kbd> Chọn đáp án</span>
+          <span aria-hidden="true">·</span>
+          <span><kbd className="font-mono font-bold text-[#382E2B]">← →</kbd> Chuyển câu</span>
+          <span aria-hidden="true">·</span>
+          <span><kbd className="font-mono font-bold text-[#382E2B]">F</kbd> Gắn cờ</span>
+        </div>
       </div>
     </div>
   );

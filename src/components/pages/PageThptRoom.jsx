@@ -75,7 +75,11 @@ export function PageThptRoom() {
     timer.stop();
     if (session.exam?.is_exercise || window._thptStartConfig?.isExercise) {
       sessionStorage.setItem('hv_roadmap_open_book', 'book2');
-      const exId = session.exam?.id || window._thptStartConfig?.exerciseId || window._thptStartConfig?.examId;
+      const exId =
+        session.exam?.baseExerciseId ||
+        window._thptStartConfig?.exerciseId ||
+        session.exam?.id ||
+        window._thptStartConfig?.examId;
       if (exId) {
         sessionStorage.setItem('hv_chuyende_active_id', exId);
       }
@@ -126,7 +130,16 @@ export function PageThptRoom() {
             throw new Error('Chuyên đề chưa có câu hỏi luyện tập.');
           }
 
-          const normalizedQuestions = rawQuestions.map((q, idx) => {
+          const practiceTestCfg = config?.practiceTest || null;
+          const slicedRawQuestions = practiceTestCfg
+            ? rawQuestions.slice(practiceTestCfg.startOffset, practiceTestCfg.endOffset)
+            : rawQuestions;
+
+          if (slicedRawQuestions.length === 0) {
+            throw new Error('Không tìm thấy câu hỏi cho bài tập này.');
+          }
+
+          const normalizedQuestions = slicedRawQuestions.map((q, idx) => {
             let opts = {};
             if (Array.isArray(q.options)) {
               const letters = ['A', 'B', 'C', 'D', 'E'];
@@ -202,8 +215,11 @@ export function PageThptRoom() {
             }
           });
 
+          const effectiveExamId = practiceTestCfg?.storageKey || exerciseId;
           const examData = {
-            id: exerciseId,
+            id: effectiveExamId,
+            baseExerciseId: exerciseId,
+            practiceTestIndex: practiceTestCfg?.index || null,
             title: config.exerciseTitle || 'Chuyên đề THPT',
             is_exercise: true,
             total_questions: normalizedQuestions.length,
@@ -216,7 +232,7 @@ export function PageThptRoom() {
           if (cancelled) return;
 
           setExamMetadata({
-            id: exerciseId,
+            id: effectiveExamId,
             title: examData.title,
             total_questions: examData.total_questions,
             is_pro: false,
@@ -226,7 +242,7 @@ export function PageThptRoom() {
             session.loadReviewAttempt(examData, config.reviewAttempt);
             return;
           }
-          const savedProgress = session.loadSavedProgress(exerciseId);
+          const savedProgress = session.loadSavedProgress(effectiveExamId);
           const { restoredSeconds } = session.startExam(examData, 0, savedProgress);
           session.timerSecondsRef.current = restoredSeconds;
           timer.start(restoredSeconds, 0);
@@ -395,13 +411,21 @@ export function PageThptRoom() {
     session.toggleFlag(qNum, timer.secondsLeft, session.answers, session.exam);
   }, [session, timer.secondsLeft]);
 
-  const handleJumpToQuestion = useCallback((qNum) => {
+  const handleJumpToQuestion = useCallback((qNum, fromPassage = false) => {
     session.jumpToQuestion(qNum);
+    if (fromPassage && typeof window !== 'undefined' && window.innerWidth < 768) {
+      session.setMobileView('questions');
+    }
   }, [session]);
 
   const handleConfirmSubmit = useCallback(() => {
+    if (session.exam?.is_exercise && session.answeredCount > 0) {
+      timer.stop();
+      session.submitExam(session.answers, session.exam, timer.secondsLeft);
+      return;
+    }
     session.setShowConfirmModal(true);
-  }, [session]);
+  }, [session, timer]);
 
   const handleDoSubmit = useCallback(() => {
     timer.stop();
@@ -509,22 +533,13 @@ export function PageThptRoom() {
     <div id="page-thpt-room" className="page active fixed inset-0 z-[100] bg-[#FAF9F6] flex flex-col h-[100dvh] min-h-[100dvh] w-screen overflow-hidden">
       <ExamHeader
         exam={session.exam}
+        answers={session.answers}
         currentQIndex={session.currentQIndex}
         answeredCount={session.answeredCount}
         isReviewMode={session.isReviewMode}
         results={session.results}
-        timerDisplay={
-          session.exam?.is_exercise || window._thptStartConfig?.isExercise || session.exam?.duration_minutes === 0
-            ? '99:99'
-            : timer.displayText
-        }
-        isTimerWarning={
-          session.exam?.is_exercise || window._thptStartConfig?.isExercise || session.exam?.duration_minutes === 0
-            ? false
-            : timer.isWarning
-        }
-        mobileView={session.mobileView}
-        showPassagePanel={showPassagePanel}
+        timerDisplay={timer.displayText}
+        isTimerWarning={timer.isWarning}
         onPrev={session.prevQuestion}
         onNext={() => session.nextQuestion(session.exam?.total_questions || 40)}
         onChangeFontSize={session.changeFontSize}
@@ -538,7 +553,6 @@ export function PageThptRoom() {
         onConfirmSubmit={handleConfirmSubmit}
         onShowResults={() => session.setShowResultsModal(true)}
         onExit={handleExit}
-        onSetMobileView={session.setMobileView}
       />
 
       <div ref={splitPanel.containerRef} className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden relative">
@@ -546,9 +560,10 @@ export function PageThptRoom() {
           <div ref={splitPanel.leftRef} className={leftColClass}>
             <ExamPassagePanel
               exam={session.exam}
+              answers={session.answers}
               currentQIndex={session.currentQIndex}
               fontSizeClass={session.fontSizeClass}
-              onJumpToQuestion={handleJumpToQuestion}
+              onJumpToQuestion={(qNum) => handleJumpToQuestion(qNum, true)}
               passagePaneRef={splitPanel.passagePaneRef}
             />
           </div>
@@ -557,7 +572,7 @@ export function PageThptRoom() {
         {showPassagePanel && (
           <div
             ref={splitPanel.dividerRef}
-            className="hidden md:block w-2 bg-[#EFE8D6] hover:bg-[#5a7d4d] cursor-col-resize shrink-0 transition-colors z-10 select-none"
+            className="hidden md:block w-2 bg-[#EFE8D6] hover:bg-[#4D6B53] cursor-col-resize shrink-0 transition-colors z-10 select-none"
             title="Kéo sang trái/phải để thay đổi kích thước hai cột"
           />
         )}
@@ -575,7 +590,9 @@ export function PageThptRoom() {
             questionsPaneRef={splitPanel.questionsPaneRef}
             onSelectAnswer={handleSelectAnswer}
             onToggleFlag={handleToggleFlag}
-            onJumpToQuestion={handleJumpToQuestion}
+            onJumpToQuestion={(qNum) => handleJumpToQuestion(qNum, false)}
+            onNextQuestion={() => session.nextQuestion(session.exam?.total_questions || 40)}
+            onOpenResults={handleConfirmSubmit}
             onReportAnswer={(qNum, q) => {
               setReportModal({ qNum, q });
               setReportSelAns(session.answers[qNum] || '');
@@ -593,7 +610,10 @@ export function PageThptRoom() {
         flags={session.flags}
         isReviewMode={session.isReviewMode}
         results={session.results}
-        onJumpToQuestion={handleJumpToQuestion}
+        mobileView={session.mobileView}
+        showPassagePanel={showPassagePanel}
+        onSetMobileView={session.setMobileView}
+        onJumpToQuestion={(qNum) => handleJumpToQuestion(qNum, true)}
       />
 
       {session.showConfirmModal && (
@@ -607,6 +627,7 @@ export function PageThptRoom() {
 
       {session.showResultsModal && (
         <ExamResultsModal
+          exam={session.exam}
           results={session.results}
           onReview={handleEnterReview}
           onRetake={handleRetake}

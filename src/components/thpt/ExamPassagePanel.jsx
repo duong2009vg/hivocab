@@ -476,6 +476,7 @@ function buildPillLabel(sec) {
 
 export function ExamPassagePanel({
   exam,
+  answers = {},
   currentQIndex,
   fontSizeClass,
   onJumpToQuestion,
@@ -639,6 +640,50 @@ export function ExamPassagePanel({
     if (currentQIndex == null) return;
     syncPassage(currentQIndex + 1);
   }, [currentQIndex, syncPassage]);
+
+  // Sync interactive blank buttons ([data-jump-q]) with selected answers & active question highlight
+  useEffect(() => {
+    const pane = passagePaneRef?.current ?? contentRef.current;
+    if (!pane || !exam?.questions) return;
+
+    const activeQNum = (currentQIndex ?? 0) + 1;
+    const buttons = pane.querySelectorAll('[data-jump-q]');
+    buttons.forEach((btn) => {
+      const qNum = parseInt(btn.getAttribute('data-jump-q'), 10);
+      if (Number.isNaN(qNum)) return;
+
+      const selectedLetter = answers?.[qNum];
+      const qObj =
+        exam.questions.find((item) => (item.number ?? item.question_number) === qNum) ||
+        exam.questions[qNum - 1];
+      const selectedOpt = selectedLetter
+        ? qObj?.[`option_${String(selectedLetter).toLowerCase()}`] ??
+          qObj?.options?.[selectedLetter] ??
+          qObj?.choices?.[selectedLetter] ??
+          ''
+        : '';
+      const compactText = String(selectedOpt || '').trim();
+      const fillLabel =
+        selectedLetter && compactText && compactText.length <= 26
+          ? `(${qNum}) ${compactText}`
+          : selectedLetter
+          ? `(${qNum}) ${selectedLetter}`
+          : `(${qNum}) _______`;
+
+      btn.textContent = fillLabel;
+      btn.setAttribute(
+        'title',
+        selectedLetter ? `Câu ${qNum}: Đã chọn ${selectedLetter} (Nhấn để sửa)` : `Nhấn để làm Câu ${qNum}`
+      );
+
+      const isActive = qNum === activeQNum;
+      btn.className = isActive
+        ? 'inline-flex items-center justify-center px-2.5 py-0.5 mx-1 rounded-lg bg-[#FFF7E8] border-[1.5px] border-[#D98A1C] text-[#92400E] ring-2 ring-[#D98A1C]/35 font-bold text-xs cursor-pointer transition-all'
+        : selectedLetter
+        ? 'inline-flex items-center justify-center px-2.5 py-0.5 mx-1 rounded-lg bg-[#E8F1E8] hover:bg-[#D8E8D8] border border-[#4D6B53]/50 text-[#382E2B] font-bold text-xs cursor-pointer transition-all'
+        : 'inline-flex items-center justify-center px-2 py-0.5 mx-1 rounded-lg bg-[#EAF4FB] hover:bg-[#DCECF7] border border-[#2A7BA0]/40 text-[#2A7BA0] font-mono font-bold text-xs cursor-pointer transition-all';
+    });
+  }, [answers, currentQIndex, exam, passageHtml, passagePaneRef]);
 
   // ---------------------------------------------------------------------------
   // 6. Pill click → scroll section card into view
