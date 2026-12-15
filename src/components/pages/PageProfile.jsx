@@ -30,8 +30,17 @@ import {
   Zap,
   ChevronRight,
   X,
+  Share2,
 } from 'lucide-react';
-import { CrayonCard, CrayonButton, CrayonInput, CrayonSheet } from '../ui/crayon/index.jsx';
+import {
+  CrayonCard,
+  CrayonButton,
+  CrayonInput,
+  CrayonSheet,
+  MobileConfirmSheet,
+  triggerHaptic,
+} from '../ui/crayon/index.jsx';
+import { StudyIdentityCardSheet } from '../common/StudyIdentityCardSheet.jsx';
 
 export function PageProfile() {
   const { user, signOut } = useAuth();
@@ -55,6 +64,8 @@ export function PageProfile() {
   const [isUpdatingFsrs, setIsUpdatingFsrs] = useState(false);
   const [fsrsSyncInfo, setFsrsSyncInfo] = useState(null);
   const [mobileAccountSheet, setMobileAccountSheet] = useState(null); // null | 'name' | 'password'
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [identitySheetOpen, setIdentitySheetOpen] = useState(false);
   const activeFsrsPreset = getFSRSIntensityPreset(fsrsRetention);
 
   useEffect(() => {
@@ -161,18 +172,22 @@ export function PageProfile() {
     }
   };
 
-  const handleLogout = async () => {
-    if (window.confirm('Bạn muốn đăng xuất khỏi HiVocab?')) {
-      setIsLoggingOut(true);
-      try {
-        await signOut();
-        showToast?.('Đã đăng xuất.', 'info');
-        navigateTo('landing');
-      } catch (err) {
-        alert('Lỗi đăng xuất: ' + (err.message || 'Vui lòng thử lại'));
-      } finally {
-        setIsLoggingOut(false);
-      }
+  const handleLogout = () => {
+    triggerHaptic(8);
+    setLogoutConfirmOpen(true);
+  };
+
+  const confirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await signOut();
+      setLogoutConfirmOpen(false);
+      showToast?.('Đã đăng xuất.', 'info');
+      navigateTo('landing');
+    } catch (err) {
+      showToast?.('Lỗi đăng xuất: ' + (err?.message || 'Vui lòng thử lại'), 'error');
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -258,6 +273,17 @@ export function PageProfile() {
                 <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E8F1E8] border border-[#4D6B53]/35 sm:border-2 sm:border-[#382E2B] sm:shadow-crayonSm text-xs font-black text-[#4D6B53]">
                   <span>{statsLoading ? '…' : `${masteryBadge.emoji} ${masteryBadge.name}`}</span>
                 </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    setIdentitySheetOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full bg-[#FFF7E8] border border-[#D98A1C]/45 sm:border-2 sm:border-[#382E2B] text-xs font-bold text-[#92400E] active:scale-95 transition-transform cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-[#D98A1C] shrink-0" />
+                  <span>Thẻ học tập</span>
+                </button>
               </div>
             </div>
           </CrayonCard>
@@ -301,17 +327,20 @@ export function PageProfile() {
                           iconBg: 'bg-[#4D6B53]',
                           activeBg: 'bg-[#E3EDE2]',
                           Icon: Sprout,
+                          dailyLoad: '~10–15 từ/ngày',
                         }
                       : preset.id === 'hard'
                       ? {
                           iconBg: 'bg-[#D95D39]',
                           activeBg: 'bg-[#FBECE7]',
                           Icon: Flame,
+                          dailyLoad: '~40+ từ/ngày · Thi cử',
                         }
                       : {
                           iconBg: 'bg-[#D98A1C]',
                           activeBg: 'bg-[#FFE8C2]',
                           Icon: Zap,
+                          dailyLoad: '~20–30 từ/ngày · Khuyên dùng',
                         };
                   const PresetIcon = theme.Icon;
 
@@ -321,7 +350,10 @@ export function PageProfile() {
                       type="button"
                       disabled={isUpdatingFsrs}
                       data-testid={`fsrs-preset-${preset.id}`}
-                      onClick={() => handleSelectFsrsPreset(preset)}
+                      onClick={() => {
+                        triggerHaptic(8);
+                        handleSelectFsrsPreset(preset);
+                      }}
                       className={`p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer flex flex-col justify-between gap-2 disabled:opacity-65 ${
                         isActive
                           ? `${theme.activeBg} border-[#3D352E] shadow-crayon -translate-y-0.5`
@@ -340,7 +372,7 @@ export function PageProfile() {
                               {preset.name}
                             </div>
                             <div className="text-[11px] font-bold text-[#6E6259]">
-                              {preset.tagline}
+                              {theme.dailyLoad}
                             </div>
                           </div>
                         </div>
@@ -708,6 +740,28 @@ export function PageProfile() {
             </form>
           )}
         </CrayonSheet>
+
+        {/* Native Bottom Sheet Logout Confirmation (replaces window.confirm) */}
+        <MobileConfirmSheet
+          open={logoutConfirmOpen}
+          onClose={() => setLogoutConfirmOpen(false)}
+          onConfirm={confirmLogout}
+          title="Đăng xuất khỏi HiVocab?"
+          description="Tiến độ FSRS-6 và chuỗi ngày của bạn đã được đồng bộ an toàn trên đám mây."
+          confirmLabel="Đăng xuất"
+          cancelLabel="Ở lại"
+          tone="danger"
+          loading={isLoggingOut}
+        />
+
+        {/* Vanity Mirror: Shareable Crayon Study Identity Card */}
+        <StudyIdentityCardSheet
+          open={identitySheetOpen}
+          onClose={() => setIdentitySheetOpen(false)}
+          displayName={fullName || userEmail.split('@')[0] || 'Bạn học HiVocab'}
+          streak={streakCount}
+          masteredCount={masteredCount}
+        />
       </main>
     </div>
   );

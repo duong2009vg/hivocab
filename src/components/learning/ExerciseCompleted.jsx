@@ -5,30 +5,60 @@
 // and Celebration Confetti Particles.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { Trophy, RotateCcw, ArrowLeft, Home, Zap, Clock, Target, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
+import { Trophy, RotateCcw, ArrowLeft, Home, Zap, Clock, Target, CheckCircle2, AlertCircle, Sparkles, Share2 } from 'lucide-react';
 import { calculateVocabSessionXp, getRankTierInfo } from '../../utils/xpConfig.js';
 import RankCrestBadge from '../common/RankCrestBadge.jsx';
+import { triggerHaptic } from '../ui/crayon/index.jsx';
+import { StudyIdentityCardSheet } from '../common/StudyIdentityCardSheet.jsx';
 
-function ratingLabel(w) {
-  if (w.skipped) return { text: 'Bỏ qua', cls: 'bg-stone-100 text-stone-700 border border-stone-300' };
-  if (w.rating === 'again') return { text: 'Quên', cls: 'bg-rose-100 text-rose-800 border border-rose-300' };
-  if (w.isNew)   return { text: 'Từ mới',  cls: 'bg-blue-100 text-blue-800 border border-blue-300' };
-  if (w.rating === 'easy') return { text: 'Đã nhớ kỹ', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300' };
-  if (w.rating === 'good') return { text: 'Tốt', cls: 'bg-sky-100 text-sky-800 border border-sky-300' };
-  return { text: 'Cần ôn thêm', cls: 'bg-amber-100 text-amber-800 border border-amber-300' };
+function useCountUp(target, durationMs = 560) {
+  const [value, setValue] = useState(target);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !Number.isFinite(target) || target <= 0) {
+      setValue(target);
+      return undefined;
+    }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      setValue(target);
+      return undefined;
+    }
+    let rafId = 0;
+    const start = performance.now();
+    const tick = (now) => {
+      const progress = Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(target * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    setValue(0);
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, durationMs]);
+  return value;
 }
 
-// Lightweight Celebration Confetti Particles
+function ratingLabel(w) {
+  if (w.skipped) return { text: 'Bỏ qua', cls: 'bg-[#F5EFE3] text-[#6E6259] border border-[#E3D7C5]' };
+  if (w.rating === 'again') return { text: 'Quên', cls: 'bg-[#FBECE7] text-[#D95D39] border border-[#D95D39]/35' };
+  if (w.isNew)   return { text: 'Từ mới',  cls: 'bg-[#EAF4FB] text-[#2A7BA0] border border-[#2A7BA0]/35' };
+  if (w.rating === 'easy') return { text: 'Đã nhớ kỹ', cls: 'bg-[#E8F1E8] text-[#4D6B53] border border-[#4D6B53]/35' };
+  if (w.rating === 'good') return { text: 'Tốt', cls: 'bg-[#EAF4FB] text-[#2A7BA0] border border-[#2A7BA0]/35' };
+  return { text: 'Cần ôn thêm', cls: 'bg-[#FFF7E8] text-[#B45309] border border-[#D98A1C]/40' };
+}
+
+// Lightweight Celebration Confetti Particles — 100% Cozy Crayon Palette
 function ConfettiOverlay() {
   const particles = useMemo(() => {
-    const colors = ['#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6', '#EF4444', '#F97316'];
-    return Array.from({ length: 32 }, (_, i) => ({
+    const colors = ['#D95D39', '#4D6B53', '#D98A1C', '#2A7BA0', '#E3D7C5', '#C87D55'];
+    return Array.from({ length: 24 }, (_, i) => ({
       id: i,
       color: colors[i % colors.length],
-      left: `${(i * 3.1 + 2) % 96}%`,
+      left: `${(i * 4.1 + 3) % 95}%`,
       delay: `${(i * 0.08).toFixed(2)}s`,
-      duration: `${1.8 + (i % 5) * 0.3}s`,
-      size: `${6 + (i % 6) * 2}px`,
+      duration: `${1.8 + (i % 4) * 0.3}s`,
+      size: `${6 + (i % 4) * 2}px`,
       shape: i % 3 === 0 ? 'rounded-full' : i % 3 === 1 ? 'rounded-xs rotate-45' : 'rounded-sm rotate-12',
     }));
   }, []);
@@ -71,11 +101,17 @@ export default function ExerciseCompleted({
     return Math.max(15, completedWords.length * 12);
   });
 
+  const [shareOpen, setShareOpen] = useState(false);
+  const [barReady, setBarReady] = useState(false);
+
   useEffect(() => {
-    // Play completion fanfare sound
+    // Play completion fanfare sound + Peak haptic beat
     if (typeof window !== 'undefined') {
       window.HiSound?.playComplete?.();
     }
+    triggerHaptic([14, 40, 18]);
+    const t = setTimeout(() => setBarReady(true), 220);
+    return () => clearTimeout(t);
   }, []);
 
   const totalCompleted = completedWords.length;
@@ -119,6 +155,21 @@ export default function ExerciseCompleted({
   );
   const newCount = useMemo(() => completedWords.filter((w) => w.isNew).length, [completedWords]);
 
+  const animatedAccuracy = useCountUp(accuracyPct, 540);
+  const animatedXp = useCountUp(xpEarned, 620);
+
+  const peakHeadline =
+    accuracyPct >= 90
+      ? 'Xuất sắc quá bạn ơi!'
+      : accuracyPct >= 70
+      ? 'Giữ nhịp rất tốt!'
+      : 'Bạn đã hoàn thành phiên học!';
+
+  const endingAffirmation =
+    failedWords.length > 0
+      ? `Bé Hổ đã đánh dấu ${failedWords.length} từ cần củng cố — ôn lại ngay lúc này sẽ nhớ lâu gấp đôi.`
+      : 'Bạn đã giữ nhịp hôm nay. FSRS-6 đã lên lịch ôn thông minh để bạn không quên.';
+
   const formatDuration = (sec) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
@@ -129,8 +180,8 @@ export default function ExerciseCompleted({
     <div className="w-full flex flex-col items-center gap-4 my-auto text-center px-3 sm:px-4 py-2 sm:py-6 font-comfortaa relative select-none">
       <ConfettiOverlay />
 
-      {/* ── Main Completion Card ── */}
-      <div className="w-full max-w-xl bg-white border-2 sm:border-[3.5px] border-[#3D352E] rounded-3xl sm:rounded-[38px] p-4 sm:p-7 shadow-[0_4px_0px_#3D352E] sm:shadow-[6px_8px_0px_#2B2523] flex flex-col items-center relative z-10">
+      {/* ── Main Completion Card (60/30/10 Cozy Crayon) ── */}
+      <div className="hi-peak-pop w-full max-w-xl bg-[#FFFDF9] border-2 sm:border-[3px] border-[#382E2B] rounded-3xl sm:rounded-[34px] p-4 sm:p-7 shadow-[0_4px_0px_#382E2B] sm:shadow-[5px_6px_0px_#382E2B] flex flex-col items-center relative z-10">
         {/* Mascot & Celebration Ribbon */}
         <div className="relative w-20 h-20 sm:w-28 sm:h-28 mb-1.5 flex items-center justify-center">
           <img
@@ -144,65 +195,71 @@ export default function ExerciseCompleted({
           <Sparkles className="w-5 h-5 absolute -top-1 -right-1 text-[#D98A1C] shrink-0" />
         </div>
 
-        <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-2">
-          <Trophy className="w-4 h-4 text-amber-600 inline shrink-0" />
-          <span>Hoàn thành xuất sắc bài học</span>
+        <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFF7E8] border border-[#D98A1C]/40 text-[#92400E] text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-2">
+          <Trophy className="w-4 h-4 text-[#D98A1C] inline shrink-0" />
+          <span>Hoàn thành phiên ôn tập</span>
         </div>
 
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight mb-1 font-rounded">
-          Giỏi quá bạn ơi!
+        <h2 className="text-[24px] sm:text-3xl font-bold text-[#382E2B] tracking-tight mb-1 font-heading">
+          {peakHeadline}
         </h2>
-        <p className="text-stone-600 text-xs sm:text-sm font-quicksand font-semibold mb-4 max-w-sm leading-relaxed">
-          Bạn đã ôn tập và củng cố thành công{' '}
-          <strong className="text-[#D36135] font-black text-sm sm:text-base">{totalCompleted} từ vựng</strong>{' '}
-          vào trí nhớ dài hạn.
+        <p className="text-[#6E6259] text-[13px] sm:text-sm font-quicksand font-semibold mb-4 max-w-sm leading-relaxed">
+          Đã củng cố{' '}
+          <strong className="text-[#D95D39] font-extrabold text-sm sm:text-base tabular-nums">{totalCompleted} từ vựng</strong>{' '}
+          — {endingAffirmation}
         </p>
 
-        {/* ── Key Metrics Grid (Accuracy %, Time Elapsed, XP Earned) ── */}
+        {/* ── Key Metrics Grid (Values Dominant Over Labels, 60/30/10 Tokens) ── */}
         <div className="w-full grid grid-cols-3 gap-2 sm:gap-3 mb-4">
           {/* Metric 1: Accuracy */}
-          <div className="bg-[#F1F8F4] border-2 border-[#2B2523] rounded-2xl p-2.5 sm:p-3 flex flex-col items-center shadow-[2px_2px_0px_#2B2523]">
-            <Target className="w-4 h-4 text-[#15803D] mb-1" />
-            <span className="text-[10px] sm:text-[11px] font-bold text-stone-600 uppercase">Chính xác</span>
-            <span className="text-lg sm:text-2xl font-black text-[#15803D] font-mono">{accuracyPct}%</span>
+          <div className="bg-[#E8F1E8] border-[1.5px] border-[#E3D7C5] rounded-2xl p-3 flex flex-col items-center">
+            <Target className="w-4 h-4 text-[#4D6B53] mb-1" />
+            <span className="text-[22px] sm:text-2xl font-bold text-[#4D6B53] font-mono tabular-nums leading-tight">
+              {animatedAccuracy}%
+            </span>
+            <span className="text-[11px] font-semibold text-[#6E6259] mt-0.5">Chính xác</span>
           </div>
 
           {/* Metric 2: Time Elapsed */}
-          <div className="bg-[#F6F8FB] border-2 border-[#2B2523] rounded-2xl p-2.5 sm:p-3 flex flex-col items-center shadow-[2px_2px_0px_#2B2523]">
-            <Clock className="w-4 h-4 text-[#2563EB] mb-1" />
-            <span className="text-[10px] sm:text-[11px] font-bold text-stone-600 uppercase">Thời gian</span>
-            <span className="text-lg sm:text-2xl font-black text-[#2563EB] font-mono">{formatDuration(durationSeconds)}</span>
+          <div className="bg-[#EAF4FB] border-[1.5px] border-[#E3D7C5] rounded-2xl p-3 flex flex-col items-center">
+            <Clock className="w-4 h-4 text-[#2A7BA0] mb-1" />
+            <span className="text-[22px] sm:text-2xl font-bold text-[#2A7BA0] font-mono tabular-nums leading-tight">
+              {formatDuration(durationSeconds)}
+            </span>
+            <span className="text-[11px] font-semibold text-[#6E6259] mt-0.5">Thời gian</span>
           </div>
 
           {/* Metric 3: XP Earned */}
-          <div className="bg-[#FFF9EE] border-2 border-[#2B2523] rounded-2xl p-2.5 sm:p-3 flex flex-col items-center shadow-[2px_2px_0px_#2B2523]">
-            <Zap className="w-4 h-4 text-[#D97706] mb-1" />
-            <span className="text-[10px] sm:text-[11px] font-bold text-stone-600 uppercase">Điểm thưởng</span>
-            <span className="text-lg sm:text-2xl font-black text-[#D97706] font-mono">+{xpEarned} XP</span>
+          <div className="bg-[#FFF7E8] border-[1.5px] border-[#E3D7C5] rounded-2xl p-3 flex flex-col items-center">
+            <Zap className="w-4 h-4 text-[#D98A1C] mb-1" />
+            <span className="text-[22px] sm:text-2xl font-bold text-[#D98A1C] font-mono tabular-nums leading-tight">
+              +{animatedXp}
+            </span>
+            <span className="text-[11px] font-semibold text-[#6E6259] mt-0.5">Điểm XP</span>
           </div>
         </div>
 
-        {/* ── Live Rank Tier Progress Bar (synced from award_xp) ── */}
+        {/* ── Live Rank Tier Progress Bar (Animated Beat 2) ── */}
         {rankInfo && (
-          <div className="w-full mb-4 px-3.5 py-2.5 rounded-2xl bg-[#FAF5EB] border-2 border-[#3D352E] text-left space-y-1.5">
-            <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+          <div className="w-full mb-4 px-3.5 py-2.5 rounded-2xl bg-[#FAF5EB] border-[1.5px] border-[#E3D7C5] text-left space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-xs font-bold">
               <span className="inline-flex items-center gap-1.5 text-[#382E2B]">
                 <RankCrestBadge tierId={rankInfo.current.id} size={22} />
                 <span>Hạng {rankInfo.current.name}</span>
                 {xpResult?.leveledUp && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#DE5D53] text-white text-[10px] font-black animate-pulse">
+                  <span className="px-2 py-0.5 rounded-full bg-[#D95D39] text-white text-[10px] font-bold">
                     THĂNG HẠNG!
                   </span>
                 )}
               </span>
-              <span className="font-mono text-[#D97706] tabular-nums">
+              <span className="font-mono text-[#D98A1C] tabular-nums">
                 {rankInfo.totalXp.toLocaleString('vi-VN')} EXP
               </span>
             </div>
-            <div className="w-full h-2.5 bg-[#EBDDCB] rounded-full p-0.5 border border-[#3D352E] overflow-hidden">
+            <div className="w-full h-2.5 bg-[#EBDDCB] rounded-full p-0.5 border border-[#382E2B]/40 overflow-hidden">
               <div
-                className="h-full rounded-full transition-all duration-700"
-                style={{ width: `${rankInfo.progressPct}%`, backgroundColor: rankInfo.current.barColor }}
+                className="h-full rounded-full transition-all duration-700 ease-out"
+                style={{ width: barReady ? `${rankInfo.progressPct}%` : '0%', backgroundColor: rankInfo.current.barColor }}
               />
             </div>
             <div className="text-[11px] font-semibold text-[#6E6259] flex items-center justify-between">
@@ -218,27 +275,27 @@ export default function ExerciseCompleted({
           </div>
         )}
 
-        {/* ── Mastery Breakdown Pills ── */}
+        {/* ── Mastery Breakdown Pills (Cozy Crayon 60/30/10) ── */}
         <div className="w-full flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap mb-4 text-xs font-bold">
           {easyCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full border border-emerald-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#E8F1E8] text-[#4D6B53] rounded-full border border-[#4D6B53]/30">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{easyCount} Đã nhớ kỹ</span>
             </span>
           )}
           {goodCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-sky-100 text-sky-800 rounded-full border border-sky-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#EAF4FB] text-[#2A7BA0] rounded-full border border-[#2A7BA0]/30">
               <span>{goodCount} Tốt</span>
             </span>
           )}
           {hardCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-100 text-amber-800 rounded-full border border-amber-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#FFF7E8] text-[#B45309] rounded-full border border-[#D98A1C]/35">
               <AlertCircle className="w-3.5 h-3.5" />
               <span>{hardCount} Cần ôn thêm</span>
             </span>
           )}
           {newCount > 0 && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full border border-blue-300">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F5EFE3] text-[#382E2B] rounded-full border border-[#E3D7C5]">
               <span>{newCount} Từ mới</span>
             </span>
           )}
@@ -272,57 +329,100 @@ export default function ExerciseCompleted({
           </div>
         </div>
 
-        {/* ── Action Buttons ── */}
-        <div className="w-full flex flex-col gap-2.5">
-          {/* Conditional: Học lại từ sai */}
-          {failedWords.length > 0 && onReviewFailedWords && (
-            <button
-              type="button"
-              onClick={() => onReviewFailedWords(failedWords)}
-              className="w-full min-h-[48px] py-3 px-5 bg-gradient-to-r from-[#D36135] to-[#E76F51] hover:brightness-105 active:translate-y-0.5 text-white font-bold text-sm sm:text-base rounded-2xl border-2 border-[#2B2523] shadow-[2px_3px_0px_#2B2523] flex items-center justify-center gap-2 cursor-pointer transition-all"
-            >
-              <RotateCcw className="w-4 h-4 shrink-0" />
-              <span>Học lại các từ cần ôn ({failedWords.length})</span>
-            </button>
-          )}
-
-          <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-            {/* Luyện tập tiếp */}
-            {onPracticeAgain && (
+          {/* Action Buttons — Thumb Zone Crayon Hierarchy */}
+          <div className="w-full flex flex-col gap-2.5">
+            {failedWords.length > 0 && onReviewFailedWords && (
               <button
                 type="button"
-                onClick={onPracticeAgain}
-                className="w-full min-h-[46px] py-2.5 px-3 bg-[#E8F1F5] hover:bg-[#D5E5EC] active:translate-y-0.5 text-[#2B4566] font-bold text-xs sm:text-sm rounded-xl sm:rounded-2xl border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                onClick={() => {
+                  triggerHaptic(10);
+                  onReviewFailedWords(failedWords);
+                }}
+                className="w-full min-h-[48px] py-3 px-5 bg-[#D95D39] hover:brightness-105 active:translate-y-0.5 text-white font-bold text-sm sm:text-base rounded-2xl border-2 border-[#382E2B] hi-crayon-btn-highlight flex items-center justify-center gap-2 cursor-pointer transition-all"
               >
-                <RotateCcw className="w-4 h-4 shrink-0 text-[#2B4566]" />
-                <span>Luyện tập lại</span>
+                <RotateCcw className="w-4 h-4 shrink-0" />
+                <span>Học lại các từ cần ôn ({failedWords.length})</span>
               </button>
             )}
 
-            {/* Quay lại bài học */}
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+              {onPracticeAgain && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    onPracticeAgain();
+                  }}
+                  className="w-full min-h-[46px] py-2.5 px-3 bg-[#EAF4FB] hover:bg-[#DCECF7] active:translate-y-0.5 text-[#2A7BA0] font-bold text-xs sm:text-sm rounded-2xl border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                >
+                  <RotateCcw className="w-4 h-4 shrink-0" />
+                  <span>Luyện tập lại</span>
+                </button>
+              )}
+
+              {onBackToLesson ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    onBackToLesson();
+                  }}
+                  className="w-full min-h-[46px] py-2.5 px-3 bg-[#FAF5EB] hover:bg-[#F2ECE0] active:translate-y-0.5 text-[#382E2B] font-bold text-xs sm:text-sm rounded-2xl border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                >
+                  <ArrowLeft className="w-4 h-4 shrink-0" />
+                  <span>Về bài học</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    setShareOpen(true);
+                  }}
+                  className="w-full min-h-[46px] py-2.5 px-3 bg-[#FFF7E8] hover:bg-[#FDECC8] active:translate-y-0.5 text-[#92400E] font-bold text-xs sm:text-sm rounded-2xl border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                >
+                  <Share2 className="w-4 h-4 shrink-0" />
+                  <span>Thẻ học tập</span>
+                </button>
+              )}
+            </div>
+
             {onBackToLesson && (
               <button
                 type="button"
-                onClick={onBackToLesson}
-                className="w-full min-h-[46px] py-2.5 px-3 bg-[#FAF5EB] hover:bg-[#F2ECE0] active:translate-y-0.5 text-stone-800 font-bold text-xs sm:text-sm rounded-xl sm:rounded-2xl border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setShareOpen(true);
+                }}
+                className="w-full min-h-[44px] py-2 px-4 bg-[#FAF5EB] hover:bg-[#F5EFE3] text-[#382E2B] font-bold text-xs sm:text-sm rounded-2xl border border-[#E3D7C5] flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
-                <ArrowLeft className="w-4 h-4 shrink-0 text-stone-700" />
-                <span>Quay lại bài học</span>
+                <Share2 className="w-4 h-4 text-[#D95D39] shrink-0" />
+                <span>Chia sẻ thẻ học tập của tôi</span>
               </button>
             )}
-          </div>
 
-          {/* Về Trang chủ (Full Width Secondary/Default) */}
-          <button
-            type="button"
-            onClick={onGoHome}
-            className="w-full min-h-[48px] py-3 px-5 bg-[#2B4566] hover:bg-[#1E334D] active:translate-y-0.5 text-white font-bold text-sm sm:text-base rounded-2xl border-2 border-[#2B2523] shadow-[2px_3px_0px_#15263D] flex items-center justify-center gap-2 cursor-pointer transition-all"
-          >
-            <Home className="w-4 h-4 shrink-0" />
-            <span>Về Trang chủ</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                onGoHome?.();
+              }}
+              className="w-full min-h-[48px] py-3 px-5 bg-[#4D6B53] hover:brightness-105 active:translate-y-0.5 text-white font-bold text-sm sm:text-base rounded-2xl border-2 border-[#382E2B] hi-crayon-btn-highlight flex items-center justify-center gap-2 cursor-pointer transition-all"
+            >
+              <Home className="w-4 h-4 shrink-0" />
+              <span>Về Trang chủ</span>
+            </button>
+          </div>
       </div>
+
+      <StudyIdentityCardSheet
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        masteredCount={totalCompleted}
+        rankInfo={rankInfo}
+        accuracyPct={accuracyPct}
+        xpEarned={xpEarned}
+      />
     </div>
   );
 }

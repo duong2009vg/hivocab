@@ -1,9 +1,10 @@
 // src/components/pages/PageDictionary.jsx
 // 100% Pixel-Perfect match to Stitch Design (desktop_dictionary.html & mobile_dictionary.html)
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { useDictionary } from '../../hooks/useDictionary.js';
-import { BookOpen, Search, X, Clock, RotateCcw, Volume2, Tag, MessageSquare, Sparkles, Zap, Copy, Bookmark, ArrowUpLeft } from 'lucide-react';
-import { CrayonCard, CrayonButton, CrayonChip } from '../ui/crayon/index.jsx';
+import { getWordsDueForReview } from '../../services/db.js';
+import { BookOpen, Search, X, Clock, RotateCcw, Volume2, Tag, MessageSquare, Sparkles, Zap, Copy, Bookmark, ArrowUpLeft, Flame } from 'lucide-react';
+import { CrayonCard, CrayonButton, CrayonChip, triggerHaptic } from '../ui/crayon/index.jsx';
 
 function DictionaryDropdown({
   showSuggestions,
@@ -152,6 +153,28 @@ export function PageDictionary() {
 
   const mobileBoxRef = useRef(null);
   const desktopBoxRef = useRef(null);
+  const [dueWeakWords, setDueWeakWords] = useState([]);
+
+  // Smarter Search: preload up to 5 personal due/weak words for 1-tap mobile lookup
+  useEffect(() => {
+    let active = true;
+    getWordsDueForReview(5)
+      .then((words) => {
+        if (!active || !Array.isArray(words)) return;
+        const clean = words
+          .map((w) => ({
+            word: String(w.word || w.term || '').trim(),
+            meaning: String(w.meaning || '').trim(),
+          }))
+          .filter((w) => w.word)
+          .slice(0, 5);
+        setDueWeakWords(clean);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Close suggestions/history dropdown when clicking/tapping outside either search container
   useEffect(() => {
@@ -214,7 +237,17 @@ export function PageDictionary() {
         ]
     : [];
 
-  const suggestedWords = ['resilient', 'abandon', 'make sense', 'meticulous', 'serendipity'];
+  const trendingWords = [
+    { word: 'ubiquitous', tag: 'IELTS 7.5' },
+    { word: 'resilient', tag: 'B2' },
+    { word: 'mitigate', tag: 'C1' },
+    { word: 'pragmatic', tag: 'C1' },
+    { word: 'alleviate', tag: 'IELTS 7.0' },
+    { word: 'meticulous', tag: 'C1' },
+    { word: 'make sense', tag: 'THPT' },
+    { word: 'corroborate', tag: 'C1' },
+  ];
+  const suggestedWords = trendingWords.slice(0, 5).map((item) => item.word);
 
   return (
     <div id="page-dictionary" className="page active min-h-screen text-[#3D352E] bg-[#FAF5EB] font-['Quicksand',sans-serif]">
@@ -370,7 +403,7 @@ export function PageDictionary() {
                 </p>
                 {entry.english_meaning && (
                   <div className="p-2.5 bg-[#EAF5E4]/70 rounded-xl border border-[#557A46]/40">
-                    <span className="text-[10px] font-black uppercase text-[#557A46] tracking-wider block mb-0.5">
+                    <span className="text-[11px] font-bold uppercase text-[#557A46] tracking-wider block mb-0.5">
                       English Meaning
                     </span>
                     <p className="text-xs font-semibold text-[#3D352E] leading-relaxed">
@@ -383,32 +416,143 @@ export function PageDictionary() {
                   <div className="p-3 bg-[#FAF5EB] rounded-xl border border-dashed border-[#3D352E]/30 text-xs text-[#594B43]">
                     <span className="font-bold text-[#DE5D53] block mb-0.5">Ví dụ:</span>
                     <p className="italic font-medium">"{entry.example}"</p>
-                    {entry.example_vi && <p className="text-[11px] text-[#786F66] mt-1">→ {entry.example_vi}</p>}
+                    {entry.example_vi && <p className="text-[12px] text-[#6E6259] mt-1">→ {entry.example_vi}</p>}
                   </div>
                 )}
               </div>
             ))}
-          </CrayonCard>
-        ) : (
-          <CrayonCard variant="elevated" padding="lg" className="text-center">
-            <Search className="w-8 h-8 text-[#786F66] mx-auto mb-2 shrink-0" />
-            <h3 className="font-bold text-base text-[#3D352E]">Tra cứu từ vựng tức thì</h3>
-            <p className="text-xs text-[#786F66] mt-1 mb-4 leading-relaxed">
-              Nhập từ vựng, thành ngữ hoặc cụm từ bất kỳ vào ô tìm kiếm bên trên để tra cứu nghĩa đầy đủ.
-            </p>
-            <div className="flex flex-wrap justify-center gap-1.5">
-              {suggestedWords.map((word) => (
-                <button
-                  key={word}
-                  type="button"
-                  onClick={() => searchWord(word)}
-                  className="px-3 py-1 rounded-full bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-xs font-bold hover:bg-[#FAEBE1] cursor-pointer transition-all active:translate-y-0.5"
-                >
-                  {word}
-                </button>
-              ))}
+
+            {/* Thumb-Zone quick action bar inside result card */}
+            <div className="pt-3 border-t border-dashed border-[#E3D7C5] grid grid-cols-2 gap-2.5">
+              <CrayonButton
+                variant="outline"
+                size="md"
+                onClick={() => {
+                  triggerHaptic(8);
+                  playAudio(result.word);
+                }}
+                className="min-h-[44px] justify-center gap-1.5"
+              >
+                <Volume2 className="w-4 h-4 shrink-0" />
+                <span>Nghe IPA</span>
+              </CrayonButton>
+              <CrayonButton
+                variant="primary"
+                size="md"
+                onClick={() => {
+                  triggerHaptic(10);
+                  openSaveModal();
+                }}
+                className="min-h-[44px] justify-center gap-1.5"
+              >
+                <Bookmark className="w-4 h-4 shrink-0" />
+                <span>Lưu sổ từ</span>
+              </CrayonButton>
             </div>
           </CrayonCard>
+        ) : (
+          /* Smarter Search Idle View — never blank (Recent + Trending + Personal Weak Words) */
+          <div className="space-y-4">
+            {recentSearchItems && recentSearchItems.length > 0 && (
+              <CrayonCard variant="grouped" padding="md" className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#6E6259]">
+                    <Clock className="w-3.5 h-3.5 text-[#4D6B53]" />
+                    <span>Tra gần đây</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      clearRecent();
+                    }}
+                    className="text-[12px] font-bold text-[#D95D39] min-h-[32px] px-1 cursor-pointer"
+                  >
+                    Xóa hết
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {recentSearchItems.slice(0, 8).map((item) => (
+                    <span
+                      key={item.word}
+                      className="inline-flex items-center rounded-full bg-[#FAF5EB] border border-[#E3D7C5] pl-3 pr-1 py-1 text-[13px] font-bold text-[#382E2B]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(8);
+                          searchWord(item.word);
+                        }}
+                        className="cursor-pointer pr-1"
+                      >
+                        {item.word}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeRecent(item.word)}
+                        aria-label={`Xóa ${item.word}`}
+                        className="w-6 h-6 rounded-full flex items-center justify-center text-[#6E6259] hover:text-[#D95D39] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </CrayonCard>
+            )}
+
+            {dueWeakWords.length > 0 && (
+              <CrayonCard variant="grouped" padding="md" className="space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#D95D39]">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>Gợi ý từ sổ cần ôn của bạn</span>
+                </div>
+                <div className="divide-y divide-[#E3D7C5]/75 -mx-4 px-4">
+                  {dueWeakWords.map((item) => (
+                    <button
+                      key={item.word}
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic(8);
+                        searchWord(item.word);
+                      }}
+                      className="w-full min-h-[46px] py-2 flex items-center justify-between gap-3 text-left active:bg-[#FAF5EB] cursor-pointer"
+                    >
+                      <span className="text-[14px] font-bold text-[#382E2B] truncate">{item.word}</span>
+                      <span className="text-[12px] font-semibold text-[#6E6259] truncate max-w-[55%] text-right">
+                        {item.meaning || 'Chạm để tra'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </CrayonCard>
+            )}
+
+            <CrayonCard variant="grouped" padding="md" className="space-y-3">
+              <div className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-[#4D6B53]">
+                <Flame className="w-3.5 h-3.5 text-[#D98A1C] shrink-0" />
+                <span>Từ nóng THPT &amp; IELTS</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {trendingWords.map((item) => (
+                  <button
+                    key={item.word}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      searchWord(item.word);
+                    }}
+                    className="min-h-[38px] px-3 py-1.5 rounded-full bg-[#FAF5EB] border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] text-[13px] font-bold text-[#382E2B] inline-flex items-center gap-1.5 active:translate-y-0.5 cursor-pointer transition-transform"
+                  >
+                    <span>{item.word}</span>
+                    <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-full bg-[#E8F1E8] text-[#4D6B53]">
+                      {item.tag}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </CrayonCard>
+          </div>
         )}
       </div>
 

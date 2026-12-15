@@ -300,3 +300,119 @@ export function CrayonDialog({
 export function CrayonSheet(props) {
   return <CrayonDialog sheetOnMobile {...props} />;
 }
+
+/**
+ * Lightweight haptic pulse (safe no-op on iOS Safari / desktop / reduced-motion).
+ */
+export function triggerHaptic(pattern = 8) {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+  try {
+    if (typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch {
+    // Ignore browsers blocking vibrate before user gesture
+  }
+}
+
+/**
+ * Guided empty state with Bé Hổ Churbito + encouraging copy + 1 primary CTA.
+ * Never leaves a screen blank or dead-ended.
+ */
+export function MobileEmptyState({
+  title,
+  description,
+  ctaLabel,
+  onCta,
+  mascotSrc = '/mascot/mascot_cozy.png',
+  className = '',
+}) {
+  return (
+    <div
+      className={`w-full rounded-3xl bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] px-5 py-7 flex flex-col items-center text-center gap-3 ${className}`.trim()}
+    >
+      <div className="w-20 h-20 rounded-full bg-[#FAF5EB] border border-dashed border-[#E3D7C5] flex items-center justify-center p-2">
+        <img
+          src={mascotSrc}
+          alt="Bé Hổ Churbito"
+          className="w-full h-full object-contain mix-blend-multiply select-none"
+          loading="lazy"
+        />
+      </div>
+      <div className="space-y-1 max-w-xs">
+        <h3 className="text-[17px] font-bold text-[#382E2B] font-heading leading-snug">{title}</h3>
+        {description && (
+          <p className="text-[14px] font-semibold text-[#6E6259] leading-relaxed">{description}</p>
+        )}
+      </div>
+      {ctaLabel && onCta && (
+        <CrayonButton
+          variant="primary"
+          size="md"
+          onClick={() => {
+            triggerHaptic(10);
+            onCta();
+          }}
+          className="mt-1 min-h-[44px] px-5"
+        >
+          {ctaLabel}
+        </CrayonButton>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Native Bottom Sheet confirmation drawer — replaces browser window.confirm() / alert().
+ */
+export function MobileConfirmSheet({
+  open = false,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  confirmLabel = 'Xác nhận',
+  cancelLabel = 'Để sau',
+  tone = 'danger',
+  loading = false,
+}) {
+  const titleId = 'hi-mobile-confirm-title';
+  return (
+    <CrayonSheet open={open} onClose={onClose} labelledBy={titleId} className="max-w-sm px-5 pt-2 pb-6">
+      <div className="space-y-4">
+        <div className="space-y-1.5 text-center sm:text-left">
+          <h3 id={titleId} className="text-[17px] font-bold text-[#382E2B] font-heading">
+            {title}
+          </h3>
+          {description && (
+            <p className="text-[14px] font-semibold text-[#6E6259] leading-relaxed">{description}</p>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-3 pt-1">
+          <CrayonButton
+            variant="secondary"
+            size="md"
+            onClick={onClose}
+            disabled={loading}
+            className="min-h-[46px] justify-center"
+          >
+            {cancelLabel}
+          </CrayonButton>
+          <CrayonButton
+            variant={tone === 'danger' ? 'danger' : 'primary'}
+            size="md"
+            onClick={() => {
+              triggerHaptic(12);
+              onConfirm?.();
+            }}
+            disabled={loading}
+            className="min-h-[46px] justify-center"
+          >
+            {loading ? 'Đang xử lý...' : confirmLabel}
+          </CrayonButton>
+        </div>
+      </div>
+    </CrayonSheet>
+  );
+}

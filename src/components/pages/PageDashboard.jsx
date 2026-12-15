@@ -42,6 +42,7 @@ import {
   CrayonButton,
   CrayonTabs,
   CrayonInput,
+  triggerHaptic,
 } from '../ui/crayon/index.jsx';
 
 const mascotBlobCache = new Map();
@@ -1093,89 +1094,166 @@ export function PageDashboard() {
                 </button>
               </div>
 
-              {/* SRS Analytics Card — Tier 1 Hero */}
-              <CrayonCard className="relative z-10 overflow-hidden">
-                <div className="flex items-center justify-between pb-2.5 border-b border-dashed border-[#E3D7C5]">
-                  <div className="flex items-center space-x-1">
-                    <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" aria-hidden="true" />
-                    <span className="text-xs font-extrabold text-[#382E2B]">Trí nhớ FSRS-6</span>
+              {/* User-Stage Personalization: New User (0 words) vs Returning/Power User */}
+              {total === 0 ? (
+                <CrayonCard className="relative z-10 overflow-hidden space-y-4">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E8F1E8] text-[#4D6B53] text-[11px] font-bold">
+                      <GraduationCap className="w-3.5 h-3.5" />
+                      <span>Bước đầu tiên cùng Bé Hổ</span>
+                    </span>
+                    <h2 className="text-[20px] font-bold text-[#382E2B] font-heading leading-snug">
+                      Chọn mục tiêu học hôm nay
+                    </h2>
+                    <p className="text-[13px] font-semibold text-[#6E6259] leading-relaxed">
+                      Chạm 1 chạm để bắt đầu ngay — hệ thống sẽ tự lên lịch ôn trí nhớ FSRS-6 cho bạn.
+                    </p>
+                  </div>
+
+                  {/* Selection Over Manual Input: 3 tappable goal cards */}
+                  <div className="grid grid-cols-1 gap-2">
+                    {[
+                      {
+                        id: 'topics',
+                        title: 'Từ vựng theo Chủ đề',
+                        sub: 'Lưu 5 từ đầu tiên & học bằng Flashcard',
+                        icon: FolderOpen,
+                        tone: 'bg-[#FBECE7] text-[#D95D39]',
+                      },
+                      {
+                        id: 'exercises',
+                        title: 'Lộ trình thi THPT 9+',
+                        sub: '48 đề thi thử & 29 chuyên đề trọng tâm',
+                        icon: Target,
+                        tone: 'bg-[#EAF4FB] text-[#2A7BA0]',
+                      },
+                      {
+                        id: 'bilingual-reading',
+                        title: 'Đọc báo song ngữ IELTS',
+                        sub: 'Chạm từ để tra & lưu trực tiếp khi đọc',
+                        icon: BookOpen,
+                        tone: 'bg-[#E8F1E8] text-[#4D6B53]',
+                      },
+                    ].map((goal) => {
+                      const GoalIcon = goal.icon;
+                      return (
+                        <button
+                          key={goal.id}
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic(10);
+                            navigateTo(goal.id);
+                          }}
+                          className="w-full min-h-[56px] px-3 py-2.5 rounded-2xl bg-[#FAF5EB] border border-[#E3D7C5] flex items-center gap-3 text-left active:scale-[0.99] transition-transform cursor-pointer"
+                        >
+                          <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${goal.tone}`}>
+                            <GoalIcon className="w-5 h-5" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[14px] font-bold text-[#382E2B] truncate">{goal.title}</div>
+                            <div className="text-[12px] font-semibold text-[#6E6259] truncate">{goal.sub}</div>
+                          </div>
+                          <ArrowRight className="w-4 h-4 text-[#6E6259] shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </CrayonCard>
+              ) : (
+                /* SRS Analytics Card — Tier 1 Hero (Returning & Power User) */
+                <CrayonCard className="relative z-10 overflow-hidden">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-dashed border-[#E3D7C5]">
+                    <div className="flex items-center space-x-1">
+                      <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" aria-hidden="true" />
+                      <span className="text-xs font-extrabold text-[#382E2B]">Trí nhớ FSRS-6</span>
+                      <button
+                        type="button"
+                        onClick={() => openModal('srsExplainer')}
+                        aria-label="Tìm hiểu thuật toán FSRS-6"
+                        className="w-11 h-11 -my-3 -ml-1 flex items-center justify-center cursor-pointer group"
+                      >
+                        <span className="w-5 h-5 rounded-full border border-[#6E6259] text-[#6E6259] group-hover:bg-[#FAF5EB] group-hover:text-[#382E2B] text-[11px] flex items-center justify-center font-bold transition-colors">
+                          ?
+                        </span>
+                      </button>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => openModal('srsExplainer')}
-                      aria-label="Tìm hiểu thuật toán FSRS-6"
-                      className="w-11 h-11 -my-3 -ml-1 flex items-center justify-center cursor-pointer group"
+                      onClick={() => {
+                        triggerHaptic(8);
+                        navigateTo('vocabulary');
+                      }}
+                      className="min-h-[44px] -my-3 px-1 text-xs text-[#D95D39] font-extrabold cursor-pointer inline-flex items-center gap-0.5"
                     >
-                      <span className="w-5 h-5 rounded-full border border-[#6E6259] text-[#6E6259] group-hover:bg-[#FAF5EB] group-hover:text-[#382E2B] text-[11px] flex items-center justify-center font-bold transition-colors">
-                        ?
-                      </span>
+                      <span>Sổ từ</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('vocabulary')}
-                    className="min-h-[44px] -my-3 px-1 text-xs text-[#D95D39] font-extrabold cursor-pointer inline-flex items-center gap-0.5"
-                  >
-                    <span>Sổ từ</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
 
-                <div className="pt-3 pb-1.5 flex items-end justify-between px-1 text-center">
-                  {[0, 1, 2, 3, 4, 5].map((lvl) => {
-                    const count = memoryLevels[`lv${lvl}`] || 0;
-                    let bgClass = '',
-                      borderClass = '',
-                      dims = 'w-4',
-                      opacity = 'opacity-75';
-                    if (lvl === 0) {
-                      bgClass = 'bg-[#96A0A8]';
-                      opacity = 'opacity-80';
-                    } else if (lvl === 1) {
-                      bgClass = 'bg-[#F0783C]';
-                      borderClass = 'border-2 border-[#382E2B]';
-                      dims = 'w-5';
-                      opacity = '';
-                    } else if (lvl === 2) {
-                      bgClass = 'bg-[#ECA43B]';
-                      borderClass = 'border-2 border-[#382E2B]';
-                      dims = 'w-5';
-                      opacity = '';
-                    } else if (lvl === 3) {
-                      bgClass = 'bg-[#4CA9D6]';
-                    } else if (lvl === 4) {
-                      bgClass = 'bg-[#A682BD]';
-                    } else if (lvl === 5) {
-                      bgClass = 'bg-[#6EB882]';
-                    }
+                  <div className="pt-3 pb-1.5 flex items-end justify-between px-1 text-center">
+                    {[0, 1, 2, 3, 4, 5].map((lvl) => {
+                      const count = memoryLevels[`lv${lvl}`] || 0;
+                      let bgClass = '',
+                        borderClass = '',
+                        dims = 'w-4',
+                        opacity = 'opacity-75';
+                      if (lvl === 0) {
+                        bgClass = 'bg-[#96A0A8]';
+                        opacity = 'opacity-80';
+                      } else if (lvl === 1) {
+                        bgClass = 'bg-[#F0783C]';
+                        borderClass = 'border-2 border-[#382E2B]';
+                        dims = 'w-5';
+                        opacity = '';
+                      } else if (lvl === 2) {
+                        bgClass = 'bg-[#ECA43B]';
+                        borderClass = 'border-2 border-[#382E2B]';
+                        dims = 'w-5';
+                        opacity = '';
+                      } else if (lvl === 3) {
+                        bgClass = 'bg-[#4CA9D6]';
+                      } else if (lvl === 4) {
+                        bgClass = 'bg-[#A682BD]';
+                      } else if (lvl === 5) {
+                        bgClass = 'bg-[#6EB882]';
+                      }
 
-                    return (
-                      <div
-                        key={lvl}
-                        onClick={() => handleLevelClick(lvl)}
-                        className="flex flex-col items-center flex-1 cursor-pointer active:scale-95 transition-transform"
-                      >
-                        <span className="text-sm font-bold text-[#382E2B] tabular-nums">{count}</span>
-                        <div className="h-20 flex items-end justify-center w-full py-1">
-                          <div
-                            className={`${dims} ${bgClass} ${borderClass} rounded-full relative shadow-xs ${opacity} transition-all`}
-                            style={{ height: getBarHeight(count) }}
-                          />
+                      return (
+                        <div
+                          key={lvl}
+                          onClick={() => handleLevelClick(lvl)}
+                          className="flex flex-col items-center flex-1 cursor-pointer active:scale-95 transition-transform"
+                        >
+                          <span className="text-sm font-bold text-[#382E2B] tabular-nums">{count}</span>
+                          <div className="h-20 flex items-end justify-center w-full py-1">
+                            <div
+                              className={`${dims} ${bgClass} ${borderClass} rounded-full relative shadow-xs ${opacity} transition-all`}
+                              style={{ height: getBarHeight(count) }}
+                            />
+                          </div>
+                          <span className="text-[11px] font-bold text-[#6E6259] mt-1">L{lvl}</span>
                         </div>
-                        <span className="text-[11px] font-bold text-[#6E6259] mt-1">L{lvl}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
 
-                <div className="mt-2 pt-2.5 border-t border-dashed border-[#E3D7C5] flex items-center justify-between text-xs text-[#6E6259]">
-                  <span className="font-semibold tabular-nums">Tổng: {total.toLocaleString('vi-VN')} từ</span>
-                  {wordsDueCount > 0 && (
-                    <span className="font-extrabold text-[#D95D39] tabular-nums">
-                      {wordsDueCount} từ đến hạn
+                  <div className="mt-2 pt-2.5 border-t border-dashed border-[#E3D7C5] flex items-center justify-between gap-2 text-xs text-[#6E6259]">
+                    <span className="font-semibold tabular-nums">
+                      Tổng: <strong className="text-[#382E2B]">{total.toLocaleString('vi-VN')}</strong> từ
+                      {(streak >= 7 || (memoryLevels.lv4 || 0) + (memoryLevels.lv5 || 0) >= 50) && (
+                        <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full bg-[#E8F1E8] text-[#4D6B53] text-[10.5px] font-bold">
+                          Thành thạo {(memoryLevels.lv4 || 0) + (memoryLevels.lv5 || 0)}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </div>
-              </CrayonCard>
+                    {wordsDueCount > 0 && (
+                      <span className="font-extrabold text-[#D95D39] tabular-nums shrink-0">
+                        {wordsDueCount} từ đến hạn
+                      </span>
+                    )}
+                  </div>
+                </CrayonCard>
+              )}
 
               {/* Status Headline + Primary Full-Width Thumb CTA */}
               <div className="mt-4 text-center max-w-sm mx-auto space-y-1 select-none">

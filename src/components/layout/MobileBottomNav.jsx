@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
-import { CrayonSheet } from '../ui/crayon/index.jsx';
+import { CrayonSheet, triggerHaptic } from '../ui/crayon/index.jsx';
 
 const MORE_GROUPS = [
   {
@@ -168,6 +168,7 @@ export function MobileBottomNav() {
   };
 
   const handleSelectMoreFeature = (item) => {
+    triggerHaptic(8);
     setIsMoreOpen(false);
     if (item.id === 'bilingual-reading' && typeof window !== 'undefined') {
       window._bilingualEntryOrigin = 'hub';
@@ -187,18 +188,21 @@ export function MobileBottomNav() {
         title={tab.label}
         aria-label={tab.label}
         aria-current={isActive ? 'page' : undefined}
-        onClick={() => navigateTo(tab.id)}
+        onClick={() => {
+          triggerHaptic(8);
+          navigateTo(tab.id);
+        }}
         onTouchStart={tab.onTouchPrefetch}
-        className={`relative flex flex-col items-center justify-center min-w-[54px] min-h-[46px] px-2 py-1 rounded-full transition-all duration-200 active:scale-95 cursor-pointer ${
+        className={`relative flex flex-col items-center justify-center min-w-[56px] min-h-[48px] px-2 py-1 rounded-full transition-all duration-200 active:scale-95 cursor-pointer ${
           isActive
-            ? 'bg-[#4D6B53] text-white shadow-[0_2px_0px_#382E2B]'
+            ? 'bg-[#4D6B53] text-white shadow-[0_2px_0px_#382E2B] hi-crayon-btn-highlight'
             : 'text-[#6E6259] hover:text-[#382E2B]'
         }`}
       >
         <Icon className="w-[19px] h-[19px] shrink-0" strokeWidth={isActive ? 2.4 : 2.1} />
         <span
-          className={`text-[9.5px] leading-none mt-1 tracking-tight whitespace-nowrap ${
-            isActive ? 'font-extrabold text-white' : 'font-bold text-[#6E6259]'
+          className={`text-[10.5px] leading-none mt-1 tracking-tight whitespace-nowrap ${
+            isActive ? 'font-bold text-white' : 'font-semibold text-[#6E6259]'
           }`}
         >
           {tab.label}
@@ -322,8 +326,11 @@ export function MobileBottomNav() {
             title={isMoreOpen ? 'Đóng menu tính năng' : 'Khám phá thêm tính năng'}
             aria-label={isMoreOpen ? 'Đóng menu tính năng' : 'Khám phá thêm tính năng'}
             aria-expanded={isMoreOpen}
-            onClick={() => setIsMoreOpen((prev) => !prev)}
-            className={`w-12 h-12 rounded-full text-white border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] flex items-center justify-center active:translate-y-0.5 active:shadow-[0_1px_0px_#382E2B] transition-all -my-1 cursor-pointer shrink-0 ${
+            onClick={() => {
+              triggerHaptic(10);
+              setIsMoreOpen((prev) => !prev);
+            }}
+            className={`w-12 h-12 rounded-full text-white border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] hi-crayon-btn-highlight flex items-center justify-center active:translate-y-0.5 active:shadow-[0_1px_0px_#382E2B] transition-all -my-1 cursor-pointer shrink-0 ${
               isMoreOpen
                 ? 'bg-[#D95D39]'
                 : isMoreRouteActive
@@ -348,10 +355,13 @@ export function MobileBottomNav() {
             title="Hồ sơ cá nhân"
             aria-label="Hồ sơ cá nhân"
             aria-current={isProfileActive && !isMoreOpen ? 'page' : undefined}
-            onClick={() => navigateTo('profile')}
-            className={`relative flex flex-col items-center justify-center min-w-[54px] min-h-[46px] px-2 py-1 rounded-full transition-all duration-200 active:scale-95 cursor-pointer ${
+            onClick={() => {
+              triggerHaptic(8);
+              navigateTo('profile');
+            }}
+            className={`relative flex flex-col items-center justify-center min-w-[56px] min-h-[48px] px-2 py-1 rounded-full transition-all duration-200 active:scale-95 cursor-pointer ${
               isProfileActive && !isMoreOpen
-                ? 'bg-[#4D6B53] text-white shadow-[0_2px_0px_#382E2B]'
+                ? 'bg-[#4D6B53] text-white shadow-[0_2px_0px_#382E2B] hi-crayon-btn-highlight'
                 : 'text-[#6E6259] hover:text-[#382E2B]'
             }`}
           >
@@ -366,8 +376,8 @@ export function MobileBottomNav() {
               />
             </span>
             <span
-              className={`text-[9.5px] leading-none mt-1 tracking-tight whitespace-nowrap ${
-                isProfileActive && !isMoreOpen ? 'font-extrabold text-white' : 'font-bold text-[#6E6259]'
+              className={`text-[10.5px] leading-none mt-1 tracking-tight whitespace-nowrap ${
+                isProfileActive && !isMoreOpen ? 'font-bold text-white' : 'font-semibold text-[#6E6259]'
               }`}
             >
               Hồ sơ

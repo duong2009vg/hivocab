@@ -1,34 +1,92 @@
 // src/components/learning/ExerciseFlashcard.jsx
 // 100% Cozy Crayon Handcrafted Flashcard - Centered & Responsive
-import React, { useState, useEffect, useCallback } from 'react';
-import { Sparkles, PenTool, Star, RotateCcw, ThumbsUp } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Sparkles, PenTool, Star, RotateCcw, ThumbsUp, Volume2, Eye } from 'lucide-react';
+import { triggerHaptic } from '../ui/crayon/index.jsx';
 
 export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
   const [flipped, setFlipped] = useState(false);
   const [isRatingPending, setIsRatingPending] = useState(false);
+  const [dragX, setDragX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const pointerStartRef = useRef(null);
+  const didSwipeRef = useRef(false);
   const d = item?.exerciseData || {};
 
   const currentNum = sessionInfo?.currentNum ?? 1;
   const totalNum = sessionInfo?.totalNum ?? 10;
 
-  // Reset flip state and rating pending when new card appears
+  // Reset flip state, swipe offset, and rating pending when new card appears
   useEffect(() => {
     setFlipped(false);
     setIsRatingPending(false);
+    setDragX(0);
+    setIsDragging(false);
+    pointerStartRef.current = null;
+    didSwipeRef.current = false;
   }, [item]);
 
   const flip = useCallback(() => {
+    triggerHaptic(8);
     setFlipped((f) => !f);
   }, []);
 
   const handleRate = useCallback(
     (rating) => {
       if (isRatingPending) return;
+      triggerHaptic(rating === 'easy' || rating === 'good' ? 12 : 8);
       setIsRatingPending(true);
       onRate?.(rating);
     },
     [isRatingPending, onRate]
   );
+
+  const handleCardPointerDown = (e) => {
+    if (!flipped || isRatingPending || e.pointerType === 'mouse') return;
+    pointerStartRef.current = { x: e.clientX, y: e.clientY, locked: null };
+    didSwipeRef.current = false;
+  };
+
+  const handleCardPointerMove = (e) => {
+    const start = pointerStartRef.current;
+    if (!start || !flipped || isRatingPending) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (!start.locked) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        start.locked = 'x';
+        setIsDragging(true);
+      } else if (Math.abs(dy) > 10) {
+        start.locked = 'y';
+      }
+    }
+    if (start.locked === 'x') {
+      const clamped = Math.max(-140, Math.min(140, dx));
+      setDragX(clamped);
+    }
+  };
+
+  const handleCardPointerEnd = () => {
+    const start = pointerStartRef.current;
+    pointerStartRef.current = null;
+    if (!start || start.locked !== 'x') {
+      setIsDragging(false);
+      setDragX(0);
+      return;
+    }
+    setIsDragging(false);
+    if (dragX >= 76) {
+      didSwipeRef.current = true;
+      setDragX(0);
+      handleRate('good');
+    } else if (dragX <= -76) {
+      didSwipeRef.current = true;
+      setDragX(0);
+      handleRate('again');
+    } else {
+      setDragX(0);
+    }
+  };
 
   // Keyboard: Space/Enter/ArrowUp/ArrowDown = flip; 1 = Again (Quên); 2 = Hard (Khó); 3 = Good (Tốt); 4 = Easy (Dễ)
   useEffect(() => {
@@ -101,18 +159,49 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
     <div className="w-full flex flex-col items-center justify-center select-none font-comfortaa my-auto px-1 sm:px-2">
       {/* ── Single Center Flashcard (Full Mobile Fit, Zero Inner Scroll Trap) ── */}
       <section className="flex flex-col items-center w-full max-w-xl sm:max-w-2xl shrink-0">
-        {/* 3D Perspective Flip Container */}
+        {/* 3D Perspective Flip Container + Mobile Swipe Gesture */}
         <div
-          onClick={flip}
+          onClick={() => {
+            if (didSwipeRef.current) {
+              didSwipeRef.current = false;
+              return;
+            }
+            flip();
+          }}
+          onPointerDown={handleCardPointerDown}
+          onPointerMove={handleCardPointerMove}
+          onPointerUp={handleCardPointerEnd}
+          onPointerCancel={handleCardPointerEnd}
           tabIndex={0}
           role="button"
           aria-label={`Thẻ ghi nhớ - ${flipped ? 'Mặt sau (Đáp án)' : 'Mặt trước (Câu hỏi)'} - Chạm hoặc bấm Space để lật`}
-          className="w-full card-flip-container cursor-pointer focus:outline-none select-none transition-transform hover:-translate-y-0.5 duration-200"
+          className="relative w-full card-flip-container cursor-pointer focus:outline-none select-none touch-pan-y"
           style={{
             perspective: '1200px',
             WebkitPerspective: '1200px',
+            transform: dragX !== 0 ? `translate3d(${dragX}px, 0, 0) rotate(${(dragX * 0.045).toFixed(2)}deg)` : undefined,
+            transition: isDragging ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
+          {/* Tactile Crayon Swipe Stamp Overlays (Mobile Flipped State) */}
+          {flipped && dragX > 24 && (
+            <div
+              aria-hidden="true"
+              className="sm:hidden pointer-events-none absolute top-4 left-4 z-30 px-3 py-1 rounded-xl border-2 border-[#4D6B53] bg-[#E8F1E8]/95 text-[#4D6B53] text-xs font-black tracking-wider -rotate-6 shadow-xs"
+              style={{ opacity: Math.min(1, (dragX - 20) / 56) }}
+            >
+              NHỚ TỐT →
+            </div>
+          )}
+          {flipped && dragX < -24 && (
+            <div
+              aria-hidden="true"
+              className="sm:hidden pointer-events-none absolute top-4 right-4 z-30 px-3 py-1 rounded-xl border-2 border-[#D95D39] bg-[#FBECE7]/95 text-[#D95D39] text-xs font-black tracking-wider rotate-6 shadow-xs"
+              style={{ opacity: Math.min(1, (-dragX - 20) / 56) }}
+            >
+              ← ÔN LẠI
+            </div>
+          )}
           {/* Flipping 3D Grid Wrapper — Both faces occupy cell (1,1) so height expands naturally to fit all content + buttons */}
           <div
             className={`w-full relative preserve-3d grid grid-cols-1 ${
@@ -215,15 +304,15 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                 )}
               </div>
 
-              {/* Primary Action Button: Reveal Answer */}
-              <div className="w-full pt-2.5 sm:pt-4 shrink-0">
+              {/* Primary Action Button: Reveal Answer (Desktop inside card; Mobile uses fixed Thumb Dock below) */}
+              <div className="hidden sm:block w-full pt-4 shrink-0">
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     flip();
                   }}
-                  className="w-full sm:w-4/5 mx-auto min-h-[46px] sm:min-h-[48px] py-2.5 sm:py-3.5 px-6 bg-[#557A46] hover:bg-[#496A3B] text-white font-bold text-sm sm:text-lg rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className="w-4/5 mx-auto min-h-[48px] py-3.5 px-6 bg-[#557A46] hover:bg-[#496A3B] text-white font-bold text-lg rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" />
@@ -232,6 +321,9 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                   <span>Nhấn xem đáp án</span>
                 </button>
               </div>
+              <p className="sm:hidden text-[12px] font-semibold text-[#6E6259] pt-2">
+                Chạm vào thẻ hoặc bấm nút bên dưới để lật
+              </p>
             </div>
 
             {/* ── BACK FACE ── */}
@@ -329,8 +421,8 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                 )}
               </div>
 
-              {/* FSRS 4-State Rating Action Buttons (Thumb-docked safe area on mobile) */}
-              <div className="w-full pt-3 pb-[env(safe-area-inset-bottom,0px)] grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 shrink-0">
+              {/* FSRS 4-State Rating Action Buttons — Desktop inside card; Mobile uses fixed Thumb Dock below */}
+              <div className="hidden sm:grid w-full pt-3 grid-cols-4 gap-2.5 shrink-0">
                 <button
                   type="button"
                   disabled={isRatingPending}
@@ -385,6 +477,74 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Mobile Fixed Thumb-Zone Action Dock (Bottom 1/3 consistent muscle memory) */}
+        <div className="sm:hidden w-full mt-4 pb-[max(10px,env(safe-area-inset-bottom,0px))] space-y-2">
+          {!flipped ? (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={playAudio}
+                aria-label="Nghe phát âm"
+                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] flex items-center justify-center text-[#2A7BA0] active:translate-y-0.5 transition-transform cursor-pointer shrink-0"
+              >
+                <Volume2 className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={flip}
+                className="flex-1 min-h-[48px] px-5 bg-[#4D6B53] text-white font-bold text-[15px] rounded-2xl border-2 border-[#382E2B] hi-crayon-btn-highlight active:translate-y-0.5 flex items-center justify-center gap-2 transition-transform cursor-pointer"
+              >
+                <Eye className="w-5 h-5 shrink-0" />
+                <span>Lật xem đáp án</span>
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-4 gap-2">
+                <button
+                  type="button"
+                  disabled={isRatingPending}
+                  onClick={() => handleRate('again')}
+                  className="min-h-[52px] py-2 px-1 bg-[#FBECE7] disabled:opacity-50 text-[#D95D39] font-bold text-[12px] rounded-2xl border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] active:translate-y-0.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4 shrink-0" />
+                  <span>Quên</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isRatingPending}
+                  onClick={() => handleRate('hard')}
+                  className="min-h-[52px] py-2 px-1 bg-[#FAF5EB] disabled:opacity-50 text-[#B45309] font-bold text-[12px] rounded-2xl border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] active:translate-y-0.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                >
+                  <PenTool className="w-4 h-4 shrink-0" />
+                  <span>Khó</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isRatingPending}
+                  onClick={() => handleRate('good')}
+                  className="min-h-[52px] py-2 px-1 bg-[#E8F1E8] disabled:opacity-50 text-[#4D6B53] font-bold text-[12px] rounded-2xl border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] active:translate-y-0.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                >
+                  <ThumbsUp className="w-4 h-4 shrink-0" />
+                  <span>Tốt</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isRatingPending}
+                  onClick={() => handleRate('easy')}
+                  className="min-h-[52px] py-2 px-1 bg-[#4D6B53] disabled:opacity-50 text-white font-bold text-[12px] rounded-2xl border-2 border-[#382E2B] hi-crayon-btn-highlight active:translate-y-0.5 flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                >
+                  <Star className="w-4 h-4 shrink-0" />
+                  <span>Dễ</span>
+                </button>
+              </div>
+              <p className="text-center text-[11px] font-semibold text-[#6E6259]">
+                Mẹo: vuốt trái để Ôn lại · vuốt phải để Nhớ tốt
+              </p>
+            </>
+          )}
         </div>
 
         {/* Keyboard Shortcuts Hint - Desktop Only */}
