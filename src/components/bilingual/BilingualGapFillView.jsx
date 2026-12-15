@@ -76,7 +76,7 @@ export function BilingualGapFillView({
     return (
       <div className="max-w-2xl mx-auto w-full pb-20 fade-in select-none">
         <div className="bg-[#FFFDF9] border-[3.5px] border-[#382E2B] rounded-3xl p-8 md:p-10 text-center shadow-[6px_8px_0px_#382E2B] mt-6 relative overflow-hidden">
-          <Trophy className="w-16 h-16 text-amber-500 mx-auto mb-4 animate-bounce shrink-0" />
+          <Trophy className="w-16 h-16 text-[#D98A1C] mx-auto mb-4 shrink-0" />
           <h3 className="text-2xl md:text-3xl font-heading font-black text-[#382E2B] mb-2">
             Xuất sắc! Bạn đã hoàn thành!
           </h3>

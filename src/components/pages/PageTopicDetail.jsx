@@ -291,38 +291,43 @@ export function PageTopicDetail() {
       {/* ========================================================================= */}
       {/* MOBILE LAYOUT (block lg:hidden)                                           */}
       {/* ========================================================================= */}
-      <div className="block lg:hidden w-full max-w-md mx-auto min-h-screen flex flex-col pb-28">
+      <div className="block lg:hidden w-full max-w-[540px] mx-auto min-h-screen flex flex-col hi-mobile-pb">
         {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-40 bg-[#FBF8F1]/95 backdrop-blur-xs px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 border-b border-[#E8DEC8] pwa-safe-top-sticky">
+        <header className="sticky top-0 z-40 bg-[#FAF5EB]/95 backdrop-blur-md px-3.5 py-2 flex items-center justify-between gap-2 border-b border-[#E3D7C5] pwa-safe-top-sticky">
           <div className="flex items-center gap-2 flex-1 min-w-0">
             <button
               onClick={() => navigateTo('topics')}
               aria-label="Quay lại"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-xl bg-white flex items-center justify-center text-[#302A24] border border-[#3D352E] shadow-[2px_2px_0px_#3D352E] active:scale-95 transition-transform cursor-pointer"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-full bg-[#FFFDF9] flex items-center justify-center text-[#382E2B] border-[1.5px] border-[#E3D7C5] active:scale-95 transition-transform cursor-pointer"
               type="button"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-              </svg>
+              <ArrowLeft className="w-5 h-5" />
             </button>
             <div className="flex flex-col min-w-0 flex-1">
-              <span className="font-bold text-base text-[#302A24] truncate font-['Comfortaa',sans-serif]">{topicName || 'Chi tiết'}</span>
-              <span className="text-[11px] text-[#786F66] truncate">
+              <span className="font-bold text-base text-[#382E2B] truncate font-['Comfortaa',sans-serif]">{topicName || 'Chi tiết'}</span>
+              <span className="text-[11px] text-[#6E6259] truncate">
                 {isIeltsReadingTopic ? 'Luyện đọc & Từ vựng' : 'Chủ đề từ vựng'}
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => openModal('bugReport')}
+              aria-label="Báo lỗi đề / từ vựng"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-full bg-[#FFFDF9] text-[#D95D39] flex items-center justify-center border-[1.5px] border-[#E3D7C5] active:scale-95 transition-transform cursor-pointer"
+              title="Báo lỗi"
+              type="button"
+            >
+              <Flag className="w-4 h-4" />
+            </button>
             <button
               onClick={handleShare}
               aria-label="Chia sẻ chủ đề"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-xl bg-white text-[#302A24] flex items-center justify-center border border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E] active:scale-95 transition-transform cursor-pointer"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-full bg-[#FFFDF9] text-[#382E2B] flex items-center justify-center border-[1.5px] border-[#E3D7C5] active:scale-95 transition-transform cursor-pointer"
               title="Chia sẻ"
               type="button"
             >
-              <svg className="w-4 h-4 text-[#786F66]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
-              </svg>
+              <Share2 className="w-4 h-4 text-[#6E6259]" />
             </button>
             {isOwner && (
               <CrayonButton
@@ -419,27 +424,27 @@ export function PageTopicDetail() {
                     onClick={startEditingTitle}
                     title="Đổi tên chủ đề"
                     aria-label="Đổi tên chủ đề"
-                    className="w-7 h-7 rounded-lg bg-[#FFFDF9] hover:bg-[#EFE7DA] text-[#786F66] hover:text-[#3D352E] border border-[#3D352E]/60 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                    className="w-10 h-10 rounded-full bg-[#FAF5EB] hover:bg-[#EFE7DA] text-[#6E6259] hover:text-[#382E2B] border border-[#E3D7C5] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                   >
-                    <Pencil className="w-3.5 h-3.5" />
+                    <Pencil className="w-4 h-4" />
                   </button>
                 )}
               </div>
             )}
-            <div className="mt-3 p-3 rounded-xl bg-[#FFFDF9] border border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E]">
-              <div className="flex justify-between items-center text-xs font-bold mb-1">
-                <span>Tổng tiến độ ghi nhớ khóa</span>
-                <span className="text-[#4D6B53] font-bold">{overallProgress}% hoàn thành</span>
+            <div className="mt-3 p-3 rounded-2xl bg-[#FAF5EB] border border-[#E3D7C5]">
+              <div className="flex justify-between items-center text-xs font-bold mb-1.5">
+                <span className="text-[#6E6259]">Tiến độ ghi nhớ</span>
+                <span className="text-[#4D6B53] font-extrabold tabular-nums">{overallProgress}%</span>
               </div>
-              <div className="w-full h-3 bg-[#EAE2D5] rounded-full border border-[#3D352E] overflow-hidden p-0.5">
+              <div className="w-full h-2.5 bg-[#EAE2D5] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#4D6B53] to-[#6AA173] rounded-full transition-all duration-500"
+                  className="h-full bg-[#4D6B53] rounded-full transition-all duration-500"
                   style={{ width: `${overallProgress}%` }}
                 ></div>
               </div>
-              <div className="flex justify-between items-center text-[10px] font-semibold text-[#786F66] mt-1.5">
-                <span>Đã nạp: <strong className="text-[#302A24]">{learnedCount} / {totalWords}</strong> từ</span>
-                <span>SRS đang ôn: <strong className="text-[#DE5D53]">{dueOrLearningCount} từ</strong></span>
+              <div className="flex justify-between items-center text-[11px] font-semibold text-[#6E6259] mt-1.5 tabular-nums">
+                <span>Đã nạp: <strong className="text-[#382E2B]">{learnedCount}/{totalWords}</strong> từ</span>
+                <span>Cần ôn: <strong className="text-[#D95D39]">{dueOrLearningCount} từ</strong></span>
               </div>
             </div>
           </CrayonCard>
@@ -491,10 +496,10 @@ export function PageTopicDetail() {
 
           {/* Owner-only Mobile Toggle: Chia lesson / Gộp thành 1 lesson + Cài đặt số từ */}
           {canToggleLessonSplit && (
-            <div className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[2px_3px_0px_#3D352E]">
+            <div className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5]">
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-black text-[#302A24]">Chia lesson</div>
-                <p className="text-[11px] font-semibold text-[#786F66]">
+                <div className="text-xs font-black text-[#382E2B]">Chia lesson</div>
+                <p className="text-[11px] font-semibold text-[#6E6259]">
                   {isUpdatingLessons
                     ? 'Đang cập nhật bố cục...'
                     : isLessonSplitOn
@@ -509,7 +514,7 @@ export function PageTopicDetail() {
                   disabled={isUpdatingLessons}
                   title="Cài đặt số từ mỗi lesson"
                   aria-label="Cài đặt số từ mỗi lesson"
-                  className="w-8 h-8 rounded-full bg-[#FAF5EC] hover:bg-[#EFE5D5] border-[1.5px] border-[#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer active:scale-95 transition-all disabled:opacity-50"
+                  className="w-10 h-10 rounded-full bg-[#FAF5EB] hover:bg-[#EFE5D5] border border-[#E3D7C5] text-[#382E2B] inline-flex items-center justify-center cursor-pointer active:scale-95 transition-all disabled:opacity-50"
                 >
                   <Settings className="w-4 h-4" />
                 </button>
@@ -1231,15 +1236,7 @@ export function PageTopicDetail() {
         </main>
       </div>
 
-      {/* Floating Action Button (Mobile only - Desktop uses header action bar) */}
-      <button
-        onClick={() => openModal('bugReport')}
-        className="lg:hidden fixed bottom-20 right-4 z-40 w-11 h-11 rounded-full bg-white border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] flex items-center justify-center hover:scale-105 hover:bg-[#FFF5E6] transition-all cursor-pointer group"
-        title="Báo lỗi đề / từ vựng"
-        aria-label="Báo lỗi đề / từ vựng"
-      >
-        <Flag className="w-5 h-5 text-[#C85A3F] group-hover:scale-110 transition-transform" />
-      </button>
+      {/* Bug report button moved into Mobile Top Bar to avoid colliding with MobileBottomNav */}
 
       {/* Native <dialog> for customizing words per lesson (Modern Web Guidance compliant) */}
       <dialog

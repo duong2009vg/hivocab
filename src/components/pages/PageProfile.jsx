@@ -28,8 +28,10 @@ import {
   RefreshCw,
   Sprout,
   Zap,
+  ChevronRight,
+  X,
 } from 'lucide-react';
-import { CrayonCard, CrayonButton, CrayonInput } from '../ui/crayon/index.jsx';
+import { CrayonCard, CrayonButton, CrayonInput, CrayonSheet } from '../ui/crayon/index.jsx';
 
 export function PageProfile() {
   const { user, signOut } = useAuth();
@@ -52,6 +54,7 @@ export function PageProfile() {
   const [fsrsRetention, setFsrsRetention] = useState(() => getFSRSDesiredRetention());
   const [isUpdatingFsrs, setIsUpdatingFsrs] = useState(false);
   const [fsrsSyncInfo, setFsrsSyncInfo] = useState(null);
+  const [mobileAccountSheet, setMobileAccountSheet] = useState(null); // null | 'name' | 'password'
   const activeFsrsPreset = getFSRSIntensityPreset(fsrsRetention);
 
   useEffect(() => {
@@ -178,24 +181,24 @@ export function PageProfile() {
       id="page-profile"
       className="page active min-h-screen bg-[#FAF5EB] text-[#3D352E] font-quicksand selection:bg-[#D95D39] selection:text-white"
     >
-      <main className="lg:pl-[var(--sidebar-w,244px)] min-h-screen pt-4 pb-28 lg:pb-12 px-4 sm:px-6 lg:px-8 flex flex-col pwa-safe-top">
-        <div className="max-w-4xl mx-auto w-full flex-1 flex flex-col gap-5 fade-in">
-          {/* Minimal Crayon Header */}
-          <header className="flex flex-wrap items-center justify-between gap-3 pt-2">
+      <main className="lg:pl-[var(--sidebar-w,244px)] min-h-screen pt-3 sm:pt-4 hi-mobile-pb lg:pb-12 px-4 sm:px-6 lg:px-8 flex flex-col pwa-safe-top">
+        <div className="max-w-4xl mx-auto w-full flex-1 flex flex-col gap-4 sm:gap-5 fade-in">
+          {/* Minimal Crayon Header (No redundant Back button on mobile root tab) */}
+          <header className="flex flex-wrap items-center justify-between gap-3 pt-1 sm:pt-2">
             <div className="flex items-center gap-3">
               <CrayonButton
                 variant="outline"
                 size="sm"
                 onClick={() => navigateTo('dashboard')}
-                className="min-h-[36px] px-3 py-1.5 gap-1.5 hover:bg-[#EFE7DA]"
+                className="hidden lg:inline-flex min-h-[36px] px-3 py-1.5 gap-1.5 hover:bg-[#EFE7DA]"
                 aria-label="Về trang chủ"
               >
                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>Trang chủ</span>
               </CrayonButton>
 
-              <h1 className="text-xl sm:text-2xl font-black text-[#3D352E] font-heading tracking-tight">
-                Cài đặt &amp; Hồ sơ
+              <h1 className="text-[22px] sm:text-2xl font-black text-[#382E2B] font-heading tracking-tight">
+                Hồ sơ &amp; Cài đặt
               </h1>
             </div>
 
@@ -209,9 +212,9 @@ export function PageProfile() {
                   title: 'Góp ý phát triển HiVocab',
                 })
               }
-              className="min-h-[36px] px-3.5 py-1.5 gap-1.5 hover:bg-[#EFE7DA]"
+              className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 gap-1.5 hover:bg-[#EFE7DA]"
             >
-              <MessageSquare className="w-3.5 h-3.5 text-[#3D352E] shrink-0" />
+              <MessageSquare className="w-3.5 h-3.5 text-[#382E2B] shrink-0" />
               <span>Góp ý</span>
             </CrayonButton>
           </header>
@@ -248,11 +251,11 @@ export function PageProfile() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FBECE7] border-2 border-[#3D352E] shadow-crayonSm text-xs font-black text-[#C85A3F] tabular-nums">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FBECE7] border border-[#D95D39]/35 sm:border-2 sm:border-[#382E2B] sm:shadow-crayonSm text-xs font-black text-[#D95D39] tabular-nums">
                   <Flame className="w-3.5 h-3.5 text-[#D95D39] shrink-0" />
                   <span>{statsLoading ? '…' : `${streakCount} ngày`}</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E3EDE2] border-2 border-[#3D352E] shadow-crayonSm text-xs font-black text-[#355A3B]">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E8F1E8] border border-[#4D6B53]/35 sm:border-2 sm:border-[#382E2B] sm:shadow-crayonSm text-xs font-black text-[#4D6B53]">
                   <span>{statsLoading ? '…' : `${masteryBadge.emoji} ${masteryBadge.name}`}</span>
                 </span>
               </div>
@@ -379,8 +382,68 @@ export function PageProfile() {
               </div>
             </CrayonCard>
 
-            {/* 2. Display Name & Email */}
-            <CrayonCard as="section" variant="elevated" padding="lg" className="bg-[#FFFDF9] flex flex-col justify-between">
+            {/* Mobile Native Inset Grouped Account & Security Rows (<md) */}
+            <section className="md:hidden space-y-2">
+              <div className="px-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#6E6259]">
+                Tài khoản &amp; Bảo mật
+              </div>
+              <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/75">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNameMsg({ text: '', isError: false });
+                    setMobileAccountSheet('name');
+                  }}
+                  className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[#F5EFE3] cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#FFE8C2] text-[#8C5311] flex items-center justify-center shrink-0">
+                      <PenTool className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-[#382E2B]">Tên hiển thị</div>
+                      <div className="text-xs font-semibold text-[#6E6259] truncate">{fullName || userEmail || 'Chưa đặt tên'}</div>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[#A5988C] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPwMsg({ text: '', isError: false });
+                    setMobileAccountSheet('password');
+                  }}
+                  className="w-full min-h-[56px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[#F5EFE3] cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#EAF4FB] text-[#2A7BA0] flex items-center justify-center shrink-0">
+                      <Lock className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-extrabold text-[#382E2B]">Đổi mật khẩu</div>
+                      <div className="text-xs font-semibold text-[#6E6259] truncate">Cập nhật mật khẩu đăng nhập</div>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-[#A5988C] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                  className="w-full min-h-[54px] px-4 py-3 flex items-center gap-3 text-left text-sm font-extrabold text-[#D95D39] active:bg-[#FBECE7] cursor-pointer disabled:opacity-50"
+                >
+                  <span className="w-9 h-9 rounded-xl bg-[#FBECE7] text-[#D95D39] flex items-center justify-center shrink-0">
+                    <LogOut className="w-4 h-4" />
+                  </span>
+                  <span>{isLoggingOut ? 'Đang thoát...' : 'Đăng xuất'}</span>
+                </button>
+              </div>
+            </section>
+
+            {/* 2. Display Name & Email (Desktop >=md) */}
+            <CrayonCard as="section" variant="elevated" padding="lg" className="hidden md:flex bg-[#FFFDF9] flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2.5 pb-3 border-b-2 border-dashed border-[#DECDBB] mb-4">
                   <div className="w-8 h-8 rounded-xl bg-[#FFE8C2] border-2 border-[#3D352E] shadow-crayonSm flex items-center justify-center shrink-0">
@@ -451,8 +514,8 @@ export function PageProfile() {
               </div>
             </CrayonCard>
 
-            {/* 3. Password */}
-            <CrayonCard as="section" variant="elevated" padding="lg" className="bg-[#FFFDF9] flex flex-col justify-between">
+            {/* 3. Password (Desktop >=md) */}
+            <CrayonCard as="section" variant="elevated" padding="lg" className="hidden md:flex bg-[#FFFDF9] flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2.5 pb-3 border-b-2 border-dashed border-[#DECDBB] mb-4">
                   <div className="w-8 h-8 rounded-xl bg-[#E6F3FB] border-2 border-[#3D352E] shadow-crayonSm flex items-center justify-center shrink-0">
@@ -522,12 +585,12 @@ export function PageProfile() {
               </div>
             </CrayonCard>
 
-            {/* 4. Compact Logout Bar */}
+            {/* 4. Compact Logout Bar (Desktop >=md; mobile uses Inset Grouped row above) */}
             <CrayonCard
               as="section"
               variant="elevated"
               padding="md"
-              className="bg-[#FFF9F7] md:col-span-2 flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-4"
+              className="hidden md:flex bg-[#FFF9F7] md:col-span-2 flex-col sm:flex-row items-center justify-between gap-3 px-5 py-4"
             >
               <div className="flex items-center gap-3 text-center sm:text-left">
                 <div className="w-9 h-9 rounded-xl bg-[#FBECE7] border-2 border-[#3D352E] shadow-crayonSm flex items-center justify-center shrink-0">
@@ -556,6 +619,95 @@ export function PageProfile() {
             </CrayonCard>
           </div>
         </div>
+        {/* Mobile Account / Password Edit Bottom Sheet */}
+        <CrayonSheet
+          open={Boolean(mobileAccountSheet)}
+          onClose={() => setMobileAccountSheet(null)}
+          labelledBy="profile-mobile-edit-sheet-title"
+          className="max-w-sm px-4 pt-1 pb-5"
+        >
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E3D7C5]">
+            <h2 id="profile-mobile-edit-sheet-title" className="text-base font-black text-[#382E2B]">
+              {mobileAccountSheet === 'name' ? 'Thông tin tài khoản' : 'Đổi mật khẩu'}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setMobileAccountSheet(null)}
+              aria-label="Đóng"
+              className="w-11 h-11 rounded-full bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] flex items-center justify-center text-[#382E2B] cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {mobileAccountSheet === 'name' && (
+            <form onSubmit={handleSaveName} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-extrabold text-[#382E2B] mb-1.5">Họ và tên</label>
+                <CrayonInput
+                  type="text"
+                  pill={false}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Nhập họ và tên..."
+                  className="rounded-2xl px-3.5 py-2.5 text-base font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#382E2B] mb-1.5">Email</label>
+                <input
+                  type="email"
+                  value={userEmail}
+                  disabled
+                  className="w-full px-3.5 py-2.5 text-base bg-[#F5EFE3] rounded-2xl border border-[#E3D7C5] font-bold text-[#6E6259]"
+                />
+              </div>
+              {nameMsg.text && (
+                <div className={`p-2.5 rounded-xl text-xs font-bold flex items-center gap-2 border ${nameMsg.isError ? 'bg-[#FBECE7] text-[#D95D39] border-[#D95D39]' : 'bg-[#E8F1E8] text-[#4D6B53] border-[#4D6B53]'}`}>
+                  <span>{nameMsg.text}</span>
+                </div>
+              )}
+              <CrayonButton type="submit" variant="primary" size="md" disabled={isSavingName} className="w-full">
+                {isSavingName ? 'Đang lưu...' : 'Lưu thay đổi'}
+              </CrayonButton>
+            </form>
+          )}
+
+          {mobileAccountSheet === 'password' && (
+            <form onSubmit={handleChangePassword} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-extrabold text-[#382E2B] mb-1.5">Mật khẩu mới</label>
+                <CrayonInput
+                  type="password"
+                  pill={false}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Tối thiểu 6 ký tự"
+                  className="rounded-2xl px-3.5 py-2.5 text-base font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-[#382E2B] mb-1.5">Xác nhận mật khẩu</label>
+                <CrayonInput
+                  type="password"
+                  pill={false}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Nhập lại mật khẩu mới"
+                  className="rounded-2xl px-3.5 py-2.5 text-base font-bold"
+                />
+              </div>
+              {pwMsg.text && (
+                <div className={`p-2.5 rounded-xl text-xs font-bold flex items-center gap-2 border ${pwMsg.isError ? 'bg-[#FBECE7] text-[#D95D39] border-[#D95D39]' : 'bg-[#E8F1E8] text-[#4D6B53] border-[#4D6B53]'}`}>
+                  <span>{pwMsg.text}</span>
+                </div>
+              )}
+              <CrayonButton type="submit" variant="primary" size="md" disabled={isSubmittingPw} className="w-full">
+                {isSubmittingPw ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
+              </CrayonButton>
+            </form>
+          )}
+        </CrayonSheet>
       </main>
     </div>
   );

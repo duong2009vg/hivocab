@@ -11,7 +11,8 @@ import {
   buildLessonSessionKey,
   selectLessonWordsToStudy,
 } from '../../utils/lessonProgress.js';
-import { Compass, Home, Sparkles, AlertTriangle } from 'lucide-react';
+import { Compass, Home, Sparkles, AlertTriangle, MoreHorizontal, Volume2, VolumeX, ArrowLeftRight, Flag, X } from 'lucide-react';
+import { CrayonDialog, CrayonSheet } from '../ui/crayon/index.jsx';
 import ExerciseFlashcard  from '../learning/ExerciseFlashcard.jsx';
 import ExerciseMCQ        from '../learning/ExerciseMCQ.jsx';
 import ExerciseFill       from '../learning/ExerciseFill.jsx';
@@ -60,6 +61,7 @@ export function PageLearning() {
   const [isLoadingWords, setIsLoadingWords] = useState(true);
   const [noWordsToStudy, setNoWordsToStudy] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [showMobileOptions, setShowMobileOptions] = useState(false);
   const [hangmanStreak, setHangmanStreak] = useState(0);
   const [hangmanBestStreak, setHangmanBestStreak] = useState(() => {
     try {
@@ -410,88 +412,95 @@ export function PageLearning() {
 
   return (
     <div id="page-learning" className="page active min-h-[100dvh] flex flex-col justify-between crayon-paper-pattern selection:bg-orange-200 selection:text-stone-900 font-comfortaa">
-      {/* ── Top Navigation Bar with Progress, Exit, Audio & Flag (Full Reliable SVG Icons) ── */}
-      <header className="w-full max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 pt-2 sm:pt-3.5 pb-1.5 sm:pb-2.5 relative z-30 shrink-0 bg-[#FAF5EB]/95 backdrop-blur-xs pwa-safe-top" data-purpose="quiz-top-bar">
-        <div className="flex items-center justify-between gap-2 sm:gap-4">
+      {/* ── Top Navigation Bar: Minimalist 1-row focus bar on mobile, full utility bar on desktop ── */}
+      <header className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2 sm:pt-3.5 pb-1.5 sm:pb-2.5 relative z-30 shrink-0 bg-[#FAF5EB]/95 backdrop-blur-xs pwa-safe-top" data-purpose="quiz-top-bar">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-4">
           {/* Close / Exit Exercise Button */}
           <button
             type="button"
             onClick={handleClose}
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center justify-center text-stone-800 hover:bg-stone-50 hover:translate-y-0.5 active:translate-y-1 transition-all cursor-pointer shrink-0"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full sm:rounded-2xl bg-[#FFFDF9] border-[1.5px] sm:border-2 border-[#382E2B] sm:shadow-[2px_2px_0px_#382E2B] flex items-center justify-center text-[#382E2B] hover:bg-stone-50 active:scale-95 transition-all cursor-pointer shrink-0"
             title="Quay lại"
+            aria-label="Quay lại"
           >
-            <svg className="w-5 h-5 text-stone-800" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-              <path d="M6 18L18 6M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <X className="w-5 h-5" strokeWidth={2.5} />
           </button>
 
           {/* Center Progress Track with Crayon Aesthetic */}
-          <div className="flex-1 min-w-0 max-w-2xl px-1 sm:px-4 flex flex-col gap-0.5 sm:gap-1.5" data-purpose="learning-progress">
-            <div className="flex items-center justify-between text-[11px] sm:text-sm font-bold text-stone-700 gap-1">
+          <div className="flex-1 min-w-0 max-w-2xl px-0.5 sm:px-4 flex flex-col gap-1 sm:gap-1.5" data-purpose="learning-progress">
+            <div className="hidden sm:flex items-center justify-between text-sm font-bold text-stone-700 gap-1">
               <span className="flex items-center gap-1.5 min-w-0 flex-1">
-                <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#D36135] inline-block shrink-0"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#D95D39] inline-block shrink-0"></span>
                 <span className="truncate tracking-wide">{currentTitle}</span>
               </span>
-              <span className="bg-amber-100/90 text-stone-800 px-2 sm:px-2.5 py-0.5 rounded-full border border-stone-300 font-bold shrink-0 ml-1 sm:ml-2 text-[10px] sm:text-xs">
+              <span className="bg-amber-100/90 text-stone-800 px-2.5 py-0.5 rounded-full border border-stone-300 font-bold shrink-0 ml-2 text-xs tabular-nums">
                 Từ {currentNum} / {totalNum}
               </span>
             </div>
 
             {/* Progress Bar Track */}
-            <div className="w-full h-3 sm:h-4 bg-[#EBDDCB] rounded-full p-0.5 border-2 border-[#2B2523] shadow-inner relative overflow-hidden">
-              <div
-                className="h-full crayon-stripe-bg rounded-full relative transition-all duration-500 ease-out border-r border-stone-800"
-                style={{ width: `${progressPct}%` }}
-              >
-                {/* Crayon glossy reflection spot */}
-                <div className="absolute top-0.5 left-2 right-2 h-1 bg-white/40 rounded-full"></div>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 h-3 sm:h-4 bg-[#EBDDCB] rounded-full p-0.5 border-2 border-[#382E2B] shadow-inner relative overflow-hidden">
+                <div
+                  className="h-full crayon-stripe-bg rounded-full relative transition-all duration-500 ease-out border-r border-[#382E2B]"
+                  style={{ width: `${progressPct}%` }}
+                >
+                  <div className="absolute top-0.5 left-2 right-2 h-1 bg-white/40 rounded-full"></div>
+                </div>
               </div>
+              <span className="sm:hidden text-xs font-black text-[#382E2B] tabular-nums shrink-0">
+                {currentNum}/{totalNum}
+              </span>
             </div>
           </div>
 
-          {/* Action Utilities: Flashcard Mode Toggle, Sound & Report */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {/* Mobile Compact More Button (opens CrayonSheet with EN->VI, Sound, Report) */}
+          <button
+            type="button"
+            onClick={() => setShowMobileOptions(true)}
+            className="sm:hidden w-11 h-11 rounded-full bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] flex items-center justify-center text-[#382E2B] active:scale-95 transition-all cursor-pointer shrink-0"
+            title="Tuỳ chọn phiên học"
+            aria-label="Tuỳ chọn phiên học"
+          >
+            <MoreHorizontal className="w-5 h-5" />
+          </button>
+
+          {/* Desktop Action Utilities: Flashcard Mode Toggle, Sound & Report */}
+          <div className="hidden sm:flex items-center gap-2.5 shrink-0">
             {currentItem?.exerciseType === 'flashcard' && (
               <button
                 type="button"
                 onClick={() => setFlashcardMode(flashcardMode === 'en_vi' ? 'vi_en' : 'en_vi')}
-                className="h-11 sm:h-12 px-2.5 sm:px-3 rounded-xl sm:rounded-2xl bg-white border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center gap-1.5 hover:bg-amber-50/70 active:translate-y-0.5 transition cursor-pointer text-stone-800 text-xs sm:text-sm font-bold"
+                className="h-12 px-3 rounded-2xl bg-white border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] flex items-center gap-1.5 hover:bg-amber-50/70 active:translate-y-0.5 transition cursor-pointer text-stone-800 text-sm font-bold"
                 title={`Đang học: ${flashcardMode === 'en_vi' ? 'Anh - Việt' : 'Việt - Anh'}. Nhấp để đổi chiều.`}
               >
                 <span className="text-xs font-bold">{flashcardMode === 'en_vi' ? 'EN → VI' : 'VI → EN'}</span>
-                <span className="hidden sm:inline font-extrabold text-[11px] uppercase tracking-wider text-stone-700">
+                <span className="font-extrabold text-[11px] uppercase tracking-wider text-stone-700">
                   {flashcardMode === 'en_vi' ? 'Anh - Việt' : 'Việt - Anh'}
                 </span>
-                <span className="text-xs text-[#D36135]">⇄</span>
+                <span className="text-xs text-[#D95D39]">⇄</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={handleToggleSound}
-              className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] flex items-center justify-center hover:bg-amber-50 active:translate-y-0.5 transition cursor-pointer"
+              className="w-12 h-12 rounded-2xl bg-white border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] flex items-center justify-center hover:bg-amber-50 active:translate-y-0.5 transition cursor-pointer"
               title={soundMuted ? 'Bật âm thanh' : 'Tắt âm thanh'}
             >
               {soundMuted ? (
-                <svg className="w-4 h-4 sm:w-5 sm:h-5 text-stone-400" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                  <path d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" strokeLinecap="round" strokeLinejoin="round"/>
-                  <path d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
+                <VolumeX className="w-5 h-5 text-stone-400" />
               ) : (
-                <svg className="w-4 h-4 sm:w-5 sm:h-5 text-stone-700" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                  <path d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
+                <Volume2 className="w-5 h-5 text-stone-700" />
               )}
             </button>
             <button
               type="button"
               onClick={handleReport}
-              className="hidden sm:flex w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-white border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] items-center justify-center hover:bg-red-50 text-stone-700 hover:text-red-600 active:translate-y-0.5 transition cursor-pointer"
+              className="flex w-12 h-12 rounded-2xl bg-white border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] items-center justify-center hover:bg-red-50 text-stone-700 hover:text-red-600 active:translate-y-0.5 transition cursor-pointer"
               title="Báo cáo lỗi từ này"
             >
-              <svg className="w-4 h-4 sm:w-5 sm:h-5 text-stone-700" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                <path d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
+              <Flag className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -610,40 +619,116 @@ export function PageLearning() {
         </div>
       </footer>
 
-      {/* ── Exit Confirmation Dialog ── */}
-      {showExitConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-fade-in font-comfortaa">
-          <div className="w-full max-w-sm bg-white border-[3px] border-[#2B2523] rounded-[28px] p-5 sm:p-6 shadow-[6px_6px_0px_#2B2523] text-center relative animate-scale-in">
-            <div className="w-14 h-14 rounded-full bg-amber-100 border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] mx-auto mb-3 flex items-center justify-center text-amber-700">
-              <AlertTriangle className="w-7 h-7 text-[#D36135]" />
-            </div>
-            <h3 className="text-lg sm:text-xl font-extrabold text-stone-900 mb-1.5 font-rounded">
-              Dừng bài học tại đây?
-            </h3>
-            <p className="text-xs sm:text-sm text-stone-600 mb-5 leading-relaxed font-quicksand font-semibold">
-              {progress.completed > 0
-                ? `Đã lưu tiến độ ${progress.completed}/${totalNum} từ bạn vừa học. Lần sau quay lại, bạn chỉ cần học tiếp các từ còn lại!`
-                : 'Bạn chưa hoàn thành từ nào trong lượt này. Bạn có chắc chắn muốn quay lại không?'}
-            </p>
-            <div className="flex gap-2.5">
-              <button
-                type="button"
-                onClick={cancelExit}
-                className="flex-1 py-2.5 sm:py-3 px-4 bg-[#264653] hover:bg-[#1B353F] active:translate-y-0.5 text-white font-bold text-xs sm:text-sm rounded-xl border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] cursor-pointer transition-all"
-              >
-                Tiếp tục học
-              </button>
-              <button
-                type="button"
-                onClick={confirmExit}
-                className="flex-1 py-2.5 sm:py-3 px-4 bg-[#FAF5EB] hover:bg-[#F2ECE0] active:translate-y-0.5 text-stone-700 hover:text-red-600 font-bold text-xs sm:text-sm rounded-xl border-2 border-[#2B2523] shadow-[2px_2px_0px_#2B2523] cursor-pointer transition-all"
-              >
-                Rời khỏi
-              </button>
-            </div>
+      {/* ── Mobile Options Bottom Sheet ── */}
+      <CrayonSheet
+        open={showMobileOptions}
+        onClose={() => setShowMobileOptions(false)}
+        labelledBy="learning-mobile-options-title"
+        className="max-w-sm px-4 pt-1 pb-5"
+      >
+        <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E3D7C5]">
+          <div>
+            <h2 id="learning-mobile-options-title" className="text-base font-black text-[#382E2B]">
+              Tuỳ chọn phiên học
+            </h2>
+            <p className="text-[11px] font-semibold text-[#6E6259]">{currentTitle}</p>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowMobileOptions(false)}
+            aria-label="Đóng"
+            className="w-11 h-11 rounded-full bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] flex items-center justify-center text-[#382E2B] cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
-      )}
+
+        <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/75">
+          {currentItem?.exerciseType === 'flashcard' && (
+            <button
+              type="button"
+              onClick={() => {
+                setFlashcardMode(flashcardMode === 'en_vi' ? 'vi_en' : 'en_vi');
+                setShowMobileOptions(false);
+              }}
+              className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[#F5EFE3] cursor-pointer"
+            >
+              <span className="flex items-center gap-3 text-sm font-extrabold text-[#382E2B]">
+                <ArrowLeftRight className="w-4 h-4 text-[#D95D39]" />
+                <span>Chiều Flashcard</span>
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-[#F5EFE3] text-xs font-extrabold text-[#382E2B]">
+                {flashcardMode === 'en_vi' ? 'Anh → Việt' : 'Việt → Anh'}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              handleToggleSound();
+              setShowMobileOptions(false);
+            }}
+            className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[#F5EFE3] cursor-pointer"
+          >
+            <span className="flex items-center gap-3 text-sm font-extrabold text-[#382E2B]">
+              {soundMuted ? <VolumeX className="w-4 h-4 text-[#6E6259]" /> : <Volume2 className="w-4 h-4 text-[#4D6B53]" />}
+              <span>Âm thanh hiệu ứng</span>
+            </span>
+            <span className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${soundMuted ? 'bg-[#F5EFE3] text-[#6E6259]' : 'bg-[#E8F1E8] text-[#4D6B53]'}`}>
+              {soundMuted ? 'Đang tắt' : 'Đang bật'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowMobileOptions(false);
+              handleReport();
+            }}
+            className="w-full min-h-[54px] px-4 py-3 flex items-center justify-between gap-3 text-left active:bg-[#F5EFE3] cursor-pointer"
+          >
+            <span className="flex items-center gap-3 text-sm font-extrabold text-[#D95D39]">
+              <Flag className="w-4 h-4" />
+              <span>Báo cáo lỗi từ này</span>
+            </span>
+          </button>
+        </div>
+      </CrayonSheet>
+
+      {/* ── Exit Confirmation Dialog (Bottom Sheet on mobile, Dialog on desktop) ── */}
+      <CrayonDialog
+        open={showExitConfirm}
+        onClose={cancelExit}
+        labelledBy="exit-learning-dialog-title"
+        className="max-w-sm p-5 sm:p-6 text-center"
+      >
+        <div className="w-12 h-12 rounded-2xl bg-[#FEF3C7] border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] mx-auto mb-3 flex items-center justify-center">
+          <AlertTriangle className="w-6 h-6 text-[#D95D39]" />
+        </div>
+        <h3 id="exit-learning-dialog-title" className="text-lg sm:text-xl font-extrabold text-[#382E2B] mb-1.5 font-heading">
+          Dừng bài học tại đây?
+        </h3>
+        <p className="text-xs sm:text-sm text-[#6E6259] mb-5 leading-relaxed font-quicksand font-semibold">
+          {progress.completed > 0
+            ? `Đã lưu tiến độ ${progress.completed}/${totalNum} từ bạn vừa học. Lần sau quay lại, bạn chỉ cần học tiếp các từ còn lại!`
+            : 'Bạn chưa hoàn thành từ nào trong lượt này. Bạn có chắc chắn muốn quay lại không?'}
+        </p>
+        <div className="flex gap-2.5">
+          <button
+            type="button"
+            onClick={cancelExit}
+            className="flex-1 min-h-[48px] py-2.5 px-4 bg-[#4D6B53] hover:bg-[#3F5944] active:translate-y-0.5 text-white font-extrabold text-sm rounded-full border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] cursor-pointer transition-all"
+          >
+            Tiếp tục học
+          </button>
+          <button
+            type="button"
+            onClick={confirmExit}
+            className="flex-1 min-h-[48px] py-2.5 px-4 bg-[#FFFDF9] hover:bg-[#F5EFE3] active:translate-y-0.5 text-[#382E2B] hover:text-[#D95D39] font-extrabold text-sm rounded-full border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] cursor-pointer transition-all"
+          >
+            Rời khỏi
+          </button>
+        </div>
+      </CrayonDialog>
     </div>
   );
 }

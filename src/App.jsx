@@ -8,7 +8,6 @@ import { ModalProvider, useModal } from './context/ModalContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { LandingLangProvider } from './context/LandingLangContext.jsx';
 import MainSidebar from './components/layout/MainSidebar.jsx';
-import MobileProfileDropdown from './components/layout/MobileProfileDropdown.jsx';
 import MobileBottomNav from './components/layout/MobileBottomNav.jsx';
 import RouteLoadingFallback from './components/common/RouteLoadingFallback.jsx';
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
@@ -193,12 +192,9 @@ function AppRoutes() {
   // (native <dialog> modals opened via showModal() already make the background inert).
   const hasCustomOpenModal = Boolean(
     modals.bugReport?.open ||
-    modals.createTopic?.open ||
-    modals.addWord?.open ||
     modals.saveWordToTopic?.open ||
     modals.bulkAdd?.open ||
-    modals.pricingModal?.open ||
-    modals.reviewLauncher?.open
+    modals.pricingModal?.open
   );
 
   return (
@@ -206,7 +202,6 @@ function AppRoutes() {
       <div id="app-shell" inert={hasCustomOpenModal || undefined}>
         {/* Conditionally render Layout components only when needed */}
         {shouldShowSidebar && <MainSidebar />}
-        {(isMainTab || isTopicDetail) && !hideSidebarForStudio && !hideChromeForArena && <MobileProfileDropdown />}
         {shouldShowBottomNav && <MobileBottomNav />}
 
         {/* Render active page inside ErrorBoundary and Suspense to prevent blank screen */}

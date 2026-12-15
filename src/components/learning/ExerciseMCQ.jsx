@@ -408,9 +408,9 @@ export default function ExerciseMCQ({ item, onSubmit, onNext, onReport, sessionI
             )}
         </div>
 
-        {/* ── 2x2 Responsive Options Grid Container ── */}
+        {/* ── Responsive Options Grid: 1-col on narrow mobile for readable text, 2-col for audio & desktop ── */}
         <div
-          className="grid grid-cols-2 gap-2 sm:gap-2.5 md:gap-3 my-2"
+          className={`grid ${subtype === 'word_to_audio' ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'} gap-2 sm:gap-2.5 md:gap-3 my-2`}
           role="radiogroup"
           aria-label="Đáp án trắc nghiệm"
           data-purpose="mcq-options-grid"
@@ -485,19 +485,19 @@ export default function ExerciseMCQ({ item, onSubmit, onNext, onReport, sessionI
                     <button
                       type="button"
                       onClick={(e) => handleOptionAudioPlay(e, idx, opt.audioWord || opt.text)}
-                      className={`w-8 h-8 sm:w-9 sm:h-9 min-w-[32px] min-h-[32px] rounded-full border-2 border-[#292524] flex items-center justify-center transition-all cursor-pointer shrink-0 z-10 ${
+                      className={`w-11 h-11 sm:w-9 sm:h-9 min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] rounded-full border-2 border-[#382E2B] flex items-center justify-center transition-all cursor-pointer shrink-0 z-10 ${
                         playingOptionIdx === idx
                           ? 'bg-amber-400 text-stone-900 scale-105 shadow-xs ring-2 ring-amber-300'
-                          : 'bg-[#F4F7F9] hover:bg-[#E5EEF3] text-stone-800 shadow-[1px_1.5px_0px_#292524] active:scale-95'
+                          : 'bg-[#F4F7F9] hover:bg-[#E5EEF3] text-stone-800 shadow-[1px_1.5px_0px_#382E2B] active:scale-95'
                       }`}
                       title={`Nghe phát âm ${opt.label || opt.text}`}
                       aria-label={`Nghe phát âm ${opt.label || opt.text}`}
                     >
                       {playingOptionIdx === idx ? (
                         <span className="flex items-center gap-0.5 px-1">
-                          <span className="w-1 h-3 bg-stone-900 rounded-full animate-bounce"></span>
-                          <span className="w-1 h-4 bg-stone-900 rounded-full animate-bounce [animation-delay:0.15s]"></span>
-                          <span className="w-1 h-2 bg-stone-900 rounded-full animate-bounce [animation-delay:0.3s]"></span>
+                          <span className="w-1 h-3 bg-stone-900 rounded-full animate-pulse"></span>
+                          <span className="w-1 h-4 bg-stone-900 rounded-full animate-pulse [animation-delay:0.15s]"></span>
+                          <span className="w-1 h-2 bg-stone-900 rounded-full animate-pulse [animation-delay:0.3s]"></span>
                         </span>
                       ) : (
                         <svg className="w-4 h-4 text-stone-800" fill="currentColor" viewBox="0 0 24 24">

@@ -5,13 +5,15 @@ import React, { useEffect, useRef } from 'react';
 
 const CARD_VARIANTS = {
   elevated:
-    'bg-white border-2 border-[#3D352E] rounded-3xl shadow-[0_4px_0px_#3D352E]',
+    'bg-[#FFFDF9] border-2 border-[#382E2B] rounded-3xl shadow-[2px_3px_0px_#382E2B]',
   compact:
-    'bg-white border-2 border-[#3D352E] rounded-2xl shadow-[0_3px_0px_#3D352E]',
+    'bg-[#FFFDF9] border-2 border-[#382E2B] rounded-2xl shadow-[2px_2px_0px_#382E2B]',
+  grouped:
+    'bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl',
   soft:
-    'bg-[#FAF5EB] border border-[#E5D8CD] rounded-2xl',
+    'bg-[#FAF5EB] border border-[#E3D7C5] rounded-2xl',
   sheet:
-    'bg-white/95 backdrop-blur-xl border-[1.5px] border-[#3D352E] rounded-3xl shadow-[0_8px_24px_rgba(61,53,46,0.12)]',
+    'bg-[#FFFDF9]/95 backdrop-blur-xl border-[1.5px] border-[#382E2B] rounded-3xl shadow-[0_8px_24px_rgba(56,46,43,0.12)]',
 };
 
 const CARD_PADDING = {
@@ -55,10 +57,10 @@ const BTN_VARIANTS = {
 };
 
 const BTN_SIZES = {
-  sm: 'min-h-[38px] px-3.5 py-1.5 text-xs gap-1.5',
+  sm: 'min-h-[40px] sm:min-h-[38px] px-3.5 py-1.5 text-xs gap-1.5',
   md: 'min-h-[44px] px-5 py-2 text-sm gap-2',
   lg: 'min-h-[48px] px-6 py-2.5 text-sm sm:text-base gap-2',
-  icon: 'w-9 h-9 min-w-[36px] min-h-[36px] p-0 text-sm gap-0',
+  icon: 'w-11 h-11 min-w-[44px] min-h-[44px] sm:w-9 sm:h-9 sm:min-w-[36px] sm:min-h-[36px] p-0 text-sm gap-0',
 };
 
 export function CrayonButton({
@@ -188,6 +190,7 @@ export function CrayonDialog({
   labelledBy,
   ariaLabel,
   id,
+  sheetOnMobile = true,
   className = '',
   children,
 }) {
@@ -277,11 +280,23 @@ export function CrayonDialog({
       {...(closedBy ? { closedby: closedBy } : {})}
       aria-labelledby={labelledBy}
       aria-label={!labelledBy ? ariaLabel : undefined}
-      className={`hi-crayon-dialog w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2rem)] ${dialogMaxWidthClass} max-h-[90dvh] bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] text-[#3D352E] font-['Quicksand',sans-serif] animate-in fade-in zoom-in-95 duration-150 overflow-hidden flex flex-col p-0`.trim()}
+      className={`hi-crayon-dialog ${sheetOnMobile ? 'hi-sheet-mobile' : ''} w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2rem)] ${dialogMaxWidthClass} max-h-[90dvh] bg-[#FAF5EB] rounded-3xl border-2 border-[#382E2B] shadow-[0_6px_0px_#382E2B] text-[#382E2B] font-['Quicksand',sans-serif] overflow-hidden p-0`.trim()}
     >
+      {sheetOnMobile && (
+        <div
+          aria-hidden="true"
+          className="sm:hidden shrink-0 pt-2.5 pb-1 flex justify-center bg-transparent"
+        >
+          <span className="w-10 h-1.5 rounded-full bg-[#D5C7B2]" />
+        </div>
+      )}
       <div className={`w-full flex-1 min-h-0 overflow-y-auto overscroll-contain ${innerClass}`.trim()}>
         {children}
       </div>
     </dialog>
   );
+}
+
+export function CrayonSheet(props) {
+  return <CrayonDialog sheetOnMobile {...props} />;
 }

@@ -150,7 +150,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                       e.currentTarget.style.display = 'none';
                     }}
                   />
-                  <Sparkles className="w-4 h-4 absolute -top-1.5 -right-1.5 text-[#feab79] animate-bounce shrink-0" />
+                  <Sparkles className="w-4 h-4 absolute -top-1.5 -right-1.5 text-[#D98A1C] shrink-0" />
                 </div>
               ) : (
                 <div className="my-1 sm:my-2.5 relative flex items-center justify-center w-24 h-24 sm:w-32 sm:h-32 shrink-0">
@@ -160,7 +160,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     className="relative z-10 w-20 h-20 sm:w-28 sm:h-28 object-contain mix-blend-multiply select-none"
                     src="/mascot/mascot_cozy.png"
                   />
-                  <Sparkles className="w-3.5 h-3.5 absolute -top-1 -right-1 text-[#feab79] animate-bounce shrink-0" />
+                  <Sparkles className="w-3.5 h-3.5 absolute -top-1 -right-1 text-[#D98A1C] shrink-0" />
                 </div>
               )}
 
@@ -260,22 +260,22 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     </h2>
 
                     {/* English reference banner */}
-                    <div className="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-[#F5EFE6] border-2 border-[#2D2825] shadow-xs flex-wrap max-w-full">
-                      <span className="font-extrabold text-sm sm:text-lg text-[#264653] break-words">
+                    <div className="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-[#F5EFE3] border-[1.5px] border-[#E3D7C5] flex-wrap max-w-full">
+                      <span className="font-extrabold text-sm sm:text-lg text-[#382E2B] break-words">
                         {d.englishWord || d.frontWord}
                       </span>
                       {d.phonetic && (
-                        <span className="text-xs sm:text-base font-mono text-stone-600 font-semibold">/{d.phonetic}/</span>
+                        <span className="text-xs sm:text-base font-mono text-[#6E6259] font-semibold">/{d.phonetic}/</span>
                       )}
                       {d.pos && (
-                        <span className="px-2 py-0.5 rounded-full bg-white text-stone-700 border border-stone-300 font-bold text-[11px] sm:text-xs">
+                        <span className="px-2 py-0.5 rounded-full bg-[#FFFDF9] text-[#6E6259] border border-[#E3D7C5] font-bold text-[11px] sm:text-xs">
                           {d.pos}
                         </span>
                       )}
                       <button
                         type="button"
                         onClick={playAudio}
-                        className="w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] rounded-full bg-white hover:bg-stone-100 active:scale-95 border-2 border-[#2D2825] flex items-center justify-center transition-all cursor-pointer shrink-0"
+                        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#FFFDF9] hover:bg-stone-100 active:scale-95 border-[1.5px] border-[#382E2B] flex items-center justify-center transition-all cursor-pointer shrink-0"
                         title="Nghe phát âm chuẩn"
                         aria-label="Nghe phát âm chuẩn"
                       >
@@ -312,7 +312,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
 
                     {d.meaning && (
                       <div
-                        className={`bg-[#FAF5EB] border-2 border-[#2D2825] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 font-extrabold text-stone-800 shadow-2xs ${
+                        className={`bg-[#FAF5EB] border-[1.5px] border-[#E3D7C5] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 font-extrabold text-[#382E2B] ${
                           isLongMeaning ? 'text-sm sm:text-lg' : 'text-base sm:text-xl'
                         }`}
                       >
@@ -329,8 +329,8 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                 )}
               </div>
 
-              {/* FSRS 4-State Rating Action Buttons (No interval time labels) */}
-              <div className="w-full pt-2.5 sm:pt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 shrink-0">
+              {/* FSRS 4-State Rating Action Buttons (Thumb-docked safe area on mobile) */}
+              <div className="w-full pt-3 pb-[env(safe-area-inset-bottom,0px)] grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 shrink-0">
                 <button
                   type="button"
                   disabled={isRatingPending}

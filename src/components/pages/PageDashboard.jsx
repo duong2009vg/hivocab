@@ -469,13 +469,91 @@ function DailyQuestsCard({ quests, completedCount, onToggle, onAction, variant =
   const isMobile = variant === 'mobile';
   const progressPct = Math.round((completedCount / quests.length) * 100);
 
+  if (isMobile) {
+    return (
+      <section className="mb-4 space-y-2">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <ListChecks className="w-4 h-4 text-[#4D6B53] shrink-0" />
+            <h3 className="text-[13px] font-extrabold uppercase tracking-[0.04em] text-[#6E6259] truncate">
+              Nhiệm vụ hôm nay
+            </h3>
+          </div>
+          <span
+            className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full tabular-nums shrink-0 ${
+              completedCount === quests.length
+                ? 'bg-[#E8F1E8] text-[#4D6B53]'
+                : 'bg-[#F5EFE3] text-[#382E2B]'
+            }`}
+          >
+            {completedCount}/{quests.length}
+          </span>
+        </div>
+
+        <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden">
+          <div className="px-3.5 pt-3 pb-2.5 border-b border-[#E3D7C5]/70">
+            <div className="w-full bg-[#F5EFE3] rounded-full h-2 overflow-hidden">
+              <div
+                className="bg-[#4D6B53] h-full rounded-full transition-all duration-500"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="divide-y divide-[#E3D7C5]/70">
+            {quests.map((q) => (
+              <div
+                key={q.id}
+                className={`flex items-center justify-between gap-2.5 px-3.5 py-2.5 min-h-[56px] transition-colors ${
+                  q.done ? 'bg-[#E8F1E8]/35' : 'bg-[#FFFDF9]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggle(q.id)}
+                  aria-label={`Đánh dấu hoàn thành: ${q.label}`}
+                  className="flex items-center gap-2.5 text-left flex-1 min-w-0 min-h-[44px] cursor-pointer"
+                >
+                  {q.done ? (
+                    <CheckCircle2 className="w-5 h-5 text-[#4D6B53] shrink-0" />
+                  ) : (
+                    <Circle className="w-5 h-5 text-[#A5988C] shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <div
+                      className={`text-[13.5px] font-bold leading-snug ${
+                        q.done ? 'line-through text-[#6E6259]' : 'text-[#382E2B]'
+                      }`}
+                    >
+                      {q.label}
+                    </div>
+                    <div className="text-[11px] font-semibold text-[#6E6259] truncate">
+                      {q.progressText}
+                    </div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAction(q)}
+                  className={`min-h-[36px] px-3 py-1.5 rounded-full text-[11.5px] font-extrabold shrink-0 transition-all active:scale-95 cursor-pointer ${
+                    q.done
+                      ? 'bg-[#F5EFE3] text-[#4D6B53]'
+                      : 'bg-[#382E2B] text-white'
+                  }`}
+                >
+                  {q.ctaLabel}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
-      className={
-        isMobile
-          ? 'bg-[#FFFDF7] p-4 border-[2.5px] border-[#382E2B] rounded-[26px] shadow-[3px_4px_0px_#382E2B] mb-4 space-y-3'
-          : 'dashboard-desktop-card bg-white rounded-3xl p-5 sm:p-6 crayon-border shadow-crayonSm space-y-3.5'
-      }
+      className="dashboard-desktop-card bg-white rounded-3xl p-5 sm:p-6 crayon-border shadow-crayonSm space-y-3.5"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -941,25 +1019,25 @@ export function PageDashboard() {
       id="page-dashboard"
       className="page active min-h-screen text-[#3D352E] font-nunito antialiased bg-[#FAF5EB]"
     >
-      {/* MOBILE LAYOUT — Crayon One UI */}
+      {/* MOBILE LAYOUT — Native Minimalist Crayon */}
       <div className="block lg:hidden w-full">
-        <div className="w-full max-w-[430px] min-h-screen flex flex-col px-4 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] relative mx-auto bg-[#FAF5EB] pwa-safe-top">
-          {/* Header Section */}
-          <section className="mt-1 mb-2 flex items-center justify-between gap-3">
+        <div className="w-full max-w-[540px] min-h-screen flex flex-col px-4 pt-2 hi-mobile-pb relative mx-auto bg-[#FAF5EB] pwa-safe-top">
+          {/* Compact Native Top Bar */}
+          <section className="mt-1 mb-3 flex items-center justify-between gap-3">
             <div className="inline-flex items-end select-none shrink-0" aria-label="HiVocab">
               <img
                 src="/logo-hi-transparent.png"
                 alt="Hi"
-                width={44}
-                height={44}
+                width={40}
+                height={40}
                 decoding="async"
                 fetchPriority="high"
-                className="w-11 h-11 object-contain select-none shrink-0"
+                className="w-10 h-10 object-contain select-none shrink-0"
               />
-              <span className="relative inline-flex items-end -ml-1.5 mb-[8.5px] pr-1">
+              <span className="relative inline-flex items-end -ml-1.5 mb-[7px] pr-1">
                 <span
                   style={{ fontFamily: "'Playpen Sans', 'Mali', 'Quicksand', cursive" }}
-                  className="hi-vocab-write-text text-[22px] font-extrabold leading-none tracking-[-0.02em] text-[#1F1B18]"
+                  className="hi-vocab-write-text text-[21px] font-extrabold leading-none tracking-[-0.02em] text-[#382E2B]"
                 >
                   vocab
                 </span>
@@ -967,13 +1045,13 @@ export function PageDashboard() {
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
-                  className="hi-vocab-write-pen w-4 h-4 text-[#1F1B18] drop-shadow-xs"
+                  className="hi-vocab-write-pen w-3.5 h-3.5 text-[#382E2B] drop-shadow-xs"
                   fill="none"
                 >
                   <path
                     d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"
                     fill="#FDE068"
-                    stroke="#1F1B18"
+                    stroke="#382E2B"
                     strokeWidth="2.1"
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -982,20 +1060,20 @@ export function PageDashboard() {
               </span>
             </div>
             <div
-              className="inline-flex items-center gap-1.5 bg-[#3D352E] text-white min-h-[40px] px-3.5 rounded-full shadow-[0_2px_0px_#211A14] shrink-0 tabular-nums ml-auto"
+              className="inline-flex items-center gap-1.5 bg-[#382E2B] text-white min-h-[40px] px-3.5 rounded-full shadow-[0_2px_0px_#211A14] shrink-0 tabular-nums ml-auto"
               title={`Chuỗi ${streak} ngày`}
               aria-label={`Chuỗi ${streak} ngày`}
             >
-              <Flame className="w-4 h-4 text-amber-400 shrink-0" />
+              <Flame className="w-4 h-4 text-[#D98A1C] fill-[#D98A1C] shrink-0" />
               <span className="text-sm font-extrabold">{streak}</span>
             </div>
           </section>
 
-          {/* Centerpiece Hero: Bé Hổ peeking behind top-left + FSRS-6 Card centered + Status + CTA below */}
-          <section className="min-h-[calc(100dvh-11.5rem)] flex flex-col justify-center py-2 mb-4">
+          {/* Centerpiece Hero: Bé Hổ peeking behind top-left + FSRS-6 Crayon Card + Primary Thumb CTA */}
+          <section className="flex flex-col pt-1 pb-5">
             <div className="w-full">
               {/* Mascot peeking up from behind the top-left edge of the FSRS-6 card */}
-              <div className="flex items-end pl-3 -mb-[27px] relative z-0 select-none pointer-events-none">
+              <div className="flex items-end pl-3 -mb-[24px] relative z-0 select-none pointer-events-none">
                 <button
                   type="button"
                   onClick={handleMascotClick}
@@ -1007,27 +1085,27 @@ export function PageDashboard() {
                     isAngry={isAngry}
                     mascotPlaying={mascotPlaying}
                     mascotPlayKey={mascotPlayKey}
-                    width={132}
-                    height={132}
-                    className="w-[132px] h-[132px] select-none transition-transform duration-300 group-hover:scale-105 group-active:scale-95 filter drop-shadow-[0_3px_5px_rgba(61,53,46,0.16)]"
+                    width={116}
+                    height={116}
+                    className="w-[116px] h-[116px] select-none transition-transform duration-300 group-hover:scale-105 group-active:scale-95 filter drop-shadow-[0_3px_5px_rgba(56,46,43,0.16)]"
                     alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
                   />
                 </button>
               </div>
 
-              {/* SRS Analytics Card — Centered Hero */}
+              {/* SRS Analytics Card — Tier 1 Hero */}
               <CrayonCard className="relative z-10 overflow-hidden">
-                <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#E3D7C5]">
+                <div className="flex items-center justify-between pb-2.5 border-b border-dashed border-[#E3D7C5]">
                   <div className="flex items-center space-x-1">
                     <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" aria-hidden="true" />
-                    <h2 className="sr-only">Phân bổ trí nhớ FSRS-6</h2>
+                    <span className="text-xs font-extrabold text-[#382E2B]">Trí nhớ FSRS-6</span>
                     <button
                       type="button"
                       onClick={() => openModal('srsExplainer')}
                       aria-label="Tìm hiểu thuật toán FSRS-6"
-                      className="w-11 h-11 -my-2.5 flex items-center justify-center cursor-pointer group"
+                      className="w-11 h-11 -my-3 -ml-1 flex items-center justify-center cursor-pointer group"
                     >
-                      <span className="w-6 h-6 rounded-full border border-[#6E6259] text-[#6E6259] group-hover:bg-[#FAF5EB] group-hover:text-[#382E2B] text-xs flex items-center justify-center font-bold transition-colors">
+                      <span className="w-5 h-5 rounded-full border border-[#6E6259] text-[#6E6259] group-hover:bg-[#FAF5EB] group-hover:text-[#382E2B] text-[11px] flex items-center justify-center font-bold transition-colors">
                         ?
                       </span>
                     </button>
@@ -1035,20 +1113,20 @@ export function PageDashboard() {
                   <button
                     type="button"
                     onClick={() => navigateTo('vocabulary')}
-                    className="text-xs text-[#D95D39] font-extrabold cursor-pointer inline-flex items-center gap-0.5"
+                    className="min-h-[44px] -my-3 px-1 text-xs text-[#D95D39] font-extrabold cursor-pointer inline-flex items-center gap-0.5"
                   >
                     <span>Sổ từ</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                <div className="pt-3 pb-2 flex items-end justify-between px-1 text-center">
+                <div className="pt-3 pb-1.5 flex items-end justify-between px-1 text-center">
                   {[0, 1, 2, 3, 4, 5].map((lvl) => {
                     const count = memoryLevels[`lv${lvl}`] || 0;
                     let bgClass = '',
                       borderClass = '',
                       dims = 'w-4',
-                      opacity = 'opacity-70';
+                      opacity = 'opacity-75';
                     if (lvl === 0) {
                       bgClass = 'bg-[#96A0A8]';
                       opacity = 'opacity-80';
@@ -1074,29 +1152,34 @@ export function PageDashboard() {
                       <div
                         key={lvl}
                         onClick={() => handleLevelClick(lvl)}
-                        className="flex flex-col items-center flex-1 cursor-pointer"
+                        className="flex flex-col items-center flex-1 cursor-pointer active:scale-95 transition-transform"
                       >
                         <span className="text-sm font-bold text-[#382E2B] tabular-nums">{count}</span>
-                        <div className="h-24 flex items-end justify-center w-full py-1">
+                        <div className="h-20 flex items-end justify-center w-full py-1">
                           <div
-                            className={`${dims} ${bgClass} ${borderClass} rounded-full relative shadow-sm ${opacity} transition-all`}
+                            className={`${dims} ${bgClass} ${borderClass} rounded-full relative shadow-xs ${opacity} transition-all`}
                             style={{ height: getBarHeight(count) }}
                           />
                         </div>
-                        <span className="text-[11px] font-bold text-[#7A6B62] mt-1">Lvl {lvl}</span>
+                        <span className="text-[11px] font-bold text-[#6E6259] mt-1">L{lvl}</span>
                       </div>
                     );
                   })}
                 </div>
 
-                <div className="mt-2.5 pt-2.5 border-t border-dashed border-[#E3D7C5] flex items-center justify-between text-xs text-[#6E6259]">
+                <div className="mt-2 pt-2.5 border-t border-dashed border-[#E3D7C5] flex items-center justify-between text-xs text-[#6E6259]">
                   <span className="font-semibold tabular-nums">Tổng: {total.toLocaleString('vi-VN')} từ</span>
+                  {wordsDueCount > 0 && (
+                    <span className="font-extrabold text-[#D95D39] tabular-nums">
+                      {wordsDueCount} từ đến hạn
+                    </span>
+                  )}
                 </div>
               </CrayonCard>
 
-              {/* Status Headline between FSRS-6 Card and CTA */}
-              <div className="mt-3.5 text-center max-w-xs mx-auto space-y-0.5 select-none">
-                <h2 className="text-[20px] font-extrabold text-[#382E2B] tracking-tight leading-snug">
+              {/* Status Headline + Primary Full-Width Thumb CTA */}
+              <div className="mt-4 text-center max-w-sm mx-auto space-y-1 select-none">
+                <h2 className="text-[19px] font-black text-[#382E2B] font-heading tracking-tight leading-snug">
                   {mascotInteracted
                     ? isAngry
                       ? 'Bé Hổ đang giận dỗi đó!'
@@ -1113,11 +1196,11 @@ export function PageDashboard() {
                   heroState === 'countdown' ||
                   heroState === 'empty' ||
                   (!isAngry && heroState === 'ready')) && (
-                  <p className="text-xs text-[#6A5A50] font-semibold leading-relaxed">
+                  <p className="text-xs text-[#6E6259] font-semibold leading-relaxed">
                     {mascotInteracted ? (
                       isAngry ? (
                         <>
-                          Mau củng cố <strong className="text-[#DE5D53] font-extrabold">{wordsDueCount} từ</strong> để bé hết giận nhé!
+                          Mau củng cố <strong className="text-[#D95D39] font-extrabold">{wordsDueCount} từ</strong> để bé hết giận nhé!
                         </>
                       ) : (
                         <>Chúc bạn một ngày học từ vựng thật vui và hiệu quả nhé!</>
@@ -1125,7 +1208,7 @@ export function PageDashboard() {
                     ) : heroState === 'countdown' ? (
                       <>
                         Lần ôn tiếp theo sau:{' '}
-                        <strong className="text-[#F0783C] font-extrabold">
+                        <strong className="text-[#D95D39] font-extrabold tabular-nums">
                           {countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}
                         </strong>
                       </>
@@ -1133,21 +1216,21 @@ export function PageDashboard() {
                       <>Mở <strong>Kho Chủ Đề</strong> để lưu từ đầu tiên hoặc luyện <strong>Shadowing</strong> ngay!</>
                     ) : (
                       <>
-                        Bạn có <strong className="text-[#F0783C] font-extrabold">{wordsDueCount} từ vựng</strong> đang chờ được củng cố
+                        Bạn có <strong className="text-[#D95D39] font-extrabold tabular-nums">{wordsDueCount} từ vựng</strong> đang chờ củng cố
                       </>
                     )}
                   </p>
                 )}
               </div>
 
-              {/* Review Action CTA directly below status headline */}
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
+              {/* Review Action CTA — Full-width thumb target */}
+              <div className="mt-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
                 {heroState === 'ready' && wordsDueCount > 0 ? (
                   <CrayonButton
                     variant="primary"
                     size="lg"
                     onClick={handleStartReview}
-                    className="shadow-[inset_0_1.5px_0_rgba(255,255,255,0.35),0_3px_0px_#3D352E]"
+                    className="w-full min-h-[50px] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.35),0_3px_0px_#382E2B]"
                   >
                     <Play className="w-4 h-4 fill-white shrink-0" />
                     <span>Ôn tập ngay ({wordsDueCount} từ)</span>
@@ -1155,12 +1238,12 @@ export function PageDashboard() {
                   </CrayonButton>
                 ) : (
                   <>
-                    <CrayonButton variant="primary" size="lg" onClick={() => navigateTo('topics')}>
+                    <CrayonButton variant="primary" size="lg" onClick={() => navigateTo('topics')} className="w-full sm:flex-1 min-h-[48px]">
                       <FolderOpen className="w-4 h-4 shrink-0" />
-                      <span>Học từ mới theo Chủ đề</span>
+                      <span>Học từ theo Chủ đề</span>
                     </CrayonButton>
-                    <CrayonButton variant="outline" size="lg" onClick={() => navigateTo('studio')}>
-                      <Mic className="w-4 h-4 text-[#DE5D53] shrink-0" />
+                    <CrayonButton variant="outline" size="lg" onClick={() => navigateTo('studio')} className="w-full sm:flex-1 min-h-[48px]">
+                      <Mic className="w-4 h-4 text-[#D95D39] shrink-0" />
                       <span>Luyện Shadowing</span>
                     </CrayonButton>
                   </>

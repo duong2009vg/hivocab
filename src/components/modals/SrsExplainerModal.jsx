@@ -1,6 +1,7 @@
 // src/components/modals/SrsExplainerModal.jsx
 // Pure React FSRS-6 DSR Explainer Modal (Intensity settings moved to PageProfile / Settings)
 import React, { useState, useEffect } from 'react';
+import { RefreshCw, X } from 'lucide-react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { getFSRSDesiredRetention } from '../../services/db.js';
@@ -35,27 +36,27 @@ export function SrsExplainerModal() {
       open={isOpen}
       onClose={() => closeModal('srsExplainer')}
       labelledBy="srs-explainer-modal-title"
-      className="max-w-lg p-6 md:p-8"
+      className="max-w-lg p-4 sm:p-6 md:p-8"
     >
         {/* Modal Header */}
-        <div className="flex items-center justify-between mb-5 pb-3 border-b-2 border-[#3D352E]/15">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#EAF5E4] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center text-[#557A46]">
-              <span className="material-symbols-outlined text-[24px] icon-fill" aria-hidden="true">published_with_changes</span>
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E3D7C5]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#E8F1E8] border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] flex items-center justify-center text-[#4D6B53] shrink-0">
+              <RefreshCw className="w-5 h-5" aria-hidden="true" />
             </div>
-            <div>
-              <h2 id="srs-explainer-modal-title" className="text-lg md:text-xl font-black text-[#3D352E]">Thuật toán ghi nhớ FSRS-6</h2>
-              <p className="text-xs font-semibold text-[#786F66]">Mô hình trí nhớ DSR thế hệ mới (chuẩn Anki FSRS)</p>
+            <div className="min-w-0">
+              <h2 id="srs-explainer-modal-title" className="text-base sm:text-xl font-black text-[#382E2B] truncate">Thuật toán ghi nhớ FSRS-6</h2>
+              <p className="text-xs font-semibold text-[#6E6259] truncate">Mô hình trí nhớ DSR thế hệ mới</p>
             </div>
           </div>
           <CrayonButton
             variant="outline"
-            size="sm"
+            size="icon"
             onClick={() => closeModal('srsExplainer')}
-            className="w-9 h-9 p-0 shrink-0"
+            className="shrink-0"
             aria-label="Đóng"
           >
-            <span className="material-symbols-outlined text-[20px]">close</span>
+            <X className="w-4 h-4" />
           </CrayonButton>
         </div>
 

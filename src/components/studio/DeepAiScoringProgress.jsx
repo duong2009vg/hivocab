@@ -109,9 +109,9 @@ export function ThreePhaseProgress({
               </span>
               {!isDone && (
                 <span className="inline-flex gap-0.5 shrink-0" aria-hidden="true">
-                  <span className="w-1 h-1 rounded-full bg-[#4D6B53] animate-bounce [animation-delay:0ms]" />
-                  <span className="w-1 h-1 rounded-full bg-[#4D6B53] animate-bounce [animation-delay:120ms]" />
-                  <span className="w-1 h-1 rounded-full bg-[#4D6B53] animate-bounce [animation-delay:240ms]" />
+                  <span className="w-1 h-1 rounded-full bg-[#4D6B53] animate-pulse [animation-delay:0ms]" />
+                  <span className="w-1 h-1 rounded-full bg-[#4D6B53] animate-pulse [animation-delay:120ms]" />
+                  <span className="w-1 h-1 rounded-full bg-[#4D6B53] animate-pulse [animation-delay:240ms]" />
                 </span>
               )}
             </div>

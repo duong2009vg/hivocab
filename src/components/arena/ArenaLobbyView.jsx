@@ -277,12 +277,12 @@ export default function ArenaLobbyView({
       )}
 
       {/* TOP UTILITY STRIP — Official HiVocab Crayon Frosted Pills */}
-      <header className="relative z-20 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 flex items-center justify-between gap-2">
+      <header className="relative z-20 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 flex items-center justify-between gap-2 pwa-safe-top">
         <button
           type="button"
           onClick={onExitGame}
           style={FROSTED_CREAM_STYLE}
-          className="px-3.5 py-1.5 text-xs font-extrabold rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 text-[#3D352E] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-all"
+          className="min-h-[40px] px-3.5 py-1.5 text-xs font-extrabold rounded-full border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] hover:-translate-y-0.5 active:translate-y-0.5 text-[#382E2B] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-all"
         >
           <ArrowLeft className="w-3.5 h-3.5 text-[#DE5D53]" />
           <span>Về HiVocab</span>

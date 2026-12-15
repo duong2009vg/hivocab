@@ -19,7 +19,7 @@ import { useSound } from '../../hooks/useSound.js';
 import { supabase } from '../../lib/supabaseClient.js';
 import { addWord } from '../../services/db.js';
 import { autofillWordWithAI } from '../../services/dictionaryService.js';
-import { CrayonButton } from '../ui/crayon/index.jsx';
+import { CrayonButton, CrayonDialog } from '../ui/crayon/index.jsx';
 
 export function AddWordModal() {
   const { modals, openModal, closeModal } = useModal();
@@ -212,33 +212,35 @@ export function AddWordModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-150 select-none overflow-y-auto"
-      onClick={(e) => e.target === e.currentTarget && handleClose()}
+    <CrayonDialog
+      open={isOpen}
+      onClose={handleClose}
+      labelledBy="add-word-modal-title"
+      className="max-w-lg p-0 select-none"
     >
-      <div className="w-full max-w-lg bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] overflow-hidden border-2 border-[#3D352E] flex flex-col max-h-[90dvh] my-auto font-['Quicksand',sans-serif] text-[#3D352E]">
+      <div className="flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4 border-b-2 border-[#3D352E]/15 flex items-center justify-between shrink-0 bg-white">
-          <div className="flex items-center gap-3">
-            <BookOpen className="w-7 h-7 text-[#DE5D53] shrink-0" />
-            <div>
-              <h2 className="text-base sm:text-lg font-heading font-black text-[#3D352E]">Thêm từ vựng mới</h2>
-              <p className="text-xs font-semibold text-[#786F66]">Lưu vào kho từ cá nhân với Spaced Repetition</p>
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#E3D7C5] flex items-center justify-between shrink-0 bg-[#FFFDF9]">
+          <div className="flex items-center gap-3 min-w-0">
+            <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[#D95D39] shrink-0" />
+            <div className="min-w-0">
+              <h2 id="add-word-modal-title" className="text-base sm:text-lg font-heading font-black text-[#382E2B] truncate">Thêm từ vựng mới</h2>
+              <p className="text-xs font-semibold text-[#6E6259] truncate">Lưu vào kho từ cá nhân với FSRS-6</p>
             </div>
           </div>
           <CrayonButton
             variant="outline"
-            size="sm"
+            size="icon"
             onClick={handleClose}
-            className="w-9 h-9 p-0 shrink-0"
+            className="shrink-0"
             aria-label="Đóng"
           >
-            <X className="w-4 h-4 text-[#3D352E]" />
+            <X className="w-4 h-4 text-[#382E2B]" />
           </CrayonButton>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex-1 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           {/* Target Topic Selection */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -279,7 +281,7 @@ export function AddWordModal() {
               <select
                 value={topicId}
                 onChange={(e) => setTopicId(e.target.value)}
-                className="w-full bg-white border-2 border-[#3D352E] focus:border-[#557A46] px-4 py-2.5 rounded-2xl outline-none text-[#3D352E] text-sm font-bold shadow-[0_2px_0px_#3D352E] transition-colors cursor-pointer"
+                className="w-full bg-[#FFFDF9] border-[1.5px] sm:border-2 border-[#382E2B] focus:border-[#4D6B53] px-4 py-2.5 rounded-2xl outline-none text-[#382E2B] text-base sm:text-sm font-bold shadow-[0_2px_0px_#382E2B] transition-colors cursor-pointer"
               >
                 {topicsList.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -312,7 +314,7 @@ export function AddWordModal() {
               value={word}
               onChange={(e) => setWord(e.target.value)}
               placeholder="Ví dụ: resilient, breakthrough..."
-              className="w-full bg-white border-2 border-[#3D352E] focus:border-[#557A46] px-4 py-2.5 rounded-2xl outline-none text-[#3D352E] text-sm font-black shadow-[0_2px_0px_#3D352E] transition-colors"
+              className="w-full bg-[#FFFDF9] border-[1.5px] sm:border-2 border-[#382E2B] focus:border-[#4D6B53] px-4 py-2.5 rounded-2xl outline-none text-[#382E2B] text-base sm:text-sm font-black shadow-[0_2px_0px_#382E2B] transition-colors"
             />
           </div>
 
@@ -440,7 +442,7 @@ export function AddWordModal() {
           </div>
         </form>
       </div>
-    </div>
+    </CrayonDialog>
   );
 }
 

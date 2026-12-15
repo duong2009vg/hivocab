@@ -17,7 +17,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { getWordsDueForReview } from '../../services/db.js';
 import { getWordRetrievability } from '../../utils/fsrs.js';
-import { CrayonButton } from '../ui/crayon/index.jsx';
+import { CrayonButton, CrayonDialog } from '../ui/crayon/index.jsx';
 
 const PRESET_SIZES = [
   { count: 15, label: 'Ôn nhanh', estPerWordMin: 0.33 },
@@ -191,32 +191,30 @@ export function ReviewLauncherModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs select-none"
-      onClick={handleClose}
+    <CrayonDialog
+      open={isOpen}
+      onClose={handleClose}
+      labelledBy="review-launcher-title"
+      className="max-w-md p-4 sm:p-5 select-none"
     >
-      <div
-        className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#FAF5EB] rounded-3xl border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-4 sm:p-5 text-[#3D352E] font-['Quicksand',sans-serif] relative"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-[#3D352E]/15">
+        <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E3D7C5]">
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-black text-[#3D352E] tracking-tight flex items-center gap-2">
-              <span className="inline-flex w-7 h-7 rounded-xl bg-[#FDEEE9] border-2 border-[#3D352E] items-center justify-center shrink-0">
-                <Play className="w-3.5 h-3.5 text-[#DE5D53] fill-[#DE5D53]" />
+            <h2 id="review-launcher-title" className="text-base sm:text-lg font-black text-[#382E2B] tracking-tight flex items-center gap-2">
+              <span className="inline-flex w-7 h-7 rounded-xl bg-[#FBECE7] border-[1.5px] border-[#382E2B] items-center justify-center shrink-0">
+                <Play className="w-3.5 h-3.5 text-[#D95D39] fill-[#D95D39]" />
               </span>
               <span>Chọn phiên ôn tập SRS</span>
             </h2>
-            <p className="text-[11px] text-[#786F66] font-semibold mt-0.5">
-              Đang có <strong className="text-[#DE5D53]">{totalDueDisplay} từ</strong> đến hạn
+            <p className="text-[11px] text-[#6E6259] font-semibold mt-0.5 tabular-nums">
+              Đang có <strong className="text-[#D95D39]">{totalDueDisplay} từ</strong> đến hạn
             </p>
           </div>
           <CrayonButton
             variant="outline"
-            size="sm"
+            size="icon"
             onClick={handleClose}
-            className="w-8 h-8 p-0 shrink-0"
+            className="shrink-0"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
@@ -321,10 +319,10 @@ export function ReviewLauncherModal() {
                         setPriorityMode(opt.id);
                         if (opt.id === 'mixed') setShuffleSeed((s) => s + 1);
                       }}
-                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold border-2 cursor-pointer transition-all ${
+                      className={`inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold border-[1.5px] cursor-pointer transition-all ${
                         active
-                          ? 'bg-[#3D6130] text-white border-[#3D352E] shadow-[0_2px_0px_#3D352E]'
-                          : 'bg-white text-[#554D42] border-[#3D352E]/70 hover:bg-[#FAF5EB]'
+                          ? 'bg-[#4D6B53] text-white border-[#382E2B] shadow-[0_2px_0px_#382E2B]'
+                          : 'bg-[#FFFDF9] text-[#382E2B] border-[#E3D7C5] hover:border-[#382E2B]'
                       }`}
                     >
                       <Icon className="w-3 h-3 shrink-0" />
@@ -435,8 +433,7 @@ export function ReviewLauncherModal() {
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </CrayonDialog>
   );
 }
 

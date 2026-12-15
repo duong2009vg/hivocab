@@ -1,9 +1,25 @@
 // src/components/bilingual/BilingualReadingView.jsx
 // Chế độ Đọc Song Ngữ Biên Tập (Editorial Split-Column Paper Spread + Inline Green/Amber/Blue Highlights + Từ vựng trọng tâm)
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { EyeOff, BookOpen, Eye, Volume2, X } from 'lucide-react';
 import { getVolBookMeta } from '../../data/bilingualVolMeta.js';
+import { CrayonSheet } from '../ui/crayon/index.jsx';
+
+function useIsMobileViewport() {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 1023px)').matches : false
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+  return isMobile;
+}
 
 function translatePosLabel(rawPos) {
   const tag = String(rawPos || '').trim().toLowerCase();
@@ -313,81 +329,160 @@ export function BilingualReadingView({
         </div>
       </article>
 
-      {/* Right Column: Sticky "Từ vựng trọng tâm" Sidebar Panel (Toggleable from Taskbar) */}
+      {/* Right Column: Desktop Sticky Sidebar + Mobile Native Bottom Sheet for "Từ vựng trọng tâm" */}
       {showVocabSidebar && (
-        <aside className="bg-[#FFFDF9] rounded-[24px] border-2 border-[#382E2B] shadow-[4px_5px_0px_#382E2B] p-4 lg:sticky lg:top-20 max-h-[520px] lg:max-h-[calc(100vh-105px)] flex flex-col">
-          <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E5DEC9] shrink-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-3 h-0.5 bg-[#2D7A55] rounded-full shrink-0" />
-              <h3 className="font-heading font-black text-sm text-[#382E2B] truncate">
-                Từ vựng trọng tâm
-              </h3>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="px-2 py-0.5 rounded-full bg-[#EFEBE2] text-[#382E2B] text-xs font-black">
+        <>
+          <aside className="hidden lg:flex bg-[#FFFDF9] rounded-[24px] border-2 border-[#382E2B] shadow-[4px_5px_0px_#382E2B] p-4 sticky top-20 max-h-[calc(100vh-105px)] flex-col">
+            <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E5DEC9] shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-3 h-0.5 bg-[#2D7A55] rounded-full shrink-0" />
+                <h3 className="font-heading font-black text-sm text-[#382E2B] truncate">
+                  Từ vựng trọng tâm
+                </h3>
+              </div>
+              <span className="px-2 py-0.5 rounded-full bg-[#EFEBE2] text-[#382E2B] text-xs font-black tabular-nums">
                 {words.length}
               </span>
-              {typeof onToggleVocabSidebar === 'function' && (
-                <button
-                  type="button"
-                  onClick={onToggleVocabSidebar}
-                  className="lg:hidden w-8 h-8 rounded-lg hover:bg-[#FAF5EB] flex items-center justify-center text-[#766C5F] cursor-pointer"
-                  aria-label="Đóng danh sách từ vựng"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
             </div>
-          </div>
 
-          {words.length === 0 ? (
-            <p className="text-xs text-[#766C5F] py-6 text-center">
-              Chưa có danh sách từ vựng trọng tâm cho bài đọc này.
-            </p>
-          ) : (
-            <div className="overflow-y-auto space-y-2 pr-1 flex-1">
-              {words.map((w, idx) => {
-                const key = (w.word || '').trim().toLowerCase();
-                const isSelected = selectedVocabWord && selectedVocabWord === key;
-                const posLabel = translatePosLabel(w.pos);
+            {words.length === 0 ? (
+              <p className="text-xs text-[#766C5F] py-6 text-center">
+                Chưa có danh sách từ vựng trọng tâm cho bài đọc này.
+              </p>
+            ) : (
+              <div className="overflow-y-auto space-y-2 pr-1 flex-1">
+                {words.map((w, idx) => {
+                  const key = (w.word || '').trim().toLowerCase();
+                  const isSelected = selectedVocabWord && selectedVocabWord === key;
+                  const posLabel = translatePosLabel(w.pos);
 
-                return (
-                  <button
-                    key={w.id || `${key}-${idx}`}
-                    type="button"
-                    onClick={(e) => handleSidebarWordClick(w, e)}
-                    className={`w-full text-left rounded-xl p-3 border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#FEF3D6] border-[#D97706] shadow-2xs'
-                        : 'bg-[#F4F0E7]/85 hover:bg-white border-[#E5DEC9] hover:border-[#C9BFA9]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-[#1E1A16] break-words">
-                        {w.word}
-                      </span>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {posLabel && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#2D7A55] border border-[#8BB59E]">
-                            {posLabel}
-                          </span>
-                        )}
-                        <Volume2 className="w-3.5 h-3.5 text-[#766C5F]" />
+                  return (
+                    <button
+                      key={w.id || `${key}-${idx}`}
+                      type="button"
+                      onClick={(e) => handleSidebarWordClick(w, e)}
+                      className={`w-full text-left rounded-xl p-3 border transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#FEF3D6] border-[#D97706] shadow-2xs'
+                          : 'bg-[#F4F0E7]/85 hover:bg-white border-[#E5DEC9] hover:border-[#C9BFA9]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="font-bold text-sm text-[#1E1A16] break-words">
+                          {w.word}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {posLabel && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-[#2D7A55] border border-[#8BB59E]">
+                              {posLabel}
+                            </span>
+                          )}
+                          <Volume2 className="w-3.5 h-3.5 text-[#766C5F]" />
+                        </div>
                       </div>
-                    </div>
-                    {w.meaning && (
-                      <p className="text-xs text-[#655C52] leading-snug mt-1 line-clamp-2">
-                        {w.meaning}
-                      </p>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </aside>
+                      {w.meaning && (
+                        <p className="text-xs text-[#655C52] leading-snug mt-1 line-clamp-2">
+                          {w.meaning}
+                        </p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </aside>
+
+          {/* Mobile Vocab Sheet — only opens native <dialog> top-layer on <1024px */}
+          <MobileVocabSheet
+            open={showVocabSidebar}
+            words={words}
+            selectedVocabWord={selectedVocabWord}
+            onWordClick={handleSidebarWordClick}
+            onClose={() => onToggleVocabSidebar?.()}
+          />
+        </>
       )}
     </div>
+  );
+}
+
+function MobileVocabSheet({ open, words, selectedVocabWord, onWordClick, onClose }) {
+  const isMobile = useIsMobileViewport();
+  if (!isMobile || !open) return null;
+
+  return (
+    <CrayonSheet
+      open={open}
+      onClose={onClose}
+      labelledBy="bilingual-mobile-vocab-sheet-title"
+      className="max-w-md px-4 pt-1 pb-5"
+    >
+      <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E3D7C5]">
+        <div className="flex items-center gap-2 min-w-0">
+          <h3 id="bilingual-mobile-vocab-sheet-title" className="font-heading font-black text-base text-[#382E2B] truncate">
+            Từ vựng trọng tâm
+          </h3>
+          <span className="px-2 py-0.5 rounded-full bg-[#E8F1E8] text-[#4D6B53] text-xs font-extrabold tabular-nums">
+            {words.length}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-11 h-11 rounded-full bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] flex items-center justify-center text-[#382E2B] cursor-pointer"
+          aria-label="Đóng danh sách từ vựng"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {words.length === 0 ? (
+        <p className="text-xs text-[#6E6259] py-6 text-center">
+          Chưa có danh sách từ vựng trọng tâm cho bài đọc này.
+        </p>
+      ) : (
+        <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/75 max-h-[60dvh] overflow-y-auto">
+          {words.map((w, idx) => {
+            const key = (w.word || '').trim().toLowerCase();
+            const isSelected = selectedVocabWord && selectedVocabWord === key;
+            const posLabel = translatePosLabel(w.pos);
+
+            return (
+              <button
+                key={w.id || `${key}-${idx}`}
+                type="button"
+                onClick={(e) => {
+                  onWordClick(w, e);
+                  onClose?.();
+                }}
+                className={`w-full text-left px-3.5 py-3 transition-colors cursor-pointer active:bg-[#F5EFE3] ${
+                  isSelected ? 'bg-[#FEF3D6]/70' : 'bg-[#FFFDF9]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold text-sm text-[#382E2B] break-words">
+                    {w.word}
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {posLabel && (
+                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#E8F1E8] text-[#4D6B53]">
+                        {posLabel}
+                      </span>
+                    )}
+                    <Volume2 className="w-4 h-4 text-[#6E6259]" />
+                  </div>
+                </div>
+                {w.meaning && (
+                  <p className="text-xs text-[#6E6259] leading-snug mt-0.5 line-clamp-2">
+                    {w.meaning}
+                  </p>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </CrayonSheet>
   );
 }
 

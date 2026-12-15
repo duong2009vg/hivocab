@@ -141,7 +141,7 @@ export default function ExerciseCompleted({
               e.currentTarget.style.display = 'none';
             }}
           />
-          <Sparkles className="w-5 h-5 absolute -top-1 -right-1 text-amber-500 animate-bounce shrink-0" />
+          <Sparkles className="w-5 h-5 absolute -top-1 -right-1 text-[#D98A1C] shrink-0" />
         </div>
 
         <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-2">

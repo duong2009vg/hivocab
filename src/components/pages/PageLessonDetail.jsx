@@ -14,6 +14,7 @@ import {
   BarChart2,
   Sparkles,
   Gamepad2,
+  ArrowLeft,
 } from 'lucide-react';
 import { useLessonDetail } from '../../hooks/useLessonDetail.js';
 import { useModal } from '../../context/ModalContext.jsx';
@@ -152,46 +153,52 @@ export function PageLessonDetail() {
     <div id="page-lesson-detail" className="page active min-h-screen text-[#322e2b] font-['Quicksand',sans-serif] bg-[#faf7f2]" style={{ backgroundImage: 'radial-gradient(#e2d9cd 1px, transparent 1px), radial-gradient(#eedecb 0.7px, transparent 0.7px)', backgroundSize: '24px 24px, 12px 12px', backgroundPosition: '0 0, 6px 6px' }}>
 
       {/* ========================================================================= */}
-      {/* MOBILE LAYOUT (block lg:hidden) - Verbatim Stitch Mobile Screen           */}
+      {/* MOBILE LAYOUT (block lg:hidden) — Native Minimalist Crayon */}
       {/* ========================================================================= */}
-      <div className="block lg:hidden w-full max-w-md mx-auto min-h-screen relative flex flex-col px-4 pt-3 pb-28 pwa-safe-top">
-        {/* Top Header */}
+      <div className="block lg:hidden w-full max-w-[540px] mx-auto min-h-screen relative flex flex-col px-4 pt-2 hi-mobile-pb pwa-safe-top">
+        {/* Top Native Header */}
         <header className="flex items-center justify-between gap-2 py-2 mb-2">
           <div className="flex items-center gap-2.5 flex-1 min-w-0">
             <button
+              type="button"
               onClick={goBack}
               aria-label="Quay lại"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-full bg-white flex items-center justify-center text-[#1e1b17] border-2 border-[#3d352e] shadow-[1.5px_2px_0px_#3d352e] active:scale-95 transition-transform cursor-pointer"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-full bg-[#FFFDF9] flex items-center justify-center text-[#382E2B] border-[1.5px] border-[#E3D7C5] active:scale-95 transition-transform cursor-pointer"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-              </svg>
+              <ArrowLeft className="w-5 h-5" />
             </button>
-            <h1 className="font-bold text-lg text-[#1e1b17] truncate min-w-0 flex-1">
+            <h1 className="font-bold text-lg text-[#382E2B] font-heading truncate min-w-0 flex-1">
               {lessonName || 'Bài học'}
             </h1>
           </div>
-          <div className="flex items-center gap-1.5 bg-[#ccecbc] px-3 py-1 rounded-full border-2 border-[#3d352e] shadow-xs shrink-0">
-            <Sparkles className="w-3.5 h-3.5 text-[#092104] shrink-0" />
-            <span className="text-xs font-bold text-[#092104]">Churbito</span>
-          </div>
+          {isPassage && (
+            <button
+              type="button"
+              onClick={startReading}
+              className="min-h-[40px] px-3 py-1.5 rounded-full bg-[#E8F1E8] text-[#4D6B53] border-[1.5px] border-[#4D6B53]/40 text-xs font-extrabold inline-flex items-center gap-1.5 active:scale-95 transition-transform shrink-0 cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>Đọc bài</span>
+            </button>
+          )}
         </header>
 
-        {/* Lesson Overview Card */}
-        <section className="bg-white rounded-[24px] border-[2.5px] border-[#3d352e] shadow-[3px_4px_0px_rgba(61,53,46,0.15)] p-4 mb-4 relative overflow-hidden">
-          <div className="flex justify-between items-start mb-2">
-            <div>
-              <span className="inline-block bg-[#f4ede6] px-3 py-0.5 rounded-full text-[11px] font-bold text-[#43483f] border border-[#c4c8bc] mb-1">
+        {/* Lesson Overview Card — Tier 1 Hero */}
+        <section className="bg-[#FFFDF9] rounded-3xl border-2 border-[#382E2B] shadow-[2px_3px_0px_#382E2B] p-4 mb-4 relative overflow-hidden">
+          <div className="flex justify-between items-start gap-2 mb-2">
+            <div className="min-w-0">
+              <span className="inline-block bg-[#F5EFE3] px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-[#6E6259] mb-1">
                 {isPassage ? 'Reading Passage' : 'Lesson'}
               </span>
-              <h2 className="text-xl font-bold text-[#1e1b17] leading-tight">{lessonName}</h2>
-              <p className="text-xs text-[#43483f] mt-0.5 font-medium">{words.length} từ vựng</p>
+              <h2 className="text-lg font-black text-[#382E2B] leading-tight">{lessonName}</h2>
+              <p className="text-xs text-[#6E6259] mt-0.5 font-semibold tabular-nums">{words.length} từ vựng</p>
             </div>
             {canEditWords && (
               <button
+                type="button"
                 onClick={handleAddWord}
                 aria-label="Thêm từ vào bài học"
-                className="flex items-center gap-1 bg-[#33302c] text-white text-xs font-bold px-3.5 py-2.5 min-h-[44px] rounded-full shadow-sm active:scale-95 transition-transform cursor-pointer shrink-0"
+                className="flex items-center gap-1 bg-[#D95D39] text-white text-xs font-extrabold px-3.5 py-2 min-h-[44px] rounded-full border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer shrink-0"
               >
                 <span>+ Thêm từ</span>
               </button>
@@ -199,104 +206,115 @@ export function PageLessonDetail() {
           </div>
 
           {/* Progress Bar */}
-          <div className="mt-3 pt-2.5 border-t border-dashed border-[#e8e1db]">
-            <div className="flex justify-between items-center mb-1 text-xs">
-              <span className="text-[#43483f]">
-                Đã học <strong className="text-[#1e1b17]">{learnedCount}/{words.length}</strong> từ
-                {isMidwayResume ? <span className="text-[#D36135] font-bold"> · còn {remainingUnlearnedCount}</span> : null}
+          <div className="mt-3 pt-2.5 border-t border-dashed border-[#E3D7C5]">
+            <div className="flex justify-between items-center mb-1.5 text-xs tabular-nums">
+              <span className="text-[#6E6259] font-semibold">
+                Đã học <strong className="text-[#382E2B]">{learnedCount}/{words.length}</strong>
+                {isMidwayResume ? <span className="text-[#D95D39] font-extrabold"> · còn {remainingUnlearnedCount}</span> : null}
               </span>
-              <span className="font-bold text-[#1e1b17]">Ghi nhớ {progressPercent}%</span>
+              <span className="font-extrabold text-[#4D6B53]">{progressPercent}%</span>
             </div>
-            <div className="w-full h-3 bg-[#f4ede6] rounded-full p-0.5 border border-[#3d352e]/30 overflow-hidden">
+            <div className="w-full h-2.5 bg-[#F5EFE3] rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#86a378] rounded-full transition-all duration-500"
+                className="h-full bg-[#4D6B53] rounded-full transition-all duration-500"
                 style={{ width: `${progressPercent}%` }}
               ></div>
             </div>
           </div>
         </section>
 
-        {/* Study Modes: 4 Buttons + Hangman Game */}
+        {/* Study Modes: Clean 2x2 Grid (Readable on 360px) + Hangman Game */}
         <section className="mb-4">
-          <div className="flex items-center justify-between mb-2 px-0.5">
-            <h3 className="text-xs font-bold text-[#1e1b17] uppercase tracking-wide">CHẾ ĐỘ HỌC</h3>
-            <span className="text-xs text-[#4b6540] font-bold">4 bài tập • 1 game</span>
+          <div className="flex items-center justify-between mb-2 px-1">
+            <h3 className="text-xs font-extrabold text-[#6E6259] uppercase tracking-[0.04em]">Chế độ luyện tập</h3>
+            <span className="text-[11px] text-[#4D6B53] font-extrabold">4 bài tập · 1 game</span>
           </div>
-          <div className="grid grid-cols-4 gap-1.5 sm:gap-2 mb-2.5">
+          <div className="grid grid-cols-2 gap-2 mb-2">
             <button
+              type="button"
               onClick={() => handleOpenFlashcard()}
-              className="bg-white rounded-2xl p-2 min-h-[76px] flex flex-col items-center justify-center gap-1.5 border-2 border-[#3d352e] shadow-[2px_2px_0px_#3d352e] active:scale-95 transition-all text-center cursor-pointer hover:bg-[#fff2ec]"
+              className="bg-[#FFFDF9] rounded-2xl px-3.5 py-3 min-h-[56px] flex items-center gap-2.5 border-[1.5px] border-[#E3D7C5] active:bg-[#F5EFE3] transition-colors text-left cursor-pointer"
             >
-              <Zap className="w-6 h-6 text-[#E87248] shrink-0" />
-              <span className="text-[11px] font-bold text-[#1e1b17] leading-tight">Flashcard</span>
+              <span className="w-9 h-9 rounded-xl bg-[#FBECE7] text-[#D95D39] flex items-center justify-center shrink-0">
+                <Zap className="w-5 h-5" />
+              </span>
+              <span className="text-xs font-extrabold text-[#382E2B] leading-tight">Flashcard</span>
             </button>
             <button
+              type="button"
               onClick={() => handleStartPractice(1)}
-              className="bg-white rounded-2xl p-2 min-h-[76px] flex flex-col items-center justify-center gap-1.5 border-2 border-[#3d352e] shadow-[2px_2px_0px_#3d352e] active:scale-95 transition-all text-center cursor-pointer hover:bg-[#fff9e6]"
+              className="bg-[#FFFDF9] rounded-2xl px-3.5 py-3 min-h-[56px] flex items-center gap-2.5 border-[1.5px] border-[#E3D7C5] active:bg-[#F5EFE3] transition-colors text-left cursor-pointer"
             >
-              <HelpCircle className="w-6 h-6 text-[#D49817] shrink-0" />
-              <span className="text-[11px] font-bold text-[#1e1b17] leading-tight">Trắc nghiệm</span>
+              <span className="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#D98A1C] flex items-center justify-center shrink-0">
+                <HelpCircle className="w-5 h-5" />
+              </span>
+              <span className="text-xs font-extrabold text-[#382E2B] leading-tight">Trắc nghiệm</span>
             </button>
             <button
+              type="button"
               onClick={() => handleStartPractice(2)}
-              className="bg-white rounded-2xl p-2 min-h-[76px] flex flex-col items-center justify-center gap-1.5 border-2 border-[#3d352e] shadow-[2px_2px_0px_#3d352e] active:scale-95 transition-all text-center cursor-pointer hover:bg-[#eef5ec]"
+              className="bg-[#FFFDF9] rounded-2xl px-3.5 py-3 min-h-[56px] flex items-center gap-2.5 border-[1.5px] border-[#E3D7C5] active:bg-[#F5EFE3] transition-colors text-left cursor-pointer"
             >
-              <PenTool className="w-6 h-6 text-[#799B6E] shrink-0" />
-              <span className="text-[11px] font-bold text-[#1e1b17] leading-tight">Điền từ</span>
+              <span className="w-9 h-9 rounded-xl bg-[#E8F1E8] text-[#4D6B53] flex items-center justify-center shrink-0">
+                <PenTool className="w-5 h-5" />
+              </span>
+              <span className="text-xs font-extrabold text-[#382E2B] leading-tight">Điền từ</span>
             </button>
             <button
+              type="button"
               onClick={() => handleStartPractice(3)}
-              className="bg-white rounded-2xl p-2 min-h-[76px] flex flex-col items-center justify-center gap-1.5 border-2 border-[#3d352e] shadow-[2px_2px_0px_#3d352e] active:scale-95 transition-all text-center cursor-pointer hover:bg-[#f3e8ff]"
+              className="bg-[#FFFDF9] rounded-2xl px-3.5 py-3 min-h-[56px] flex items-center gap-2.5 border-[1.5px] border-[#E3D7C5] active:bg-[#F5EFE3] transition-colors text-left cursor-pointer"
             >
-              <Headphones className="w-6 h-6 text-[#8B5CF6] shrink-0" />
-              <span className="text-[11px] font-bold text-[#1e1b17] leading-tight">Nghe chính tả</span>
+              <span className="w-9 h-9 rounded-xl bg-[#EAF4FB] text-[#2A7BA0] flex items-center justify-center shrink-0">
+                <Headphones className="w-5 h-5" />
+              </span>
+              <span className="text-xs font-extrabold text-[#382E2B] leading-tight">Nghe chính tả</span>
             </button>
           </div>
 
           {/* Mobile Hangman Game Entry */}
           <button
+            type="button"
             onClick={() => handleStartPractice(4)}
-            className="w-full bg-[#FBF4FF] hover:bg-[#F5E8FF] rounded-2xl px-3.5 py-2.5 border-2 border-[#3d352e] shadow-[2px_3px_0px_#3d352e] active:scale-[0.99] transition-all flex items-center justify-between gap-2.5 cursor-pointer text-left"
+            className="w-full min-h-[54px] bg-[#FFFDF9] active:bg-[#F5EFE3] rounded-2xl px-3.5 py-2.5 border-[1.5px] border-[#E3D7C5] transition-colors flex items-center justify-between gap-2.5 cursor-pointer text-left"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#8B5A96] border-2 border-[#3d352e] flex items-center justify-center text-white shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#F3E8FF] text-[#7C3AED] flex items-center justify-center shrink-0">
                 <Gamepad2 className="w-5 h-5" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-extrabold text-[#1e1b17]">Game Hangman</span>
-                  <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded-full bg-amber-300 text-[#1e1b17] border border-[#3d352e]">
+                  <span className="text-xs font-extrabold text-[#382E2B]">Game Hangman</span>
+                  <span className="text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E]">
                     Mini Game
                   </span>
                 </div>
-                <p className="text-[11px] font-semibold text-[#6b635b] truncate">
-                  Đoán từng chữ cái trước khi hết 10 lượt!
+                <p className="text-[11px] font-semibold text-[#6E6259] truncate">
+                  Đoán từng chữ cái trước khi hết 10 lượt
                 </p>
               </div>
             </div>
-            <ArrowRight className="w-4 h-4 text-[#8B5A96] shrink-0" />
+            <ArrowRight className="w-4 h-4 text-[#A5988C] shrink-0" />
           </button>
         </section>
 
         {/* Search & Status Filters */}
-        <section className="space-y-2.5 mb-4">
+        <section className="space-y-2.5 mb-3">
           <div className="relative flex items-center">
+            <Search className="w-4 h-4 text-[#6E6259] absolute left-3.5 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm từ, phát âm, nghĩa..."
-              className="w-full pl-9 pr-4 py-2 bg-white rounded-full border-2 border-[#3d352e] shadow-[1.5px_2px_0px_rgba(61,53,46,0.12)] text-xs text-[#1e1b17] placeholder-[#74796f] focus:outline-none"
+              className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-[#FFFDF9] rounded-2xl border-[1.5px] border-[#E3D7C5] focus:border-[#4D6B53] text-base font-semibold text-[#382E2B] placeholder-[#8E8176] focus:outline-none"
             />
-            <svg className="w-4 h-4 text-[#74796f] absolute left-3 top-2.5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-            </svg>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
             {[
               { id: 'all', label: `Tất cả (${words.length})` },
-              { id: 'new', label: `Từ mới (${newCount})` },
+              { id: 'new', label: `Mới (${newCount})` },
               { id: 'learning', label: `Đang ôn (${learningCount})` },
               { id: 'mastered', label: `Đã thuộc (${masteredCount})` },
             ].map((chip) => {
@@ -304,11 +322,12 @@ export function PageLessonDetail() {
               return (
                 <button
                   key={chip.id}
+                  type="button"
                   onClick={() => setStatusFilter(chip.id)}
-                  className={`px-3 py-1 rounded-full text-xs font-bold border-2 border-[#3d352e] whitespace-nowrap active:scale-95 transition-transform ${
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap active:scale-95 transition-all cursor-pointer tabular-nums ${
                     isActive
-                      ? 'bg-[#33302c] text-white shadow-[1.5px_2px_0px_#3d352e]'
-                      : 'bg-white text-[#43483f]'
+                      ? 'bg-[#382E2B] text-white border-[1.5px] border-[#382E2B]'
+                      : 'bg-[#F5EFE3] text-[#382E2B]'
                   }`}
                 >
                   {chip.label}
@@ -318,83 +337,84 @@ export function PageLessonDetail() {
           </div>
         </section>
 
-        {/* Word Cards List */}
-        <section className="space-y-3 flex-1">
+        {/* Word List — Tier 2 Grouped Rows */}
+        <section className="flex-1">
           {filteredWords.length === 0 ? (
-            <div className="text-center py-12 text-[#74796f]">
-              <p className="font-bold">Không tìm thấy từ vựng nào</p>
+            <div className="text-center py-12 text-[#6E6259]">
+              <p className="font-bold text-sm">Không tìm thấy từ vựng nào</p>
             </div>
           ) : (
-            filteredWords.map((word, index) => {
-              const status = (word.level || 0) >= 4 ? 'mastered' : (word.level || 0) >= 1 ? 'learning' : 'new';
-              const statusLabel = status === 'mastered' ? 'Đã thuộc' : status === 'learning' ? 'Đang ôn' : 'Mới';
-              const statusClass =
-                status === 'mastered'
-                  ? 'bg-[#ccecbc] text-[#092104]'
-                  : status === 'learning'
-                  ? 'bg-[#ffdbc9] text-[#70370f]'
-                  : 'bg-[#c3e8ff] text-[#3b6379]';
+            <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/75">
+              {filteredWords.map((word, index) => {
+                const status = (word.level || 0) >= 4 ? 'mastered' : (word.level || 0) >= 1 ? 'learning' : 'new';
+                const statusLabel = status === 'mastered' ? 'Đã thuộc' : status === 'learning' ? 'Đang ôn' : 'Mới';
+                const statusClass =
+                  status === 'mastered'
+                    ? 'bg-[#E8F1E8] text-[#4D6B53]'
+                    : status === 'learning'
+                    ? 'bg-[#FBECE7] text-[#D95D39]'
+                    : 'bg-[#EAF4FB] text-[#2A7BA0]';
 
-              return (
-                <article
-                  key={word.id || index}
-                  className="bg-white rounded-[24px] border-[2.5px] border-[#3d352e] shadow-[3px_4px_0px_rgba(61,53,46,0.15)] p-4 relative"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-8 h-8 rounded-full bg-[#f4ede6] flex items-center justify-center font-bold text-sm text-[#1e1b17] border border-[#3d352e]/30">
-                        {index + 1}
-                      </span>
-                      <div>
+                return (
+                  <article
+                    key={word.id || index}
+                    className="p-3.5 relative"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-lg font-bold text-[#1e1b17]">{word.word}</span>
+                          <span className="text-[16px] font-black text-[#382E2B]">{word.word}</span>
                           {word.phonetic && (
-                            <span className="text-xs text-[#74796f]">{word.phonetic}</span>
+                            <span className="text-xs font-mono text-[#6E6259]">{word.phonetic}</span>
                           )}
-                          <span className={`px-2 py-0.2 rounded-full text-[10px] font-bold ${statusClass}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusClass}`}>
                             {statusLabel}
                           </span>
                         </div>
+                        <p className="text-sm font-bold text-[#382E2B] mt-1 leading-snug">{word.meaning}</p>
+                        {(word.englishMeaning || word.english_meaning) && (
+                          <div className="mt-1 flex items-start gap-1.5 text-xs text-[#6E6259] font-medium leading-relaxed">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#E8F1E8] text-[#4D6B53] font-black text-[10px] shrink-0 mt-0.5">
+                              EN
+                            </span>
+                            <span>{word.englishMeaning || word.english_meaning}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handlePlayWord(word.word)}
+                          aria-label={`Phát âm ${word.word}`}
+                          className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#FAF5EB] active:bg-[#EFE5D5] text-[#382E2B] flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Volume2 className="w-4.5 h-4.5" />
+                        </button>
+                        {canEditWords && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteWord(word.id, word.word)}
+                            aria-label={`Xoá ${word.word}`}
+                            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-[#8E8176] hover:text-[#D95D39] active:bg-[#FBECE7] flex items-center justify-center transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
-                    <button
-                      onClick={() => handlePlayWord(word.word)}
-                      aria-label="Phát âm từ"
-                      className="p-1.5 text-[#1e1b17] hover:text-[#4b6540] active:scale-90 transition-transform cursor-pointer"
-                    >
-                      <Volume2 className="w-5 h-5 text-[#1e1b17]" />
-                    </button>
-                  </div>
-
-                  {/* Meaning & Definition */}
-                  <div className="mt-2.5 pl-10">
-                    {word.pos && (
-                      <div className="text-[11px] text-[#74796f] font-semibold mb-0.5">
-                        {word.pos}
-                      </div>
-                    )}
-                    <p className="text-sm font-bold text-[#1e1b17]">{word.meaning}</p>
-                    {(word.englishMeaning || word.english_meaning) && (
-                      <div className="mt-1.5 flex items-start gap-1.5 text-xs text-[#5d534a] font-medium leading-relaxed">
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[#EEF5EC] border border-[#799b6e]/50 text-[#4b6540] font-black text-[10px] shrink-0 mt-0.5">
-                          EN
-                        </span>
-                        <span>{word.englishMeaning || word.english_meaning}</span>
-                      </div>
-                    )}
 
                     {/* Example Sentence in Sketch Quote */}
                     {(word.exampleSentence || word.example_sentence) && (
-                      <div className="mt-2 p-2.5 bg-[#faf2ec] rounded-r-2xl border-l-[3px] border-[#feab79]">
-                        <p className="text-xs text-[#1e1b17] italic leading-relaxed">
+                      <div className="mt-2 p-2.5 bg-[#FAF5EB] rounded-xl border-l-[3px] border-[#D98A1C]">
+                        <p className="text-xs text-[#382E2B] italic leading-relaxed">
                           "{word.exampleSentence || word.example_sentence}"
                         </p>
                       </div>
                     )}
-                  </div>
-                </article>
-              );
-            })
+                  </article>
+                );
+              })}
+            </div>
           )}
         </section>
       </div>

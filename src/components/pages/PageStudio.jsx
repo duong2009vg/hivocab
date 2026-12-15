@@ -139,15 +139,15 @@ export function PageStudio({ onWorkspaceModeChange } = {}) {
         <div
           className={`mx-auto px-3 sm:px-6 xl:px-8 pwa-safe-top ${
             isExpandedView
-              ? 'max-w-[1600px] pt-2.5 sm:pt-3 pb-12 lg:pb-10'
-              : 'max-w-[1440px] pt-3 sm:pt-4 lg:pt-5 space-y-3 sm:space-y-4 pb-24 lg:pb-12'
+              ? 'max-w-[1600px] pt-2.5 sm:pt-3 pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] lg:pb-10'
+              : 'max-w-[1440px] pt-3 sm:pt-4 lg:pt-5 space-y-3 sm:space-y-4 hi-mobile-pb lg:pb-12'
           }`}
         >
           {/* Compact Top Bar: Mode Switcher Pills + Right Action (hidden inside video study detail view) */}
           {!isExpandedView && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
             <nav
-              className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[#FAEBE1] border-2 border-[#3D352E] sm:bg-transparent sm:border-0 sm:p-0 sm:flex sm:flex-wrap sm:gap-2.5"
+              className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#F5EFE3] border-[1.5px] border-[#E3D7C5] sm:bg-transparent sm:border-0 sm:p-0 sm:flex sm:flex-wrap sm:gap-2.5"
               aria-label="Chế độ luyện tập Studio"
             >
               {tabs.map((tab) => {

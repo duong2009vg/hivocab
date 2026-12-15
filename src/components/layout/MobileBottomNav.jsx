@@ -1,57 +1,90 @@
 // src/components/layout/MobileBottomNav.jsx
-// Crayon One UI Taskbar — minimal icon-only floating pill with raised center "+" button & avatar
-import React, { useState, useEffect, useRef } from 'react';
-import { Crown } from 'lucide-react';
+// Native Minimalist Crayon Floating Capsule Taskbar + Native Bottom Sheet ("+")
+// 100% Lucide icons synced with PC MainSidebar · Frosted-glass warm crayon capsule per DESIGN.md
+import React, { useState, useEffect } from 'react';
+import {
+  Home,
+  Folder,
+  Plus,
+  BookMarked,
+  Map,
+  BookOpenText,
+  Mic,
+  Gamepad2,
+  Globe,
+  Search,
+  Crown,
+  X,
+  ChevronRight,
+} from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
+import { CrayonSheet } from '../ui/crayon/index.jsx';
 
-const MORE_FEATURES = [
+const MORE_GROUPS = [
   {
-    id: 'exercises',
-    label: 'Lộ trình THPT',
-    sub: '48 đề & 29 chuyên đề',
-    icon: 'school',
-    badge: '3 quyển',
+    id: 'practice',
+    label: 'Phòng luyện tập',
+    items: [
+      {
+        id: 'exercises',
+        label: 'Lộ trình THPT',
+        sub: '48 đề & 29 chuyên đề 9+',
+        icon: Map,
+        badge: '3 quyển',
+        accent: 'bg-[#E8F1E8] text-[#4D6B53]',
+      },
+      {
+        id: 'bilingual-reading',
+        label: 'Đọc song ngữ',
+        sub: 'Báo & bài đọc IELTS',
+        icon: BookOpenText,
+        badge: 'IELTS',
+        accent: 'bg-[#EAF4FB] text-[#2A7BA0]',
+        onTouchPrefetch: () => {
+          import('../pages/PageBilingualReading.jsx').catch(() => {});
+        },
+      },
+      {
+        id: 'studio',
+        label: 'Shadowing & Dictation',
+        sub: 'Video & 44 âm IPA AI',
+        icon: Mic,
+        badge: 'Beta',
+        accent: 'bg-[#FBECE7] text-[#D95D39]',
+      },
+      {
+        id: 'arena',
+        label: 'Vocab Battle',
+        sub: 'PvP & Game phản xạ từ',
+        icon: Gamepad2,
+        badge: 'PvP',
+        accent: 'bg-[#FEF3C7] text-[#B45309]',
+      },
+    ],
   },
   {
-    id: 'bilingual-reading',
-    label: 'Đọc song ngữ',
-    sub: 'Báo & bài đọc IELTS',
-    icon: 'auto_stories',
-    badge: 'IELTS',
-    onTouchPrefetch: () => {
-      import('../pages/PageBilingualReading.jsx').catch(() => {});
-    },
-  },
-  {
-    id: 'studio',
-    label: 'Shadowing & Dictation',
-    sub: 'Video & 44 âm IPA',
-    icon: 'mic',
-    badge: 'Beta',
-    badgeTooltip: 'Tính năng đang được phát triển',
-  },
-  {
-    id: 'arena',
-    label: 'Vocab Battle',
-    sub: 'PvP & Game phản xạ',
-    icon: 'sports_esports',
-    badge: 'PvP',
-  },
-  {
-    id: 'library',
-    label: 'Thư viện chung',
-    sub: 'Bộ từ cộng đồng',
-    icon: 'public',
-    onTouchPrefetch: () => {
-      import('../pages/PageLibrary.jsx').catch(() => {});
-    },
-  },
-  {
-    id: 'dictionary',
-    label: 'Tra từ điển',
-    sub: 'Anh–Việt & IPA',
-    icon: 'search',
+    id: 'tools',
+    label: 'Tra cứu & Cộng đồng',
+    items: [
+      {
+        id: 'library',
+        label: 'Thư viện cộng đồng',
+        sub: 'Khám phá bộ từ chia sẻ',
+        icon: Globe,
+        accent: 'bg-[#E8F1E8] text-[#4D6B53]',
+        onTouchPrefetch: () => {
+          import('../pages/PageLibrary.jsx').catch(() => {});
+        },
+      },
+      {
+        id: 'dictionary',
+        label: 'Tra cứu từ điển',
+        sub: 'Anh–Việt, IPA & ví dụ',
+        icon: Search,
+        accent: 'bg-[#EAF4FB] text-[#2A7BA0]',
+      },
+    ],
   },
 ];
 
@@ -69,7 +102,6 @@ export function MobileBottomNav() {
   const { user, isPaidPro: isPro, isPremium } = useAuth();
   const { currentRoute, navigateTo } = useRoute();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const [isNavHidden, setIsNavHidden] = useState(false);
   const [isStandalonePwa, setIsStandalonePwa] = useState(() => {
     if (typeof window === 'undefined') return false;
     return Boolean(
@@ -78,7 +110,6 @@ export function MobileBottomNav() {
         window.navigator?.standalone === true
     );
   });
-  const containerRef = useRef(null);
 
   const activeTab =
     currentRoute === 'topic-detail' || currentRoute === 'lesson-detail'
@@ -90,8 +121,8 @@ export function MobileBottomNav() {
       : currentRoute;
 
   const isMoreRouteActive = MORE_ROUTE_IDS.has(activeTab);
+  const isProfileActive = activeTab === 'profile';
 
-  // Track display-mode changes for iOS / Android PWA standalone
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
     const mq = window.matchMedia('(display-mode: standalone)');
@@ -103,98 +134,9 @@ export function MobileBottomNav() {
     return () => mq.removeEventListener?.('change', syncStandalone);
   }, []);
 
-  // Close More popover & reveal taskbar on route change
   useEffect(() => {
     setIsMoreOpen(false);
-    setIsNavHidden(false);
   }, [currentRoute]);
-
-  // Always show taskbar while the "+" More popover is open
-  useEffect(() => {
-    if (isMoreOpen) {
-      setIsNavHidden(false);
-    }
-  }, [isMoreOpen]);
-
-  // Smart scroll-aware taskbar: swipe UP (scroll down) -> hide; swipe DOWN (scroll up) -> show
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-
-    let lastY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
-    let accumDelta = 0;
-    let ticking = false;
-
-    const updateNavVisibility = () => {
-      ticking = false;
-      const currentY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
-      const docHeight = document.documentElement.scrollHeight || 0;
-      const viewportHeight = window.innerHeight || 0;
-
-      // Always keep visible near top of page
-      if (currentY <= 24) {
-        accumDelta = 0;
-        setIsNavHidden(false);
-        lastY = currentY;
-        return;
-      }
-
-      // Avoid iOS rubber-band bounce flicker at very bottom
-      if (docHeight > viewportHeight + 40 && currentY + viewportHeight >= docHeight - 12) {
-        lastY = currentY;
-        return;
-      }
-
-      const delta = currentY - lastY;
-      lastY = currentY;
-      if (Math.abs(delta) < 1) return;
-
-      // Reset accumulator on direction reversal
-      if ((delta > 0 && accumDelta < 0) || (delta < 0 && accumDelta > 0)) {
-        accumDelta = 0;
-      }
-      accumDelta += delta;
-
-      // Finger swipes UP (scrolling down into content) -> hide
-      if (accumDelta >= 14 && currentY > 56) {
-        setIsNavHidden(true);
-        accumDelta = 0;
-      } else if (accumDelta <= -10) {
-        // Finger swipes DOWN (scrolling back up) -> show
-        setIsNavHidden(false);
-        accumDelta = 0;
-      }
-    };
-
-    const handleScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(updateNavVisibility);
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!isMoreOpen) return undefined;
-    const handlePointerDown = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setIsMoreOpen(false);
-      }
-    };
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setIsMoreOpen(false);
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isMoreOpen]);
 
   const avatarUrl =
     user?.user_metadata?.avatar_url ||
@@ -205,12 +147,12 @@ export function MobileBottomNav() {
     {
       id: 'dashboard',
       label: 'Trang chủ',
-      icon: 'home',
+      icon: Home,
     },
     {
       id: 'topics',
       label: 'Chủ đề',
-      icon: 'shelves',
+      icon: Folder,
       onTouchPrefetch: () => {
         import('../../services/db.js')
           .then(({ getTopics }) => getTopics().catch(() => {}))
@@ -222,7 +164,7 @@ export function MobileBottomNav() {
   const vocabTab = {
     id: 'vocabulary',
     label: 'Sổ từ',
-    icon: 'menu_book',
+    icon: BookMarked,
   };
 
   const handleSelectMoreFeature = (item) => {
@@ -235,9 +177,8 @@ export function MobileBottomNav() {
     navigateTo(item.id);
   };
 
-  const isProfileActive = activeTab === 'profile';
-
   const renderStandardTab = (tab) => {
+    const Icon = tab.icon;
     const isActive = activeTab === tab.id && !isMoreOpen;
     return (
       <button
@@ -248,158 +189,154 @@ export function MobileBottomNav() {
         aria-current={isActive ? 'page' : undefined}
         onClick={() => navigateTo(tab.id)}
         onTouchStart={tab.onTouchPrefetch}
-        className={`w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+        className={`relative flex flex-col items-center justify-center min-w-[54px] min-h-[46px] px-2 py-1 rounded-full transition-all duration-200 active:scale-95 cursor-pointer ${
           isActive
-            ? 'bg-[#3d6130] text-white shadow-[0_2px_0px_#3D352E]'
-            : 'text-[#43493e] hover:text-[#211a14] hover:bg-[#faebe1]'
+            ? 'bg-[#4D6B53] text-white shadow-[0_2px_0px_#382E2B]'
+            : 'text-[#6E6259] hover:text-[#382E2B]'
         }`}
       >
-        <span className="material-symbols-outlined text-[24px] leading-none">
-          {tab.icon}
+        <Icon className="w-[19px] h-[19px] shrink-0" strokeWidth={isActive ? 2.4 : 2.1} />
+        <span
+          className={`text-[9.5px] leading-none mt-1 tracking-tight whitespace-nowrap ${
+            isActive ? 'font-extrabold text-white' : 'font-bold text-[#6E6259]'
+          }`}
+        >
+          {tab.label}
         </span>
       </button>
     );
   };
 
-  const navHidden = isNavHidden && !isMoreOpen;
   const navBottomOffset = isStandalonePwa
-    ? 'max(8px, calc(env(safe-area-inset-bottom, 0px) - 20px))'
-    : 'var(--mobile-nav-bottom, 14px)';
+    ? 'max(10px, calc(env(safe-area-inset-bottom, 0px) - 16px))'
+    : 'max(12px, env(safe-area-inset-bottom, 0px))';
 
   return (
-    <div ref={containerRef} id="mobile-bottom-nav" className="lg:hidden">
-      {/* Subtle Backdrop Scrim when More popover is open */}
-      {isMoreOpen && (
-        <div
-          aria-hidden="true"
-          onClick={() => setIsMoreOpen(false)}
-          className="fixed inset-0 z-40 bg-[#382E2B]/18 backdrop-blur-[2px]"
-        />
-      )}
-
-      {/* Crayon One More Feature Popover floating neatly above the raised center "+" button */}
-      {isMoreOpen && (
-        <div
-          role="dialog"
-          aria-label="Khám phá thêm tính năng"
-          style={{ bottom: `calc(${navBottomOffset} + 74px)` }}
-          className="fixed left-3 right-3 max-w-[400px] mx-auto z-50 p-3.5 rounded-3xl bg-white/95 backdrop-blur-xl border-[1.5px] border-[#3D352E] shadow-[0_8px_24px_rgba(61,53,46,0.12)] select-none"
-        >
-          <div className="flex items-center justify-between px-1.5 pb-2 mb-2 border-b border-[#FAF5EB]">
-            <span className="text-xs font-extrabold text-[#211A14] tracking-tight">
-              Tính năng học tập
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsMoreOpen(false)}
-              aria-label="Đóng menu"
-              className="w-7 h-7 rounded-full flex items-center justify-center text-[#43493E] hover:bg-[#FAEBE1] cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]">close</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            {MORE_FEATURES.map((item) => {
-              const isItemActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelectMoreFeature(item)}
-                  onTouchStart={item.onTouchPrefetch}
-                  className={`${item.id === 'studio' ? 'show-ai ' : ''}flex items-center gap-2.5 p-2.5 rounded-2xl text-left transition-all duration-150 active:scale-[0.97] cursor-pointer ${
-                    isItemActive
-                      ? 'bg-[#3D6130] text-white shadow-[0_2px_0px_#3D352E]'
-                      : 'bg-[#FAF5EB] hover:bg-[#FAEBE1] text-[#211A14]'
-                  }`}
-                >
-                  <span
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                      isItemActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-white text-[#3D6130] shadow-[0_1px_0px_#E5D8CD]'
-                    }`}
-                  >
-                    <span
-                      className="material-symbols-outlined text-[20px]"
-                      style={isItemActive ? { fontVariationSettings: "'FILL' 1" } : undefined}
-                    >
-                      {item.icon}
-                    </span>
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-xs font-extrabold leading-tight truncate">
-                        {item.label}
-                      </span>
-                      {item.badge === 'Beta' && (
-                        <span
-                          title={item.badgeTooltip}
-                          className={`px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.04em] rounded-full border shrink-0 ${
-                            isItemActive
-                              ? 'bg-[#FDE68A] text-[#78350F] border-[#3D352E]'
-                              : 'bg-[#FEF3C7] text-[#92400E] border-[#D97706]/55'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      className={`text-[10.5px] font-semibold truncate mt-0.5 ${
-                        isItemActive ? 'text-white/85' : 'text-[#43493E]'
-                      }`}
-                    >
-                      {item.sub}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Crayon One UI Floating Pill Taskbar (Icon-Only · Raised Center "+" · Avatar) */}
-      <nav
-        aria-label="Mobile Navigation"
-        aria-hidden={navHidden || undefined}
-        style={{ bottom: navBottomOffset }}
-        className={`fixed left-0 right-0 w-full z-50 px-4 pointer-events-none select-none transition-all duration-300 ease-out will-change-transform ${
-          navHidden ? 'translate-y-[calc(100%+2.5rem)] opacity-0' : 'translate-y-0 opacity-100'
-        }`}
+    <div id="mobile-bottom-nav" className="lg:hidden">
+      {/* Native Crayon Bottom Sheet for "+" More Features */}
+      <CrayonSheet
+        open={isMoreOpen}
+        onClose={() => setIsMoreOpen(false)}
+        labelledBy="mobile-more-sheet-title"
+        className="max-w-md px-4 pt-1 pb-5"
       >
-        <div
-          className={`max-w-xs mx-auto bg-white/95 backdrop-blur-xl rounded-full shadow-[0_8px_24px_rgba(61,53,46,0.12)] px-3 py-2 flex items-center justify-between border-none ${
-            navHidden ? 'pointer-events-none' : 'pointer-events-auto'
-          }`}
-        >
-          {/* Slots 1 & 2: Home, Topics (Bookshelf) */}
-          {leftTabs.map((tab) => renderStandardTab(tab))}
-
-          {/* Slot 3 (CENTER): Raised Circular "+" Features Trigger */}
+        <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E3D7C5]">
+          <div>
+            <h2
+              id="mobile-more-sheet-title"
+              className="text-base font-black text-[#382E2B] font-heading tracking-tight"
+            >
+              Khám phá học tập
+            </h2>
+            <p className="text-[11px] font-semibold text-[#6E6259]">
+              Phòng luyện tập &amp; công cụ đồng bộ bản PC
+            </p>
+          </div>
           <button
             type="button"
-            title={isMoreOpen ? 'Đóng menu tính năng' : 'Mở tất cả tính năng học tập'}
-            aria-label={isMoreOpen ? 'Đóng menu tính năng' : 'Mở tất cả tính năng học tập'}
+            onClick={() => setIsMoreOpen(false)}
+            aria-label="Đóng menu"
+            className="w-11 h-11 rounded-full bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] flex items-center justify-center text-[#382E2B] active:scale-95 transition-transform cursor-pointer shrink-0"
+          >
+            <X className="w-5 h-5" strokeWidth={2.3} />
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          {MORE_GROUPS.map((group) => (
+            <div key={group.id}>
+              <div className="px-1 pb-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#6E6259]">
+                {group.label}
+              </div>
+              <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/75">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isItemActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectMoreFeature(item)}
+                      onTouchStart={item.onTouchPrefetch}
+                      className={`${item.id === 'studio' ? 'show-ai ' : ''}w-full min-h-[56px] px-3.5 py-2.5 flex items-center gap-3 text-left transition-colors active:bg-[#F5EFE3] cursor-pointer ${
+                        isItemActive ? 'bg-[#E8F1E8]/75' : 'hover:bg-[#FAF5EB]'
+                      }`}
+                    >
+                      <span
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          isItemActive
+                            ? 'bg-[#4D6B53] text-white border-[1.5px] border-[#382E2B]'
+                            : item.accent
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" strokeWidth={2.2} />
+                      </span>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-[14px] font-extrabold text-[#382E2B] truncate leading-tight">
+                            {item.label}
+                          </span>
+                          {item.badge && (
+                            <span
+                              className={`px-2 py-0.5 text-[9.5px] font-extrabold rounded-full shrink-0 ${
+                                item.badge === 'Beta'
+                                  ? 'bg-[#FEF3C7] text-[#92400E]'
+                                  : isItemActive
+                                  ? 'bg-[#4D6B53] text-white'
+                                  : 'bg-[#F5EFE3] text-[#6E6259]'
+                              }`}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs font-semibold text-[#6E6259] truncate mt-0.5">
+                          {item.sub}
+                        </p>
+                      </div>
+
+                      <ChevronRight className="w-4 h-4 text-[#A09488] shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </CrayonSheet>
+
+      {/* Native Floating Frosted-Glass Crayon Capsule */}
+      <nav
+        aria-label="Điều hướng chính"
+        style={{ bottom: navBottomOffset }}
+        className="fixed left-0 right-0 w-full z-40 px-3.5 pointer-events-none select-none"
+      >
+        <div className="max-w-[372px] mx-auto bg-[#FFFDF9]/90 backdrop-blur-xl rounded-full border-[1.5px] border-[#382E2B]/18 shadow-[0_10px_28px_rgba(56,46,43,0.14),0_2px_0px_rgba(56,46,43,0.08)] px-2 py-1.5 flex items-center justify-between gap-0.5 pointer-events-auto">
+          {/* Slots 1 & 2: Home, Topics */}
+          {leftTabs.map((tab) => renderStandardTab(tab))}
+
+          {/* Slot 3 (CENTER): Tactile Crayon "+" More Trigger */}
+          <button
+            type="button"
+            title={isMoreOpen ? 'Đóng menu tính năng' : 'Khám phá thêm tính năng'}
+            aria-label={isMoreOpen ? 'Đóng menu tính năng' : 'Khám phá thêm tính năng'}
             aria-expanded={isMoreOpen}
             onClick={() => setIsMoreOpen((prev) => !prev)}
-            className={`w-12 h-12 rounded-full text-white shadow-[0_3px_0px_#3D352E] flex items-center justify-center hover:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all -mt-3 cursor-pointer ${
+            className={`w-12 h-12 rounded-full text-white border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] flex items-center justify-center active:translate-y-0.5 active:shadow-[0_1px_0px_#382E2B] transition-all -my-1 cursor-pointer shrink-0 ${
               isMoreOpen
-                ? 'bg-[#DE5D53]'
+                ? 'bg-[#D95D39]'
                 : isMoreRouteActive
-                ? 'bg-[#557a46] ring-2 ring-[#F4D06F]/85'
-                : 'bg-[#557a46]'
+                ? 'bg-[#4D6B53] ring-2 ring-[#D98A1C]/70'
+                : 'bg-[#4D6B53]'
             }`}
           >
-            <span
-              className={`material-symbols-outlined text-[28px] leading-none transition-transform duration-200 ${
+            <Plus
+              className={`w-6 h-6 transition-transform duration-200 ${
                 isMoreOpen ? 'rotate-45' : 'rotate-0'
               }`}
-            >
-              add
-            </span>
+              strokeWidth={2.6}
+            />
           </button>
 
           {/* Slot 4: Vocabulary Notebook */}
@@ -412,13 +349,13 @@ export function MobileBottomNav() {
             aria-label="Hồ sơ cá nhân"
             aria-current={isProfileActive && !isMoreOpen ? 'page' : undefined}
             onClick={() => navigateTo('profile')}
-            className={`relative w-11 h-11 rounded-full flex items-center justify-center transition-all active:scale-95 p-0.5 cursor-pointer ${
+            className={`relative flex flex-col items-center justify-center min-w-[54px] min-h-[46px] px-2 py-1 rounded-full transition-all duration-200 active:scale-95 cursor-pointer ${
               isProfileActive && !isMoreOpen
-                ? 'ring-2 ring-[#3d6130]'
-                : 'hover:ring-2 hover:ring-[#3d6130]/40'
+                ? 'bg-[#4D6B53] text-white shadow-[0_2px_0px_#382E2B]'
+                : 'text-[#6E6259] hover:text-[#382E2B]'
             }`}
           >
-            <div className="w-full h-full rounded-full bg-[#f4e6db] overflow-hidden shadow-[0_1px_0px_#3D352E] flex items-center justify-center">
+            <span className="relative w-5 h-5 rounded-full bg-[#F4E6DB] overflow-hidden ring-[1.5px] ring-[#382E2B]/35 flex items-center justify-center shrink-0">
               <img
                 alt="Avatar"
                 className="w-full h-full object-cover object-top"
@@ -427,14 +364,21 @@ export function MobileBottomNav() {
                   e.currentTarget.src = '/mascot/mascot_cozy.png';
                 }}
               />
-            </div>
+            </span>
+            <span
+              className={`text-[9.5px] leading-none mt-1 tracking-tight whitespace-nowrap ${
+                isProfileActive && !isMoreOpen ? 'font-extrabold text-white' : 'font-bold text-[#6E6259]'
+              }`}
+            >
+              Hồ sơ
+            </span>
             {isPro && (
               <span
-                className="profile-pro-badge absolute -top-0.5 -right-0.5 leading-none select-none"
+                className="profile-pro-badge absolute top-0.5 right-2 leading-none select-none"
                 title={isPremium ? 'HiVocab PREMIUM' : 'HiVocab PRO'}
               >
                 <Crown
-                  className={`w-3.5 h-3.5 drop-shadow-xs ${
+                  className={`w-3 h-3 drop-shadow-xs ${
                     isPremium
                       ? 'text-[#6B21A8] fill-[#C084FC]'
                       : 'text-amber-500 fill-amber-400'

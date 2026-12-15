@@ -2,11 +2,11 @@
 // Cozy Crayon One EXP Leaderboard Widget for Home Dashboard (Desktop & Mobile)
 
 import React, { useMemo, useState } from 'react';
-import { Trophy, Crown, RefreshCw, Sparkles, Flame, LogIn, ChevronDown, ChevronUp } from 'lucide-react';
+import { Trophy, Crown, RefreshCw, Sparkles, Flame, LogIn, ChevronDown, ChevronUp, ChevronRight, X } from 'lucide-react';
 import { useLeaderboard } from '../../hooks/useLeaderboard.js';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { getRankTierById, getRankTierInfo } from '../../utils/xpConfig.js';
-import { CrayonCard, CrayonButton } from '../ui/crayon/index.jsx';
+import { CrayonCard, CrayonButton, CrayonSheet } from '../ui/crayon/index.jsx';
 import RankCrestBadge from '../common/RankCrestBadge.jsx';
 
 const PERIOD_TABS = [
@@ -77,9 +77,9 @@ function PodiumSlot({ entry, place, compact = false }) {
 
   return (
     <div
-      className={`flex-1 min-w-0 flex flex-col items-center text-center rounded-2xl border-2 px-2 py-2.5 transition-transform ${
-        isFirst ? 'shadow-[2px_3px_0px_#382E2B] -mt-2' : 'shadow-[1.5px_2px_0px_#382E2B]'
-      } ${entry.isMe ? 'ring-2 ring-[#DE5D53] ring-offset-1' : ''} ${ringClass}`}
+      className={`flex-1 min-w-0 flex flex-col items-center text-center rounded-2xl border-[1.5px] px-2 py-2.5 transition-transform ${
+        isFirst ? '-mt-2 border-[#D98A1C]' : ''
+      } ${entry.isMe ? 'ring-2 ring-[#D95D39] ring-offset-1' : ''} ${ringClass}`}
     >
       <div className="relative mb-1.5">
         {isFirst && (
@@ -142,12 +142,260 @@ export function LeaderboardCard({ variant = 'desktop', onRequireLogin }) {
   const myTotalXp = myRank?.totalXp ?? profile?.total_xp ?? 0;
   const myTierInfo = useMemo(() => getRankTierInfo(myTotalXp), [myTotalXp]);
   const resetText = useMemo(() => formatResetCountdown(periodResetAt), [periodResetAt]);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const renderLeaderboardBody = () => (
+    <>
+      {/* Period Switcher Tabs */}
+      <div
+        role="tablist"
+        aria-label="Chu kỳ bảng xếp hạng"
+        className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#F5EFE3] border-[1.5px] border-[#E3D7C5]"
+      >
+        {PERIOD_TABS.map((tab) => {
+          const active = period === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setPeriod(tab.id);
+                setExpanded(false);
+              }}
+              className={`min-h-[38px] py-1.5 px-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                active
+                  ? 'bg-[#382E2B] text-white shadow-[0_1.5px_0px_#1E1816]'
+                  : 'text-[#6E6259] hover:text-[#382E2B] hover:bg-white/70'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Content States */}
+      {loading && entries.length === 0 ? (
+        <div className="space-y-2.5 py-2">
+          <div className="grid grid-cols-3 gap-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-28 rounded-2xl bg-[#F3ECE0] animate-pulse border border-[#E3D7C5]" />
+            ))}
+          </div>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-11 rounded-xl bg-[#F3ECE0] animate-pulse" />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="p-3.5 rounded-2xl bg-[#FBECE7] border-[1.5px] border-[#D95D39] text-center space-y-2">
+          <p className="text-xs font-bold text-[#A8382E]">{error}</p>
+          <CrayonButton variant="outline" size="sm" onClick={refresh}>
+            Thử tải lại
+          </CrayonButton>
+        </div>
+      ) : entries.length === 0 ? (
+        <div className="py-5 px-3 rounded-2xl bg-[#FAF5EB] border-[1.5px] border-dashed border-[#D5C7B2] text-center space-y-2">
+          <Sparkles className="w-6 h-6 text-[#D98A1C] mx-auto" />
+          <p className="text-xs sm:text-sm font-extrabold text-[#382E2B]">
+            {period === 'weekly'
+              ? 'Tuần mới vừa bắt đầu!'
+              : period === 'monthly'
+                ? 'Tháng mới chưa có điểm EXP!'
+                : 'Chưa có học viên nào ghi điểm EXP.'}
+          </p>
+          <p className="text-[11px] font-semibold text-[#6E6259]">
+            Hoàn thành 1 bài học từ vựng, đọc song ngữ, Shadowing hoặc Dictation để chiếm ngay Top #1!
+          </p>
+          {period !== 'all_time' && (
+            <button
+              type="button"
+              onClick={() => setPeriod('all_time')}
+              className="mt-1 inline-flex items-center gap-1 min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border-[1.5px] border-[#382E2B] text-xs font-extrabold text-[#382E2B] hover:bg-[#FEF6E0] cursor-pointer"
+            >
+              Xem Bảng Tổng EXP →
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {/* Top 3 Podium */}
+          <div className="flex items-end gap-2 pt-3">
+            <PodiumSlot entry={topThree[1]} place={2} compact={isMobile} />
+            <PodiumSlot entry={topThree[0]} place={1} compact={isMobile} />
+            <PodiumSlot entry={topThree[2]} place={3} compact={isMobile} />
+          </div>
+
+          {/* Ranks #4+ */}
+          {restEntries.length > 0 && (
+            <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/70">
+              {restEntries.map((entry) => {
+                const tier = getRankTierById(entry.rankTier);
+                return (
+                  <div
+                    key={entry.userId || entry.rank}
+                    className={`flex items-center justify-between gap-2.5 px-3 py-2.5 transition-colors ${
+                      entry.isMe ? 'bg-[#FBECE7]/70' : 'bg-[#FFFDF9]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-6 text-center text-xs font-black text-[#6E6259] tabular-nums shrink-0">
+                        #{entry.rank}
+                      </span>
+                      <div
+                        className="w-8 h-8 rounded-full border-[1.5px] border-[#382E2B] flex items-center justify-center text-[11px] font-black text-white shrink-0"
+                        style={{ backgroundColor: tier.color }}
+                      >
+                        {getInitials(entry.displayName)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-extrabold text-[#382E2B] truncate">
+                            {entry.displayName}
+                          </span>
+                          {entry.isMe && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#D95D39] text-white text-[9px] font-black shrink-0">
+                              Bạn
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 text-[10px] font-semibold text-[#6E6259]">
+                          <RankCrestBadge tierId={tier.id} size={16} animated={false} />
+                          <span>{tier.name}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <StreakBadge streak={entry.streak} />
+                      <div className="text-right tabular-nums min-w-[46px]">
+                        <div className="text-xs sm:text-sm font-black text-[#D95D39]">
+                          {Number(entry.periodXp || 0).toLocaleString('vi-VN')}
+                        </div>
+                        <div className="text-[9px] font-bold text-[#6E6259] uppercase">EXP</div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {entries.length > (isMobile ? 8 : 10) && (
+                <button
+                  type="button"
+                  onClick={() => setExpanded((v) => !v)}
+                  className="w-full min-h-[42px] py-2 bg-[#FAF5EB] hover:bg-[#EFE6D6] text-xs font-extrabold text-[#382E2B] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                >
+                  {expanded ? (
+                    <>
+                      <ChevronUp className="w-3.5 h-3.5" />
+                      <span>Thu gọn danh sách</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-3.5 h-3.5" />
+                      <span>Xem thêm Top {entries.length}</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  // Mobile native minimalist view: compact 1-row summary card -> opens full CrayonSheet
+  if (isMobile) {
+    const rankDisplay = myRank?.rank ? `Hạng #${myRank.rank}` : myTierInfo.current.name;
+    const subDisplay = totalParticipants > 0
+      ? `${totalParticipants} học viên${resetText ? ` · ${resetText}` : ''}`
+      : 'Xem bảng xếp hạng EXP tuần này';
+    return (
+      <>
+        <section className="mb-4">
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            className="w-full min-h-[64px] px-3.5 py-3 rounded-2xl bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] active:bg-[#F5EFE3] transition-colors flex items-center justify-between gap-3 text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-[#FEF6E0] border-[1.5px] border-[#382E2B] flex items-center justify-center shrink-0">
+                <Trophy className="w-5 h-5 text-[#D98A1C]" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[14px] font-black text-[#382E2B] truncate">
+                    Bảng xếp hạng EXP
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#FEF6E0] text-[#8C5311] text-[10.5px] font-extrabold tabular-nums shrink-0">
+                    {rankDisplay}
+                  </span>
+                </div>
+                <p className="text-xs font-semibold text-[#6E6259] truncate mt-0.5">
+                  {subDisplay}
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-4 h-4 text-[#A09488] shrink-0" />
+          </button>
+        </section>
+
+        <CrayonSheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          labelledBy="mobile-leaderboard-sheet-title"
+          className="max-w-lg px-4 pt-1 pb-5"
+        >
+          <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E3D7C5]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-[#FEF6E0] border-[1.5px] border-[#382E2B] flex items-center justify-center shrink-0">
+                <Trophy className="w-4.5 h-4.5 text-[#D98A1C]" />
+              </div>
+              <div className="min-w-0">
+                <h2 id="mobile-leaderboard-sheet-title" className="text-base font-black text-[#382E2B] truncate">
+                  Bảng xếp hạng EXP
+                </h2>
+                <p className="text-[11px] font-semibold text-[#6E6259] truncate">
+                  {subDisplay}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={refresh}
+                disabled={loading}
+                aria-label="Làm mới bảng xếp hạng"
+                className="w-10 h-10 rounded-full bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] flex items-center justify-center text-[#382E2B] cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSheetOpen(false)}
+                aria-label="Đóng"
+                className="w-10 h-10 rounded-full bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] flex items-center justify-center text-[#382E2B] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-3.5">
+            {renderLeaderboardBody()}
+          </div>
+        </CrayonSheet>
+      </>
+    );
+  }
 
   return (
     <CrayonCard
       as="section"
-      padding={isMobile ? 'md' : 'lg'}
-      className={isMobile ? 'mb-4 space-y-3.5' : 'dashboard-desktop-card space-y-4'}
+      padding="lg"
+      className="dashboard-desktop-card space-y-4"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
@@ -179,165 +427,7 @@ export function LeaderboardCard({ variant = 'desktop', onRequireLogin }) {
         </button>
       </div>
 
-      {/* Period Switcher Tabs */}
-      <div
-        role="tablist"
-        aria-label="Chu kỳ bảng xếp hạng"
-        className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#FAF5EB] border-2 border-[#382E2B]"
-      >
-        {PERIOD_TABS.map((tab) => {
-          const active = period === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                setPeriod(tab.id);
-                setExpanded(false);
-              }}
-              className={`py-1.5 px-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                active
-                  ? 'bg-[#382E2B] text-white shadow-[1px_1.5px_0px_#1E1816]'
-                  : 'text-[#6E6259] hover:text-[#382E2B] hover:bg-white/70'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Content States */}
-      {loading && entries.length === 0 ? (
-        <div className="space-y-2.5 py-2">
-          <div className="grid grid-cols-3 gap-2">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-28 rounded-2xl bg-[#F3ECE0] animate-pulse border border-[#E3D7C5]" />
-            ))}
-          </div>
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-11 rounded-xl bg-[#F3ECE0] animate-pulse" />
-          ))}
-        </div>
-      ) : error ? (
-        <div className="p-3.5 rounded-2xl bg-[#FDECE9] border-2 border-[#DE5D53] text-center space-y-2">
-          <p className="text-xs font-bold text-[#A8382E]">{error}</p>
-          <CrayonButton variant="outline" size="sm" onClick={refresh}>
-            Thử tải lại
-          </CrayonButton>
-        </div>
-      ) : entries.length === 0 ? (
-        <div className="py-5 px-3 rounded-2xl bg-[#FAF5EB] border-2 border-dashed border-[#D5C7B2] text-center space-y-2">
-          <Sparkles className="w-6 h-6 text-[#D97706] mx-auto" />
-          <p className="text-xs sm:text-sm font-extrabold text-[#382E2B]">
-            {period === 'weekly'
-              ? 'Tuần mới vừa bắt đầu!'
-              : period === 'monthly'
-                ? 'Tháng mới chưa có điểm EXP!'
-                : 'Chưa có học viên nào ghi điểm EXP.'}
-          </p>
-          <p className="text-[11px] font-semibold text-[#6E6259]">
-            Hoàn thành 1 bài học từ vựng, đọc song ngữ, Shadowing hoặc Dictation để chiếm ngay Top #1!
-          </p>
-          {period !== 'all_time' && (
-            <button
-              type="button"
-              onClick={() => setPeriod('all_time')}
-              className="mt-1 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border-2 border-[#382E2B] text-[11px] font-extrabold text-[#382E2B] hover:bg-[#FEF6E0] cursor-pointer"
-            >
-              Xem Bảng Tổng EXP →
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {/* Top 3 Podium */}
-          <div className="flex items-end gap-2 pt-3">
-            <PodiumSlot entry={topThree[1]} place={2} compact={isMobile} />
-            <PodiumSlot entry={topThree[0]} place={1} compact={isMobile} />
-            <PodiumSlot entry={topThree[2]} place={3} compact={isMobile} />
-          </div>
-
-          {/* Ranks #4+ */}
-          {restEntries.length > 0 && (
-            <div className="space-y-1.5">
-              {restEntries.map((entry) => {
-                const tier = getRankTierById(entry.rankTier);
-                return (
-                  <div
-                    key={entry.userId || entry.rank}
-                    className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-2xl border-2 transition-colors ${
-                      entry.isMe
-                        ? 'bg-[#FFF3EC] border-[#DE5D53] shadow-[1.5px_2px_0px_#DE5D53]'
-                        : 'bg-[#FFFDF9] border-[#E8DEC8] hover:border-[#CBBBA0]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-6 text-center text-xs font-black text-[#6E6259] tabular-nums shrink-0">
-                        #{entry.rank}
-                      </span>
-                      <div
-                        className="w-8 h-8 rounded-full border-2 border-[#382E2B] flex items-center justify-center text-[11px] font-black text-white shrink-0"
-                        style={{ backgroundColor: tier.color }}
-                      >
-                        {getInitials(entry.displayName)}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-extrabold text-[#382E2B] truncate">
-                            {entry.displayName}
-                          </span>
-                          {entry.isMe && (
-                            <span className="px-1.5 py-0.2 rounded-full bg-[#DE5D53] text-white text-[9px] font-black shrink-0">
-                              Bạn
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1 text-[10px] font-semibold text-[#7A6B62]">
-                          <RankCrestBadge tierId={tier.id} size={16} animated={false} />
-                          <span>{tier.name}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <StreakBadge streak={entry.streak} />
-                      <div className="text-right tabular-nums min-w-[46px]">
-                        <div className="text-xs sm:text-sm font-black text-[#D95D39]">
-                          {Number(entry.periodXp || 0).toLocaleString('vi-VN')}
-                        </div>
-                        <div className="text-[9px] font-bold text-[#8E8176] uppercase">EXP</div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {entries.length > (isMobile ? 8 : 10) && (
-                <button
-                  type="button"
-                  onClick={() => setExpanded((v) => !v)}
-                  className="w-full py-1.5 rounded-xl bg-[#FAF5EB] hover:bg-[#EFE6D6] border border-[#DECDBB] text-[11px] font-extrabold text-[#5C5048] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
-                >
-                  {expanded ? (
-                    <>
-                      <ChevronUp className="w-3.5 h-3.5" />
-                      <span>Thu gọn danh sách</span>
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="w-3.5 h-3.5" />
-                      <span>Xem thêm Top {entries.length}</span>
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      )}
+      {renderLeaderboardBody()}
 
       {/* Footer: Current User Rank & Tier Progress OR Guest CTA */}
       <div className="pt-3 border-t-2 border-dashed border-[#E3D7C5]">

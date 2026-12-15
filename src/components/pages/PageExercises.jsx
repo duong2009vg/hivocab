@@ -322,24 +322,27 @@ export function PageExercises() {
   return (
     <div
       id="page-exercises"
-      className="page active min-h-screen bg-[#FAF5EB] font-sans antialiased text-[#3D352E] lg:pl-[var(--sidebar-w,244px)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-12"
+      className="page active min-h-screen bg-[#FAF5EB] font-sans antialiased text-[#382E2B] lg:pl-[var(--sidebar-w,244px)] hi-mobile-pb lg:pb-12 pwa-safe-top"
     >
-      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-5 sm:space-y-6">
         {!activeBookMeta ? (
           /* ========================================================================= */
           /* KỆ SÁCH LỘ TRÌNH THPT (3 CUỐN SÁCH THẬT ĐỨNG TRÊN KỆ)                      */
           /* ========================================================================= */
-          <div className="space-y-6 animate-fadeIn">
+          <div className="space-y-5 sm:space-y-6 animate-fadeIn">
             {/* Top Page Header */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-3 border-b-2 border-[#3D352E]">
-              <CrayonCard variant="compact" padding="none" className="inline-flex items-center gap-2 p-1.5 rounded-2xl shadow-[0_2px_0px_#3D352E]">
-                <CrayonChip tone="neutral" className="bg-[#FEF3C7] text-[#3D352E] border-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E3D7C5] sm:border-b-2 sm:border-[#382E2B]">
+              <h1 className="text-[22px] sm:text-2xl font-black font-heading text-[#382E2B] tracking-tight">
+                Lộ trình THPT
+              </h1>
+              <div className="inline-flex items-center gap-1.5">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#FEF3C7] text-[#382E2B] tabular-nums">
                   48 Đề thi
-                </CrayonChip>
-                <CrayonChip tone="primary" className="border-0">
+                </span>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#E8F1E8] text-[#4D6B53] tabular-nums">
                   29 Chuyên đề
-                </CrayonChip>
-              </CrayonCard>
+                </span>
+              </div>
             </div>
 
             {/* 3 EDITORIAL ROADMAP BOOKS (Tổng Ôn & Tăng Tốc Poster Style) */}

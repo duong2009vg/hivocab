@@ -18,6 +18,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { prefetchTopicDetail } from '../../services/db.js';
 import TopicShowcaseCard from '../topics/TopicShowcaseCard.jsx';
+import { CrayonDialog } from '../ui/crayon/index.jsx';
 
 const ACCENT_DOT_COLORS = [
   '#D95D39',
@@ -549,7 +550,7 @@ export function PageTopics() {
   return (
     <div
       id="page-topics"
-      className="page active min-h-screen text-[#382E2B] selection:bg-[#FEF3C7] selection:text-[#382E2B] lg:pl-[var(--sidebar-w,244px)] pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] lg:pb-12 pwa-safe-top"
+      className="page active min-h-screen text-[#382E2B] selection:bg-[#FEF3C7] selection:text-[#382E2B] lg:pl-[var(--sidebar-w,244px)] hi-mobile-pb lg:pb-12 pwa-safe-top"
       style={{
         backgroundColor: '#FAF5EB',
         fontFamily: "'Quicksand', 'Nunito', sans-serif",
@@ -587,7 +588,7 @@ export function PageTopics() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm chủ đề (CAM 19, Vol 10, THPT...)"
-                className="w-full h-11 pl-9 pr-10 py-1 rounded-full bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-sm font-bold text-[#3D352E] placeholder-[#8E8176] focus:outline-none focus:ring-2 focus:ring-[#557A46]"
+                className="w-full h-11 pl-10 pr-10 py-1 rounded-2xl sm:rounded-full bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] sm:border-2 sm:border-[#382E2B] sm:shadow-[0_2px_0px_#382E2B] text-base sm:text-sm font-bold text-[#382E2B] placeholder-[#8E8176] focus:outline-none focus:border-[#4D6B53] focus:ring-2 focus:ring-[#4D6B53]/20"
               />
               {searchQuery && (
                 <button
@@ -626,7 +627,7 @@ export function PageTopics() {
                 key={book.id}
                 type="button"
                 onClick={() => handleOpenBook(book, shelf)}
-                className="inline-flex items-center gap-2 px-3 py-1.5 min-h-[38px] rounded-full bg-[#FFFDF9] hover:bg-[#FEF3C7]/60 border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer shrink-0 max-w-[230px]"
+                className="inline-flex items-center gap-2 px-3 py-1.5 min-h-[40px] rounded-full bg-[#FFFDF9] hover:bg-[#FEF3C7]/60 border-[1.5px] border-[#E3D7C5] sm:border-2 sm:border-[#382E2B] sm:shadow-[0_2px_0px_#382E2B] active:scale-95 transition-all cursor-pointer shrink-0 max-w-[230px]"
               >
                 <span
                   aria-hidden="true"
@@ -688,18 +689,18 @@ export function PageTopics() {
                       setSearchQuery('');
                       setActiveCategory(pill.id);
                     }}
-                    className={`min-h-[40px] px-3.5 py-1.5 rounded-full font-extrabold text-xs whitespace-nowrap border-2 border-[#3D352E] transition-all cursor-pointer flex items-center gap-1.5 select-none shrink-0 ${
+                    className={`min-h-[40px] px-3.5 py-1.5 rounded-full font-extrabold text-xs whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 select-none shrink-0 ${
                       active
-                        ? 'bg-[#557A46] text-white shadow-[0_3px_0px_#3D352E] -translate-y-0.5'
-                        : 'bg-[#FFFDF9] hover:bg-[#FEF3C7] text-[#302A24]'
+                        ? 'bg-[#4D6B53] text-white border-[1.5px] sm:border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B]'
+                        : 'bg-[#F5EFE3] sm:bg-[#FFFDF9] hover:bg-[#FEF3C7] text-[#382E2B] border border-transparent sm:border-2 sm:border-[#382E2B]'
                     }`}
                   >
                     <span>{pill.label}</span>
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-black border border-[#3D352E] tabular-nums ${
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums ${
                         active
-                          ? 'bg-[#FEF3C7] text-[#302A24]'
-                          : 'bg-[#F4EDE2] text-[#786F66]'
+                          ? 'bg-white/20 text-white sm:bg-[#FEF3C7] sm:text-[#382E2B]'
+                          : 'bg-[#FFFDF9] text-[#6E6259] sm:bg-[#F4EDE2]'
                       }`}
                     >
                       {pill.count}
@@ -787,81 +788,73 @@ export function PageTopics() {
         )}
       </main>
 
-      {/* RENAME CUSTOM TOPIC MODAL */}
-      {renamingBook && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3D352E]/45 backdrop-blur-[2px]"
-          onClick={closeRenameDialog}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="rename-topic-dialog-title"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[0_6px_0px_#3D352E] p-5 sm:p-6"
+      {/* RENAME CUSTOM TOPIC MODAL (Bottom Sheet on mobile, Dialog on desktop) */}
+      <CrayonDialog
+        open={Boolean(renamingBook)}
+        onClose={closeRenameDialog}
+        labelledBy="rename-topic-dialog-title"
+        className="max-w-md p-4 sm:p-6"
+      >
+        <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#E3D7C5]">
+          <h3
+            id="rename-topic-dialog-title"
+            className="font-display font-extrabold text-base sm:text-lg text-[#382E2B] flex items-center gap-2"
           >
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <h3
-                id="rename-topic-dialog-title"
-                className="font-display font-extrabold text-base sm:text-lg text-[#3D352E] flex items-center gap-2"
-              >
-                <Pencil className="w-4 h-4 text-[#557A46] shrink-0" />
-                <span>Đổi tên chủ đề</span>
-              </h3>
-              <button
-                type="button"
-                onClick={closeRenameDialog}
-                disabled={isSubmittingRename}
-                aria-label="Đóng"
-                className="w-10 h-10 rounded-full bg-[#FAF5EB] hover:bg-[#EFE5D5] text-[#3D352E] border border-[#3D352E] flex items-center justify-center cursor-pointer disabled:opacity-50"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={submitRenameDialog} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="rename-topic-input"
-                  className="block text-xs font-bold text-[#6E6259] mb-1.5"
-                >
-                  Tên chủ đề mới
-                </label>
-                <input
-                  id="rename-topic-input"
-                  type="text"
-                  value={renameDraft}
-                  onChange={(e) => setRenameDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') closeRenameDialog();
-                  }}
-                  maxLength={120}
-                  autoFocus
-                  disabled={isSubmittingRename}
-                  placeholder="Nhập tên chủ đề..."
-                  className="w-full px-3.5 py-2.5 text-sm font-bold text-[#3D352E] bg-white border-2 border-[#3D352E] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#557A46]"
-                />
-              </div>
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={closeRenameDialog}
-                  disabled={isSubmittingRename}
-                  className="min-h-[42px] px-4 py-2 rounded-full bg-[#FAF5EB] hover:bg-[#EFE5D5] text-[#3D352E] text-xs font-extrabold border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer disabled:opacity-50"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingRename || !renameDraft.trim()}
-                  className="min-h-[42px] px-5 py-2 rounded-full bg-[#557A46] hover:bg-[#496A3B] text-white text-xs font-extrabold border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] cursor-pointer disabled:opacity-50"
-                >
-                  {isSubmittingRename ? 'Đang lưu...' : 'Lưu tên mới'}
-                </button>
-              </div>
-            </form>
-          </div>
+            <Pencil className="w-4 h-4 text-[#4D6B53] shrink-0" />
+            <span>Đổi tên chủ đề</span>
+          </h3>
+          <button
+            type="button"
+            onClick={closeRenameDialog}
+            disabled={isSubmittingRename}
+            aria-label="Đóng"
+            className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-[#FFFDF9] hover:bg-[#EFE5D5] text-[#382E2B] border-[1.5px] border-[#E3D7C5] flex items-center justify-center cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
-      )}
+        <form onSubmit={submitRenameDialog} className="space-y-4">
+          <div>
+            <label
+              htmlFor="rename-topic-input"
+              className="block text-xs font-bold text-[#6E6259] mb-1.5"
+            >
+              Tên chủ đề mới
+            </label>
+            <input
+              id="rename-topic-input"
+              type="text"
+              value={renameDraft}
+              onChange={(e) => setRenameDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') closeRenameDialog();
+              }}
+              maxLength={120}
+              autoFocus
+              disabled={isSubmittingRename}
+              placeholder="Nhập tên chủ đề..."
+              className="w-full px-3.5 py-2.5 text-base sm:text-sm font-bold text-[#382E2B] bg-[#FFFDF9] border-[1.5px] sm:border-2 border-[#382E2B] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#4D6B53]"
+            />
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={closeRenameDialog}
+              disabled={isSubmittingRename}
+              className="min-h-[44px] px-4 py-2 rounded-full bg-[#FFFDF9] hover:bg-[#EFE5D5] text-[#382E2B] text-xs font-extrabold border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] cursor-pointer disabled:opacity-50"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingRename || !renameDraft.trim()}
+              className="min-h-[44px] px-5 py-2 rounded-full bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs font-extrabold border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] cursor-pointer disabled:opacity-50"
+            >
+              {isSubmittingRename ? 'Đang lưu...' : 'Lưu tên mới'}
+            </button>
+          </div>
+        </form>
+      </CrayonDialog>
     </div>
   );
 }

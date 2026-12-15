@@ -2,25 +2,43 @@
 // 100% Pure React Modal for Creating Topics and Folders
 // Cozy Crayon Handcrafted Design System (Sáp màu & Sổ tay thủ công)
 import React, { useState, useEffect } from 'react';
-import { BookOpen, Folder } from 'lucide-react';
+import {
+  BookOpen,
+  Folder,
+  X,
+  ArrowLeft,
+  FolderPlus,
+  AlertCircle,
+  RotateCcw,
+  GraduationCap,
+  Library,
+  Award,
+  Medal,
+  Globe,
+  Quote,
+  FolderHeart,
+  Lightbulb,
+  BookOpenText,
+  Star,
+} from 'lucide-react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { createTopic, getCachedTopics } from '../../services/topicsService.js';
-import { CrayonButton } from '../ui/crayon/index.jsx';
+import { CrayonButton, CrayonDialog } from '../ui/crayon/index.jsx';
 
 const AVAILABLE_ICONS = [
-  'folder',
-  'menu_book',
-  'school',
-  'library_books',
-  'workspace_premium',
-  'military_tech',
-  'public',
-  'format_quote',
-  'folder_special',
-  'lightbulb',
-  'auto_stories',
-  'star',
+  { id: 'folder', Icon: Folder },
+  { id: 'menu_book', Icon: BookOpen },
+  { id: 'school', Icon: GraduationCap },
+  { id: 'library_books', Icon: Library },
+  { id: 'workspace_premium', Icon: Award },
+  { id: 'military_tech', Icon: Medal },
+  { id: 'public', Icon: Globe },
+  { id: 'format_quote', Icon: Quote },
+  { id: 'folder_special', Icon: FolderHeart },
+  { id: 'lightbulb', Icon: Lightbulb },
+  { id: 'auto_stories', Icon: BookOpenText },
+  { id: 'star', Icon: Star },
 ];
 
 export function CreateTopicModal() {
@@ -141,21 +159,23 @@ export function CreateTopicModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[10001] flex items-center justify-center p-3 sm:p-4 bg-[#3D352E]/55 backdrop-blur-xs animate-in fade-in duration-200 select-none font-['Quicksand',sans-serif] overflow-y-auto"
-      onClick={(e) => e.target === e.currentTarget && handleClose()}
+    <CrayonDialog
+      open={isOpen}
+      onClose={handleClose}
+      labelledBy="create-topic-modal-title"
+      className="max-w-md p-0 select-none"
     >
-      <div className="w-full max-w-md bg-[#FAF5EB] rounded-3xl shadow-[0_6px_0px_#3D352E] overflow-hidden border-2 border-[#3D352E] flex flex-col max-h-[92dvh] my-auto text-[#3D352E]">
+      <div className="w-full flex flex-col text-[#382E2B]">
         {/* ── BƯỚC 1: Chọn tạo Chủ đề hay Thư mục ── */}
         {step === 'select' && (
-          <div className="p-4 sm:p-7 space-y-4 sm:space-y-6">
+          <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
             {/* Header */}
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-lg sm:text-2xl font-black font-quicksand text-[#3D352E] leading-tight">
+                <h2 id="create-topic-modal-title" className="text-lg sm:text-2xl font-black font-quicksand text-[#382E2B] leading-tight">
                   Bạn muốn tạo gì?
                 </h2>
-                <p className="text-xs font-bold text-[#786F66] mt-1">
+                <p className="text-xs font-bold text-[#6E6259] mt-1">
                   Tổ chức và lưu trữ kho từ vựng tiếng Anh
                 </p>
               </div>
@@ -167,7 +187,7 @@ export function CreateTopicModal() {
                 title="Đóng"
                 aria-label="Đóng"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <X className="w-4 h-4" />
               </CrayonButton>
             </div>
 
@@ -202,36 +222,36 @@ export function CreateTopicModal() {
 
         {/* ── BƯỚC 2A: Form Tạo Chủ đề ── */}
         {step === 'topic' && (
-          <form onSubmit={handleCreateTopicSubmit} className="p-6 sm:p-7 flex flex-col flex-1 overflow-y-auto space-y-4">
+          <form onSubmit={handleCreateTopicSubmit} className="p-4 sm:p-6 flex flex-col flex-1 space-y-4">
             {/* Header with Back and Close */}
-            <div className="flex items-center gap-2.5 pb-2.5 border-b-2 border-[#3D352E]/15">
+            <div className="flex items-center gap-2.5 pb-2.5 border-b border-[#E3D7C5]">
               <CrayonButton
                 variant="outline"
-                size="sm"
+                size="icon"
                 onClick={() => setStep('select')}
-                className="w-9 h-9 p-0 shrink-0"
+                className="shrink-0"
                 title="Quay lại"
                 aria-label="Quay lại"
               >
-                <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                <ArrowLeft className="w-4 h-4" />
               </CrayonButton>
-              <h2 className="text-lg sm:text-xl font-black font-quicksand text-[#3D352E]">Tạo Chủ đề mới</h2>
+              <h2 id="create-topic-modal-title" className="text-lg sm:text-xl font-black font-quicksand text-[#382E2B]">Tạo Chủ đề mới</h2>
               <CrayonButton
                 variant="outline"
-                size="sm"
+                size="icon"
                 onClick={handleClose}
-                className="ml-auto w-9 h-9 p-0 shrink-0"
+                className="ml-auto shrink-0"
                 title="Đóng"
                 aria-label="Đóng"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <X className="w-4 h-4" />
               </CrayonButton>
             </div>
 
             {/* Topic Name */}
             <div>
-              <label className="block text-xs font-black font-quicksand uppercase tracking-wider text-[#786F66] mb-1.5">
-                TÊN CHỦ ĐỀ <span className="text-[#DE5D53]">*</span>
+              <label className="block text-xs font-black font-quicksand uppercase tracking-wider text-[#6E6259] mb-1.5">
+                TÊN CHỦ ĐỀ <span className="text-[#D95D39]">*</span>
               </label>
               <input
                 type="text"
@@ -240,29 +260,29 @@ export function CreateTopicModal() {
                 value={topicName}
                 onChange={(e) => setTopicName(e.target.value)}
                 placeholder="Ví dụ: IELTS Reading Vocab Unit 1..."
-                className="w-full bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] px-4 py-2.5 rounded-2xl text-xs font-bold text-[#3D352E] focus:ring-2 focus:ring-[#557A46] focus:outline-none placeholder:text-[#786F66]/60 transition-all"
+                className="w-full bg-[#FFFDF9] border-[1.5px] sm:border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] px-4 py-2.5 rounded-2xl text-base sm:text-sm font-bold text-[#382E2B] focus:ring-2 focus:ring-[#4D6B53] focus:outline-none placeholder:text-[#6E6259]/60 transition-all"
               />
             </div>
 
             {/* Icon Picker */}
             <div>
-              <label className="block text-xs font-black font-quicksand uppercase tracking-wider text-[#786F66] mb-2">
+              <label className="block text-xs font-black font-quicksand uppercase tracking-wider text-[#6E6259] mb-2">
                 BIỂU TƯỢNG
               </label>
-              <div className="grid grid-cols-5 sm:grid-cols-6 gap-2">
-                {AVAILABLE_ICONS.map((icon) => (
+              <div className="grid grid-cols-6 gap-2">
+                {AVAILABLE_ICONS.map(({ id: iconId, Icon }) => (
                   <button
-                    key={icon}
+                    key={iconId}
                     type="button"
-                    onClick={() => setSelectedIcon(icon)}
-                    aria-label={`Biểu tượng ${icon}`}
-                    className={`h-11 w-full rounded-2xl flex items-center justify-center text-xl transition-all cursor-pointer ${
-                      selectedIcon === icon
-                        ? 'bg-[#3D352E] text-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] scale-105'
-                        : 'bg-white hover:bg-[#FAF5EB] text-[#3D352E] border-2 border-[#3D352E]/20 hover:border-[#3D352E]'
+                    onClick={() => setSelectedIcon(iconId)}
+                    aria-label={`Biểu tượng ${iconId}`}
+                    className={`h-11 w-full rounded-2xl flex items-center justify-center transition-all cursor-pointer ${
+                      selectedIcon === iconId
+                        ? 'bg-[#382E2B] text-white border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B]'
+                        : 'bg-[#FFFDF9] hover:bg-[#FAF5EB] text-[#382E2B] border-[1.5px] border-[#E3D7C5] hover:border-[#382E2B]'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[20px]">{icon}</span>
+                    <Icon className="w-5 h-5" />
                   </button>
                 ))}
               </div>
@@ -271,22 +291,22 @@ export function CreateTopicModal() {
             {/* Folder Dropdown */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-black font-quicksand uppercase tracking-wider text-[#786F66]">
+                <label className="text-xs font-black font-quicksand uppercase tracking-wider text-[#6E6259]">
                   THƯ MỤC LƯU TRỮ
                 </label>
                 <button
                   type="button"
                   onClick={() => setStep('folder')}
-                  className="text-xs font-extrabold text-[#DE5D53] hover:underline cursor-pointer flex items-center gap-1"
+                  className="text-xs font-extrabold text-[#D95D39] hover:underline cursor-pointer flex items-center gap-1 min-h-[36px]"
                 >
-                  <span className="material-symbols-outlined text-[14px]">create_new_folder</span>
-                  <span>+ Tạo thư mục mới</span>
+                  <FolderPlus className="w-3.5 h-3.5" />
+                  <span>Tạo thư mục mới</span>
                 </button>
               </div>
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] px-4 py-2.5 rounded-2xl text-xs font-bold text-[#3D352E] focus:ring-2 focus:ring-[#557A46] focus:outline-none cursor-pointer transition-all"
+                className="w-full bg-[#FFFDF9] border-[1.5px] sm:border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] px-4 py-2.5 rounded-2xl text-base sm:text-sm font-bold text-[#382E2B] focus:ring-2 focus:ring-[#4D6B53] focus:outline-none cursor-pointer transition-all"
               >
                 {userFolders.map((cat) => (
                   <option key={cat} value={cat}>
@@ -298,8 +318,8 @@ export function CreateTopicModal() {
 
             {/* Error Message */}
             {errorMessage && (
-              <div className="p-3 rounded-2xl bg-[#FDEEE9] border-2 border-[#DE5D53] text-[#DE5D53] text-xs font-bold flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px]">error</span>
+              <div className="p-3 rounded-2xl bg-[#FBECE7] border-[1.5px] border-[#D95D39] text-[#D95D39] text-xs font-bold flex items-center gap-1.5">
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
@@ -323,7 +343,7 @@ export function CreateTopicModal() {
               >
                 {isSubmitting ? (
                   <>
-                    <span className="material-symbols-outlined text-[16px] animate-spin">refresh</span>
+                    <RotateCcw className="w-4 h-4 animate-spin" />
                     <span>Đang tạo...</span>
                   </>
                 ) : (
@@ -336,36 +356,36 @@ export function CreateTopicModal() {
 
         {/* ── BƯỚC 2B: Form Tạo Thư mục ── */}
         {step === 'folder' && (
-          <form onSubmit={handleCreateFolderSubmit} className="p-6 sm:p-7 flex flex-col flex-1 overflow-y-auto space-y-4">
+          <form onSubmit={handleCreateFolderSubmit} className="p-4 sm:p-6 flex flex-col flex-1 space-y-4">
             {/* Header with Back and Close */}
-            <div className="flex items-center gap-2.5 pb-2.5 border-b-2 border-[#3D352E]/15">
+            <div className="flex items-center gap-2.5 pb-2.5 border-b border-[#E3D7C5]">
               <CrayonButton
                 variant="outline"
-                size="sm"
+                size="icon"
                 onClick={() => setStep('select')}
-                className="w-9 h-9 p-0 shrink-0"
+                className="shrink-0"
                 title="Quay lại"
                 aria-label="Quay lại"
               >
-                <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                <ArrowLeft className="w-4 h-4" />
               </CrayonButton>
-              <h2 className="text-lg sm:text-xl font-black font-quicksand text-[#3D352E]">Tạo Thư mục mới</h2>
+              <h2 id="create-topic-modal-title" className="text-lg sm:text-xl font-black font-quicksand text-[#382E2B]">Tạo Thư mục mới</h2>
               <CrayonButton
                 variant="outline"
-                size="sm"
+                size="icon"
                 onClick={handleClose}
-                className="ml-auto w-9 h-9 p-0 shrink-0"
+                className="ml-auto shrink-0"
                 title="Đóng"
                 aria-label="Đóng"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <X className="w-4 h-4" />
               </CrayonButton>
             </div>
 
             {/* Folder Name */}
             <div>
-              <label className="block text-xs font-black font-quicksand uppercase tracking-wider text-[#786F66] mb-1.5">
-                TÊN THƯ MỤC <span className="text-[#DE5D53]">*</span>
+              <label className="block text-xs font-black font-quicksand uppercase tracking-wider text-[#6E6259] mb-1.5">
+                TÊN THƯ MỤC <span className="text-[#D95D39]">*</span>
               </label>
               <input
                 type="text"
@@ -374,13 +394,13 @@ export function CreateTopicModal() {
                 value={folderName}
                 onChange={(e) => setFolderName(e.target.value)}
                 placeholder="Ví dụ: Destination B1-B2, Cambridge 20..."
-                className="w-full bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] px-4 py-2.5 rounded-2xl text-xs font-bold text-[#3D352E] focus:ring-2 focus:ring-[#557A46] focus:outline-none placeholder:text-[#786F66]/60 transition-all"
+                className="w-full bg-[#FFFDF9] border-[1.5px] sm:border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] px-4 py-2.5 rounded-2xl text-base sm:text-sm font-bold text-[#382E2B] focus:ring-2 focus:ring-[#4D6B53] focus:outline-none placeholder:text-[#6E6259]/60 transition-all"
               />
             </div>
 
             {/* Folder Type Radio */}
             <div>
-              <label className="block text-xs font-black font-quicksand uppercase tracking-wider text-[#786F66] mb-2">
+              <label className="block text-xs font-black font-quicksand uppercase tracking-wider text-[#6E6259] mb-2">
                 LOẠI THƯ MỤC
               </label>
               <div className="flex flex-col gap-2.5">
@@ -388,8 +408,8 @@ export function CreateTopicModal() {
                   onClick={() => setFolderType('normal')}
                   className={`flex items-start gap-3 p-3.5 rounded-2xl border-2 transition-all cursor-pointer ${
                     folderType === 'normal'
-                      ? 'border-[#557A46] bg-[#EAF5E4] shadow-[0_3px_0px_#3D352E]'
-                      : 'border-[#3D352E]/20 bg-white hover:bg-[#FAF5EB]'
+                      ? 'border-[#4D6B53] bg-[#E8F1E8] shadow-[0_2px_0px_#382E2B]'
+                      : 'border-[#E3D7C5] bg-[#FFFDF9] hover:bg-[#FAF5EB]'
                   }`}
                 >
                   <input
@@ -397,11 +417,11 @@ export function CreateTopicModal() {
                     name="folderType"
                     checked={folderType === 'normal'}
                     onChange={() => setFolderType('normal')}
-                    className="mt-0.5 accent-[#557A46] shrink-0"
+                    className="mt-0.5 accent-[#4D6B53] shrink-0"
                   />
                   <div>
-                    <p className="font-black font-quicksand text-xs text-[#3D352E]">Thư mục thông thường</p>
-                    <p className="text-[11px] font-bold text-[#786F66] leading-snug">Danh sách phẳng phù hợp Oxford, IELTS, Từ cá nhân...</p>
+                    <p className="font-black font-quicksand text-xs text-[#382E2B]">Thư mục thông thường</p>
+                    <p className="text-[11px] font-bold text-[#6E6259] leading-snug">Danh sách phẳng phù hợp Oxford, IELTS, Từ cá nhân...</p>
                   </div>
                 </label>
 
@@ -409,8 +429,8 @@ export function CreateTopicModal() {
                   onClick={() => setFolderType('exam')}
                   className={`flex items-start gap-3 p-3.5 rounded-2xl border-2 transition-all cursor-pointer ${
                     folderType === 'exam'
-                      ? 'border-[#DE5D53] bg-[#FDEEE9] shadow-[0_3px_0px_#3D352E]'
-                      : 'border-[#3D352E]/20 bg-white hover:bg-[#FAF5EB]'
+                      ? 'border-[#D95D39] bg-[#FBECE7] shadow-[0_2px_0px_#382E2B]'
+                      : 'border-[#E3D7C5] bg-[#FFFDF9] hover:bg-[#FAF5EB]'
                   }`}
                 >
                   <input
@@ -418,16 +438,16 @@ export function CreateTopicModal() {
                     name="folderType"
                     checked={folderType === 'exam'}
                     onChange={() => setFolderType('exam')}
-                    className="mt-0.5 accent-[#DE5D53] shrink-0"
+                    className="mt-0.5 accent-[#D95D39] shrink-0"
                   />
                   <div>
-                    <p className="font-black font-quicksand text-xs text-[#3D352E] flex items-center gap-1.5">
+                    <p className="font-black font-quicksand text-xs text-[#382E2B] flex items-center gap-1.5">
                       <span>Thư mục đề thi</span>
-                      <span className="text-[10px] font-black text-[#DE5D53] bg-[#FDEEE9] border border-[#DE5D53] px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-black text-[#D95D39] bg-[#FBECE7] border border-[#D95D39] px-2 py-0.5 rounded-full">
                         Test → Passage
                       </span>
                     </p>
-                    <p className="text-[11px] font-bold text-[#786F66] leading-snug">Phân cấp Test và Passage (Cambridge, IELTS Actual Tests...)</p>
+                    <p className="text-[11px] font-bold text-[#6E6259] leading-snug">Phân cấp Test và Passage (Cambridge, IELTS Actual Tests...)</p>
                   </div>
                 </label>
               </div>
@@ -435,8 +455,8 @@ export function CreateTopicModal() {
 
             {/* Error Message */}
             {errorMessage && (
-              <div className="p-3 rounded-2xl bg-[#FDEEE9] border-2 border-[#DE5D53] text-[#DE5D53] text-xs font-bold flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px]">error</span>
+              <div className="p-3 rounded-2xl bg-[#FBECE7] border-[1.5px] border-[#D95D39] text-[#D95D39] text-xs font-bold flex items-center gap-1.5">
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
@@ -463,7 +483,7 @@ export function CreateTopicModal() {
           </form>
         )}
       </div>
-    </div>
+    </CrayonDialog>
   );
 }
 

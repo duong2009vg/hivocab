@@ -250,7 +250,7 @@ export function PageLogin() {
   return (
     <div
       id="page-login"
-      className="page active min-h-[100svh] w-full bg-[#FFFDF9] text-[#3D352E] font-nunito antialiased"
+      className="page active min-h-[100svh] w-full bg-[#FAF5EB] lg:bg-[#FFFDF9] text-[#382E2B] font-nunito antialiased"
     >
       {/* Hidden SVG filter for authentic hand-drawn crayon card outline */}
       <svg aria-hidden="true" className="absolute w-0 h-0 overflow-hidden pointer-events-none">
@@ -271,13 +271,13 @@ export function PageLogin() {
       {/* Inner 50/50 split-screen container (insulated from .page.active display:block) */}
       <div className="min-h-[100svh] w-full flex flex-col lg:flex-row">
         {/* ── CỘT TRÁI (50%): FORM ĐĂNG NHẬP / ĐĂNG KÝ SIGNATURE SÁP MÀU HIVOCAB ── */}
-        <main className="relative w-full lg:w-1/2 min-h-[100svh] bg-[#FFFDF9] flex flex-col justify-between px-5 sm:px-10 py-6 sm:py-8">
+        <main className="relative w-full lg:w-1/2 min-h-[100svh] bg-[#FAF5EB] lg:bg-[#FFFDF9] flex flex-col justify-between px-4 sm:px-10 py-4 sm:py-8 pwa-safe-top">
           {/* Top bar: Nút quay lại trang chủ + Logo HiVocab */}
           <div className="w-full flex items-center justify-between">
             <button
               type="button"
               onClick={handleNavigateHome}
-              className="inline-flex items-center gap-2 text-sm font-extrabold text-[#3D352E] hover:text-[#DE5D53] transition-colors cursor-pointer py-1.5 px-2.5 -ml-2.5 rounded-xl hover:bg-[#FAF5EB]"
+              className="inline-flex items-center gap-2 min-h-[44px] text-sm font-extrabold text-[#382E2B] hover:text-[#D95D39] transition-colors cursor-pointer py-1.5 px-2.5 -ml-2.5 rounded-xl hover:bg-[#F5EFE3]"
               aria-label="Về trang chủ HiVocab"
               title="Về trang chủ HiVocab"
             >
@@ -322,7 +322,7 @@ export function PageLogin() {
             </div>
 
             {/* Auth Card viền nét sáp vẽ tay + bóng vàng ấm signature HiVocab */}
-            <div className="auth-crayon-card p-5 sm:p-6">
+            <div className="auth-crayon-card p-3.5 sm:p-6">
               <svg
                 aria-hidden="true"
                 className="auth-crayon-border-svg"

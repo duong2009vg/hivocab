@@ -75,7 +75,7 @@ function DictionaryDropdown({
                   onRemoveRecent(item.word);
                 }}
                 aria-label={`Xóa ${item.word} khỏi lịch sử`}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[#786F66] hover:text-[#DE5D53] hover:bg-[#FDEEE9] cursor-pointer shrink-0 transition-colors"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-[#6E6259] hover:text-[#D95D39] hover:bg-[#FBECE7] cursor-pointer shrink-0 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -86,7 +86,7 @@ function DictionaryDropdown({
                   onFillWord(item.word);
                 }}
                 aria-label={`Điền ${item.word} vào ô tìm kiếm`}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[#786F66] hover:text-[#3D352E] hover:bg-[#EFE8D6] cursor-pointer shrink-0 transition-colors"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-[#6E6259] hover:text-[#382E2B] hover:bg-[#EFE8D6] cursor-pointer shrink-0 transition-colors"
               >
                 <ArrowUpLeft className="w-4 h-4" />
               </button>
@@ -222,33 +222,30 @@ export function PageDictionary() {
       {/* ========================================================================= */}
       {/* MOBILE LAYOUT (block lg:hidden)                                           */}
       {/* ========================================================================= */}
-      <div className="block lg:hidden w-full max-w-md mx-auto min-h-screen px-4 pt-3 pb-28 pwa-safe-top">
+      <div className="block lg:hidden w-full max-w-[540px] mx-auto min-h-screen px-4 pt-2 hi-mobile-pb pwa-safe-top">
         {/* Mobile Header Bar */}
-        <header className="flex justify-between items-center w-full py-2 mb-3">
-          <div className="flex items-center space-x-2">
-            <BookOpen className="w-6 h-6 text-[#557A46] shrink-0" />
-            <h1 className="text-2xl font-bold text-[#557A46] tracking-tight">Từ điển</h1>
+        <header className="flex justify-between items-center w-full py-2 mb-2">
+          <div className="flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-[#4D6B53] shrink-0" />
+            <h1 className="text-[22px] font-black font-heading text-[#382E2B] tracking-tight">Từ điển</h1>
           </div>
-          <CrayonChip tone="primary" className="font-extrabold">
-            HiVocab
-          </CrayonChip>
         </header>
 
         {/* Search Box */}
         <section className="w-full mb-4">
           <div
             ref={mobileBoxRef}
-            className="border-2 border-[#3D352E] bg-white rounded-full p-1.5 pl-4 flex items-center justify-between shadow-[0_3px_0px_#3D352E] focus-within:ring-2 focus-within:ring-[#557A46]/30 relative"
+            className="border-2 border-[#382E2B] bg-[#FFFDF9] rounded-full p-1.5 pl-4 flex items-center justify-between shadow-[0_3px_0px_#382E2B] focus-within:ring-2 focus-within:ring-[#4D6B53]/25 relative"
           >
             <div className="flex items-center space-x-2.5 flex-1 min-w-0 pr-2">
-              <Search className="w-4 h-4 text-[#786F66] shrink-0" />
+              <Search className="w-4 h-4 text-[#6E6259] shrink-0" />
               <input
                 value={query}
                 onFocus={handleInputFocus}
                 onChange={(e) => handleInputChange(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Nhập từ, cụm từ hoặc thành ngữ..."
-                className="w-full min-w-0 bg-transparent border-none p-0 text-base lg:text-sm font-bold text-[#3D352E] placeholder-[#786F66] focus:outline-none"
+                className="w-full min-w-0 bg-transparent border-none p-0 text-base lg:text-sm font-bold text-[#382E2B] placeholder-[#8E8176] focus:outline-none"
                 type="text"
               />
               {query && (
@@ -256,7 +253,7 @@ export function PageDictionary() {
                   type="button"
                   onClick={clearInput}
                   aria-label="Xóa từ khóa"
-                  className="w-9 h-9 -mr-1 flex items-center justify-center rounded-full text-[#786F66] hover:text-[#3D352E] cursor-pointer shrink-0"
+                  className="w-11 h-11 -my-2 -mr-1 flex items-center justify-center rounded-full text-[#6E6259] hover:text-[#382E2B] cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -266,7 +263,7 @@ export function PageDictionary() {
               variant="ink"
               size="sm"
               onClick={() => searchWord()}
-              className="px-5 shrink-0"
+              className="px-5 shrink-0 min-h-[40px]"
             >
               Tra
             </CrayonButton>
@@ -343,9 +340,9 @@ export function PageDictionary() {
                     variant="outline"
                     size="sm"
                     onClick={() => playAudio(result.word)}
-                    className="min-h-[34px] px-3 py-1 bg-[#FAF5EB] hover:bg-[#FAEBE1] gap-1"
+                    className="min-h-[40px] px-3.5 py-1.5 bg-[#FAF5EB] hover:bg-[#FAEBE1] gap-1.5"
                   >
-                    <Volume2 className="w-3.5 h-3.5 text-[#3D352E] shrink-0" />
+                    <Volume2 className="w-4 h-4 text-[#382E2B] shrink-0" />
                     <span>Nghe</span>
                   </CrayonButton>
                 </div>

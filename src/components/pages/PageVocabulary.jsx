@@ -13,6 +13,8 @@ import {
   Layers,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useVocabulary } from '../../hooks/useVocabulary.js';
 import { useModal } from '../../context/ModalContext.jsx';
@@ -20,7 +22,7 @@ import { useRoute } from '../../router/RouteContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { getFSRSDesiredRetention } from '../../services/db.js';
 import { getFSRSLevelIntervals } from '../../utils/fsrs.js';
-import { CrayonCard, CrayonButton, CrayonInput } from '../ui/crayon/index.jsx';
+import { CrayonCard, CrayonButton, CrayonInput, CrayonSheet } from '../ui/crayon/index.jsx';
 
 const LEVEL_COLORS = {
   0: { bg: 'bg-[#f5ede2]', text: 'text-[#7a7267]', border: 'border-[#d8c8b4]', fill: 'bg-[#8fa4b8]', badgeBg: 'bg-gray-100 text-gray-700' },
@@ -159,6 +161,8 @@ export function PageVocabulary() {
   const [selectedWordId, setSelectedWordId] = useState(null);
   const [showSrsStrip, setShowSrsStrip] = useState(true);
   const [isMobileAddMenuOpen, setIsMobileAddMenuOpen] = useState(false);
+  const [isMobileTopicSheetOpen, setIsMobileTopicSheetOpen] = useState(false);
+  const [mobileDetailWord, setMobileDetailWord] = useState(null);
   const [desiredRetention, setDesiredRetention] = useState(() => getFSRSDesiredRetention());
   const [nowMs, setNowMs] = useState(() => Date.now());
   const desktopSearchRef = useRef(null);
@@ -310,123 +314,56 @@ export function PageVocabulary() {
     <div id="page-vocabulary" className="page active min-h-screen text-[#37322f] bg-[#FAF5EB] font-['Quicksand',sans-serif]">
 
       {/* ========================================================================= */}
-      {/* MOBILE LAYOUT (block lg:hidden) - 100% Match to mobile_vocabulary.html   */}
+      {/* MOBILE LAYOUT (block lg:hidden) — Native Minimalist Crayon Grouped Rows   */}
       {/* ========================================================================= */}
-      <div className="block lg:hidden w-full max-w-[430px] mx-auto min-h-screen pb-28 px-4 pt-2 pwa-safe-top">
-        {/* Title & Header Section */}
-        <section className="pt-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[#382E2B] font-['Quicksand',sans-serif] truncate">
-                Sổ từ cá nhân
-              </h1>
-              <span className="inline-block px-2 py-0.5 text-[11px] font-extrabold text-[#35523B] bg-[#EAF3EB] border border-[#4D6B53]/50 rounded-full tabular-nums shrink-0">
-                {total} từ
-              </span>
-            </div>
+      <div className="block lg:hidden w-full max-w-[540px] mx-auto min-h-screen hi-mobile-pb px-4 pt-2 pwa-safe-top">
+        {/* Compact Native Header */}
+        <section className="pt-1.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="text-[22px] font-black tracking-tight text-[#382E2B] font-heading truncate">
+              Sổ từ
+            </h1>
+            <span className="inline-block px-2 py-0.5 text-[11px] font-extrabold text-[#4D6B53] bg-[#E8F1E8] rounded-full tabular-nums shrink-0">
+              {total.toLocaleString('vi-VN')}
+            </span>
+          </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <CrayonButton
-                variant="primary"
-                size="sm"
-                onClick={handleStartReview}
-                className="tabular-nums"
-              >
-                Ôn tập ({srsStats.due || 0})
-              </CrayonButton>
+          <div className="flex items-center gap-2 shrink-0">
+            <CrayonButton
+              variant="primary"
+              size="sm"
+              onClick={handleStartReview}
+              className="min-h-[42px] px-3.5 tabular-nums"
+            >
+              Ôn ({srsStats.due || 0})
+            </CrayonButton>
 
-              <div className="relative" ref={mobileAddMenuRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsMobileAddMenuOpen((prev) => !prev)}
-                  aria-label="Thêm từ vựng"
-                  aria-expanded={isMobileAddMenuOpen}
-                  aria-haspopup="menu"
-                  className={`w-10 h-10 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer ${
-                    isMobileAddMenuOpen
-                      ? 'bg-[#3D352E] text-white'
-                      : 'bg-[#DE5D53] hover:bg-[#C84E45] text-white'
-                  }`}
-                >
-                  <Plus
-                    className={`w-5 h-5 stroke-[2.6] transition-transform duration-200 ${
-                      isMobileAddMenuOpen ? 'rotate-45' : 'rotate-0'
-                    }`}
-                  />
-                </button>
-
-                {isMobileAddMenuOpen && (
-                  <div
-                    role="menu"
-                    className="absolute right-0 top-[calc(100%+8px)] w-60 bg-[#FFFDF9] rounded-2xl border-2 border-[#382E2B] shadow-[3px_4px_0px_#382E2B] p-1.5 z-50 fade-in"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setIsMobileAddMenuOpen(false);
-                        handleOpenAddWord();
-                      }}
-                      className="w-full min-h-[46px] flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#FAF5EB] active:bg-[#F3E9D8] text-left transition-colors cursor-pointer"
-                    >
-                      <span className="w-8 h-8 rounded-xl bg-[#D95D39] text-white flex items-center justify-center shrink-0 border border-[#382E2B]">
-                        <Plus className="w-4 h-4 stroke-[2.5]" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-sm font-black text-[#382E2B] leading-tight">
-                          Thêm từ mới
-                        </div>
-                        <div className="text-[11px] font-semibold text-[#6E6259] truncate mt-0.5">
-                          Nhập từng từ &amp; tra nghĩa
-                        </div>
-                      </div>
-                    </button>
-
-                    <div className="my-1 border-t border-dashed border-[#E3D7C5]" />
-
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setIsMobileAddMenuOpen(false);
-                        handleOpenBulkAdd();
-                      }}
-                      className="w-full min-h-[46px] flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#FAF5EB] active:bg-[#F3E9D8] text-left transition-colors cursor-pointer"
-                    >
-                      <span className="w-8 h-8 rounded-xl bg-[#EAF3EB] text-[#35523B] flex items-center justify-center shrink-0 border border-[#382E2B]">
-                        <Layers className="w-4 h-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-sm font-black text-[#382E2B] leading-tight">
-                          Thêm hàng loạt
-                        </div>
-                        <div className="text-[11px] font-semibold text-[#6E6259] truncate mt-0.5">
-                          Dán danh sách nhiều từ
-                        </div>
-                      </div>
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsMobileAddMenuOpen(true)}
+              aria-label="Thêm từ vựng"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-[#D95D39] hover:bg-[#BF4D2C] text-white border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer"
+            >
+              <Plus className="w-5 h-5 stroke-[2.6]" />
+            </button>
           </div>
         </section>
 
-        {/* SRS Overview Card — Crayon One Card */}
-        <CrayonCard as="section" className="relative overflow-hidden mt-4">
-          <div className="flex items-center justify-between pb-2.5 border-b border-dashed border-[#E3D7C5]">
-            <div className="flex items-center gap-2">
-              <RotateCcw className="w-4 h-4 text-[#4D6B53] shrink-0" />
-              <h2 className="text-base font-extrabold text-[#382E2B] tracking-tight">
-                Phân bổ FSRS-6
+        {/* Compact Interactive FSRS-6 Mini-Bar (Tier 1 Crayon anchor) */}
+        <CrayonCard as="section" padding="sm" className="relative overflow-hidden mt-3">
+          <div className="flex items-center justify-between pb-2 border-b border-dashed border-[#E3D7C5]">
+            <div className="flex items-center gap-1.5">
+              <RotateCcw className="w-3.5 h-3.5 text-[#4D6B53] shrink-0" />
+              <h2 className="text-xs font-extrabold text-[#382E2B] uppercase tracking-[0.04em]">
+                FSRS-6 · chạm để lọc
               </h2>
               <button
                 type="button"
                 onClick={() => openModal('srsExplainer')}
                 aria-label="Tìm hiểu thuật toán FSRS-6"
-                className="w-11 h-11 -my-2.5 -ml-1 flex items-center justify-center cursor-pointer group"
+                className="w-9 h-9 -my-2.5 flex items-center justify-center cursor-pointer"
               >
-                <span className="w-6 h-6 rounded-full border border-[#6E6259] text-[#6E6259] group-hover:bg-[#FAF5EB] group-hover:text-[#382E2B] text-xs flex items-center justify-center font-bold transition-colors">
+                <span className="w-5 h-5 rounded-full border border-[#6E6259] text-[#6E6259] text-[10px] flex items-center justify-center font-bold">
                   ?
                 </span>
               </button>
@@ -434,69 +371,63 @@ export function PageVocabulary() {
             <button
               aria-label="Làm mới trạng thái"
               onClick={refresh}
-              className="w-10 h-10 flex items-center justify-center rounded-xl text-[#6E6259] hover:text-[#382E2B] hover:bg-[#FAF5EB] transition-colors cursor-pointer"
+              className="w-9 h-9 -my-2 flex items-center justify-center rounded-full text-[#6E6259] hover:text-[#382E2B] active:bg-[#F5EFE3] transition-colors cursor-pointer"
               type="button"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* 6 Crayon Bars (Classic Design) */}
-          <div className="pt-3 pb-1 flex items-end justify-between px-1 text-center">
+          <div className="pt-2.5 pb-0.5 flex items-end justify-between px-1 text-center">
             {[0, 1, 2, 3, 4, 5].map((lvl) => {
               const count = memoryLevels[`lv${lvl}`] || 0;
               const isSelected = levelFilter === lvl;
               const theme = LEVEL_COLORS[lvl];
 
               return (
-                <div
+                <button
                   key={lvl}
+                  type="button"
                   onClick={() => handleLevelFilterChange(isSelected ? null : lvl)}
-                  className={`flex flex-col items-center flex-1 cursor-pointer transition-transform active:scale-95 ${
-                    isSelected ? 'scale-105' : 'hover:scale-102'
+                  className={`flex flex-col items-center flex-1 py-1 rounded-xl cursor-pointer transition-all active:scale-95 ${
+                    isSelected ? 'bg-[#F5EFE3]' : ''
                   }`}
                 >
                   <span
-                    className={`text-sm font-bold tabular-nums ${
+                    className={`text-xs font-extrabold tabular-nums ${
                       isSelected ? 'text-[#D95D39]' : 'text-[#382E2B]'
                     }`}
                   >
                     {count}
                   </span>
-                  <div className="h-16 flex items-end justify-center w-full py-1">
+                  <div className="h-11 flex items-end justify-center w-full py-0.5">
                     <div
-                      className={`w-5 rounded-full border-2 border-[#382E2B] ${theme.fill} shadow-xs transition-all`}
+                      className={`w-4 rounded-full border-[1.5px] border-[#382E2B] ${theme.fill} transition-all`}
                       style={{ height: getBarHeight(count) }}
                     />
                   </div>
                   <span
-                    className={`text-[11px] font-bold mt-1 ${
-                      isSelected ? 'text-[#DE5D53] underline' : 'text-[#43493E]'
+                    className={`text-[10.5px] font-bold mt-0.5 ${
+                      isSelected ? 'text-[#D95D39] font-black' : 'text-[#6E6259]'
                     }`}
                   >
-                    Lvl {lvl}
+                    L{lvl}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
         </CrayonCard>
 
-        {/* Search & Filters Section */}
-        <section className="space-y-3 pt-4">
-          {/* Search Input */}
+        {/* Minimalist Search Bar + Borderless Filter Pills */}
+        <section className="space-y-2.5 pt-3">
           <div className="relative flex items-center">
-            <div className="absolute left-3.5 text-[#7D716A] pointer-events-none">
-              <svg className="w-5 h-5 text-[#7D716A]" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-            </div>
-            <CrayonInput
+            <Search className="w-4 h-4 text-[#6E6259] absolute left-3.5 pointer-events-none" />
+            <input
               value={search}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-10 pr-9 py-2.5 text-sm font-medium"
-              placeholder="Tìm kiếm từ vựng, nghĩa tiếng Việt..."
+              className="w-full min-h-[44px] pl-10 pr-11 py-2 rounded-2xl bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] focus:border-[#4D6B53] focus:outline-none text-base font-semibold text-[#382E2B] placeholder:text-[#8E8176]"
+              placeholder="Tìm từ vựng, nghĩa tiếng Việt..."
               type="text"
             />
             {search && (
@@ -504,39 +435,21 @@ export function PageVocabulary() {
                 type="button"
                 onClick={clearSearch}
                 aria-label="Xóa tìm kiếm"
-                className="absolute right-0.5 w-11 h-11 flex items-center justify-center text-[#6E6259] hover:text-[#382E2B] cursor-pointer"
+                className="absolute right-0 w-11 h-11 flex items-center justify-center text-[#6E6259] hover:text-[#382E2B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          {/* Topic Selector Dropdown */}
-          <div className="relative">
-            <select
-              value={topicId}
-              onChange={(e) => handleTopicFilterChange(e.target.value)}
-              className="w-full min-h-[44px] appearance-none bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] px-4 pr-9 py-2 rounded-2xl text-sm font-bold text-[#382E2B] focus:outline-none focus:ring-2 focus:ring-[#557A46]/30 cursor-pointer"
-            >
-              <option value="">Tất cả chủ đề ({total} từ)</option>
-              {topics.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none text-xs text-[#382E2B]">
-              ▼
-            </div>
-          </div>
-
-          {/* Filter Pills — Compact (Lvl 0-5 selected directly via chart bars above) */}
-          <div className="flex items-center gap-2 overflow-x-auto py-1 text-xs font-extrabold scrollbar-none">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs font-extrabold no-scrollbar">
             <button
               type="button"
               onClick={() => handleLevelFilterChange(null)}
-              className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full border-2 border-[#3D352E] transition-all cursor-pointer tabular-nums ${
-                levelFilter === null ? 'bg-[#3D352E] text-[#FAF5EB] shadow-[0_2px_0px_#211A14]' : 'bg-white text-[#382E2B]'
+              className={`shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-full transition-all cursor-pointer tabular-nums ${
+                levelFilter === null
+                  ? 'bg-[#382E2B] text-[#FAF5EB] border-[1.5px] border-[#382E2B]'
+                  : 'bg-[#F5EFE3] text-[#382E2B]'
               }`}
             >
               Tất cả ({total})
@@ -544,150 +457,341 @@ export function PageVocabulary() {
             <button
               type="button"
               onClick={() => handleLevelFilterChange(levelFilter === -1 ? null : -1)}
-              className={`shrink-0 min-h-[40px] px-4 py-2 rounded-full border-2 border-[#DE5D53] flex items-center gap-1.5 transition-all cursor-pointer tabular-nums ${
-                levelFilter === -1 ? 'bg-[#DE5D53] text-white shadow-[0_2px_0px_#3D352E]' : 'bg-[#FFF0EE] text-[#A93630]'
+              className={`shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-full flex items-center gap-1.5 transition-all cursor-pointer tabular-nums ${
+                levelFilter === -1
+                  ? 'bg-[#D95D39] text-white border-[1.5px] border-[#382E2B]'
+                  : 'bg-[#FBECE7] text-[#A93630]'
               }`}
             >
-              <Clock className={`w-3.5 h-3.5 ${levelFilter === -1 ? 'text-white' : 'text-[#DE5D53]'}`} />
-              <span>Cần ôn</span>
-              <span className={`px-1.5 py-0.5 rounded-full text-[11px] leading-none ${
-                levelFilter === -1 ? 'bg-white/25 text-white' : 'bg-[#DE5D53] text-white'
-              }`}>
-                {srsStats.due || 0}
+              <Clock className="w-3.5 h-3.5" />
+              <span>Cần ôn ({srsStats.due || 0})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsMobileTopicSheetOpen(true)}
+              className={`shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-full flex items-center gap-1.5 transition-all cursor-pointer max-w-[170px] ${
+                topicId
+                  ? 'bg-[#4D6B53] text-white border-[1.5px] border-[#382E2B]'
+                  : 'bg-[#F5EFE3] text-[#382E2B]'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">
+                {topicId ? (topics.find((t) => String(t.id) === String(topicId))?.name || 'Chủ đề') : 'Chủ đề'}
               </span>
             </button>
             {levelFilter !== null && levelFilter >= 0 && (
               <button
                 type="button"
                 onClick={() => handleLevelFilterChange(null)}
-                className="shrink-0 min-h-[40px] px-3.5 py-2 rounded-full border-2 border-[#3D352E] bg-[#FEF3C7] text-[#382E2B] flex items-center gap-1.5 cursor-pointer tabular-nums"
+                className="shrink-0 min-h-[38px] px-3 py-1.5 rounded-full bg-[#FEF3C7] text-[#382E2B] border-[1.5px] border-[#382E2B] flex items-center gap-1 cursor-pointer tabular-nums"
               >
-                <span>Lvl {levelFilter} ({memoryLevels[`lv${levelFilter}`] || 0})</span>
+                <span>L{levelFilter}</span>
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
         </section>
 
-        {/* Word Cards List */}
-        <section className="space-y-3.5 mt-4">
+        {/* iOS Inset Grouped Word Rows */}
+        <section className="mt-3">
           {loading ? (
-            <div className="py-12 text-center text-[#7D716A]">
-              <RotateCcw className="w-8 h-8 text-[#5b8fb9] animate-spin mb-2 mx-auto" />
-              <p className="text-sm font-bold">Đang tải danh sách từ vựng...</p>
+            <div className="py-12 text-center text-[#6E6259]">
+              <RotateCcw className="w-7 h-7 text-[#4D6B53] animate-spin mb-2 mx-auto" />
+              <p className="text-sm font-bold">Đang tải sổ từ...</p>
             </div>
           ) : error ? (
-            <div className="p-4 bg-red-50 border-2 border-red-300 rounded-2xl text-center text-red-700 text-xs font-bold">
+            <div className="p-4 bg-[#FBECE7] border-[1.5px] border-[#D95D39] rounded-2xl text-center text-[#A93630] text-xs font-bold">
               {error}
             </div>
           ) : !user && words.length === 0 ? (
-            <div className="bg-white rounded-3xl border-2 border-[#4A3E39] p-6 text-center shadow-xs space-y-3">
-              <BookOpen className="w-12 h-12 text-[#4A3E39] mx-auto mb-2" />
-              <h3 className="font-bold text-base text-[#4A3E39]">Chào mừng bạn đến với Sổ từ cá nhân!</h3>
-              <p className="text-xs text-[#7D716A] leading-relaxed">
-                Bạn đang xem ở chế độ Khách. Hãy đăng nhập hoặc tạo tài khoản miễn phí để bắt đầu lưu từ, theo dõi các cấp độ ghi nhớ SRS và không bao giờ quên từ vựng!
+            <div className="bg-[#FFFDF9] rounded-2xl border-[1.5px] border-[#E3D7C5] p-6 text-center space-y-3">
+              <BookOpen className="w-10 h-10 text-[#4D6B53] mx-auto" />
+              <h3 className="font-black text-base text-[#382E2B]">Chào mừng đến Sổ từ cá nhân</h3>
+              <p className="text-xs text-[#6E6259] leading-relaxed font-semibold">
+                Đăng nhập miễn phí để lưu từ vựng và theo dõi trí nhớ FSRS-6 trên mọi thiết bị.
               </p>
               <div className="flex flex-col gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => navigateTo('login')}
-                  className="w-full py-2.5 px-4 bg-[#382E2B] text-white text-xs font-black rounded-xl border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer"
-                >
+                <CrayonButton variant="primary" size="md" onClick={() => navigateTo('login')} className="w-full">
                   Đăng nhập ngay
-                </button>
-                <button
-                  type="button"
+                </CrayonButton>
+                <CrayonButton
+                  variant="outline"
+                  size="md"
                   onClick={() => {
                     if (typeof window !== 'undefined') window._initialAuthMode = 'signup';
                     navigateTo('login');
                   }}
-                  className="w-full py-2.5 px-4 bg-[#D36135] text-white text-xs font-black rounded-xl border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer"
+                  className="w-full"
                 >
-                  Đăng ký tài khoản (Miễn phí)
-                </button>
+                  Đăng ký miễn phí
+                </CrayonButton>
               </div>
             </div>
           ) : words.length === 0 ? (
-            <div className="bg-white rounded-3xl border-2 border-[#4A3E39] p-8 text-center shadow-xs">
-              <BookOpen className="w-12 h-12 text-stone-300 mx-auto mb-2" />
-              <h3 className="font-bold text-base text-[#4A3E39]">Chưa có từ vựng nào</h3>
-              <p className="text-xs text-[#7D716A] mt-1 mb-4">
-                Hãy thêm từ vựng mới hoặc chuyển sang chủ đề khác để học.
+            <div className="bg-[#FFFDF9] rounded-2xl border-[1.5px] border-[#E3D7C5] p-7 text-center space-y-3">
+              <BookOpen className="w-10 h-10 text-[#A5988C] mx-auto" />
+              <h3 className="font-black text-base text-[#382E2B]">Chưa có từ vựng nào</h3>
+              <p className="text-xs text-[#6E6259] font-semibold">
+                {hasActiveFilters ? 'Thử xoá bộ lọc hoặc tìm từ khoá khác.' : 'Thêm từ đầu tiên hoặc học từ Kho Chủ Đề nhé.'}
               </p>
-              <button
-                onClick={handleOpenAddWord}
-                className="px-4 py-2 bg-[#F07D43] text-white font-bold text-xs rounded-xl border border-[#4A3E39] shadow-xs active:scale-95 cursor-pointer"
-              >
-                + Thêm từ mới ngay
-              </button>
+              {hasActiveFilters ? (
+                <CrayonButton variant="outline" size="sm" onClick={handleResetFilters}>
+                  Xoá bộ lọc
+                </CrayonButton>
+              ) : (
+                <CrayonButton variant="secondary" size="sm" onClick={handleOpenAddWord}>
+                  + Thêm từ mới ngay
+                </CrayonButton>
+              )}
             </div>
           ) : (
-            words.map((w, index) => {
-              const itemNum = startIndex + index + 1;
-              const lvl = w.level || 0;
-              const lvlTheme = LEVEL_COLORS[lvl] || LEVEL_COLORS[0];
-              const countdown = formatReviewCountdown(w, nowMs);
+            <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/75">
+              {words.map((w, index) => {
+                const lvl = w.level || 0;
+                const lvlTheme = LEVEL_COLORS[lvl] || LEVEL_COLORS[0];
+                const countdown = formatReviewCountdown(w, nowMs);
 
-              return (
-                <CrayonCard
-                  as="article"
-                  variant="compact"
-                  key={w.id || index}
-                  className="relative transition-transform"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="w-6 h-6 flex items-center justify-center rounded-full bg-[#EFE8D6] border border-dashed border-[#4A3E39] text-[#4A3E39] font-bold text-xs">
-                        {itemNum}
-                      </span>
-                      <h3 className="text-xl font-black text-[#4A3E39] tracking-wide">
-                        {w.word}
-                      </h3>
-                      {w.phonetic && (
-                        <span className="text-xs font-semibold text-[#7D716A]">
-                          {w.phonetic}
+                return (
+                  <div
+                    key={w.id || index}
+                    onClick={() => setMobileDetailWord(w)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setMobileDetailWord(w);
+                      }
+                    }}
+                    className="px-3.5 py-3 flex items-center justify-between gap-2.5 active:bg-[#F5EFE3] transition-colors cursor-pointer"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full shrink-0 border border-[#382E2B]/50 ${lvlTheme.fill}`}
+                          title={`Level ${lvl}`}
+                        />
+                        <h3 className="text-[16px] font-black text-[#382E2B] truncate leading-tight">
+                          {w.word}
+                        </h3>
+                        {w.phonetic && (
+                          <span className="text-[11px] font-mono text-[#6E6259] truncate hidden xs:inline">
+                            {w.phonetic}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[13.5px] font-semibold text-[#6E6259] truncate mt-0.5 pl-4.5">
+                        {w.meaning}
+                      </p>
+                      <div className="flex items-center gap-1.5 mt-1 pl-4.5">
+                        <span className={`px-1.5 py-0.5 text-[10px] font-extrabold rounded-md tabular-nums ${lvlTheme.badgeBg}`}>
+                          L{lvl} · {countdown.label}
                         </span>
-                      )}
-                      <span
-                        title={countdown.title}
-                        className={`px-2 py-0.5 text-[10px] font-bold rounded-full tabular-nums ${lvlTheme.badgeBg}`}
-                      >
-                        {countdown.label}
-                      </span>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0 text-[#4A3E39]">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
-                        onClick={() => playWord(w.word)}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          playWord(w.word);
+                        }}
                         aria-label={`Phát âm từ ${w.word}`}
-                        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-[#F6EFE3] hover:bg-[#EFE5D5] border border-[#4A3E39]/20 text-[#4A3E39] hover:text-[#F07D43] flex items-center justify-center active:scale-95 transition-all cursor-pointer shadow-xs"
-                        type="button"
+                        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#FAF5EB] active:bg-[#EFE5D5] text-[#382E2B] flex items-center justify-center transition-colors cursor-pointer"
                       >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                          <path strokeLinecap="round" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                        </svg>
+                        <Volume2 className="w-4.5 h-4.5" />
                       </button>
-                      <button
-                        onClick={() => deleteWord(w.id, w.word)}
-                        aria-label={`Xóa từ ${w.word}`}
-                        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl text-[#9C8F85] hover:text-red-500 hover:bg-red-50 active:scale-95 transition-all flex items-center justify-center cursor-pointer ml-1"
-                        type="button"
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                        </svg>
-                      </button>
+                      <ChevronRight className="w-4 h-4 text-[#B5A99E] shrink-0" />
                     </div>
                   </div>
+                );
+              })}
+            </div>
+          )}
 
-                  <div className="mt-2 space-y-1.5">
-                    <p className="text-[15px] font-bold text-[#382E2B] leading-snug">
-                      {w.meaning}
-                    </p>
+          {/* Mobile Pagination */}
+          {totalPages > 1 && (
+            <div className="pt-4 pb-2 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#FFFDF9] border-[1.5px] border-[#382E2B] font-extrabold text-xs text-[#382E2B] disabled:opacity-40 flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+              >
+                ← Trước
+              </button>
+              <span className="text-xs font-extrabold text-[#6E6259] tabular-nums">
+                Trang {page} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#D95D39] text-white border-[1.5px] border-[#382E2B] font-extrabold text-xs disabled:opacity-40 flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+              >
+                Sau →
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* Mobile Add Action Sheet */}
+        <CrayonSheet
+          open={isMobileAddMenuOpen}
+          onClose={() => setIsMobileAddMenuOpen(false)}
+          labelledBy="vocab-add-sheet-title"
+          className="max-w-sm px-4 pt-1 pb-5"
+        >
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E3D7C5]">
+            <h2 id="vocab-add-sheet-title" className="text-base font-black text-[#382E2B]">
+              Thêm từ vào sổ
+            </h2>
+            <CrayonButton variant="outline" size="icon" onClick={() => setIsMobileAddMenuOpen(false)} aria-label="Đóng">
+              <X className="w-4 h-4" />
+            </CrayonButton>
+          </div>
+          <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/75">
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileAddMenuOpen(false);
+                handleOpenAddWord();
+              }}
+              className="w-full min-h-[60px] flex items-center gap-3 px-4 py-3 active:bg-[#F5EFE3] text-left cursor-pointer"
+            >
+              <span className="w-10 h-10 rounded-xl bg-[#D95D39] text-white flex items-center justify-center shrink-0">
+                <Plus className="w-5 h-5 stroke-[2.5]" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-black text-[#382E2B]">Thêm từ mới</div>
+                <div className="text-xs font-semibold text-[#6E6259]">Nhập từng từ &amp; tra nghĩa tự động AI</div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#A5988C] shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileAddMenuOpen(false);
+                handleOpenBulkAdd();
+              }}
+              className="w-full min-h-[60px] flex items-center gap-3 px-4 py-3 active:bg-[#F5EFE3] text-left cursor-pointer"
+            >
+              <span className="w-10 h-10 rounded-xl bg-[#E8F1E8] text-[#4D6B53] flex items-center justify-center shrink-0">
+                <Layers className="w-5 h-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-black text-[#382E2B]">Thêm hàng loạt</div>
+                <div className="text-xs font-semibold text-[#6E6259]">Dán danh sách nhiều từ cùng lúc</div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-[#A5988C] shrink-0" />
+            </button>
+          </div>
+        </CrayonSheet>
+
+        {/* Mobile Topic Filter Sheet */}
+        <CrayonSheet
+          open={isMobileTopicSheetOpen}
+          onClose={() => setIsMobileTopicSheetOpen(false)}
+          labelledBy="vocab-topic-sheet-title"
+          className="max-w-sm px-4 pt-1 pb-5"
+        >
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E3D7C5]">
+            <h2 id="vocab-topic-sheet-title" className="text-base font-black text-[#382E2B]">
+              Lọc theo chủ đề
+            </h2>
+            <CrayonButton variant="outline" size="icon" onClick={() => setIsMobileTopicSheetOpen(false)} aria-label="Đóng">
+              <X className="w-4 h-4" />
+            </CrayonButton>
+          </div>
+          <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/75 max-h-[55dvh] overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => {
+                handleTopicFilterChange('');
+                setIsMobileTopicSheetOpen(false);
+              }}
+              className={`w-full min-h-[48px] px-4 py-3 text-left text-sm font-extrabold flex items-center justify-between cursor-pointer ${
+                !topicId ? 'bg-[#E8F1E8] text-[#4D6B53]' : 'text-[#382E2B]'
+              }`}
+            >
+              <span>Tất cả chủ đề</span>
+              <span className="text-xs tabular-nums">{total} từ</span>
+            </button>
+            {topics.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  handleTopicFilterChange(t.id);
+                  setIsMobileTopicSheetOpen(false);
+                }}
+                className={`w-full min-h-[48px] px-4 py-3 text-left text-sm font-bold flex items-center justify-between gap-2 cursor-pointer ${
+                  String(topicId) === String(t.id) ? 'bg-[#E8F1E8] text-[#4D6B53] font-extrabold' : 'text-[#382E2B]'
+                }`}
+              >
+                <span className="truncate">{t.name}</span>
+                {String(topicId) === String(t.id) && <span className="text-xs shrink-0">✓</span>}
+              </button>
+            ))}
+          </div>
+        </CrayonSheet>
+
+        {/* Mobile Word Detail Sheet */}
+        <CrayonSheet
+          open={Boolean(mobileDetailWord)}
+          onClose={() => setMobileDetailWord(null)}
+          labelledBy="vocab-word-detail-title"
+          className="max-w-md px-4 pt-1 pb-5"
+        >
+          {mobileDetailWord && (() => {
+            const w = mobileDetailWord;
+            const lvl = w.level || 0;
+            const lvlTheme = LEVEL_COLORS[lvl] || LEVEL_COLORS[0];
+            const countdown = formatReviewCountdown(w, nowMs);
+            return (
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#E3D7C5]">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 id="vocab-word-detail-title" className="text-2xl font-black text-[#382E2B] break-words">
+                        {w.word}
+                      </h2>
+                      <span className={`px-2 py-0.5 text-[11px] font-extrabold rounded-full tabular-nums ${lvlTheme.badgeBg}`}>
+                        Lvl {lvl} · {countdown.label}
+                      </span>
+                    </div>
+                    {w.phonetic && (
+                      <p className="text-sm font-mono text-[#6E6259] mt-0.5">{w.phonetic}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <CrayonButton
+                      variant="primary"
+                      size="icon"
+                      onClick={() => playWord(w.word)}
+                      aria-label={`Phát âm ${w.word}`}
+                    >
+                      <Volume2 className="w-4 h-4" />
+                    </CrayonButton>
+                    <CrayonButton
+                      variant="outline"
+                      size="icon"
+                      onClick={() => setMobileDetailWord(null)}
+                      aria-label="Đóng"
+                    >
+                      <X className="w-4 h-4" />
+                    </CrayonButton>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="p-3.5 rounded-2xl bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] space-y-2">
+                    <p className="text-base font-extrabold text-[#382E2B] leading-snug">{w.meaning}</p>
                     {(w.englishMeaning || w.english_meaning) && (
-                      <div className="flex items-start gap-1.5 text-[13px] text-[#6E6259] font-medium leading-relaxed">
-                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#EAF3EB] border border-[#4D6B53]/40 text-[#35523B] font-black text-[10px] shrink-0 mt-0.5">
+                      <div className="flex items-start gap-2 text-sm text-[#6E6259] font-medium leading-relaxed pt-1 border-t border-[#E3D7C5]/60">
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-[#E8F1E8] text-[#4D6B53] font-black text-[10px] shrink-0 mt-0.5">
                           EN
                         </span>
                         <span>{w.englishMeaning || w.english_meaning}</span>
@@ -696,43 +800,39 @@ export function PageVocabulary() {
                   </div>
 
                   {w.exampleSentence && (
-                    <div className="mt-3 p-3 bg-[#FAF5EB] border border-dashed border-[#D6C8B4] rounded-xl text-[13px] relative">
-                      <span className="text-[10px] font-extrabold text-[#B87C24] absolute -top-2 left-2.5 px-1.5 bg-[#FFFDF9] border border-[#E3D7C5] rounded">
-                        Ví dụ
+                    <div className="p-3.5 bg-[#FFFDF9] border border-dashed border-[#D6C8B4] rounded-2xl text-sm">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#B87C24] block mb-1">
+                        Ví dụ ngữ cảnh
                       </span>
-                      <p className="italic text-[#594B43] leading-snug pt-0.5">
+                      <p className="italic text-[#382E2B] leading-relaxed">
                         "{formatExample(w.exampleSentence, w.word)}"
                       </p>
                     </div>
                   )}
-                </CrayonCard>
-              );
-            })
-          )}
+                </div>
 
-          {/* Mobile Pagination */}
-          {totalPages > 1 && (
-            <div className="pt-3 pb-6 flex items-center justify-between">
-              <button
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white border-2 border-[#4A3E39] font-bold text-xs shadow-xs disabled:opacity-40 flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-              >
-                ← Trước
-              </button>
-              <span className="text-xs font-bold text-[#4A3E39]">
-                Trang {page} / {totalPages}
-              </span>
-              <button
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F07D43] text-white border-2 border-[#4A3E39] font-bold text-xs shadow-xs disabled:opacity-40 flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
-              >
-                Sau →
-              </button>
-            </div>
-          )}
-        </section>
+                <div className="flex items-center justify-between gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetId = w.id;
+                      const targetWord = w.word;
+                      setMobileDetailWord(null);
+                      deleteWord(targetId, targetWord);
+                    }}
+                    className="min-h-[44px] px-4 py-2 rounded-full bg-[#FBECE7] text-[#D95D39] font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Xoá khỏi sổ</span>
+                  </button>
+                  <CrayonButton variant="outline" size="md" onClick={() => setMobileDetailWord(null)}>
+                    Đóng
+                  </CrayonButton>
+                </div>
+              </div>
+            );
+          })()}
+        </CrayonSheet>
       </div>
 
       {/* ========================================================================= */}

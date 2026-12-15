@@ -289,11 +289,11 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
 
         {/* Visual Fallback Button when browser autoplay is blocked */}
         {autoplayBlocked && (
-          <div className="mb-3 animate-bounce">
+          <div className="mb-3">
             <button
               type="button"
               onClick={() => handlePlay(currentSpeed, false)}
-              className="px-4 py-1.5 bg-amber-100 hover:bg-amber-200 border-2 border-[#2B2523] rounded-full text-amber-900 font-bold text-xs flex items-center gap-1.5 shadow-[2px_2px_0px_#2B2523] cursor-pointer"
+              className="min-h-[40px] px-4 py-1.5 bg-[#FEF3C7] hover:bg-[#FDE68A] border-2 border-[#382E2B] rounded-full text-[#382E2B] font-bold text-xs flex items-center gap-1.5 shadow-[2px_2px_0px_#382E2B] cursor-pointer"
             >
               <Volume2 className="w-4 h-4 shrink-0" />
               <span>Chạm để nghe phát âm</span>
@@ -302,7 +302,7 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
         )}
 
         {/* ── Audio Studio Pod (Speaker + IPA + Speed Controls) ── */}
-        <div className="w-full max-w-xl bg-[#FAF5EB] border-2 border-[#3D352E] rounded-3xl px-5 sm:px-6 py-3.5 sm:py-4 mb-2 shadow-[0_3px_0px_#3D352E] flex items-center justify-between gap-3.5">
+        <div className="w-full max-w-xl bg-[#FAF5EB] border-[1.5px] border-[#E3D7C5] rounded-2xl px-4 sm:px-6 py-3 sm:py-4 mb-2 flex items-center justify-between gap-3">
           {/* Left: Play Speaker Button */}
           <button
             type="button"
