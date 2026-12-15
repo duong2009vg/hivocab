@@ -390,14 +390,9 @@ export function KawaiiTopicCard({
           />
           <span
             style={{ color: isCompleted ? '#16A34A' : palette.pillText }}
-            className="inline-flex items-center gap-1 text-[10px] font-black tabular-nums shrink-0"
+            className="text-[10px] font-black tabular-nums shrink-0"
           >
-            {isCompleted && (
-              <span className="w-3.5 h-3.5 rounded-full bg-[#22C55E] text-white inline-flex items-center justify-center">
-                <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />
-              </span>
-            )}
-            <span>{pct}%</span>
+            {pct}%
           </span>
         </div>
       </div>

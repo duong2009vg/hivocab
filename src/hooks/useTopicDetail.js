@@ -130,15 +130,17 @@ export function useTopicDetail() {
           setIsOwner(owned);
 
           if (owned && !bundle?.isCambridge) {
+            const bundleLessonCount = Array.isArray(bundle?.lessons) ? bundle.lessons.length : 0;
             const { data: sampleWords } = await supabase
               .from('words')
               .select('lesson_order, lesson_name')
               .eq('topic_id', topicId)
               .limit(1);
             const sample = sampleWords?.[0] || null;
-            setHasExplicitMergedLesson(
-              Boolean(sample && sample.lesson_name && sample.lesson_order !== null && sample.lesson_order !== undefined)
-            );
+            const isExplicitMerge =
+              bundleLessonCount <= 1 &&
+              Boolean(sample && sample.lesson_order === 0 && sample.lesson_name && !/^Lesson\s+\d+$/i.test(sample.lesson_name));
+            setHasExplicitMergedLesson(isExplicitMerge);
           } else {
             setHasExplicitMergedLesson(false);
           }
@@ -365,19 +367,26 @@ export function useTopicDetail() {
   }, [navigateTo]);
 
 
-  const toggleSplitLessons = useCallback(async (nextSplit) => {
+  const toggleSplitLessons = useCallback(async (nextSplit, wordsPerLesson = 50) => {
     if (!topicId || isUpdatingLessons) return;
+    const safePerLesson = Math.max(5, Math.min(500, Math.floor(Number(wordsPerLesson) || 50)));
     setIsUpdatingLessons(true);
     try {
       await reorganizeTopicLessons(topicId, {
         splitIntoLessons: Boolean(nextSplit),
-        mergedLessonName: topicName || 'Lesson 1',
+        wordsPerLesson: safePerLesson,
+        mergedLessonName: topicName || 'Toàn bộ chủ đề',
       });
+      if (nextSplit && typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(`hivocab_words_per_lesson:${topicId}`, String(safePerLesson));
+        } catch (_) {}
+      }
       await loadTopicData(true);
       if (typeof window !== 'undefined' && typeof window.showHiToast === 'function') {
         window.showHiToast(
           nextSplit
-            ? 'Đã chia lại từ vựng thành các lesson (50 từ / lesson).'
+            ? `Đã chia lại từ vựng (${safePerLesson} từ / lesson).`
             : 'Đã gộp toàn bộ từ vựng vào 1 lesson duy nhất (giữ nguyên tiến độ học).',
           'success'
         );

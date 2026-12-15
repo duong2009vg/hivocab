@@ -1,6 +1,6 @@
 // src/components/pages/PageTopicDetail.jsx
 // 100% Exact match to "frontend fix" (code.html, DESIGN.md, screen.png)
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef, useId } from 'react';
 import { 
   BookOpen, 
   Lock, 
@@ -21,6 +21,7 @@ import {
   Compass, 
   Share2,
   Pencil,
+  Settings,
   X
 } from 'lucide-react';
 import { useTopicDetail } from '../../hooks/useTopicDetail.js';
@@ -64,11 +65,61 @@ export function PageTopicDetail() {
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
+  const [draftPerLesson, setDraftPerLesson] = useState('50');
+  const splitDialogRef = useRef(null);
+  const pressedOutsideRef = useRef(false);
+  const splitTitleId = useId();
+  const splitInputId = useId();
 
   useEffect(() => {
     setIsEditingTitle(false);
     setDraftTitle('');
   }, [topicId]);
+
+  const currentPerLesson = useMemo(() => {
+    if (lessons.length > 1 && Number(lessons[0]?.totalWords) > 0) {
+      return Number(lessons[0].totalWords);
+    }
+    if (topicId && typeof window !== 'undefined') {
+      try {
+        const saved = Number(localStorage.getItem(`hivocab_words_per_lesson:${topicId}`));
+        if (Number.isFinite(saved) && saved >= 5) return Math.floor(saved);
+      } catch (_) {}
+    }
+    return 50;
+  }, [lessons, topicId]);
+
+  const openSplitSettings = () => {
+    if (isUpdatingLessons) return;
+    setDraftPerLesson(String(currentPerLesson));
+    const dlg = splitDialogRef.current;
+    if (dlg && !dlg.open) {
+      dlg.returnValue = '';
+      dlg.showModal();
+    }
+  };
+
+  const closeSplitSettings = () => {
+    const dlg = splitDialogRef.current;
+    if (dlg?.open) {
+      dlg.close('cancel');
+    }
+  };
+
+  const handleApplyPerLesson = async (e) => {
+    e.preventDefault();
+    const maxCap = Math.max(50, totalWords || 50);
+    const parsed = Math.floor(Number(draftPerLesson) || 0);
+    if (!Number.isFinite(parsed) || parsed < 5) return;
+    const targetPerLesson = Math.min(maxCap, parsed);
+    if (totalWords > 0 && targetPerLesson >= totalWords) {
+      closeSplitSettings();
+      await toggleSplitLessons(false, targetPerLesson);
+      return;
+    }
+    closeSplitSettings();
+    await toggleSplitLessons(true, targetPerLesson);
+  };
 
   const startEditingTitle = () => {
     if (!isOwner || isRenamingTopic) return;
@@ -438,36 +489,48 @@ export function PageTopicDetail() {
             </section>
           )}
 
-          {/* Owner-only Mobile Toggle: Chia lesson / Gộp thành 1 lesson */}
+          {/* Owner-only Mobile Toggle: Chia lesson / Gộp thành 1 lesson + Cài đặt số từ */}
           {canToggleLessonSplit && (
-            <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[2px_3px_0px_#3D352E]">
-              <div className="min-w-0">
+            <div className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[2px_3px_0px_#3D352E]">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-black text-[#302A24]">Chia lesson</div>
                 <p className="text-[11px] font-semibold text-[#786F66]">
                   {isUpdatingLessons
                     ? 'Đang cập nhật bố cục...'
                     : isLessonSplitOn
-                    ? `Đang chia ${lessons.length} lesson · gạt tắt để gộp thành 1`
-                    : `Đang gộp toàn bộ ${totalWords} từ · gạt bật để chia 50 từ/lesson`}
+                    ? `Đang chia ${lessons.length} lesson (${currentPerLesson} từ/lesson)`
+                    : `Đang gộp toàn bộ ${totalWords} từ · bật để chia ${currentPerLesson} từ`}
                 </p>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isLessonSplitOn}
-                aria-label="Chia lesson"
-                disabled={isUpdatingLessons}
-                onClick={() => toggleSplitLessons(!isLessonSplitOn)}
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-[#3D352E] transition-colors cursor-pointer disabled:opacity-60 ${
-                  isLessonSplitOn ? 'bg-[#557A46]' : 'bg-[#E5DCD0]'
-                }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 rounded-full bg-white border-2 border-[#3D352E] shadow-xs transition-transform ${
-                    isLessonSplitOn ? 'translate-x-5' : 'translate-x-0.5'
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={openSplitSettings}
+                  disabled={isUpdatingLessons}
+                  title="Cài đặt số từ mỗi lesson"
+                  aria-label="Cài đặt số từ mỗi lesson"
+                  className="w-8 h-8 rounded-full bg-[#FAF5EC] hover:bg-[#EFE5D5] border-[1.5px] border-[#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer active:scale-95 transition-all disabled:opacity-50"
+                >
+                  <Settings className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isLessonSplitOn}
+                  aria-label="Chia lesson"
+                  disabled={isUpdatingLessons}
+                  onClick={() => toggleSplitLessons(!isLessonSplitOn, currentPerLesson)}
+                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-[#3D352E] transition-colors cursor-pointer disabled:opacity-60 ${
+                    isLessonSplitOn ? 'bg-[#557A46]' : 'bg-[#E5DCD0]'
                   }`}
-                />
-              </button>
+                >
+                  <span
+                    className={`inline-block h-5 w-5 rounded-full bg-white border-2 border-[#3D352E] shadow-xs transition-transform ${
+                      isLessonSplitOn ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
           )}
 
@@ -925,17 +988,27 @@ export function PageTopicDetail() {
                     {isUpdatingLessons
                       ? 'Đang cập nhật...'
                       : isLessonSplitOn
-                      ? `${lessons.length} lesson · gạt tắt để gộp làm 1`
+                      ? `${lessons.length} lesson (${currentPerLesson} từ) · tắt để gộp`
                       : `Gộp ${totalWords} từ vào 1 lesson`}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={openSplitSettings}
+                  disabled={isUpdatingLessons}
+                  title="Cài đặt số từ mỗi lesson"
+                  aria-label="Cài đặt số từ mỗi lesson"
+                  className="w-7 h-7 rounded-full bg-[#FAF5EC] hover:bg-[#EFE5D5] border-[1.5px] border-[#3D352E] text-[#3D352E] inline-flex items-center justify-center cursor-pointer active:scale-95 transition-all disabled:opacity-50 shrink-0"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                </button>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={isLessonSplitOn}
                   aria-label="Chia lesson"
                   disabled={isUpdatingLessons}
-                  onClick={() => toggleSplitLessons(!isLessonSplitOn)}
+                  onClick={() => toggleSplitLessons(!isLessonSplitOn, currentPerLesson)}
                   className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-[#3D352E] transition-colors cursor-pointer disabled:opacity-60 ${
                     isLessonSplitOn ? 'bg-[#557A46]' : 'bg-[#E5DCD0]'
                   }`}
@@ -1167,6 +1240,126 @@ export function PageTopicDetail() {
       >
         <Flag className="w-5 h-5 text-[#C85A3F] group-hover:scale-110 transition-transform" />
       </button>
+
+      {/* Native <dialog> for customizing words per lesson (Modern Web Guidance compliant) */}
+      <dialog
+        ref={splitDialogRef}
+        aria-labelledby={splitTitleId}
+        closedby="any"
+        onClose={() => {
+          if (splitDialogRef.current) splitDialogRef.current.returnValue = '';
+        }}
+        onPointerDown={(e) => {
+          const dlg = splitDialogRef.current;
+          if (!dlg) return;
+          const r = dlg.getBoundingClientRect();
+          pressedOutsideRef.current =
+            e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        }}
+        onPointerUp={(e) => {
+          const dlg = splitDialogRef.current;
+          if (!dlg || !pressedOutsideRef.current) return;
+          const r = dlg.getBoundingClientRect();
+          const stillOutside =
+            e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+          pressedOutsideRef.current = false;
+          if (stillOutside) closeSplitSettings();
+        }}
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl border-2 border-[#3D352E] bg-[#FAF5EC] p-5 text-[#302A24] shadow-[0_6px_0_#3D352E,0_20px_40px_rgba(30,22,18,0.3)]"
+      >
+        <form onSubmit={handleApplyPerLesson} className="space-y-4">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E5DCCF]">
+            <div className="flex items-center gap-2">
+              <span className="w-8 h-8 rounded-xl bg-white border-[1.5px] border-[#3D352E] flex items-center justify-center text-[#4D6B53]">
+                <Settings className="w-4 h-4" />
+              </span>
+              <h1 id={splitTitleId} className="text-base font-black text-[#302A24] font-['Comfortaa',sans-serif]">
+                Số từ mỗi lesson
+              </h1>
+            </div>
+            <button
+              type="button"
+              onClick={closeSplitSettings}
+              aria-label="Đóng cài đặt"
+              className="w-8 h-8 rounded-full bg-white hover:bg-[#FFF0EE] border-[1.5px] border-[#3D352E] text-[#302A24] inline-flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-2.5">
+            <label htmlFor={splitInputId} className="block text-xs font-bold text-[#5C534A]">
+              Chọn nhanh hoặc nhập số từ mong muốn cho 1 lesson (tối thiểu 5 từ):
+            </label>
+
+            <div className="grid grid-cols-4 gap-1.5">
+              {[15, 20, 30, 50].map((preset) => {
+                const active = Number(draftPerLesson) === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setDraftPerLesson(String(preset))}
+                    className={`py-1.5 rounded-xl border-[1.5px] text-xs font-black cursor-pointer transition-all ${
+                      active
+                        ? 'bg-[#4D6B53] text-white border-[#3D352E] shadow-[0_2px_0_#3D352E]'
+                        : 'bg-white text-[#302A24] border-[#3D352E]/40 hover:bg-[#FFF5E6]'
+                    }`}
+                  >
+                    {preset} từ
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                id={splitInputId}
+                type="number"
+                min={5}
+                max={Math.max(50, totalWords || 500)}
+                step={1}
+                autoFocus
+                value={draftPerLesson}
+                onChange={(e) => setDraftPerLesson(e.target.value)}
+                className="flex-1 px-3.5 py-2 rounded-xl bg-white border-2 border-[#3D352E] text-sm font-black text-[#302A24] focus:outline-none focus:ring-2 focus:ring-[#4D6B53]"
+              />
+              <span className="text-xs font-bold text-[#786F66] shrink-0">từ / lesson</span>
+            </div>
+
+            <div className="px-3 py-2 rounded-xl bg-white border border-[#D8CEC0] text-xs font-semibold text-[#5C534A]">
+              {(() => {
+                const n = Math.floor(Number(draftPerLesson) || 0);
+                if (!Number.isFinite(n) || n < 5) {
+                  return 'Vui lòng nhập từ 5 trở lên.';
+                }
+                if (totalWords > 0 && n >= totalWords) {
+                  return `Sẽ gộp toàn bộ ${totalWords} từ thành 1 lesson · giữ nguyên tiến độ đã học.`;
+                }
+                const estLessons = totalWords > 0 ? Math.ceil(totalWords / n) : 1;
+                return `Chủ đề ${totalWords} từ sẽ chia thành ${estLessons} lesson (${n} từ/lesson) · giữ nguyên tiến độ.`;
+              })()}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={closeSplitSettings}
+              className="px-4 py-2 rounded-xl bg-white hover:bg-[#EFE7DA] border-2 border-[#3D352E] text-xs font-extrabold text-[#302A24] cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={isUpdatingLessons || Math.floor(Number(draftPerLesson) || 0) < 5}
+              className="px-4 py-2 rounded-xl bg-[#4D6B53] hover:bg-[#3D5642] border-2 border-[#3D352E] shadow-[0_2px_0_#3D352E] text-xs font-extrabold text-white cursor-pointer disabled:opacity-50"
+            >
+              {isUpdatingLessons ? 'Đang chia...' : 'Áp dụng'}
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }

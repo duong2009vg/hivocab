@@ -260,13 +260,8 @@ function CambridgeBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRenam
             }}
             className="hi-topic-progress flex-1 h-1.5 min-w-0"
           />
-          <span className="inline-flex items-center gap-1 text-[9.5px] font-black tabular-nums text-white shrink-0">
-            {isCompleted && (
-              <span className="w-3.5 h-3.5 rounded-full bg-[#22C55E] text-white inline-flex items-center justify-center">
-                <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />
-              </span>
-            )}
-            <span>{pct}%</span>
+          <span className="text-[9.5px] font-black tabular-nums text-white shrink-0">
+            {pct}%
           </span>
         </div>
       </div>
@@ -444,10 +439,9 @@ export function IeltsVolBookCard({ book, shelf, index, onOpenBook, onPrefetch, o
             />
             <span
               style={{ color: isCompleted ? '#4ADE80' : 'rgba(255,255,255,0.92)' }}
-              className="inline-flex items-center gap-0.5 text-[9.5px] font-black tabular-nums shrink-0"
+              className="text-[9.5px] font-black tabular-nums shrink-0"
             >
-              {isCompleted && <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />}
-              <span>{pct}%</span>
+              {pct}%
             </span>
           </div>
         )}
@@ -671,13 +665,8 @@ function SatDigitalBookCard({ book, shelf, index, onOpenBook, onPrefetch, onRena
             }}
             className="hi-topic-progress flex-1 h-1.5 min-w-0"
           />
-          <span className="inline-flex items-center gap-0.5 text-[9.5px] font-black tabular-nums text-white shrink-0">
-            {isCompleted && (
-              <span className="w-3.5 h-3.5 rounded-full bg-[#22C55E] text-white inline-flex items-center justify-center">
-                <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />
-              </span>
-            )}
-            <span>{pct}%</span>
+          <span className="text-[9.5px] font-black tabular-nums text-white shrink-0">
+            {pct}%
           </span>
         </div>
       </div>

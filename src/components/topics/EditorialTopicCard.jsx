@@ -781,14 +781,9 @@ export function EditorialTopicCard({
             />
             <span
               style={{ color: isCompleted ? '#4ADE80' : '#FFFDF5' }}
-              className="inline-flex items-center gap-1 text-[10.5px] font-black tabular-nums shrink-0"
+              className="text-[10.5px] font-black tabular-nums shrink-0"
             >
-              {isCompleted && (
-                <span className="w-4 h-4 rounded-full bg-[#22C55E] text-white inline-flex items-center justify-center shadow-xs">
-                  <Check className="w-2.5 h-2.5 stroke-[3.5]" aria-hidden="true" />
-                </span>
-              )}
-              <span>{pct}%</span>
+              {pct}%
             </span>
           </div>
         )}

@@ -2036,6 +2036,17 @@ progress.hi-topic-progress::-moz-progress-bar {
   transition: inline-size 0.3s ease;
 }
 
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(61, 53, 46, 0.45);
+  backdrop-filter: blur(2.5px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 /* Eye-catching Jumping + Shimmering ULTI Ready Button (compositor-only transform, zero box-shadow repaints) */
 @keyframes bvnUltiJump {
   0%, 100% {

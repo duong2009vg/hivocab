@@ -1041,10 +1041,14 @@ export function prefetchTopicDetail(topicId) {
 /**
  * Reorganizes a user-owned topic's words between:
  * - splitIntoLessons = false: merges all words into 1 single lesson (lesson_order = 0)
- * - splitIntoLessons = true: resets lesson_order/lesson_name to NULL so RPC auto-splits 50 words/lesson
+ * - splitIntoLessons = true & wordsPerLesson = 50: resets lesson_order/lesson_name to NULL (default 50 words/lesson)
+ * - splitIntoLessons = true & custom wordsPerLesson: groups ordered words into chunks of `wordsPerLesson`
  * Preserves 100% of word_progress (FSRS-6) because words.id rows are never recreated.
  */
-export async function reorganizeTopicLessons(topicId, { splitIntoLessons = true, mergedLessonName = '' } = {}) {
+export async function reorganizeTopicLessons(
+  topicId,
+  { splitIntoLessons = true, wordsPerLesson = 50, mergedLessonName = '' } = {}
+) {
   if (!topicId) throw new Error('Thiếu mã chủ đề.');
   const user = await getCurrentUser();
   if (!user) throw new Error('Vui lòng đăng nhập để thay đổi bố cục bài học.');
@@ -1060,20 +1064,54 @@ export async function reorganizeTopicLessons(topicId, { splitIntoLessons = true,
     throw new Error('Chỉ có thể thay đổi cách chia lesson cho chủ đề cá nhân do bạn tạo.');
   }
 
-  const updatePayload = splitIntoLessons
-    ? { lesson_order: null, lesson_name: null }
-    : {
+  const safePerLesson = Math.max(5, Math.min(500, Math.floor(Number(wordsPerLesson) || 50)));
+
+  if (!splitIntoLessons) {
+    const rawMergedName = String(mergedLessonName || topicRow.name || 'Toàn bộ chủ đề').trim() || 'Toàn bộ chủ đề';
+    const safeMergedName = /^Lesson\s+\d+$/i.test(rawMergedName) ? `${rawMergedName} (Gộp)` : rawMergedName;
+    const { error: updateErr } = await supabase
+      .from('words')
+      .update({
         lesson_order: 0,
-        lesson_name: String(mergedLessonName || topicRow.name || 'Lesson 1').trim() || 'Lesson 1',
+        lesson_name: safeMergedName,
         word_order: null,
-      };
+      })
+      .eq('topic_id', topicId);
+    if (updateErr) throw updateErr;
+  } else if (safePerLesson === 50) {
+    const { error: updateErr } = await supabase
+      .from('words')
+      .update({ lesson_order: null, lesson_name: null })
+      .eq('topic_id', topicId);
+    if (updateErr) throw updateErr;
+  } else {
+    const { data: allWords, error: fetchErr } = await supabase
+      .from('words')
+      .select('id')
+      .eq('topic_id', topicId)
+      .order('lesson_order', { ascending: true, nullsFirst: false })
+      .order('word_order', { ascending: true, nullsFirst: false })
+      .order('created_at', { ascending: true })
+      .limit(5000);
 
-  const { error: updateErr } = await supabase
-    .from('words')
-    .update(updatePayload)
-    .eq('topic_id', topicId);
+    if (fetchErr) throw fetchErr;
+    const wordList = Array.isArray(allWords) ? allWords : [];
 
-  if (updateErr) throw updateErr;
+    for (let i = 0; i < wordList.length; i += safePerLesson) {
+      const chunkIds = wordList.slice(i, i + safePerLesson).map((w) => w.id);
+      const lessonIdx = Math.floor(i / safePerLesson);
+      const { error: chunkErr } = await supabase
+        .from('words')
+        .update({
+          lesson_order: lessonIdx,
+          lesson_name: `Lesson ${lessonIdx + 1}`,
+          word_order: null,
+        })
+        .eq('topic_id', topicId)
+        .in('id', chunkIds);
+      if (chunkErr) throw chunkErr;
+    }
+  }
 
   clearTopicDetailCache(topicId);
   clearLessonWordsCache(topicId);
@@ -1082,6 +1120,7 @@ export async function reorganizeTopicLessons(topicId, { splitIntoLessons = true,
     ok: true,
     topicId,
     splitIntoLessons: Boolean(splitIntoLessons),
+    wordsPerLesson: safePerLesson,
   };
 }
 
