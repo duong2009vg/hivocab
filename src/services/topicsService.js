@@ -12,4 +12,5 @@ export {
   deleteTopic,
   deleteTopicCascade,
   deleteFolderCascade,
+  isProtectedPublicFolder,
 } from "./db.js";

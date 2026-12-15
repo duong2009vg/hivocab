@@ -39,6 +39,30 @@ function throwRpcError(error, operation) {
   throw wrapped;
 }
 
+export const PROTECTED_PUBLIC_FOLDERS = new Set([
+  '9+ thpt quốc gia 2027',
+  'thpt/đgnl',
+  'thpt-qg',
+  'cam',
+  'ielts actual tests',
+  'destination c1-c2',
+  'ielts',
+  'cefr',
+  'sat',
+  'sat 3500',
+  'toeic',
+  'common words',
+  'từ vựng của tôi',
+  'personal',
+  'general',
+]);
+
+export function isProtectedPublicFolder(categoryName) {
+  const key = String(categoryName || '').trim().toLowerCase();
+  if (!key) return true;
+  return PROTECTED_PUBLIC_FOLDERS.has(key);
+}
+
 // ─── In-memory cache ────────────────────────────────────────────────────────
 const MEM = {
   topics: null,       // Array | null
@@ -213,12 +237,13 @@ async function fetchTopicsFromSupabase() {
   let rpcData = null;
   let rpcError = null;
   let ownedTopicIds = new Set();
+  const ownedPublicMap = new Map();
   try {
     const timeoutSignal = AbortSignal.timeout(2000);
     const ownedPromise = uid
       ? supabase
           .from('topics')
-          .select('id')
+          .select('id, is_public')
           .eq('user_id', uid)
           .abortSignal(timeoutSignal)
           .then((res) => res?.data || [])
@@ -233,6 +258,7 @@ async function fetchTopicsFromSupabase() {
     rpcError = rpcRes.error;
     if (Array.isArray(ownedRows) && ownedRows.length > 0) {
       ownedTopicIds = new Set(ownedRows.map((row) => String(row.id)));
+      ownedRows.forEach((row) => ownedPublicMap.set(String(row.id), Boolean(row.is_public)));
     }
   } catch (err) {
     rpcError = err;
@@ -255,6 +281,7 @@ async function fetchTopicsFromSupabase() {
         icon: t.icon || 'folder',
         category: t.category || 'general',
         is_pro: Boolean(t.is_pro),
+        is_public: Boolean(t.is_public ?? ownedPublicMap.get(String(t.id))),
         description: t.description || null,
         user_id: resolvedUserId,
         totalWords: total,
@@ -289,7 +316,7 @@ async function fetchTopicsFromSupabase() {
   // 2. Fast Fallback: Direct query on topics table (< 150ms, no 66,000 words loop)
   let query = supabase
     .from('topics')
-    .select('id, name, icon, category, is_pro, description, user_id, created_at, word_count')
+    .select('id, name, icon, category, is_pro, is_public, description, user_id, created_at, word_count')
     .order('category')
     .order('name');
 
@@ -525,6 +552,30 @@ export async function createTopic(name, icon = 'folder', category = 'general') {
 
 export async function deleteTopicCascade(topicId) {
   if (!topicId) return false;
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new Error('Vui lòng đăng nhập để xóa chủ đề.');
+  }
+
+  // Strictly refuse deleting public/system topics or topics owned by another user
+  const { data: topicRow, error: fetchErr } = await supabase
+    .from('topics')
+    .select('id, user_id, is_public, category')
+    .eq('id', topicId)
+    .maybeSingle();
+
+  if (fetchErr) {
+    throwRpcError(fetchErr, 'Không thể xác minh quyền sở hữu chủ đề.');
+  }
+  if (
+    !topicRow ||
+    !topicRow.user_id ||
+    String(topicRow.user_id) !== String(user.id) ||
+    topicRow.is_public === true
+  ) {
+    throw new Error('Không thể xóa chủ đề công khai hoặc chủ đề bạn không tạo.');
+  }
+
   const { data, error } = await supabase.rpc('delete_topic_cascade', {
     p_topic_id: topicId,
   });
@@ -533,7 +584,7 @@ export async function deleteTopicCascade(topicId) {
       throwRpcError(error, 'Không thể xoá chủ đề');
     }
     // Fallback when delete_topic_cascade RPC is absent in schema cache (PGRST202):
-    // delete child records under RLS ownership before removing the topic.
+    // delete child records under strict user ownership before removing the topic.
     const { data: topicWords } = await supabase
       .from('words')
       .select('id')
@@ -546,12 +597,16 @@ export async function deleteTopicCascade(topicId) {
     if (wErr) throwRpcError(wErr, 'Không thể xoá từ vựng trong chủ đề');
     await supabase.from('passages').delete().eq('topic_id', topicId);
     await supabase.from('tests').delete().eq('topic_id', topicId);
-    const { error: tErr } = await supabase.from('topics').delete().eq('id', topicId);
+    const { error: tErr } = await supabase
+      .from('topics')
+      .delete()
+      .eq('id', topicId)
+      .eq('user_id', user.id);
     if (tErr) throwRpcError(tErr, 'Không thể xoá chủ đề');
-    clearTopicCache();
+    clearTopicCache(user.id);
     return true;
   }
-  clearTopicCache();
+  clearTopicCache(user.id);
   return data === true;
 }
 
@@ -562,35 +617,42 @@ export async function deleteTopic(topicId) {
 export async function deleteFolderCascade(categoryName) {
   const cat = String(categoryName || '').trim();
   if (!cat) return false;
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new Error('Vui lòng đăng nhập để xóa thư mục.');
+  }
+  if (isProtectedPublicFolder(cat)) {
+    throw new Error('Không thể xóa thư mục công khai hoặc mặc định của hệ thống.');
+  }
 
-  // 1. Find all topics in this category
+  // Verify no public or other-user topics exist inside this category before removing it
   const { data: topics, error: fetchErr } = await supabase
     .from('topics')
-    .select('id, category')
+    .select('id, user_id, is_public, category')
     .ilike('category', cat);
 
   if (fetchErr) throw fetchErr;
 
-  const topicIds = (topics || []).map(t => t.id);
+  const hasNonOwnedOrPublic = (topics || []).some(
+    (t) => !t.user_id || String(t.user_id) !== String(user.id) || t.is_public === true
+  );
+  if (hasNonOwnedOrPublic) {
+    throw new Error('Không thể xóa thư mục đang chứa chủ đề công khai của hệ thống.');
+  }
+
+  const topicIds = (topics || []).map((t) => t.id);
   for (const tId of topicIds) {
     await deleteTopicCascade(tId);
   }
 
-  // 2. Clear client caches
+  // Clear only user custom folder list entry (never mark public folders as deleted)
   try {
     if (typeof window !== 'undefined') {
       const key = cat.toLowerCase();
       let userFolders = JSON.parse(localStorage.getItem('hivocab_user_folders') || '[]');
       if (Array.isArray(userFolders)) {
-        userFolders = userFolders.filter(f => (f?.name || '').trim().toLowerCase() !== key);
+        userFolders = userFolders.filter((f) => (f?.name || '').trim().toLowerCase() !== key);
         localStorage.setItem('hivocab_user_folders', JSON.stringify(userFolders));
-      }
-
-      let deletedFolders = JSON.parse(localStorage.getItem('hivocab_deleted_folders') || '[]');
-      if (!Array.isArray(deletedFolders)) deletedFolders = [];
-      if (!deletedFolders.includes(key)) {
-        deletedFolders.push(key);
-        localStorage.setItem('hivocab_deleted_folders', JSON.stringify(deletedFolders));
       }
 
       window.dispatchEvent(new CustomEvent('hi:topics-updated'));
@@ -599,7 +661,7 @@ export async function deleteFolderCascade(categoryName) {
     console.warn('[deleteFolderCascade] LocalStorage cleanup:', err);
   }
 
-  clearTopicCache();
+  clearTopicCache(user.id);
   return true;
 }
 
@@ -610,11 +672,24 @@ export async function renameTopic(topicId, newName) {
   const trimmed = String(newName || '').trim();
   if (!topicId) throw new Error('Thiếu ID chủ đề cần đổi tên.');
   if (!trimmed) throw new Error('Tên chủ đề không được để trống.');
+  const user = await getCurrentUser();
+  if (!user) throw new Error('Vui lòng đăng nhập để đổi tên chủ đề.');
+
+  const { data: topicRow, error: fetchErr } = await supabase
+    .from('topics')
+    .select('id, user_id, is_public')
+    .eq('id', topicId)
+    .maybeSingle();
+  if (fetchErr) throw fetchErr;
+  if (!topicRow || !topicRow.user_id || String(topicRow.user_id) !== String(user.id) || topicRow.is_public === true) {
+    throw new Error('Không thể đổi tên chủ đề công khai hoặc chủ đề bạn không tạo.');
+  }
 
   const { data, error } = await supabase
     .from('topics')
     .update({ name: trimmed })
     .eq('id', topicId)
+    .eq('user_id', user.id)
     .select('id, name, category')
     .single();
 

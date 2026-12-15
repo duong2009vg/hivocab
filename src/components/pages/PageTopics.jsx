@@ -18,7 +18,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { prefetchTopicDetail } from '../../services/db.js';
 import TopicShowcaseCard from '../topics/TopicShowcaseCard.jsx';
-import { CrayonDialog } from '../ui/crayon/index.jsx';
+import { CrayonDialog, MobileConfirmSheet } from '../ui/crayon/index.jsx';
 
 const ACCENT_DOT_COLORS = [
   '#D95D39',
@@ -187,7 +187,7 @@ function TopicGridSection({
               <span>Mở thư mục</span>
               <ChevronRight className="w-3.5 h-3.5 shrink-0" />
             </button>
-          ) : (
+          ) : shelf.canDelete ? (
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -199,7 +199,7 @@ function TopicGridSection({
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -258,6 +258,8 @@ export function PageTopics() {
   const [renamingBook, setRenamingBook] = useState(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [isSubmittingRename, setIsSubmittingRename] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'topic' | 'folder', id, name }
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const openRenameDialog = useCallback((book) => {
     if (!book?.id) return;
@@ -408,7 +410,12 @@ export function PageTopics() {
           progress,
           cefr: inferBookCefr(topic.name, folder.id),
           isLockedPro: Boolean(topic.is_pro && !effectiveIsPro),
-          isCustom: Boolean(topic.user_id),
+          isCustom: Boolean(
+            user?.id &&
+            topic.user_id &&
+            String(topic.user_id) === String(user.id) &&
+            topic.is_public !== true
+          ),
           category: topic.category || folder.id,
         };
       });
@@ -419,10 +426,11 @@ export function PageTopics() {
         name: formatShelfDisplayName(folder.id, folderCode, books.length),
         totalTopicsCount: books.length,
         avgProgress: folder.avgProgress || 0,
+        canDelete: Boolean(folder.canDelete),
         books,
       };
     });
-  }, [folderList, effectiveIsPro]);
+  }, [folderList, effectiveIsPro, user?.id]);
 
   // Resolve active folder (no "all" view — always defaults to first available folder)
   const effectiveCategory = useMemo(() => {
@@ -779,9 +787,13 @@ export function PageTopics() {
                 }}
                 onOpenBook={handleOpenBook}
                 onAddBookToShelf={(shelfId) => handleOpenCreateTopic(shelfId)}
-                onDeleteFolder={handleDeleteFolder}
+                onDeleteFolder={(folderId, folderName) =>
+                  setDeleteTarget({ type: 'folder', id: folderId, name: folderName || folderId })
+                }
                 onRenameTopic={openRenameDialog}
-                onDeleteTopic={handleDeleteTopic}
+                onDeleteTopic={(topicId, topicName) =>
+                  setDeleteTarget({ type: 'topic', id: topicId, name: topicName || 'chủ đề này' })
+                }
               />
             ))}
           </div>
@@ -855,6 +867,40 @@ export function PageTopics() {
           </div>
         </form>
       </CrayonDialog>
+
+      {/* Native Crayon Confirmation for Deleting Custom Folder / Topic */}
+      <MobileConfirmSheet
+        open={Boolean(deleteTarget)}
+        onClose={() => !isDeleting && setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget || isDeleting) return;
+          setIsDeleting(true);
+          try {
+            if (deleteTarget.type === 'folder') {
+              await handleDeleteFolder(deleteTarget.id, deleteTarget.name, { skipConfirm: true });
+            } else {
+              await handleDeleteTopic(deleteTarget.id, deleteTarget.name, { skipConfirm: true });
+            }
+            setDeleteTarget(null);
+          } finally {
+            setIsDeleting(false);
+          }
+        }}
+        title={
+          deleteTarget?.type === 'folder'
+            ? `Xóa thư mục "${deleteTarget?.name || ''}"?`
+            : `Xóa chủ đề "${deleteTarget?.name || ''}"?`
+        }
+        description={
+          deleteTarget?.type === 'folder'
+            ? 'Tất cả chủ đề bạn tạo bên trong thư mục này sẽ bị xóa vĩnh viễn.'
+            : 'Chủ đề và toàn bộ từ vựng tự tạo bên trong sẽ bị xóa khỏi tài khoản.'
+        }
+        confirmLabel="Xóa"
+        cancelLabel="Giữ lại"
+        tone="danger"
+        loading={isDeleting}
+      />
     </div>
   );
 }

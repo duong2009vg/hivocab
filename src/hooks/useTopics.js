@@ -1,8 +1,9 @@
 // src/hooks/useTopics.js
 // Reactive Hook for Topics & Folders management in pure React
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { getTopics, getCachedTopics, deleteTopic as apiDeleteTopic, renameTopic as apiRenameTopic, deleteFolderCascade, isUserPro as checkPro } from '../services/topicsService.js';
+import { getTopics, getCachedTopics, deleteTopic as apiDeleteTopic, renameTopic as apiRenameTopic, deleteFolderCascade, isUserPro as checkPro, isProtectedPublicFolder } from '../services/topicsService.js';
 import { useRoute } from '../router/RouteContext.jsx';
+import { useAuth } from '../providers/AuthProvider.jsx';
 
 export const DEFAULT_TOPIC_CATEGORIES = [
   '9+ THPT Quốc Gia 2027',
@@ -41,8 +42,16 @@ export function getCategoryIcon(category) {
 function getDeletedFolders() {
   if (typeof window === 'undefined') return [];
   try {
-    const list = JSON.parse(localStorage.getItem('hivocab_deleted_folders') || '[]');
-    return Array.isArray(list) ? list.map(s => String(s).toLowerCase()) : [];
+    const raw = JSON.parse(localStorage.getItem('hivocab_deleted_folders') || '[]');
+    if (!Array.isArray(raw)) return [];
+    // Never allow protected/public system folders to stay hidden in hivocab_deleted_folders
+    const filtered = raw
+      .map((s) => String(s || '').trim().toLowerCase())
+      .filter((key) => key && !isProtectedPublicFolder(key));
+    if (filtered.length !== raw.length) {
+      localStorage.setItem('hivocab_deleted_folders', JSON.stringify(filtered));
+    }
+    return filtered;
   } catch {
     return [];
   }
@@ -74,6 +83,8 @@ export function useTopics() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const { navigateTo } = useRoute();
+  const { user } = useAuth();
+  const currentUserId = user?.id || null;
 
   const applyTopics = useCallback((list, proStatus) => {
     const sorted = [...(Array.isArray(list) ? list : [])];
@@ -143,7 +154,9 @@ export function useTopics() {
     topics.forEach(topic => {
       const val = String(topic.category || 'general').trim() || 'general';
       const key = val.toLowerCase();
-      if (deletedFolders.includes(key)) return;
+      // Never hide protected folders OR any folder containing public/system topics
+      const isPublicTopic = !topic.user_id || topic.is_public === true;
+      if (deletedFolders.includes(key) && !isProtectedPublicFolder(key) && !isPublicTopic) return;
       if (!seen.has(key)) {
         seen.add(key);
         result.push({ id: val, label: val, icon: getCategoryIcon(val) });
@@ -184,14 +197,24 @@ export function useTopics() {
       const count = catTopics.length;
       const totalProgress = catTopics.reduce((sum, t) => sum + (t.progress || 0), 0);
       const avgProgress = count > 0 ? Math.round(totalProgress / count) : 0;
+      const canDelete =
+        Boolean(currentUserId) &&
+        !isProtectedPublicFolder(cat.id) &&
+        catTopics.every(
+          (t) =>
+            Boolean(t.user_id) &&
+            String(t.user_id) === String(currentUserId) &&
+            t.is_public !== true
+        );
       return {
         ...cat,
         count,
         avgProgress,
+        canDelete,
         topics: catTopics,
       };
     });
-  }, [categories, topics]);
+  }, [categories, topics, currentUserId]);
 
   // Filtered topics when inside a specific category or searching
   const filteredTopics = useMemo(() => {
@@ -270,9 +293,20 @@ export function useTopics() {
     }
   }, []);
 
-  const handleDeleteTopic = useCallback(async (topicId, topicName) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa chủ đề "${topicName || 'này'}" không? Hành động này không thể hoàn tác.`)) {
-      return;
+  const handleDeleteTopic = useCallback(async (topicId, _topicName, { skipConfirm = false } = {}) => {
+    const targetTopic = topics.find((t) => String(t.id) === String(topicId));
+    if (
+      !currentUserId ||
+      !targetTopic ||
+      !targetTopic.user_id ||
+      String(targetTopic.user_id) !== String(currentUserId) ||
+      targetTopic.is_public === true
+    ) {
+      window.showHiToast?.('Chỉ có thể xóa chủ đề do chính bạn tạo.', 'error');
+      return false;
+    }
+    if (!skipConfirm && !window.confirm(`Bạn có chắc chắn muốn xóa chủ đề "${targetTopic.name || 'này'}" không? Hành động này không thể hoàn tác.`)) {
+      return false;
     }
     try {
       await apiDeleteTopic(topicId);
@@ -285,64 +319,60 @@ export function useTopics() {
         }
         return next;
       });
-      if (typeof window !== 'undefined' && typeof window.showHiToast === 'function') {
-        window.showHiToast('Đã xóa chủ đề thành công.', 'success');
-      }
+      window.showHiToast?.('Đã xóa chủ đề thành công.', 'success');
+      return true;
     } catch (err) {
-      alert('Không thể xóa chủ đề: ' + (err?.message || err));
+      window.showHiToast?.(err?.message || 'Không thể xóa chủ đề.', 'error');
+      return false;
     }
-  }, []);
+  }, [topics, currentUserId]);
 
-  const handleDeleteFolder = useCallback(async (folderId, folderName) => {
+  const handleDeleteFolder = useCallback(async (folderId, folderName, { skipConfirm = false } = {}) => {
     const name = folderName || folderId;
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa thư mục "${name}" không?\nTất cả các chủ đề bên trong thư mục này cũng sẽ bị xóa.`)) {
-      return;
+    const folderKey = String(folderId || '').trim().toLowerCase();
+    const topicsInFolder = topics.filter(
+      (t) => String(t.category || '').trim().toLowerCase() === folderKey
+    );
+    const allOwnedCustom = topicsInFolder.every(
+      (t) =>
+        Boolean(t.user_id) &&
+        String(t.user_id) === String(currentUserId) &&
+        t.is_public !== true
+    );
+
+    if (!currentUserId || isProtectedPublicFolder(folderKey) || !allOwnedCustom) {
+      window.showHiToast?.('Không thể xóa thư mục công khai hoặc mặc định của hệ thống.', 'error');
+      return false;
+    }
+
+    if (!skipConfirm && !window.confirm(`Bạn có chắc chắn muốn xóa thư mục "${name}" không?\nTất cả các chủ đề bạn tạo bên trong thư mục này cũng sẽ bị xóa.`)) {
+      return false;
     }
 
     try {
-      const folderKey = String(folderId || '').trim().toLowerCase();
-
-      // 1. Remove from saved user folders in localStorage
-      let savedFolders = [];
-      try {
-        savedFolders = JSON.parse(localStorage.getItem('hivocab_user_folders') || '[]');
-      } catch (_) {}
-      savedFolders = savedFolders.filter(
-        f => (f?.name || '').trim().toLowerCase() !== folderKey
-      );
-      localStorage.setItem('hivocab_user_folders', JSON.stringify(savedFolders));
-
-      // 2. Mark as deleted in localStorage so it does not reappear
-      try {
-        let deletedFolders = JSON.parse(localStorage.getItem('hivocab_deleted_folders') || '[]');
-        if (!Array.isArray(deletedFolders)) deletedFolders = [];
-        if (!deletedFolders.includes(folderKey)) {
-          deletedFolders.push(folderKey);
-          localStorage.setItem('hivocab_deleted_folders', JSON.stringify(deletedFolders));
-        }
-      } catch (_) {}
-
-      // 3. Find and delete all topics belonging to this category/folder
-      const topicsInFolder = topics.filter(
-        t => String(t.category || '').trim().toLowerCase() === folderKey
-      );
-
+      // 1. Delete all user-owned topics in this custom folder
       for (const t of topicsInFolder) {
-        try {
-          await apiDeleteTopic(t.id);
-        } catch (err) {
-          console.warn(`[handleDeleteFolder] Could not delete topic ${t.id}:`, err);
-        }
+        await apiDeleteTopic(t.id);
       }
 
-      // Also call cascade helper on Supabase
+      // 2. Clean up custom folder from Supabase + user folders list
       try {
         await deleteFolderCascade(name);
       } catch (err) {
-        console.warn(`[handleDeleteFolder] deleteFolderCascade:`, err);
+        console.warn('[handleDeleteFolder] deleteFolderCascade:', err);
       }
 
-      // 4. Update local state
+      try {
+        let savedFolders = JSON.parse(localStorage.getItem('hivocab_user_folders') || '[]');
+        if (Array.isArray(savedFolders)) {
+          savedFolders = savedFolders.filter(
+            (f) => (f?.name || '').trim().toLowerCase() !== folderKey
+          );
+          localStorage.setItem('hivocab_user_folders', JSON.stringify(savedFolders));
+        }
+      } catch (_) {}
+
+      // 3. Update local state
       const nextTopics = topics.filter(
         t => String(t.category || '').trim().toLowerCase() !== folderKey
       );
@@ -351,24 +381,24 @@ export function useTopics() {
         window._allTopics = nextTopics;
       }
 
-      // 5. If currently inside this folder, go back to 'all'
+      // 4. If currently inside this folder, go back to first folder / all
       if (activeCategory.toLowerCase() === folderKey) {
         setActiveCategory('all');
       }
 
-      // 6. Trigger update & toast
+      // 5. Trigger update & toast
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('hi:topics-updated', { detail: nextTopics }));
         window.postMessage({ source: 'hi-vocab-app', action: 'topics-updated', detail: { deletedFolder: name, timestamp: Date.now() } }, window.location.origin);
-        if (typeof window.showHiToast === 'function') {
-          window.showHiToast(`Đã xóa thư mục "${name}" thành công!`, 'success');
-        }
+        window.showHiToast?.(`Đã xóa thư mục "${name}" thành công!`, 'success');
       }
+      return true;
     } catch (err) {
       console.error('[useTopics] Error deleting folder:', err);
-      alert('Không thể xóa thư mục: ' + (err?.message || err));
+      window.showHiToast?.(err?.message || 'Không thể xóa thư mục.', 'error');
+      return false;
     }
-  }, [topics, activeCategory]);
+  }, [topics, activeCategory, currentUserId]);
 
   return {
     topics,
