@@ -547,28 +547,14 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
           )}
         </div>
 
-        {/* Keyboard Shortcuts Hint - Desktop Only */}
-        <div className="mt-3 hidden sm:flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-stone-600">
-          <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2D2825]/30 shadow-2xs">
-            <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded font-mono font-bold text-stone-800">[Space / ↑ / ↓]</kbd>
-            Lật thẻ
-          </span>
-          <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2D2825]/30 shadow-2xs">
-            <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded font-mono font-bold text-stone-800">[1]</kbd>
-            Quên
-          </span>
-          <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2D2825]/30 shadow-2xs">
-            <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded font-mono font-bold text-stone-800">[2]</kbd>
-            Khó
-          </span>
-          <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2D2825]/30 shadow-2xs">
-            <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded font-mono font-bold text-stone-800">[3]</kbd>
-            Tốt
-          </span>
-          <span className="inline-flex items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-[#2D2825]/30 shadow-2xs">
-            <kbd className="px-1 py-0.2 bg-stone-100 border border-stone-400 rounded font-mono font-bold text-stone-800">[4]</kbd>
-            Dễ
-          </span>
+        {/* Quiet Keyboard Shortcuts Hint - Desktop Only */}
+        <div className="mt-3 hidden sm:flex items-center justify-center gap-4 text-[12px] font-semibold text-[#6E6259]/85">
+          <span><kbd className="font-mono font-bold text-[#382E2B]">Space</kbd> Lật thẻ</span>
+          <span aria-hidden="true">·</span>
+          <span><kbd className="font-mono font-bold text-[#382E2B]">1</kbd> Quên</span>
+          <span><kbd className="font-mono font-bold text-[#382E2B]">2</kbd> Khó</span>
+          <span><kbd className="font-mono font-bold text-[#382E2B]">3</kbd> Tốt</span>
+          <span><kbd className="font-mono font-bold text-[#382E2B]">4</kbd> Dễ</span>
         </div>
       </section>
     </div>

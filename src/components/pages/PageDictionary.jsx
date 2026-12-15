@@ -749,66 +749,179 @@ export function PageDictionary() {
                 </CrayonCard>
               </section>
 
-              {/* Right Column: Mascot Co-learner & Memory Tip (5 cols) */}
-              <section className="lg:col-span-5 space-y-6">
-                <CrayonCard variant="elevated" padding="lg" className="relative overflow-hidden">
-                  <div className="text-center space-y-3">
-                    <CrayonChip tone="primary" className="gap-1.5 px-3 py-1">
-                      <Sparkles className="w-3.5 h-3.5 text-[#557A46] shrink-0" />
-                      <span>Bạn đồng hành học từ vựng</span>
-                    </CrayonChip>
-                    <div className="relative w-40 h-40 mx-auto flex items-center justify-center">
-                      <img
-                        alt="Bé Hổ Mascot"
-                        src="/mascot/mascot_cozy.png"
-                        className="w-full h-full object-contain filter drop-shadow-sm transition-transform hover:scale-105 duration-300 mix-blend-multiply"
-                      />
-                    </div>
-                    <CrayonCard variant="soft" padding="sm" className="p-3.5 rounded-2xl shadow-[0_2px_0px_#3D352E] text-left">
-                      <div className="text-xs font-extrabold text-[#DE5D53]">Bé Hổ Churbito gợi ý:</div>
-                      <p className="text-xs font-bold text-[#3D352E] mt-1 leading-relaxed">
-                        "Lưu từ <strong className="text-[#DE5D53] underline">{result.word}</strong> vào Sổ từ cá nhân ngay để thuật toán SRS nhắc bạn ôn lại sau 1 giờ nhé!"
+              {/* Right Column: Sticky Inspector — Quick Actions, Co-learner & Recent Switch (5 cols) */}
+              <section className="lg:col-span-5 lg:sticky lg:top-6 space-y-5">
+                <CrayonCard variant="elevated" padding="md" className="p-5 space-y-3.5">
+                  <div className="flex items-center gap-3">
+                    <img
+                      alt="Bé Hổ Mascot"
+                      src="/mascot/mascot_cozy.png"
+                      className="w-14 h-14 object-contain mix-blend-multiply shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-[#D95D39]">Bé Hổ Churbito gợi ý</div>
+                      <p className="text-xs font-semibold text-[#6E6259] mt-0.5 leading-relaxed">
+                        Lưu <strong className="text-[#382E2B]">{result.word}</strong> vào Sổ từ để FSRS-6 tự nhắc ôn đúng lúc quên.
                       </p>
-                    </CrayonCard>
+                    </div>
                   </div>
-                </CrayonCard>
-
-                <CrayonCard variant="elevated" padding="md" className="p-5 space-y-3">
-                  <div className="flex items-center space-x-2">
-                    <Zap className="w-4 h-4 text-[#DE5D53] shrink-0" />
-                    <h4 className="font-bold text-sm text-[#3D352E]">Thao tác nhanh</h4>
-                  </div>
-                  <div className="flex flex-col gap-2.5">
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
                     <CrayonButton
                       variant="outline"
                       size="md"
                       onClick={() => copyWord(result.word)}
-                      className="w-full justify-between px-4"
+                      className="w-full justify-center gap-1.5"
                     >
-                      <span className="inline-flex items-center gap-1.5"><Copy className="w-3.5 h-3.5 shrink-0" /> Sao chép từ vựng</span>
-                      <span className="text-xs">→</span>
+                      <Copy className="w-3.5 h-3.5 shrink-0" />
+                      <span>Sao chép</span>
                     </CrayonButton>
                     <CrayonButton
-                      variant="secondary"
+                      variant="primary"
                       size="md"
                       onClick={openSaveModal}
-                      className="w-full justify-between px-4"
+                      className="w-full justify-center gap-1.5 hi-crayon-btn-highlight"
                     >
-                      <span className="inline-flex items-center gap-1.5"><Bookmark className="w-3.5 h-3.5 shrink-0" /> Lưu vào Sổ từ</span>
-                      <span className="text-xs">→</span>
+                      <Bookmark className="w-3.5 h-3.5 shrink-0" />
+                      <span>Lưu sổ từ</span>
                     </CrayonButton>
                   </div>
                 </CrayonCard>
+
+                {recentSearchItems && recentSearchItems.length > 0 && (
+                  <CrayonCard variant="grouped" padding="md" className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#6E6259]">
+                        <Clock className="w-3.5 h-3.5 text-[#4D6B53]" />
+                        <span>Tra gần đây</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearRecent}
+                        className="text-xs font-bold text-[#D95D39] hover:underline cursor-pointer"
+                      >
+                        Xóa hết
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {recentSearchItems.slice(0, 8).map((item) => (
+                        <button
+                          key={item.word}
+                          type="button"
+                          onClick={() => searchWord(item.word)}
+                          className="px-3 py-1 rounded-full bg-[#FAF5EB] hover:bg-[#F5EFE3] border border-[#E3D7C5] text-xs font-bold text-[#382E2B] cursor-pointer transition-colors"
+                        >
+                          {item.word}
+                        </button>
+                      ))}
+                    </div>
+                  </CrayonCard>
+                )}
               </section>
             </div>
           ) : (
-            <CrayonCard variant="elevated" padding="lg" className="p-12 text-center">
-              <BookOpen className="w-12 h-12 text-[#DE5D53] mx-auto mb-3 shrink-0" />
-              <h3 className="text-xl font-black text-[#3D352E]">Tra cứu từ vựng cùng HiVocab</h3>
-              <p className="text-sm font-semibold text-[#786F66] mt-1 max-w-md mx-auto">
-                Nhập từ tiếng Anh để khám phá phiên âm, nghĩa tiếng Việt chuẩn xác và ví dụ ngữ cảnh sinh động.
-              </p>
-            </CrayonCard>
+            /* Smarter Search 3-Column Hub on Desktop (Synced with Mobile) */
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+              {/* Column 1: Recent Searches */}
+              <CrayonCard variant="grouped" padding="md" className="space-y-3 h-full">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-dashed border-[#E3D7C5]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#6E6259]">
+                    <Clock className="w-4 h-4 text-[#4D6B53]" />
+                    <span>Tra gần đây</span>
+                  </span>
+                  {recentSearchItems && recentSearchItems.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={clearRecent}
+                      className="text-xs font-bold text-[#D95D39] hover:underline cursor-pointer"
+                    >
+                      Xóa hết
+                    </button>
+                  )}
+                </div>
+                {recentSearchItems && recentSearchItems.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {recentSearchItems.slice(0, 10).map((item) => (
+                      <span
+                        key={item.word}
+                        className="inline-flex items-center rounded-full bg-[#FAF5EB] border border-[#E3D7C5] pl-3 pr-1 py-1 text-xs font-bold text-[#382E2B]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => searchWord(item.word)}
+                          className="cursor-pointer pr-1 hover:text-[#4D6B53]"
+                        >
+                          {item.word}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeRecent(item.word)}
+                          aria-label={`Xóa ${item.word}`}
+                          className="w-5 h-5 rounded-full flex items-center justify-center text-[#6E6259] hover:text-[#D95D39] cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs font-semibold text-[#6E6259] leading-relaxed">
+                    Lịch sử tra cứu sẽ xuất hiện tại đây để bạn mở lại chỉ với 1 lần nhấn.
+                  </p>
+                )}
+              </CrayonCard>
+
+              {/* Column 2: Personal Due/Weak Words */}
+              <CrayonCard variant="grouped" padding="md" className="space-y-3 h-full">
+                <div className="flex items-center gap-1.5 pb-2 border-b border-dashed border-[#E3D7C5] text-xs font-bold uppercase tracking-wider text-[#D95D39]">
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span>Gợi ý từ sổ cần ôn</span>
+                </div>
+                {dueWeakWords.length > 0 ? (
+                  <div className="divide-y divide-[#E3D7C5]/75">
+                    {dueWeakWords.map((item) => (
+                      <button
+                        key={item.word}
+                        type="button"
+                        onClick={() => searchWord(item.word)}
+                        className="w-full py-2 flex items-center justify-between gap-2 text-left hover:bg-[#FAF5EB] rounded-lg px-1.5 transition-colors cursor-pointer"
+                      >
+                        <span className="text-sm font-bold text-[#382E2B] truncate">{item.word}</span>
+                        <span className="text-xs font-semibold text-[#6E6259] truncate max-w-[55%] text-right">
+                          {item.meaning || 'Tra ngay'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs font-semibold text-[#6E6259] leading-relaxed">
+                    Các từ đến hạn ôn tập FSRS-6 của bạn sẽ tự động gợi ý ở đây để tra nhanh nghĩa và ví dụ.
+                  </p>
+                )}
+              </CrayonCard>
+
+              {/* Column 3: Trending THPT & IELTS */}
+              <CrayonCard variant="grouped" padding="md" className="space-y-3 h-full">
+                <div className="flex items-center gap-1.5 pb-2 border-b border-dashed border-[#E3D7C5] text-xs font-bold uppercase tracking-wider text-[#4D6B53]">
+                  <Flame className="w-4 h-4 text-[#D98A1C] shrink-0" />
+                  <span>Từ nóng THPT &amp; IELTS</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {trendingWords.map((item) => (
+                    <button
+                      key={item.word}
+                      type="button"
+                      onClick={() => searchWord(item.word)}
+                      className="px-3 py-1.5 rounded-full bg-[#FAF5EB] hover:bg-[#F5EFE3] border border-[#E3D7C5] text-xs font-bold text-[#382E2B] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <span>{item.word}</span>
+                      <span className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-full bg-[#E8F1E8] text-[#4D6B53]">
+                        {item.tag}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </CrayonCard>
+            </div>
           )}
         </div>
       </div>

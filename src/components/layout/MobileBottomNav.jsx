@@ -314,7 +314,7 @@ export function MobileBottomNav() {
       <nav
         aria-label="Điều hướng chính"
         style={{ bottom: navBottomOffset }}
-        className="fixed left-0 right-0 w-full z-40 px-3.5 pointer-events-none select-none"
+        className="fixed left-0 right-0 w-full z-50 px-3.5 pointer-events-none select-none"
       >
         <div className="max-w-[372px] mx-auto bg-[#FFFDF9]/90 backdrop-blur-xl rounded-full border-[1.5px] border-[#382E2B]/18 shadow-[0_10px_28px_rgba(56,46,43,0.14),0_2px_0px_rgba(56,46,43,0.08)] px-2 py-1.5 flex items-center justify-between gap-0.5 pointer-events-auto">
           {/* Slots 1 & 2: Home, Topics */}

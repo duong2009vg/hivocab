@@ -1183,6 +1183,11 @@ export function PageDashboard() {
                           type="button"
                           onClick={() => {
                             triggerHaptic(10);
+                            if (goal.id === 'bilingual-reading' && typeof window !== 'undefined') {
+                              window._bilingualEntryOrigin = 'hub';
+                              window._currentPassageId = null;
+                              window.dispatchEvent(new CustomEvent('hi:bilingual-open-hub'));
+                            }
                             navigateTo(goal.id);
                           }}
                           className="w-full min-h-[56px] px-3 py-2.5 rounded-2xl bg-[#FAF5EB] border border-[#E3D7C5] flex items-center gap-3 text-left active:scale-[0.99] transition-transform cursor-pointer"
@@ -1415,7 +1420,7 @@ export function PageDashboard() {
                     e.preventDefault();
                     handleLookupWord(searchQuery);
                   }}
-                  className="relative w-52 xl:w-64 2xl:w-72"
+                  className="relative w-56 xl:w-72"
                 >
                   <button
                     type="submit"
@@ -1425,13 +1430,13 @@ export function PageDashboard() {
                     <Search className="w-4 h-4" />
                   </button>
                   <CrayonInput
-                    className="pl-9 pr-8 py-2 text-xs xl:text-sm"
+                    className="pl-9 pr-14 py-2 text-xs xl:text-sm"
                     placeholder="Tra nhanh từ vựng..."
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
-                  {searchQuery && (
+                  {searchQuery ? (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
@@ -1440,20 +1445,29 @@ export function PageDashboard() {
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new CustomEvent('hi:open-command-palette'))}
+                      title="Mở bảng lệnh nhanh (Ctrl+K)"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-[#FAF5EB] border border-[#E3D7C5] text-[10.5px] font-mono font-bold text-[#6E6259] hover:text-[#382E2B] cursor-pointer"
+                    >
+                      Ctrl K
+                    </button>
                   )}
                 </form>
 
-                <div className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FFF0EE] text-[#A93630] font-extrabold tabular-nums text-xs xl:text-sm border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] whitespace-nowrap shrink-0">
-                  <Flame className="w-4 h-4 text-[#DE5D53] shrink-0 inline" />
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FBECE7] text-[#D95D39] font-bold tabular-nums text-xs xl:text-sm border border-[#D95D39]/25 whitespace-nowrap shrink-0">
+                  <Flame className="w-4 h-4 text-[#D95D39] shrink-0 inline" />
                   <span>{streak} ngày</span>
                 </div>
 
                 {user && (
                   <div
                     title={`Hạng ${myRankInfo.current.name} · ${myRankInfo.totalXp.toLocaleString('vi-VN')} EXP`}
-                    className="hidden xl:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FEF6E0] text-[#9A5B06] font-extrabold tabular-nums text-xs xl:text-sm border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] whitespace-nowrap shrink-0"
+                    className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFF7E8] text-[#92400E] font-bold tabular-nums text-xs xl:text-sm border border-[#D98A1C]/30 whitespace-nowrap shrink-0"
                   >
-                    <RankCrestBadge tierId={myRankInfo.current.id} size={20} animated={false} />
+                    <RankCrestBadge tierId={myRankInfo.current.id} size={18} animated={false} />
                     <span>{myRankInfo.totalXp.toLocaleString('vi-VN')} EXP</span>
                   </div>
                 )}
@@ -1466,7 +1480,7 @@ export function PageDashboard() {
                       setIsBellOpen((prev) => !prev);
                       setBellSeen(true);
                     }}
-                    className="w-9 h-9 xl:w-10 xl:h-10 rounded-full bg-white crayon-border flex items-center justify-center text-crayonText hover:bg-cream transition-all relative shrink-0 cursor-pointer"
+                    className="w-9 h-9 xl:w-10 xl:h-10 rounded-full bg-[#FFFDF9] border border-[#E3D7C5] flex items-center justify-center text-[#382E2B] hover:bg-[#F5EFE3] transition-colors relative shrink-0 cursor-pointer"
                   >
                     <Bell className="w-4 h-4" />
                     {!bellSeen && (wordsDueCount > 0 || completedQuestsCount < dailyQuests.length) && (
@@ -1534,116 +1548,210 @@ export function PageDashboard() {
                   padding="lg"
                   className="dashboard-desktop-card dashboard-desktop-hero relative overflow-hidden"
                 >
-                  <div className="relative z-1 flex flex-col md:flex-row items-center gap-5 xl:gap-6 justify-between">
-                    <div className="space-y-3.5 flex-1 min-w-0">
-                      <h2 className="text-2xl lg:text-3xl font-black text-crayonText font-quicksand leading-tight">
-                        {heroState === 'countdown' ? (
-                          <>
-                            Đã ôn xong hôm nay!
-                            <br />
-                            <span className="text-sage">
-                              Quay lại sau {countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}.
-                            </span>
-                          </>
-                        ) : heroState === 'empty' ? (
-                          <>
-                            Chào mừng bạn đến HiVocab!
-                            <br />
-                            <span className="text-sage">Khám phá bộ từ vựng đầu tiên nào.</span>
-                          </>
-                        ) : isAngry ? (
-                          <>
-                            Mau ôn tập thôi bạn ơi!
-                            <br />
-                            <span className="text-terracotta">{wordsDueCount} từ vựng</span> đang bị dồn lại kìa!
-                          </>
-                        ) : (
-                          <>
-                            Đến giờ ôn tập rồi!
-                            <br />
-                            <span className="text-terracotta">{wordsDueCount} từ vựng</span> đang chờ bạn.
-                          </>
-                        )}
-                      </h2>
+                  {total === 0 && statsLoading ? (
+                    <div className="flex items-center justify-between gap-6 py-4">
+                      <div className="flex-1 space-y-3">
+                        <div className="h-7 w-72 rounded-full bg-[#EFE7DA] animate-pulse" />
+                        <div className="h-12 w-full max-w-md rounded-2xl bg-[#EFE7DA] animate-pulse" />
+                        <div className="h-11 w-48 rounded-full bg-[#EFE7DA] animate-pulse" />
+                      </div>
+                      <div className="w-40 h-40 rounded-full bg-[#EFE7DA] animate-pulse shrink-0" />
+                    </div>
+                  ) : total === 0 && statsError ? (
+                    <div className="py-5 flex items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <h2 className="text-lg font-bold text-[#382E2B] font-heading">
+                          Kết nối chậm nên chưa tải được sổ từ của bạn
+                        </h2>
+                        <p className="text-sm font-semibold text-[#6E6259]">
+                          Nhấn tải lại để đồng bộ lịch ôn tập FSRS-6 nhé.
+                        </p>
+                      </div>
+                      <CrayonButton variant="outline" size="md" onClick={refresh}>
+                        <RotateCcw className="w-4 h-4 shrink-0" />
+                        <span>Tải lại</span>
+                      </CrayonButton>
+                    </div>
+                  ) : total === 0 ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-6">
+                        <div className="space-y-1.5">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E8F1E8] text-[#4D6B53] text-xs font-bold">
+                            <GraduationCap className="w-3.5 h-3.5" />
+                            <span>Bước đầu tiên cùng Bé Hổ</span>
+                          </span>
+                          <h2 className="text-2xl font-bold text-[#382E2B] font-heading">
+                            Chọn mục tiêu học đầu tiên của bạn
+                          </h2>
+                          <p className="text-sm font-semibold text-[#6E6259] max-w-lg">
+                            Chạm 1 mục bên dưới để bắt đầu ngay — hệ thống FSRS-6 sẽ tự động lên lịch ôn tập giúp bạn nhớ sâu.
+                          </p>
+                        </div>
+                        <div
+                          className="w-28 h-28 shrink-0 cursor-pointer"
+                          onClick={handleMascotClick}
+                        >
+                          <MascotSprite
+                            isAngry={false}
+                            mascotPlaying={mascotPlaying}
+                            mascotPlayKey={mascotPlayKey}
+                            width={112}
+                            height={112}
+                            className="w-full h-full"
+                            alt="Bé Hổ xin chào"
+                          />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-3 gap-3">
+                        {[
+                          {
+                            id: 'topics',
+                            title: 'Từ vựng theo Chủ đề',
+                            sub: 'Lưu 5 từ đầu tiên & Flashcard',
+                            icon: FolderOpen,
+                            tone: 'bg-[#FBECE7] text-[#D95D39]',
+                          },
+                          {
+                            id: 'exercises',
+                            title: 'Lộ trình thi THPT 9+',
+                            sub: '48 đề thi thử & 29 chuyên đề',
+                            icon: Target,
+                            tone: 'bg-[#EAF4FB] text-[#2A7BA0]',
+                          },
+                          {
+                            id: 'bilingual-reading',
+                            title: 'Đọc song ngữ IELTS',
+                            sub: 'Chạm từ tra & lưu trực tiếp',
+                            icon: BookOpen,
+                            tone: 'bg-[#E8F1E8] text-[#4D6B53]',
+                          },
+                        ].map((goal) => {
+                          const GoalIcon = goal.icon;
+                          return (
+                            <button
+                              key={goal.id}
+                              type="button"
+                              onClick={() => {
+                                if (goal.id === 'bilingual-reading' && typeof window !== 'undefined') {
+                                  window._bilingualEntryOrigin = 'hub';
+                                  window._currentPassageId = null;
+                                  window.dispatchEvent(new CustomEvent('hi:bilingual-open-hub'));
+                                }
+                                navigateTo(goal.id);
+                              }}
+                              className="p-3.5 rounded-2xl bg-[#FAF5EB] hover:bg-[#F5EFE3] border border-[#E3D7C5] flex flex-col gap-2 text-left transition-colors cursor-pointer"
+                            >
+                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${goal.tone}`}>
+                                <GoalIcon className="w-4 h-4" />
+                              </span>
+                              <div>
+                                <div className="text-sm font-bold text-[#382E2B]">{goal.title}</div>
+                                <div className="text-xs font-semibold text-[#6E6259] mt-0.5">{goal.sub}</div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="relative z-1 flex flex-col md:flex-row items-center gap-5 xl:gap-6 justify-between">
+                      <div className="space-y-3.5 flex-1 min-w-0">
+                        <h2 className="text-2xl lg:text-[28px] font-bold text-[#382E2B] font-heading leading-tight">
+                          {heroState === 'countdown' ? (
+                            <>
+                              Đã ôn xong hôm nay!
+                              <br />
+                              <span className="text-[#4D6B53] tabular-nums">
+                                Quay lại sau {countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}.
+                              </span>
+                            </>
+                          ) : isAngry ? (
+                            <>
+                              Mau ôn tập thôi bạn ơi!
+                              <br />
+                              <span className="text-[#D95D39] font-mono tabular-nums">{wordsDueCount}</span>{' '}
+                              <span className="text-[#D95D39]">từ vựng</span> đang dồn lại kìa!
+                            </>
+                          ) : (
+                            <>
+                              Đến giờ ôn tập rồi!
+                              <br />
+                              <span className="text-[#D95D39] font-mono tabular-nums">{wordsDueCount}</span>{' '}
+                              <span className="text-[#D95D39]">từ vựng</span> đang chờ bạn.
+                            </>
+                          )}
+                        </h2>
+                        <div
+                          className={`inline-block max-w-md rounded-2xl px-4 py-2.5 border border-dashed text-xs xl:text-sm font-semibold leading-relaxed text-[#382E2B] ${
+                            isAngry
+                              ? 'bg-[#FBECE7]/60 border-[#D95D39]/35'
+                              : 'bg-[#FAF5EB] border-[#E3D7C5]'
+                          }`}
+                        >
+                          <span>
+                            {mascotInteracted
+                              ? isAngry
+                                ? 'Grừ! Mau ôn bài thôi, bé hổ đang giận vì còn nhiều từ chưa ôn đó!'
+                                : 'Chào bạn nhé! Cùng bé hổ ôn tập từ vựng thật chăm chỉ nào!'
+                              : heroState === 'countdown'
+                              ? 'Tuyệt vời! Bạn đã hoàn thành hết từ SRS hôm nay. Học thêm từ mới hoặc luyện Shadowing nhé!'
+                              : isAngry
+                              ? `Hơn 100 từ tích lũy rồi (${wordsDueCount} từ), mau ôn tập cùng bé hổ ngay nhé!`
+                              : wordsDueCount > 0
+                              ? `Cùng bé hổ hoàn thành ${wordsDueCount} từ hôm nay nhé!`
+                              : 'Hôm nay chưa có từ nào đến hạn, tiếp tục phát huy nhé!'}
+                          </span>
+                        </div>
+                        <div className="pt-1 flex flex-wrap items-center gap-3">
+                          {heroState === 'ready' && wordsDueCount > 0 ? (
+                            <>
+                              <CrayonButton
+                                variant="primary"
+                                size="lg"
+                                onClick={handleStartReview}
+                                className="hi-crayon-btn-highlight"
+                              >
+                                <Play className="w-4 h-4 fill-white shrink-0" />
+                                <span>Ôn tập ngay ({wordsDueCount} từ SRS)</span>
+                              </CrayonButton>
+                              <span className="text-xs font-semibold text-[#6E6259] whitespace-nowrap">
+                                {wordsDueCount > 15
+                                  ? `Gợi ý phiên nhanh ~5 phút (15/${wordsDueCount} từ)`
+                                  : `Mất tầm ~${Math.max(1, Math.round(wordsDueCount * 0.35))} phút`}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <CrayonButton variant="primary" size="lg" onClick={() => navigateTo('topics')}>
+                                <FolderOpen className="w-4 h-4 shrink-0" />
+                                <span>Học từ mới theo Chủ đề</span>
+                              </CrayonButton>
+                              <CrayonButton variant="outline" size="lg" onClick={() => navigateTo('studio')}>
+                                <Mic className="w-4 h-4 text-[#D95D39] shrink-0" />
+                                <span>Luyện Shadowing 5 phút</span>
+                              </CrayonButton>
+                            </>
+                          )}
+                        </div>
+                      </div>
                       <div
-                        className={`relative inline-block max-w-md rounded-[22px] px-4 py-3 border-2 border-[#3d352e] shadow-[3px_3.5px_0px_#3d352e] font-crayon text-xs xl:text-sm font-bold leading-relaxed text-crayonText transition-transform duration-200 hover:-translate-y-0.5 ${
-                          isAngry ? 'bg-[#FFF1EC]' : 'bg-[#FFF9EE]'
-                        }`}
+                        className="dashboard-desktop-mascot flex-shrink-0 w-44 h-44 xl:w-52 xl:h-52 relative flex items-center justify-center cursor-pointer group"
+                        onClick={handleMascotClick}
+                        title="Bấm vào bé hổ để tương tác!"
                       >
-                        <span>
-                          {mascotInteracted
-                            ? isAngry
-                              ? 'Grừ! Mau ôn bài thôi, bé hổ đang giận vì còn nhiều từ chưa ôn đó!'
-                              : 'Chào bạn nhé! Cùng bé hổ ôn tập từ vựng thật chăm chỉ nào!'
-                            : heroState === 'countdown'
-                            ? 'Tuyệt vời! Bạn đã hoàn thành hết từ SRS hôm nay. Học thêm từ mới hoặc luyện Shadowing nhé!'
-                            : heroState === 'empty'
-                            ? 'Hãy mở Kho Chủ Đề để chọn bộ từ yêu thích hoặc thử luyện Shadowing cùng AI nhé!'
-                            : isAngry
-                            ? `Hơn 100 từ tích lũy rồi (${wordsDueCount} từ), mau ôn tập cùng bé hổ ngay nhé!`
-                            : wordsDueCount > 0
-                            ? `Cùng bé hổ hoàn thành ${wordsDueCount} từ hôm nay nhé!`
-                            : 'Hôm nay chưa có từ nào đến hạn, tiếp tục phát huy nhé!'}
-                        </span>
-                        {/* Đuôi bong bóng thoại hướng sang phải về phía Bé Hổ trên desktop */}
-                        <div
-                          aria-hidden="true"
-                          className={`hidden md:block absolute -right-[9px] top-1/2 -translate-y-1/2 w-4 h-4 border-r-2 border-t-2 border-[#3d352e] rotate-45 rounded-tr-[3px] ${
-                            isAngry ? 'bg-[#FFF1EC]' : 'bg-[#FFF9EE]'
-                          }`}
-                        />
-                        {/* Đuôi bong bóng thoại hướng xuống dưới về phía Bé Hổ trên mobile */}
-                        <div
-                          aria-hidden="true"
-                          className={`md:hidden absolute -bottom-[9px] left-1/2 -translate-x-1/2 w-4 h-4 border-r-2 border-b-2 border-[#3d352e] rotate-45 rounded-br-[3px] ${
-                            isAngry ? 'bg-[#FFF1EC]' : 'bg-[#FFF9EE]'
-                          }`}
+                        <div className="absolute inset-0 bg-amber-100/45 rounded-full filter blur-xl transform -rotate-6 transition-all group-hover:scale-110"></div>
+                        <MascotSprite
+                          isAngry={isAngry}
+                          mascotPlaying={mascotPlaying}
+                          mascotPlayKey={mascotPlayKey}
+                          width={208}
+                          height={208}
+                          className="w-full h-full relative z-1 drop-shadow-sm transition-transform group-hover:scale-105 active:scale-95 duration-300"
+                          alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
                         />
                       </div>
-                      <div className="pt-1.5 flex flex-wrap items-center gap-3">
-                        {heroState === 'ready' && wordsDueCount > 0 ? (
-                          <>
-                            <CrayonButton variant="primary" size="lg" onClick={handleStartReview}>
-                              <Play className="w-4 h-4 fill-white shrink-0" />
-                              <span>Ôn tập ngay ({wordsDueCount} từ SRS)</span>
-                            </CrayonButton>
-                            <span className="text-xs font-semibold text-softMuted whitespace-nowrap">
-                              {wordsDueCount > 15
-                                ? `Gợi ý phiên nhanh ~5 phút (15/${wordsDueCount} từ)`
-                                : `Mất tầm ~${Math.max(1, Math.round(wordsDueCount * 0.35))} phút`}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <CrayonButton variant="primary" size="lg" onClick={() => navigateTo('topics')}>
-                              <FolderOpen className="w-4 h-4 shrink-0" />
-                              <span>Học từ mới theo Chủ đề</span>
-                            </CrayonButton>
-                            <CrayonButton variant="outline" size="lg" onClick={() => navigateTo('studio')}>
-                              <Mic className="w-4 h-4 text-[#DE5D53] shrink-0" />
-                              <span>Luyện Shadowing 5 phút</span>
-                            </CrayonButton>
-                          </>
-                        )}
-                      </div>
                     </div>
-                    <div
-                      className="dashboard-desktop-mascot flex-shrink-0 w-44 h-44 xl:w-52 xl:h-52 relative flex items-center justify-center cursor-pointer group"
-                      onClick={handleMascotClick}
-                      title="Bấm vào bé hổ để tương tác!"
-                    >
-                      <div className="absolute inset-0 bg-amber-100/50 rounded-full filter blur-xl transform -rotate-6 transition-all group-hover:scale-110"></div>
-                      <MascotSprite
-                        isAngry={isAngry}
-                        mascotPlaying={mascotPlaying}
-                        mascotPlayKey={mascotPlayKey}
-                        width={208}
-                        height={208}
-                        className="w-full h-full relative z-1 drop-shadow-sm transition-transform group-hover:scale-105 active:scale-95 duration-300"
-                        alt={isAngry ? 'Bé Hổ tức giận' : 'Bé Hổ xin chào'}
-                      />
-                    </div>
-                  </div>
+                  )}
                 </CrayonCard>
 
                 {/* SRS Distribution Card — Synced with PageVocabulary FSRS-6 Bar Design */}

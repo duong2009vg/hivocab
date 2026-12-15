@@ -270,7 +270,7 @@ export function PageTopicDetail() {
         });
       } else {
         await navigator.clipboard.writeText(window.location.href);
-        alert('Đã sao chép liên kết vào bộ nhớ tạm!');
+        window.showHiToast?.('Đã sao chép liên kết vào bộ nhớ tạm!', 'success');
       }
     } catch (_) {}
   };

@@ -94,12 +94,14 @@ export function PageSupport() {
       }
 
       if (isEn) {
-        alert(
-          `Thank you ${name}! HiVocab has received your message. For urgent assistance, please message Admin via Zalo (+84 846 407 898) or our official Facebook Fanpage.`
+        window.showHiToast?.(
+          `Thank you ${name}! HiVocab has received your message. For urgent assistance, message Zalo (0846 407 898).`,
+          'success'
         );
       } else {
-        alert(
-          `Cảm ơn ${name}! HiVocab đã tiếp nhận thông tin của bạn. Nếu cần xử lý gấp, bạn có thể nhắn qua Zalo Admin (0846 407 898) hoặc Fanpage Facebook HiVocab nhé!`
+        window.showHiToast?.(
+          `Cảm ơn ${name}! HiVocab đã tiếp nhận phản hồi của bạn.`,
+          'success'
         );
       }
 

@@ -25,6 +25,7 @@ import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useProfileStats } from '../../hooks/useProfileStats.js';
+import { MobileConfirmSheet } from '../ui/crayon/index.jsx';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'hivocab_sidebar_collapsed';
 
@@ -93,6 +94,8 @@ export function MainSidebar() {
   const { currentRoute, navigateTo } = useRoute();
   const { openModal } = useModal();
   const { streak, wordCount, loading: statsLoading } = useProfileStats();
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -149,11 +152,19 @@ export function MainSidebar() {
   const displayStreak = user ? (statsLoading ? '…' : streak) : 0;
   const displayWordCount = user ? (statsLoading ? '…' : wordCount) : null;
 
-  const handleLogout = async (e) => {
-    e.stopPropagation();
-    if (window.confirm('Bạn có muốn đăng xuất khỏi HiVocab không?')) {
+  const handleLogout = (e) => {
+    e?.stopPropagation?.();
+    setLogoutConfirmOpen(true);
+  };
+
+  const confirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
       await signOut();
+      setLogoutConfirmOpen(false);
       navigateTo('landing');
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -342,8 +353,8 @@ export function MainSidebar() {
                       collapsed ? 'justify-center px-0' : 'justify-between gap-2 px-3 py-2'
                     } rounded-full cursor-pointer transition-all duration-150 shrink-0 text-left ${
                       isActive
-                        ? 'font-extrabold text-white bg-[#3D6130] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E]'
-                        : 'font-bold text-[#43493E] hover:bg-white hover:text-[#211A14] border-2 border-transparent hover:border-[#E5D8CD]'
+                        ? 'font-extrabold text-white bg-[#4D6B53] border-2 border-[#382E2B] hi-crayon-btn-highlight'
+                        : 'font-bold text-[#43493E] hover:bg-white hover:text-[#211A14] border-2 border-transparent hover:border-[#E3D7C5]'
                     }`}
                   >
                     <div
@@ -575,6 +586,18 @@ export function MainSidebar() {
           </>
         )}
       </div>
+
+      <MobileConfirmSheet
+        open={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
+        onConfirm={confirmLogout}
+        title="Đăng xuất khỏi HiVocab?"
+        description="Tiến độ FSRS-6 và chuỗi ngày của bạn đã được đồng bộ an toàn."
+        confirmLabel="Đăng xuất"
+        cancelLabel="Ở lại"
+        tone="danger"
+        loading={isLoggingOut}
+      />
     </aside>
   );
 }

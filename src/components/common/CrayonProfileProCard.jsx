@@ -1,15 +1,24 @@
 // src/components/common/CrayonProfileProCard.jsx
-// Thẻ quản lý gói đăng ký PRO trên trang Hồ sơ cá nhân (PageProfile.jsx)
+// Minimalist HiVocab Pro / Premium Membership Card (Synced 1:1 on Mobile & PC)
+// Shows only: Tier Logo (Pro/Premium) · Plan Name · Expiration Date (+ compact renew trigger)
 import React from 'react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
-import { CrayonProBadge } from './CrayonProBadge.jsx';
 import { getPlanDisplayName } from '../../config/plans.js';
-import { Crown, Sparkles, Calendar, Clock, RotateCcw, GraduationCap, ArrowRight } from 'lucide-react';
+import { Crown, GraduationCap, ArrowRight } from 'lucide-react';
 import { CrayonButton } from '../ui/crayon/index.jsx';
 
+function formatVietnameseDate(dateObj) {
+  if (!dateObj || Number.isNaN(dateObj.getTime())) return '—';
+  return dateObj.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
 export function CrayonProfileProCard({ className = '' }) {
-  const { user, profile, tier, isPaidPro: isPro, isPremium, refreshProfile } = useAuth();
+  const { profile, tier, isPaidPro: isPro, isPremium, refreshProfile } = useAuth();
   const { openModal } = useModal();
 
   const handleOpenPricing = (planId = 'pro_6m', defaultTier = undefined) => {
@@ -26,172 +35,127 @@ export function CrayonProfileProCard({ className = '' }) {
 
   const planId = String(profile?.subscription_plan || '').toLowerCase();
   const isLifetime = tier === 'lifetime';
-
   const expiresAt = profile?.subscription_expires_at ? new Date(profile.subscription_expires_at) : null;
-  const startedAt = profile?.subscription_started_at ? new Date(profile.subscription_started_at) : null;
 
-  // Tính số ngày còn lại
   let daysRemaining = 0;
   if (expiresAt) {
     const diffMs = expiresAt.getTime() - Date.now();
     daysRemaining = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
   }
 
-  // Định dạng ngày Tiếng Việt dd/MM/yyyy
-  const formatVietnameseDate = (dateObj) => {
-    if (!dateObj || isNaN(dateObj.getTime())) return '—';
-    return dateObj.toLocaleDateString('vi-VN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  };
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 1. TRẠNG THÁI: THÀNH VIÊN TRỌN ĐỜI (LIFETIME)
-  // ─────────────────────────────────────────────────────────────────────────────
+  // 1. LIFETIME MEMBER (Minimalist: Logo + Plan Name + Vĩnh viễn)
   if (isPro && isLifetime) {
     return (
-      <section className={`bg-gradient-to-r from-[#FAF5EB] via-white to-[#F5EEFF] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] rounded-3xl p-6 relative overflow-hidden select-none ${className}`}>
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-5 relative z-10">
-          <div className="flex items-center gap-4 text-center sm:text-left">
-            <Crown className="w-12 h-12 text-[#6B21A8] shrink-0" />
-            <div>
-              <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap mb-1">
-                <CrayonProBadge variant="lifetime" size="sm" />
-                <span className="text-[11px] font-black text-[#557A46] bg-[#EAF5E4] px-2.5 py-0.5 rounded-full border border-[#557A46]/40">
-                  Đang kích hoạt vĩnh viễn
-                </span>
-              </div>
-              <h3 className="font-heading font-black text-xl text-[#3D352E]">
-                Thành viên HiVocab PRO Trọn Đời
-              </h3>
-              <p className="font-quicksand text-xs font-semibold text-[#786F66] mt-0.5 max-w-lg">
-                Bạn đang sở hữu đặc quyền tối cao của HiVocab! Không giới hạn thời gian, tự động mở khóa mọi bài đọc Cambridge và bộ đề thi THPT mới nhất mãi mãi.
-              </p>
-            </div>
+      <section
+        className={`bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] rounded-2xl sm:rounded-3xl px-4 py-3.5 sm:px-5 sm:py-4 select-none ${className}`}
+      >
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-2xl bg-[#F3E8FF] border-[1.5px] border-[#382E2B] flex items-center justify-center shrink-0">
+            <Crown className="w-5 h-5 text-[#6B21A8]" strokeWidth={2.3} />
           </div>
-
-          <div className="shrink-0">
-            <span className="px-4 py-2 rounded-full bg-[#F3E8FF] border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] text-xs font-heading font-black text-[#6B21A8] inline-flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-[#6B21A8] shrink-0" />
-              <span>Đặc quyền Vô Cực</span>
-            </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-heading font-bold text-[15px] sm:text-[16px] text-[#382E2B] leading-snug truncate">
+                HiVocab {isPremium ? 'PREMIUM' : 'PRO'} Trọn Đời
+              </h3>
+              <span className="px-2 py-0.5 rounded-full bg-[#F3E8FF] text-[#6B21A8] text-[10.5px] font-extrabold uppercase tracking-wide shrink-0">
+                {isPremium ? 'PREMIUM' : 'PRO'}
+              </span>
+            </div>
+            <p className="text-[12.5px] font-semibold text-[#6E6259] mt-0.5">
+              Hết hạn: <span className="text-[#4D6B53] font-bold">Vĩnh viễn</span>
+            </p>
           </div>
         </div>
       </section>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 2. TRẠNG THÁI: THÀNH VIÊN PRO / PREMIUM CÓ THỜI HẠN
-  // ─────────────────────────────────────────────────────────────────────────────
+  // 2. TIMED PRO / PREMIUM MEMBER (Minimalist: Logo + Plan Name + Expiration Date)
   if (isPro && expiresAt) {
     const isUrgent = daysRemaining <= 15;
     const planDisplayName = getPlanDisplayName(planId, tier);
 
     return (
-      <section className={`bg-gradient-to-r ${isPremium ? 'from-[#FBF7FF] via-white to-[#F3E8FF]/60' : 'from-white via-[#FAF5EB] to-[#FFF8EE]'} border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] rounded-3xl p-6 relative overflow-hidden select-none ${className}`}>
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
-          
-          {/* Cột trái: Tên gói và thời hạn */}
-          <div className="flex items-start gap-4 text-center md:text-left">
-            <Crown className={`w-12 h-12 shrink-0 ${isPremium ? 'text-[#6B21A8]' : 'text-[#8C5311]'}`} />
-            <div>
-              <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap mb-1">
-                <CrayonProBadge variant={isPremium ? 'premium' : 'crown'} size="sm" />
-                <span className={`text-[11px] font-black px-2.5 py-0.5 rounded-full border ${
-                  isUrgent
-                    ? 'bg-[#FDEEE9] text-[#DE5D53] border-[#DE5D53]/50 animate-pulse'
-                    : 'bg-[#EAF5E4] text-[#557A46] border-[#557A46]/50'
-                }`}>
-                  {isUrgent ? `Sắp hết hạn (Còn ${daysRemaining} ngày)` : `Đang kích hoạt (Còn ${daysRemaining} ngày)`}
+      <section
+        className={`bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] rounded-2xl sm:rounded-3xl px-4 py-3.5 sm:px-5 sm:py-4 select-none ${className}`}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className={`w-11 h-11 rounded-2xl border-[1.5px] border-[#382E2B] flex items-center justify-center shrink-0 ${
+                isPremium ? 'bg-[#F3E8FF]' : 'bg-[#FFE8C2]'
+              }`}
+            >
+              <Crown
+                className={`w-5 h-5 ${isPremium ? 'text-[#6B21A8]' : 'text-[#8C5311]'}`}
+                strokeWidth={2.3}
+              />
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-heading font-bold text-[15px] sm:text-[16px] text-[#382E2B] leading-snug truncate">
+                  {planDisplayName}
+                </h3>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wide shrink-0 ${
+                    isPremium ? 'bg-[#F3E8FF] text-[#6B21A8]' : 'bg-[#FFE8C2] text-[#8C5311]'
+                  }`}
+                >
+                  {isPremium ? 'PREMIUM' : 'PRO'}
                 </span>
               </div>
-              <h3 className="font-heading font-black text-xl text-[#3D352E]">
-                {planDisplayName}
-              </h3>
-              
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs font-bold text-[#786F66] mt-2">
-                {startedAt && (
-                  <span className="flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-[#786F66] shrink-0" />
-                    <span>Bắt đầu: {formatVietnameseDate(startedAt)}</span>
-                  </span>
-                )}
-                <span className="flex items-center gap-1 text-[#3D352E]">
-                  <Clock className="w-3.5 h-3.5 text-[#786F66] shrink-0" />
-                  <span>Hết hạn: <strong className="text-[#DE5D53]">{formatVietnameseDate(expiresAt)}</strong></span>
-                </span>
-              </div>
+              <p className="text-[12.5px] font-semibold text-[#6E6259] mt-0.5 tabular-nums">
+                Hết hạn:{' '}
+                <strong className={isUrgent ? 'text-[#D95D39]' : 'text-[#382E2B]'}>
+                  {formatVietnameseDate(expiresAt)}
+                </strong>
+              </p>
             </div>
           </div>
 
-          {/* Cột phải: Các nút Gia hạn / Nâng cấp Premium */}
-          <div className="flex flex-col sm:flex-row items-center gap-2.5 shrink-0 w-full md:w-auto">
-            <CrayonButton
-              variant="primary"
-              size="md"
-              onClick={() => handleOpenPricing(isPremium ? 'premium_6m' : 'pro_6m')}
-              className="w-full sm:w-auto px-5 gap-1.5 font-heading"
-            >
-              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-              <span>Gia hạn gói cước</span>
-            </CrayonButton>
-            {!isPremium && (
-              <CrayonButton
-                variant="outline"
-                size="md"
-                onClick={() => handleOpenPricing('premium_6m', 'premium')}
-                className="w-full sm:w-auto px-5 bg-[#F3E8FF] hover:bg-[#E9D5FF] text-[#6B21A8] gap-1.5 font-heading"
-              >
-                <Crown className="w-3.5 h-3.5 shrink-0" />
-                <span>Lên Premium ∞</span>
-              </CrayonButton>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={() => handleOpenPricing(isPremium ? 'premium_6m' : 'pro_6m')}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#FAF5EB] hover:bg-[#F5EFE3] border border-[#E3D7C5] text-[12px] font-bold text-[#382E2B] shrink-0 cursor-pointer transition-colors"
+          >
+            Gia hạn
+          </button>
         </div>
       </section>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // 3. TRẠNG THÁI: TÀI KHOẢN MIỄN PHÍ (FREE TIER)
-  // ─────────────────────────────────────────────────────────────────────────────
+  // 3. FREE TIER (Clean & Concise)
   return (
-    <section className={`bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] rounded-3xl p-6 relative overflow-hidden select-none ${className}`}>
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-6 relative z-10">
-        
-        {/* Nội dung bên trái */}
-        <div className="flex items-center gap-4 text-center sm:text-left">
-          <GraduationCap className="w-12 h-12 text-[#557A46] shrink-0" />
-          <div>
-            <div className="flex items-center justify-center sm:justify-start gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white text-[#3D352E] border border-[#3D352E]">
-                Tài khoản Miễn Phí (Free Tier)
-              </span>
-            </div>
-            <h3 className="font-heading font-black text-lg sm:text-xl text-[#3D352E]">
-              Mở Khóa Toàn Bộ Đề Thi &amp; Bài Đọc Với HiVocab PRO
+    <section
+      className={`bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] rounded-2xl sm:rounded-3xl px-4 py-4 sm:px-5 sm:py-4 select-none ${className}`}
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#E8F1E8] border-[1.5px] border-[#382E2B] flex items-center justify-center shrink-0">
+            <GraduationCap className="w-5 h-5 text-[#4D6B53]" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="font-heading font-bold text-[15px] sm:text-[16px] text-[#382E2B] leading-snug">
+              Gói Miễn Phí (Free)
             </h3>
-            <p className="font-quicksand text-xs font-semibold text-[#786F66] mt-0.5 max-w-xl">
-              Nâng cấp gói PRO để đọc song ngữ Cambridge không giới hạn, làm 38+ đề thi THPT bấm giờ và lưu tiến độ học tập không quảng cáo.
+            <p className="text-[12.5px] font-semibold text-[#6E6259] mt-0.5 truncate">
+              Nâng cấp Pro / Premium để mở khóa toàn bộ AI &amp; học liệu
             </p>
           </div>
         </div>
 
-        {/* Nút hành động */}
-        <div className="shrink-0 w-full sm:w-auto">
-          <CrayonButton
-            variant="secondary"
-            size="md"
-            onClick={() => handleOpenPricing('pro_6m')}
-            className="w-full sm:w-auto px-6 gap-2 font-heading"
-          >
-            <span>Nâng cấp PRO ngay</span>
-            <ArrowRight className="w-4 h-4 shrink-0" />
-          </CrayonButton>
-        </div>
+        <CrayonButton
+          variant="primary"
+          size="sm"
+          onClick={() => handleOpenPricing('pro_6m')}
+          className="w-full sm:w-auto min-h-[40px] px-4 gap-1.5 shrink-0 justify-center"
+        >
+          <span>Nâng cấp</span>
+          <ArrowRight className="w-4 h-4 shrink-0" />
+        </CrayonButton>
       </div>
     </section>
   );

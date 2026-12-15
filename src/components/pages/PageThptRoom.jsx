@@ -61,7 +61,7 @@ export function PageThptRoom() {
     ) {
       return;
     }
-    window.alert?.('Hết giờ làm bài! Hệ thống đang tự động nộp bài thi của bạn.');
+    window.showHiToast?.('Hết giờ làm bài! Hệ thống đang tự động nộp bài thi của bạn.', 'info');
     session.submitExam(session.answers, session.exam, 0);
     session.setShowResultsModal(true);
   }, [session]);
@@ -695,7 +695,7 @@ export function PageThptRoom() {
                     disabled={reportSending}
                     onClick={async () => {
                       if (!reportSelAns) {
-                        alert('Vui lòng chọn đáp án bạn cho là đúng.');
+                        window.showHiToast?.('Vui lòng chọn đáp án bạn cho là đúng.', 'error');
                         return;
                       }
                       setReportSending(true);

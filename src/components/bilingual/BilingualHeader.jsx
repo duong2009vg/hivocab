@@ -47,16 +47,17 @@ export function BilingualHeader({
   return (
     <>
       <header className="sticky top-0 z-40 bg-[#FFFDF9]/95 backdrop-blur-md border-b border-[#E3D7C5] md:border-b-2 md:border-[#382E2B] px-3 sm:px-6 md:px-8 py-2 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 md:shadow-[0_2px_0px_#382E2B] select-none pwa-safe-top-sticky">
-        {/* Left: Back button & Breadcrumb Title with Quick Switcher */}
+        {/* Left: Prominent Back/Exit button on mobile + Breadcrumb Title with Quick Switcher */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 md:w-10 md:h-10 flex items-center justify-center rounded-full md:rounded-2xl bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] md:border-2 md:border-[#382E2B] md:shadow-[2px_2px_0px_#382E2B] text-[#382E2B] hover:bg-[#FAF5EB] active:scale-95 transition-all shrink-0 cursor-pointer"
-            title="Quay lại"
-            aria-label="Quay lại"
+            className="min-h-[40px] px-3 md:px-0 md:w-10 md:h-10 flex items-center justify-center gap-1 rounded-full md:rounded-2xl bg-[#FBECE7] md:bg-[#FFFDF9] border-[1.5px] border-[#D95D39]/55 md:border-2 md:border-[#382E2B] md:shadow-[2px_2px_0px_#382E2B] text-[#D95D39] md:text-[#382E2B] hover:bg-[#F9DDD4] md:hover:bg-[#FAF5EB] active:scale-95 transition-all shrink-0 cursor-pointer"
+            title="Thoát bài đọc"
+            aria-label="Thoát bài đọc"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
+            <span className="md:hidden text-xs font-extrabold leading-none">Thoát</span>
           </button>
 
           <div className="min-w-0 relative flex-1">
