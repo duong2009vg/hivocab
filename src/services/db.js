@@ -2176,6 +2176,30 @@ export async function getAccountProgressStats() {
   };
 }
 
+const DASHBOARD_CACHE_PREFIX = 'hi_dashboard_stats_v1_';
+
+export function getCachedDashboardStats(userId) {
+  if (typeof window === 'undefined' || !userId) return null;
+  try {
+    const raw = localStorage.getItem(`${DASHBOARD_CACHE_PREFIX}${userId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !parsed.memoryLevels) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function setCachedDashboardStats(userId, payload) {
+  if (typeof window === 'undefined' || !userId || !payload) return;
+  try {
+    localStorage.setItem(`${DASHBOARD_CACHE_PREFIX}${userId}`, JSON.stringify(payload));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
 export function invalidateDashboardStatsCache() {
   MEM.dashboardStatsAt = 0;
   MEM.dashboardNextReviewAt = undefined;
@@ -2356,7 +2380,7 @@ export async function getDashboardStats() {
       MEM.dashboardNextReviewAt = data.nextReviewAt ? new Date(data.nextReviewAt) : null;
       MEM.dashboardStatsUid = user.id;
       MEM.dashboardStatsAt = Date.now();
-      return {
+      const resolved = {
         wordsDueCount: Number(data.wordsDueCount) || 0,
         streak,
         nextReviewAt: data.nextReviewAt || null,
@@ -2370,6 +2394,8 @@ export async function getDashboardStats() {
           lv5: Number(mem.lv5) || 0,
         },
       };
+      setCachedDashboardStats(user.id, resolved);
+      return resolved;
     }
     if (error && !isMissingRpcError(error)) {
       console.warn('[db.getDashboardStats RPC error]:', error);
@@ -2381,25 +2407,30 @@ export async function getDashboardStats() {
   const now = new Date().toISOString();
 
   let wordsDueCount = 0;
+  let hadProgressError = false;
   try {
     const { count, error } = await supabase
       .from('word_progress')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
       .lte('next_review_at', now);
-    if (!error && count !== null) wordsDueCount = count;
+    if (error) hadProgressError = true;
+    else if (count !== null) wordsDueCount = count;
   } catch (e) {
+    hadProgressError = true;
     console.warn('[db.getDashboardStats wordsDueCount error]:', e);
   }
 
   const memoryLevels = { lv0: 0, lv1: 0, lv2: 0, lv3: 0, lv4: 0, lv5: 0 };
   try {
-    const { data: progressData } = await supabase
+    const { data: progressData, error: progressErr } = await supabase
       .from('word_progress')
       .select('level')
       .eq('user_id', user.id);
 
-    if (progressData) {
+    if (progressErr) {
+      hadProgressError = true;
+    } else if (progressData) {
       progressData.forEach(p => {
         const parsedLevel = Number(p.level);
         const lv = Number.isFinite(parsedLevel) ? parsedLevel : 0;
@@ -2411,7 +2442,12 @@ export async function getDashboardStats() {
       });
     }
   } catch (e) {
+    hadProgressError = true;
     console.warn('[db.getDashboardStats memoryLevels error]:', e);
+  }
+
+  if (hadProgressError) {
+    throw new Error('Không thể tải dữ liệu trí nhớ từ máy chủ.');
   }
 
   let streak = 0;
@@ -2430,11 +2466,13 @@ export async function getDashboardStats() {
     console.warn('[db.getDashboardStats streak error]:', e);
   }
 
-  return {
+  const fallbackResolved = {
     wordsDueCount,
     streak,
     memoryLevels,
   };
+  setCachedDashboardStats(user.id, fallbackResolved);
+  return fallbackResolved;
 }
 
 export async function getNextReviewTime() {

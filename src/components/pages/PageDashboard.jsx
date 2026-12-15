@@ -642,6 +642,8 @@ export function PageDashboard() {
   const { openModal } = useModal();
   const {
     stats,
+    loading: statsLoading,
+    error: statsError,
     heroState,
     countdown,
     calendar = {},
@@ -1094,8 +1096,47 @@ export function PageDashboard() {
                 </button>
               </div>
 
-              {/* User-Stage Personalization: New User (0 words) vs Returning/Power User */}
-              {total === 0 ? (
+              {/* User-Stage Personalization: New User (strictly resolved total === 0) vs Skeleton/Retry vs Returning/Power User */}
+              {total === 0 && statsLoading ? (
+                <CrayonCard className="relative z-10 overflow-hidden space-y-4">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-dashed border-[#E3D7C5]">
+                    <div className="h-4 w-28 rounded-full bg-[#EFE7DA] animate-pulse" />
+                    <div className="h-4 w-12 rounded-full bg-[#EFE7DA] animate-pulse" />
+                  </div>
+                  <div className="h-24 flex items-end justify-between gap-2 px-2">
+                    {[32, 56, 44, 68, 40, 60].map((h, idx) => (
+                      <div key={idx} className="flex-1 flex flex-col items-center gap-1.5">
+                        <div className="w-4 rounded-full bg-[#EFE7DA] animate-pulse" style={{ height: `${h}%` }} />
+                        <div className="w-5 h-2.5 rounded-full bg-[#EFE7DA] animate-pulse" />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="pt-2 border-t border-dashed border-[#E3D7C5] flex items-center justify-between">
+                    <span className="text-[12px] font-semibold text-[#6E6259]">Đang đồng bộ trí nhớ FSRS-6...</span>
+                  </div>
+                </CrayonCard>
+              ) : total === 0 && statsError ? (
+                <CrayonCard className="relative z-10 overflow-hidden space-y-3 text-center py-5">
+                  <p className="text-[14px] font-bold text-[#382E2B]">
+                    Kết nối hơi chậm nên chưa tải được sổ từ của bạn
+                  </p>
+                  <p className="text-[12px] font-semibold text-[#6E6259]">
+                    Nhấn thử lại để đồng bộ tiến độ FSRS-6 nhé.
+                  </p>
+                  <CrayonButton
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      refresh();
+                    }}
+                    className="mx-auto min-h-[40px] px-4"
+                  >
+                    <RotateCcw className="w-4 h-4 shrink-0" />
+                    <span>Tải lại dữ liệu</span>
+                  </CrayonButton>
+                </CrayonCard>
+              ) : total === 0 ? (
                 <CrayonCard className="relative z-10 overflow-hidden space-y-4">
                   <div className="space-y-1">
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E8F1E8] text-[#4D6B53] text-[11px] font-bold">
@@ -1256,77 +1297,81 @@ export function PageDashboard() {
               )}
 
               {/* Status Headline + Primary Full-Width Thumb CTA */}
-              <div className="mt-4 text-center max-w-sm mx-auto space-y-1 select-none">
-                <h2 className="text-[19px] font-black text-[#382E2B] font-heading tracking-tight leading-snug">
-                  {mascotInteracted
-                    ? isAngry
-                      ? 'Bé Hổ đang giận dỗi đó!'
-                      : 'Bé Hổ chào bạn nha!'
-                    : heroState === 'countdown'
-                    ? 'Đã ôn xong hôm nay!'
-                    : heroState === 'empty'
-                    ? 'Bắt đầu hành trình mới!'
-                    : isAngry
-                    ? 'Mau ôn tập thôi bạn ơi!'
-                    : 'Đến giờ ôn tập rồi bạn ơi!'}
-                </h2>
-                {(mascotInteracted ||
-                  heroState === 'countdown' ||
-                  heroState === 'empty' ||
-                  (!isAngry && heroState === 'ready')) && (
-                  <p className="text-xs text-[#6E6259] font-semibold leading-relaxed">
-                    {mascotInteracted ? (
-                      isAngry ? (
-                        <>
-                          Mau củng cố <strong className="text-[#D95D39] font-extrabold">{wordsDueCount} từ</strong> để bé hết giận nhé!
-                        </>
-                      ) : (
-                        <>Chúc bạn một ngày học từ vựng thật vui và hiệu quả nhé!</>
-                      )
-                    ) : heroState === 'countdown' ? (
-                      <>
-                        Lần ôn tiếp theo sau:{' '}
-                        <strong className="text-[#D95D39] font-extrabold tabular-nums">
-                          {countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}
-                        </strong>
-                      </>
-                    ) : heroState === 'empty' ? (
-                      <>Mở <strong>Kho Chủ Đề</strong> để lưu từ đầu tiên hoặc luyện <strong>Shadowing</strong> ngay!</>
+              {!(total === 0 && (statsLoading || statsError)) && (
+                <>
+                  <div className="mt-4 text-center max-w-sm mx-auto space-y-1 select-none">
+                    <h2 className="text-[19px] font-black text-[#382E2B] font-heading tracking-tight leading-snug">
+                      {mascotInteracted
+                        ? isAngry
+                          ? 'Bé Hổ đang giận dỗi đó!'
+                          : 'Bé Hổ chào bạn nha!'
+                        : heroState === 'countdown'
+                        ? 'Đã ôn xong hôm nay!'
+                        : heroState === 'empty'
+                        ? 'Bắt đầu hành trình mới!'
+                        : isAngry
+                        ? 'Mau ôn tập thôi bạn ơi!'
+                        : 'Đến giờ ôn tập rồi bạn ơi!'}
+                    </h2>
+                    {(mascotInteracted ||
+                      heroState === 'countdown' ||
+                      heroState === 'empty' ||
+                      (!isAngry && heroState === 'ready')) && (
+                      <p className="text-xs text-[#6E6259] font-semibold leading-relaxed">
+                        {mascotInteracted ? (
+                          isAngry ? (
+                            <>
+                              Mau củng cố <strong className="text-[#D95D39] font-extrabold">{wordsDueCount} từ</strong> để bé hết giận nhé!
+                            </>
+                          ) : (
+                            <>Chúc bạn một ngày học từ vựng thật vui và hiệu quả nhé!</>
+                          )
+                        ) : heroState === 'countdown' ? (
+                          <>
+                            Lần ôn tiếp theo sau:{' '}
+                            <strong className="text-[#D95D39] font-extrabold tabular-nums">
+                              {countdown?.displayText || `${countdown?.hours || '00'}g ${countdown?.minutes || '00'}p`}
+                            </strong>
+                          </>
+                        ) : heroState === 'empty' ? (
+                          <>Mở <strong>Kho Chủ Đề</strong> để lưu từ đầu tiên hoặc luyện <strong>Shadowing</strong> ngay!</>
+                        ) : (
+                          <>
+                            Bạn có <strong className="text-[#D95D39] font-extrabold tabular-nums">{wordsDueCount} từ vựng</strong> đang chờ củng cố
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Review Action CTA — Full-width thumb target */}
+                  <div className="mt-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
+                    {heroState === 'ready' && wordsDueCount > 0 ? (
+                      <CrayonButton
+                        variant="primary"
+                        size="lg"
+                        onClick={handleStartReview}
+                        className="w-full min-h-[50px] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.35),0_3px_0px_#382E2B]"
+                      >
+                        <Play className="w-4 h-4 fill-white shrink-0" />
+                        <span>Ôn tập ngay ({wordsDueCount} từ)</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </CrayonButton>
                     ) : (
                       <>
-                        Bạn có <strong className="text-[#D95D39] font-extrabold tabular-nums">{wordsDueCount} từ vựng</strong> đang chờ củng cố
+                        <CrayonButton variant="primary" size="lg" onClick={() => navigateTo('topics')} className="w-full sm:flex-1 min-h-[48px]">
+                          <FolderOpen className="w-4 h-4 shrink-0" />
+                          <span>Học từ theo Chủ đề</span>
+                        </CrayonButton>
+                        <CrayonButton variant="outline" size="lg" onClick={() => navigateTo('studio')} className="w-full sm:flex-1 min-h-[48px]">
+                          <Mic className="w-4 h-4 text-[#D95D39] shrink-0" />
+                          <span>Luyện Shadowing</span>
+                        </CrayonButton>
                       </>
                     )}
-                  </p>
-                )}
-              </div>
-
-              {/* Review Action CTA — Full-width thumb target */}
-              <div className="mt-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
-                {heroState === 'ready' && wordsDueCount > 0 ? (
-                  <CrayonButton
-                    variant="primary"
-                    size="lg"
-                    onClick={handleStartReview}
-                    className="w-full min-h-[50px] shadow-[inset_0_1.5px_0_rgba(255,255,255,0.35),0_3px_0px_#382E2B]"
-                  >
-                    <Play className="w-4 h-4 fill-white shrink-0" />
-                    <span>Ôn tập ngay ({wordsDueCount} từ)</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" />
-                  </CrayonButton>
-                ) : (
-                  <>
-                    <CrayonButton variant="primary" size="lg" onClick={() => navigateTo('topics')} className="w-full sm:flex-1 min-h-[48px]">
-                      <FolderOpen className="w-4 h-4 shrink-0" />
-                      <span>Học từ theo Chủ đề</span>
-                    </CrayonButton>
-                    <CrayonButton variant="outline" size="lg" onClick={() => navigateTo('studio')} className="w-full sm:flex-1 min-h-[48px]">
-                      <Mic className="w-4 h-4 text-[#D95D39] shrink-0" />
-                      <span>Luyện Shadowing</span>
-                    </CrayonButton>
-                  </>
-                )}
-              </div>
+                  </div>
+                </>
+              )}
             </div>
           </section>
 

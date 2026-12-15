@@ -3,23 +3,60 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   getDashboardStats as apiGetDashboardStats,
+  getCachedDashboardStats,
   getNextReviewTime as apiGetNextReviewTime,
   invalidateDashboardStatsCache,
   getMonthlyStudySessions as apiGetMonthlyStudySessions,
   getIELTSGoal as apiGetIELTSGoal,
 } from '../services/db.js';
+import { useAuth } from '../providers/AuthProvider.jsx';
 
 const DEFAULT_LEVELS = { lv0: 0, lv1: 0, lv2: 0, lv3: 0, lv4: 0, lv5: 0 };
 
-export function useDashboardStats() {
-  const [stats, setStats] = useState({
-    wordsDueCount: 0,
-    streak: 0,
-    memoryLevels: DEFAULT_LEVELS,
-    totalWordsLearned: 0,
-  });
+function sumMemoryLevels(mem = DEFAULT_LEVELS) {
+  return (
+    (mem.lv0 || 0) +
+    (mem.lv1 || 0) +
+    (mem.lv2 || 0) +
+    (mem.lv3 || 0) +
+    (mem.lv4 || 0) +
+    (mem.lv5 || 0)
+  );
+}
 
-  const [heroState, setHeroState] = useState('ready'); // 'ready' | 'countdown' | 'empty'
+function readSyncCachedStats(userId) {
+  const cached = getCachedDashboardStats(userId);
+  if (!cached) return null;
+  const mem = cached.memoryLevels || DEFAULT_LEVELS;
+  const total = sumMemoryLevels(mem);
+  const due = cached.wordsDueCount || 0;
+  return {
+    stats: {
+      wordsDueCount: due,
+      streak: cached.streak || 0,
+      memoryLevels: mem,
+      totalWordsLearned: total,
+    },
+    heroState: total === 0 ? 'empty' : due > 0 ? 'ready' : 'countdown',
+    nextReviewTime: cached.nextReviewAt ? new Date(cached.nextReviewAt) : null,
+  };
+}
+
+export function useDashboardStats() {
+  const { user, loading: authLoading } = useAuth();
+  const initialCached = readSyncCachedStats(user?.id);
+
+  const [stats, setStats] = useState(
+    () =>
+      initialCached?.stats || {
+        wordsDueCount: 0,
+        streak: 0,
+        memoryLevels: DEFAULT_LEVELS,
+        totalWordsLearned: 0,
+      }
+  );
+
+  const [heroState, setHeroState] = useState(() => initialCached?.heroState || 'ready'); // 'ready' | 'countdown' | 'empty'
   const [countdown, setCountdown] = useState({
     hours: '00',
     minutes: '00',
@@ -27,7 +64,7 @@ export function useDashboardStats() {
     displayText: '',
     label: '',
   });
-  const [nextReviewTime, setNextReviewTime] = useState(null);
+  const [nextReviewTime, setNextReviewTime] = useState(() => initialCached?.nextReviewTime || null);
 
   // Flame calendar state
   const [calendarDate, setCalendarDate] = useState(() => new Date());
@@ -50,19 +87,38 @@ export function useDashboardStats() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const authReady = Boolean(user?.id) || !authLoading;
+
   const countdownIntervalRef = useRef(null);
   const countdownRefreshTimeoutRef = useRef(null);
   const lastTriggeredTargetRef = useRef(0);
   const clockOffsetMsRef = useRef(0);
   const hintTimeoutRef = useRef(null);
+  const fetchSeqRef = useRef(0);
+
+  // Immediately hydrate cached stats as soon as user?.id resolves (prevents 0-word flash)
+  useEffect(() => {
+    if (!user?.id) return;
+    const cached = readSyncCachedStats(user.id);
+    if (cached) {
+      setStats(cached.stats);
+      setHeroState(cached.heroState);
+      if (cached.nextReviewTime && !Number.isNaN(cached.nextReviewTime.getTime())) {
+        setNextReviewTime(cached.nextReviewTime);
+      }
+    }
+  }, [user?.id]);
 
   // 1. Fetch Main Stats
   const fetchStats = useCallback(async () => {
+    if (!authReady) return;
+    const seq = ++fetchSeqRef.current;
     setLoading(true);
     setError(null);
 
     try {
       const rawStats = await apiGetDashboardStats();
+      if (seq !== fetchSeqRef.current) return;
       if (rawStats) {
         if (rawStats.serverNow) {
           const serverMs = new Date(rawStats.serverNow).getTime();
@@ -72,14 +128,7 @@ export function useDashboardStats() {
         }
 
         const mem = rawStats.memoryLevels || DEFAULT_LEVELS;
-        const total =
-          (mem.lv0 || 0) +
-          (mem.lv1 || 0) +
-          (mem.lv2 || 0) +
-          (mem.lv3 || 0) +
-          (mem.lv4 || 0) +
-          (mem.lv5 || 0);
-
+        const total = sumMemoryLevels(mem);
         const due = rawStats.wordsDueCount || 0;
 
         setStats({
@@ -107,16 +156,21 @@ export function useDashboardStats() {
               nextDate = nextT ? new Date(nextT) : null;
             } catch (_) {}
           }
-          setNextReviewTime(nextDate && !Number.isNaN(nextDate.getTime()) ? nextDate : null);
+          if (seq === fetchSeqRef.current) {
+            setNextReviewTime(nextDate && !Number.isNaN(nextDate.getTime()) ? nextDate : null);
+          }
         }
       }
     } catch (err) {
+      if (seq !== fetchSeqRef.current) return;
       console.warn('[useDashboardStats] Failed to fetch stats:', err);
       setError(err.message || 'Không thể tải thống kê');
     } finally {
-      setLoading(false);
+      if (seq === fetchSeqRef.current) {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [authReady]);
 
   // 2. Fetch Flame Calendar Sessions
   const fetchCalendarSessions = useCallback(async (date) => {
@@ -170,12 +224,22 @@ export function useDashboardStats() {
     }
   }, []);
 
-  // Init Data Fetch
+  // Init & Re-fetch whenever Auth resolves user.id or user signs in/out
   useEffect(() => {
+    if (!authReady) return;
     fetchStats();
     fetchCalendarSessions(calendarDate);
     fetchIeltsGoal();
-  }, [fetchStats, fetchCalendarSessions, fetchIeltsGoal, calendarDate]);
+  }, [authReady, user?.id, fetchStats, fetchCalendarSessions, fetchIeltsGoal, calendarDate]);
+
+  // Automatic single retry if initial fetch failed on slow mobile network
+  useEffect(() => {
+    if (!error || !authReady) return undefined;
+    const t = setTimeout(() => {
+      fetchStats();
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [error, authReady, fetchStats]);
 
   // Keep dashboard streak and level distribution current after any learning mutation.
   useEffect(() => {
@@ -362,7 +426,7 @@ export function useDashboardStats() {
 
   return {
     stats,
-    loading,
+    loading: loading || !authReady,
     error,
     heroState,
     countdown,
