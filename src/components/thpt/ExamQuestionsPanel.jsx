@@ -21,6 +21,13 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 const BOILERPLATE_BLANK_RE =
   /^Mark\s+the\s+letter\s+A,\s*B,\s*C,?\s+or\s+D\s+on\s+your\s+answer\s+sheet\s+to\s+indicate\s+the\s+option\s+that\s+best\s+fits\s+(?:the\s+)?(?:numbered\s+)?blank\s*\(?\s*(\d+)\s*\)?\.?$/i;
 
+function escapeOptionHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 // ---------------------------------------------------------------------------
 // Option Button
 // ---------------------------------------------------------------------------
@@ -38,12 +45,13 @@ function OptionButton({
   const isSelected = userAnswer === letter;
   const isCorrect = correctAnswer === letter;
   const isWrong = isReviewMode && isSelected && !isCorrect;
+  const optionHtml = useMemo(() => ({ __html: escapeOptionHtml(text) }), [text]);
 
-  // Build styling
+  // Build compact modern styling
   let containerCls =
-    'w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 transition-all flex items-start gap-3 select-none cursor-pointer';
+    'w-full text-left px-3 py-2.5 sm:px-3.5 sm:py-2.5 rounded-xl border-[1.5px] transition-all flex items-start gap-2.5 cursor-pointer';
   let circleCls =
-    'w-6 h-6 rounded-full font-bold flex items-center justify-center shrink-0 text-xs transition-colors mt-0.5';
+    'w-6 h-6 rounded-full font-bold flex items-center justify-center shrink-0 text-[11.5px] transition-colors mt-0.5 select-none';
 
   if (isReviewMode) {
     if (isCorrect && isSelected) {
@@ -56,35 +64,45 @@ function OptionButton({
       containerCls += ' bg-rose-50 border-rose-500 text-rose-950 font-semibold shadow-2xs';
       circleCls += ' bg-rose-600 text-white';
     } else {
-      containerCls += ' opacity-50 border-[#EFE8D6] bg-white text-[#786F66]';
+      containerCls += ' opacity-55 border-[#EFE8D6] bg-white text-[#786F66]';
       circleCls += ' border border-[#382E2B]/20 bg-white text-[#786F66]';
     }
   } else {
     if (isSelected) {
       containerCls +=
-        ' bg-[#FAF5EB] border-[#5a7d4d] text-[#1E3B14] font-semibold shadow-2xs ring-1 ring-[#5a7d4d]';
-      circleCls += ' bg-[#5a7d4d] text-white';
+        ' bg-[#FAF5EB] border-[#4D6B53] text-[#1E3B14] font-semibold shadow-2xs ring-1 ring-[#4D6B53]/50';
+      circleCls += ' bg-[#4D6B53] text-white';
     } else {
       containerCls +=
-        ' bg-[#FAF9F6] border-[#EFE8D6] hover:bg-[#F3EFE6] hover:border-[#382E2B]/30 text-[#2D2422]';
+        ' bg-[#FAF9F6] border-[#E8DFCE] hover:bg-[#F3EFE6] hover:border-[#382E2B]/35 text-[#2D2422]';
       circleCls += ' border border-[#382E2B]/25 bg-white text-[#6B5A4E]';
     }
   }
 
   const handleClick = () => {
+    // Allow users to highlight words inside options without accidentally selecting an answer
+    const selectedText = typeof window !== 'undefined' ? window.getSelection?.()?.toString().trim() : '';
+    if (selectedText) return;
     if (!isReviewMode) onSelectAnswer(qNum, letter);
   };
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={isReviewMode ? -1 : 0}
       className={containerCls}
-      disabled={isReviewMode}
+      aria-disabled={isReviewMode || undefined}
       onClick={handleClick}
+      onKeyDown={(e) => {
+        if (!isReviewMode && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onSelectAnswer(qNum, letter);
+        }
+      }}
       aria-pressed={isSelected}
       aria-label={`Đáp án ${letter}`}
     >
-      <span className={circleCls}>
+      <span data-no-highlight="true" className={circleCls}>
         {isReviewMode && isCorrect ? (
           <Check className="w-3.5 h-3.5 stroke-[3]" />
         ) : isReviewMode && isWrong ? (
@@ -95,32 +113,31 @@ function OptionButton({
       </span>
 
       <span
-        className={`flex-1 leading-relaxed text-left font-sans pt-0.5 ${fontSizeClass ?? 'text-sm sm:text-base'}`}
-      >
-        {text}
-      </span>
+        className={`flex-1 leading-snug text-left font-sans pt-0.5 select-text ${fontSizeClass ?? 'text-sm sm:text-[15px]'}`}
+        dangerouslySetInnerHTML={optionHtml}
+      />
 
       {/* Badges in Review Mode */}
       {isReviewMode && (
-        <span className="ml-auto shrink-0 mt-0.5">
+        <span data-no-highlight="true" className="ml-auto shrink-0 mt-0.5 select-none">
           {isCorrect && isSelected && (
-            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full whitespace-nowrap">
-              Bạn chọn (Đúng)
+            <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full whitespace-nowrap">
+              Đúng
             </span>
           )}
           {isCorrect && !isSelected && (
-            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full whitespace-nowrap">
-              Đáp án chuẩn
+            <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full whitespace-nowrap">
+              Đáp án
             </span>
           )}
           {isWrong && (
-            <span className="text-[11px] font-bold text-rose-700 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-full whitespace-nowrap">
-              Bạn đã chọn
+            <span className="text-[10.5px] font-bold text-rose-700 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-full whitespace-nowrap">
+              Đã chọn
             </span>
           )}
         </span>
       )}
-    </button>
+    </div>
   );
 }
 
@@ -381,11 +398,32 @@ function QuestionCard({
   }, [results, qNum, q.correct_answer]);
 
   const isArrangement = q.type === 'arrangement' || Boolean(q.is_arrangement);
+  const promptHtmlObj = useMemo(() => ({ __html: formatPromptHtml(rawPrompt) }), [rawPrompt]);
+
+  const optionTexts = useMemo(
+    () =>
+      LETTERS.map((letter) => {
+        const optKey = `option_${letter.toLowerCase()}`;
+        return String(q[optKey] ?? q.options?.[letter] ?? q.choices?.[letter] ?? '');
+      }),
+    [q]
+  );
+
+  // Use compact 2-column grid on sm+ when all 4 options are short (word formation, vocab, prepositions, etc.)
+  const useTwoColOptions = useMemo(
+    () =>
+      !showReview &&
+      optionTexts.every((t) => {
+        const clean = t.trim();
+        return clean.length > 0 && clean.length <= 24 && !clean.includes('\n');
+      }),
+    [optionTexts, showReview]
+  );
 
   let cardCls =
-    'question-card scroll-mt-4 mb-4 p-4 sm:p-6 rounded-2xl bg-[#FFFDF9] border transition-all duration-200';
+    'question-card scroll-mt-3 p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF9] border transition-all duration-200';
   if (isCurrent) {
-    cardCls += ' ring-2 ring-[#4D6B53]/25 border-[#4D6B53] hi-crayon-soft-shadow';
+    cardCls += ' border-[#4D6B53]/70 border-l-[3px] border-l-[#4D6B53] shadow-[0_2px_10px_rgba(77,107,83,0.10)]';
   } else {
     cardCls += ' border-[#E3D7C5] hover:border-[#382E2B]/35';
   }
@@ -393,11 +431,12 @@ function QuestionCard({
   return (
     <div id={`q-card-${qNum}`} className={cardCls}>
       {/* ── Header row: Câu hỏi + Cờ + Báo lỗi ───────────────────────── */}
-      <div className="flex items-start justify-between gap-3 mb-3">
+      <div className="flex items-start justify-between gap-2 mb-2.5">
         <div className="flex-1 min-w-0">
           <button
             type="button"
-            className="text-xs font-bold text-[#4D6B53] bg-[#E8F1E8] hover:bg-[#D8E8D8] border border-[#4D6B53]/25 rounded-full px-3 py-1 mr-2.5 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
+            data-no-highlight="true"
+            className="text-[11.5px] font-bold text-[#4D6B53] bg-[#E8F1E8] hover:bg-[#D8E8D8] border border-[#4D6B53]/25 rounded-full px-2.5 py-0.5 mr-2 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 select-none"
             onClick={() => onJumpToQuestion(qNum)}
             title="Nhảy đến câu này"
           >
@@ -406,41 +445,39 @@ function QuestionCard({
           {blankPromptMatch ? (
             <span
               title={rawPrompt}
-              className={`font-bold text-[#382E2B] leading-snug font-sans ${fontSizeClass ?? 'text-sm sm:text-base'}`}
+              className={`font-bold text-[#382E2B] leading-snug font-sans select-text ${fontSizeClass ?? 'text-sm sm:text-[15px]'}`}
             >
               Chỗ trống <span className="font-mono text-[#2A7BA0]">({blankPromptMatch[1]})</span> — chọn từ điền phù hợp
             </span>
           ) : (
             <span
-              className={`font-bold text-[#2D2422] leading-snug font-sans whitespace-pre-line ${fontSizeClass ?? 'text-sm sm:text-base'}`}
-              dangerouslySetInnerHTML={{ __html: formatPromptHtml(rawPrompt) }}
+              className={`font-bold text-[#2D2422] leading-snug font-sans whitespace-pre-line select-text ${fontSizeClass ?? 'text-sm sm:text-[15px]'}`}
+              dangerouslySetInnerHTML={promptHtmlObj}
             />
           )}
         </div>
 
         {/* Action buttons */}
-        <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
-          {/* Flag button */}
+        <div data-no-highlight="true" className="flex items-center gap-1 shrink-0 select-none">
           <button
             type="button"
             onClick={() => onToggleFlag(qNum)}
             title={isFlagged ? 'Bỏ đánh dấu cờ' : 'Đánh dấu cờ câu này để xem lại sau'}
-            className={`min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 sm:px-2.5 sm:py-1 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+            className={`w-8 h-8 sm:w-auto sm:h-7 px-1.5 sm:px-2 rounded-lg border text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
               isFlagged
-                ? 'bg-amber-100/90 text-amber-800 border-amber-300 shadow-2xs'
+                ? 'bg-amber-100/90 text-amber-800 border-amber-300'
                 : 'text-[#8C827A] bg-[#FAF9F6] border-[#EFE8D6] hover:text-amber-600 hover:bg-amber-50 hover:border-amber-200'
             }`}
           >
             <Flag className={`w-3.5 h-3.5 ${isFlagged ? 'fill-current text-amber-600' : ''}`} />
-            <span className="hidden sm:inline">{isFlagged ? 'Đã cờ' : 'Gắn cờ'}</span>
+            <span className="hidden lg:inline">{isFlagged ? 'Đã cờ' : 'Cờ'}</span>
           </button>
 
-          {/* Report button */}
           <button
             type="button"
             onClick={() => onReportAnswer(qNum, q)}
             title="Báo lỗi nội dung hoặc đáp án câu hỏi này"
-            className="w-10 h-10 min-w-[40px] min-h-[40px] p-2 rounded-xl border text-[#8C827A] bg-[#FAF9F6] border-[#EFE8D6] hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors cursor-pointer flex items-center justify-center"
+            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg border text-[#8C827A] bg-[#FAF9F6] border-[#EFE8D6] hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors cursor-pointer flex items-center justify-center"
           >
             <AlertCircle className="w-3.5 h-3.5" />
           </button>
@@ -460,29 +497,25 @@ function QuestionCard({
         />
       )}
 
-      {/* ── Options A / B / C / D ───────────────────────────────────── */}
-      <div className={`flex flex-col gap-2 ${fontSizeClass ?? ''}`}>
-        {LETTERS.map((letter) => {
-          const optKey = `option_${letter.toLowerCase()}`;
-          const optText =
-            q[optKey] ??
-            q.options?.[letter] ??
-            q.choices?.[letter] ??
-            '';
-          return (
-            <OptionButton
-              key={letter}
-              letter={letter}
-              text={optText}
-              userAnswer={userAnswer}
-              correctAnswer={showReview ? correctAnswer : null}
-              isReviewMode={showReview}
-              qNum={qNum}
-              fontSizeClass={fontSizeClass}
-              onSelectAnswer={onSelectAnswer}
-            />
-          );
-        })}
+      {/* ── Options A / B / C / D (Auto 2-col for short options) ─────── */}
+      <div
+        className={`${
+          useTwoColOptions ? 'grid grid-cols-1 sm:grid-cols-2 gap-1.5' : 'flex flex-col gap-1.5'
+        } ${fontSizeClass ?? ''}`}
+      >
+        {LETTERS.map((letter, optIdx) => (
+          <OptionButton
+            key={letter}
+            letter={letter}
+            text={optionTexts[optIdx]}
+            userAnswer={userAnswer}
+            correctAnswer={showReview ? correctAnswer : null}
+            isReviewMode={showReview}
+            qNum={qNum}
+            fontSizeClass={fontSizeClass}
+            onSelectAnswer={onSelectAnswer}
+          />
+        ))}
       </div>
 
       {/* ── Solution box ────────────────────────────────────────────── */}
@@ -559,9 +592,11 @@ export function ExamQuestionsPanel({
   return (
     <div
       ref={questionsPaneRef}
-      className="questions-panel h-full overflow-y-auto px-3 sm:px-5 py-4"
+      data-highlightable="true"
+      data-hl-key="questions"
+      className="questions-panel h-full overflow-y-auto px-2.5 sm:px-4 py-2.5 sm:py-3"
     >
-      <div className={isFullWidth ? 'max-w-4xl mx-auto w-full space-y-4' : 'space-y-4'}>
+      <div className={isFullWidth ? 'max-w-5xl mx-auto w-full space-y-2.5' : 'space-y-2.5'}>
         {questions.map((q, idx) => (
           <QuestionCard
             key={q.number ?? idx}

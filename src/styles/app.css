@@ -2475,3 +2475,20 @@ dialog::backdrop {
 .hi-combo-pulse {
   animation: hiComboPulse 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* Cozy Crayon Yellow Highlighter for THPT Exam Room passages & questions */
+.hi-crayon-hl {
+  background-color: #FEF08A;
+  color: #2D2422;
+  border-radius: 3px;
+  padding: 0 2px;
+  border-bottom: 1.5px solid rgba(234, 179, 8, 0.58);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.hi-crayon-hl:hover {
+  background-color: #FDE047;
+}

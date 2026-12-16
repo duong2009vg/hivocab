@@ -276,30 +276,30 @@ function buildReadingSectionHtml(sec, questions) {
   const parasHtml = buildParagraphsHtml(sec, questions);
 
   const instructionHtml = sec.instruction
-    ? `<div class="italic text-[#6B5A4E] text-xs mb-3 font-serif leading-relaxed border-l-2 border-[#5a7d4d] pl-3 py-1 bg-[#FAF5EB]/50 rounded-r-lg">
+    ? `<div class="italic text-[#6B5A4E] text-xs mb-2.5 font-serif leading-relaxed border-l-2 border-[#5a7d4d] pl-2.5 py-0.5 bg-[#FAF5EB]/50 rounded-r-lg">
          ${escHtml(sec.instruction)}
        </div>`
     : '';
 
   const titleHtml = sec.title
-    ? `<h4 class="text-center font-heading font-black text-sm uppercase tracking-wider text-[#2D2422] my-4 pb-2 border-b border-[#EFE8D6]">
+    ? `<h4 class="text-center font-heading font-black text-sm uppercase tracking-wider text-[#2D2422] my-2.5 pb-1.5 border-b border-[#EFE8D6]">
          ${escHtml(sec.title)}
        </h4>`
     : '';
 
   return `
     <div id="passage-sec-${escHtml(String(sec.index ?? ''))}"
-         class="passage-sec-card p-6 md:p-8 rounded-2xl bg-white border border-[#EFE8D6] shadow-xs space-y-4 transition-all duration-300 font-sans">
-      <div class="flex items-center justify-between pb-3 border-b border-[#EFE8D6] gap-2">
+         class="passage-sec-card p-3.5 sm:p-4 md:p-5 rounded-2xl bg-white border border-[#E8DFCE] shadow-2xs space-y-3 transition-all duration-300 font-sans">
+      <div class="flex items-center justify-between pb-2 border-b border-[#EFE8D6] gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="w-6 h-6 rounded-lg bg-[#5a7d4d]/10 text-[#486b3c] font-black text-xs flex items-center justify-center shrink-0">
+          <span class="w-5 h-5 rounded-md bg-[#5a7d4d]/10 text-[#486b3c] font-black text-[11px] flex items-center justify-center shrink-0">
             ${escHtml(String(sec.index ?? ''))}
           </span>
-          <h3 class="font-heading font-black text-xs sm:text-sm uppercase tracking-wide text-[#2D2422] truncate">
+          <h3 class="font-heading font-black text-xs sm:text-[13px] uppercase tracking-wide text-[#2D2422] truncate">
             ${escHtml(sec.name || sec.group || '')}
           </h3>
         </div>
-        <span class="text-[11px] font-bold text-[#486b3c] bg-[#5a7d4d]/10 px-2.5 py-0.5 rounded-full border border-[#5a7d4d]/20 shrink-0">
+        <span class="text-[11px] font-bold text-[#486b3c] bg-[#5a7d4d]/10 px-2 py-0.5 rounded-full border border-[#5a7d4d]/20 shrink-0">
           Câu ${startQ} - ${endQ}
         </span>
       </div>
@@ -308,7 +308,7 @@ function buildReadingSectionHtml(sec, questions) {
       ${titleHtml}
 
       <!-- Real Exam Paper Typography -->
-      <div class="text-[#2D2422] leading-relaxed md:leading-loose font-serif q-text-size select-text space-y-1">
+      <div class="text-[#2D2422] leading-[1.75] font-serif q-text-size select-text space-y-1">
         ${parasHtml}
       </div>
     </div>`;
@@ -717,18 +717,22 @@ export function ExamPassagePanel({
       {!showNav && (
         <button
           type="button"
+          data-no-highlight="true"
           onClick={() => setShowNav(true)}
-          className="absolute top-3 right-4 z-20 p-2 rounded-xl bg-white/95 backdrop-blur-sm border border-[#EFE8D6] shadow-xs hover:shadow-sm text-[#557A46] hover:bg-[#FAF5EB] flex items-center justify-center cursor-pointer transition-all active:scale-95"
-          title="Mở thanh ngữ liệu đề bài"
-          aria-label="Mở thanh ngữ liệu đề bài"
+          className="absolute top-2.5 right-3 z-20 p-1.5 rounded-lg bg-white/90 backdrop-blur-sm border border-[#E3D7C5] shadow-2xs hover:shadow-xs text-[#4D6B53] hover:bg-[#FAF5EB] flex items-center justify-center cursor-pointer transition-all active:scale-95"
+          title="Mở mục lục các đoạn ngữ liệu"
+          aria-label="Mở mục lục các đoạn ngữ liệu"
         >
-          <BookOpen className="w-4 h-4 text-[#557A46]" />
+          <BookOpen className="w-3.5 h-3.5 text-[#4D6B53]" />
         </button>
       )}
 
       {/* Sub-header: label + section nav pills (chỉ hiện khi người dùng ấn mở) */}
       {showNav && (
-        <div className="h-[44px] min-h-[44px] max-h-[44px] px-4 bg-[#FFFDF9] border-b border-[#EFE8D6] flex items-center justify-between shrink-0 gap-2 select-none animate-in fade-in slide-in-from-top-1 duration-150">
+        <div
+          data-no-highlight="true"
+          className="h-[38px] min-h-[38px] max-h-[38px] px-3 bg-[#FFFDF9] border-b border-[#EFE8D6] flex items-center justify-between shrink-0 gap-2 select-none animate-in fade-in slide-in-from-top-1 duration-150"
+        >
           <div className="flex items-center gap-2 shrink-0">
             <BookOpen className="w-4 h-4 text-[#557A46]" />
             <span className="font-heading font-black text-xs uppercase tracking-wider text-[#382E2B]">
@@ -783,9 +787,11 @@ export function ExamPassagePanel({
           }
         }}
         id="exam-passage-content"
-        className={`flex-1 overflow-y-auto min-h-0 p-4 md:p-6 lg:p-8 select-text space-y-5 font-serif leading-relaxed text-[#2D2422]${
-          !showNav ? ' pt-10 sm:pt-10' : ''
-        }${fontSizeClass ? ` ${fontSizeClass}` : ''}`}
+        data-highlightable="true"
+        data-hl-key="passage"
+        className={`flex-1 overflow-y-auto min-h-0 px-2.5 sm:px-3.5 md:px-4 py-2.5 sm:py-3 select-text space-y-3 font-serif leading-[1.75] text-[#2D2422]${
+          fontSizeClass ? ` ${fontSizeClass}` : ''
+        }`}
         // biome-ignore lint/security/noDangerouslySetInnerHtml: passage HTML is generated server-side from controlled exam data
         dangerouslySetInnerHTML={{ __html: passageHtml }}
       />

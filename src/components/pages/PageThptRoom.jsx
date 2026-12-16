@@ -9,7 +9,14 @@ import { ExamHeader } from '../thpt/ExamHeader';
 import { ExamPassagePanel } from '../thpt/ExamPassagePanel';
 import { ExamQuestionsPanel } from '../thpt/ExamQuestionsPanel';
 import { ExamPalette } from '../thpt/ExamPalette';
+import { ExamHighlightPopover } from '../thpt/ExamHighlightPopover';
 import { ExamConfirmModal, ExamResultsModal } from '../thpt/ExamModals';
+import {
+  clearAllHighlights,
+  clearSavedHighlightsForExam,
+  countUniqueHighlights,
+  restoreHighlightsForExam,
+} from '../../utils/examHighlightUtils.js';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
@@ -19,15 +26,24 @@ import { supabase } from '../../lib/supabaseClient.js';
 import { getExerciseTheory, getExerciseQuestions } from '../../services/exercisesService.js';
 
 const THPT_EXAM_CACHE = new Map();
+const SPLIT_PRESETS = [
+  { label: '50/50', leftPct: 50 },
+  { label: '58/42', leftPct: 58 },
+  { label: '42/58', leftPct: 42 },
+];
 
 export function PageThptRoom() {
   const { navigateTo } = useRoute();
   const { isPro, loading: authLoading } = useAuth();
   const { openModal } = useModal();
 
+  const roomRef = useRef(null);
   const [examMetadata, setExamMetadata] = useState(null);
   const [isLocked, setIsLocked] = useState(false);
   const [initError, setInitError] = useState(null);
+  const [isZenMode, setIsZenMode] = useState(false);
+  const [splitPresetIdx, setSplitPresetIdx] = useState(0);
+  const [highlightCount, setHighlightCount] = useState(0);
 
   const session = useThptSession();
   const currentQuestion = session.exam?.questions?.[session.currentQIndex] || null;
@@ -385,6 +401,12 @@ export function PageThptRoom() {
         }
       }
 
+      if (key === 'z' || key === 'Z') {
+        e.preventDefault();
+        setIsZenMode((prev) => !prev);
+        return;
+      }
+
       if (key === 'ArrowRight' || key === 'Enter') {
         e.preventDefault();
         session.nextQuestion(session.exam?.total_questions || 40);
@@ -397,6 +419,47 @@ export function PageThptRoom() {
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, [session, isLocked]);
+
+  // Restore saved yellow highlights whenever exam loads or mobile view mounts a pane
+  useEffect(() => {
+    const examId = session.exam?.id;
+    const root = roomRef.current;
+    if (!examId || !root || isLocked) return undefined;
+    const raf = requestAnimationFrame(() => {
+      restoreHighlightsForExam(root, examId);
+      setHighlightCount(countUniqueHighlights(root));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [session.exam?.id, session.mobileView, showPassagePanel, isLocked]);
+
+  const applySplitPreset = useCallback(
+    (nextIdx) => {
+      setSplitPresetIdx(nextIdx);
+      const preset = SPLIT_PRESETS[nextIdx] || SPLIT_PRESETS[0];
+      const leftEl = splitPanel.leftRef.current;
+      const rightEl = splitPanel.rightRef.current;
+      if (leftEl && rightEl && typeof window !== 'undefined' && window.innerWidth >= 768) {
+        leftEl.style.width = `${preset.leftPct}%`;
+        rightEl.style.width = `${100 - preset.leftPct}%`;
+      }
+    },
+    [splitPanel.leftRef, splitPanel.rightRef]
+  );
+
+  const handleCycleSplitPreset = useCallback(() => {
+    applySplitPreset((splitPresetIdx + 1) % SPLIT_PRESETS.length);
+  }, [applySplitPreset, splitPresetIdx]);
+
+  const handleClearHighlights = useCallback(() => {
+    const root = roomRef.current;
+    if (root) {
+      clearAllHighlights(root);
+    }
+    if (session.exam?.id) {
+      clearSavedHighlightsForExam(session.exam.id);
+    }
+    setHighlightCount(0);
+  }, [session.exam?.id]);
 
   useEffect(() => {
     session.timerSecondsRef.current = timer.secondsLeft;
@@ -530,7 +593,11 @@ export function PageThptRoom() {
       }[session.mobileView] || 'w-full md:w-1/2 flex flex-col bg-[#FAF9F6] overflow-hidden min-h-0 h-1/2 md:h-full');
 
   return (
-    <div id="page-thpt-room" className="page active fixed inset-0 z-[100] bg-[#FAF9F6] flex flex-col h-[100dvh] min-h-[100dvh] w-screen overflow-hidden">
+    <div
+      ref={roomRef}
+      id="page-thpt-room"
+      className="page active fixed inset-0 z-[100] bg-[#FAF9F6] flex flex-col h-[100dvh] min-h-[100dvh] w-screen overflow-hidden"
+    >
       <ExamHeader
         exam={session.exam}
         answers={session.answers}
@@ -540,6 +607,11 @@ export function PageThptRoom() {
         results={session.results}
         timerDisplay={timer.displayText}
         isTimerWarning={timer.isWarning}
+        isZenMode={isZenMode}
+        onToggleZenMode={() => setIsZenMode((prev) => !prev)}
+        showPassagePanel={showPassagePanel}
+        splitPresetLabel={SPLIT_PRESETS[splitPresetIdx]?.label || '50/50'}
+        onCycleSplitPreset={handleCycleSplitPreset}
         onPrev={session.prevQuestion}
         onNext={() => session.nextQuestion(session.exam?.total_questions || 40)}
         onChangeFontSize={session.changeFontSize}
@@ -572,9 +644,12 @@ export function PageThptRoom() {
         {showPassagePanel && (
           <div
             ref={splitPanel.dividerRef}
-            className="hidden md:block w-2 bg-[#EFE8D6] hover:bg-[#4D6B53] cursor-col-resize shrink-0 transition-colors z-10 select-none"
-            title="Kéo sang trái/phải để thay đổi kích thước hai cột"
-          />
+            onDoubleClick={() => applySplitPreset(0)}
+            className="hidden md:flex items-center justify-center w-1.5 bg-[#EFE8D6] hover:bg-[#4D6B53]/70 cursor-col-resize shrink-0 transition-colors z-10 select-none group"
+            title="Kéo trái/phải để chỉnh kích thước · Nháy đúp để về 50/50"
+          >
+            <span className="w-0.5 h-8 rounded-full bg-[#C7B8A2] group-hover:bg-white transition-colors" />
+          </div>
         )}
 
         <div ref={splitPanel.rightRef} className={rightColClass}>
@@ -603,6 +678,12 @@ export function PageThptRoom() {
         </div>
       </div>
 
+      <ExamHighlightPopover
+        roomRef={roomRef}
+        examId={session.exam?.id}
+        onHighlightsChange={setHighlightCount}
+      />
+
       <ExamPalette
         exam={session.exam}
         currentQIndex={session.currentQIndex}
@@ -612,6 +693,10 @@ export function PageThptRoom() {
         results={session.results}
         mobileView={session.mobileView}
         showPassagePanel={showPassagePanel}
+        isZenMode={isZenMode}
+        onToggleZenMode={() => setIsZenMode((prev) => !prev)}
+        highlightCount={highlightCount}
+        onClearHighlights={handleClearHighlights}
         onSetMobileView={session.setMobileView}
         onJumpToQuestion={(qNum) => handleJumpToQuestion(qNum, true)}
       />

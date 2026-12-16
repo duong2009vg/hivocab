@@ -11,6 +11,9 @@ import {
   X,
   Filter,
   BookOpen,
+  Highlighter,
+  Eraser,
+  ChevronUp,
 } from 'lucide-react';
 import { CrayonSheet, triggerHaptic } from '../ui/crayon/index.jsx';
 
@@ -23,6 +26,10 @@ export function ExamPalette({
   results,
   mobileView = 'both',
   showPassagePanel = true,
+  isZenMode = false,
+  onToggleZenMode,
+  highlightCount = 0,
+  onClearHighlights,
   onSetMobileView,
   onJumpToQuestion,
 }) {
@@ -74,7 +81,7 @@ export function ExamPalette({
 
     let cls = isLarge
       ? 'h-11 w-full rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center relative transition-all cursor-pointer select-none '
-      : 'h-9 min-w-[38px] sm:min-w-[40px] px-1 rounded-lg text-xs font-bold flex items-center justify-center relative transition-all cursor-pointer select-none shrink-0 ';
+      : 'h-8 md:h-7 min-w-[34px] md:min-w-[29px] px-1 rounded-lg text-[11.5px] font-bold flex items-center justify-center relative transition-all cursor-pointer select-none shrink-0 ';
     let title = `Câu ${i}`;
 
     if (isReviewMode && results) {
@@ -129,9 +136,39 @@ export function ExamPalette({
 
   return (
     <>
+      {isZenMode ? (
+        <div
+          data-no-highlight="true"
+          className="fixed bottom-3 right-3 z-40 flex items-center gap-1.5 select-none pb-[env(safe-area-inset-bottom,0px)]"
+        >
+          {showPassagePanel && typeof onSetMobileView === 'function' && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                onSetMobileView(mobileView === 'passage' ? 'questions' : 'passage');
+              }}
+              className="md:hidden px-3 py-1.5 min-h-[36px] rounded-full bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] text-xs font-bold text-[#382E2B] inline-flex items-center gap-1 cursor-pointer active:translate-y-0.5"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#4D6B53]" />
+              <span>{mobileView === 'passage' ? 'Câu hỏi' : 'Bài đọc'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onToggleZenMode?.()}
+            className="px-3 py-1.5 min-h-[34px] rounded-full bg-[#FFFDF9]/95 backdrop-blur-sm border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] text-xs font-extrabold text-[#382E2B] hover:bg-[#FAF5EB] inline-flex items-center gap-1.5 cursor-pointer active:translate-y-0.5 transition-all"
+            title="Mở lại thanh điều hướng câu hỏi (Z)"
+          >
+            <ChevronUp className="w-3.5 h-3.5 text-[#4D6B53]" />
+            <span className="tabular-nums">Câu {currentQIndex + 1}/{total}</span>
+          </button>
+        </div>
+      ) : (
       <div
         id="exam-bottom-bar"
-        className="min-h-[52px] bg-[#FFFDF9] text-[#2D2422] border-t border-[#EFE8D6] px-2 sm:px-4 pb-[env(safe-area-inset-bottom,0px)] flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 z-30 select-none shadow-xs w-full max-w-full overflow-hidden"
+        data-no-highlight="true"
+        className="min-h-[44px] md:min-h-[40px] bg-[#FFFDF9] text-[#2D2422] border-t border-[#EFE8D6] px-2 sm:px-3 pb-[env(safe-area-inset-bottom,0px)] flex items-center justify-between gap-1.5 shrink-0 z-30 select-none w-full max-w-full overflow-hidden"
       >
         {/* ── Left: Mobile Passage/Question Thumb Switcher + Filters ───────── */}
         <div className="flex items-center gap-1 shrink-0">
@@ -238,19 +275,32 @@ export function ExamPalette({
           {questionNumbers.map((i) => renderQuestionBtn(i, false))}
         </div>
 
-        {/* ── Right: Mở lưới 40 câu tổng quan ────────────────────────── */}
-        <div className="shrink-0 flex items-center">
+        {/* ── Right: Highlight indicator + Mở lưới 40 câu tổng quan ──────── */}
+        <div className="shrink-0 flex items-center gap-1">
+          {highlightCount > 0 && typeof onClearHighlights === 'function' && (
+            <button
+              type="button"
+              onClick={onClearHighlights}
+              className="px-2 py-1 min-h-[30px] rounded-lg border border-[#EAB308]/50 bg-[#FEF08A]/70 hover:bg-[#FDE047] text-[11px] font-bold text-[#382E2B] flex items-center gap-1 transition-colors cursor-pointer"
+              title={`Xóa toàn bộ ${highlightCount} đoạn đã highlight vàng`}
+            >
+              <Highlighter className="w-3 h-3 shrink-0" />
+              <span className="tabular-nums">{highlightCount}</span>
+              <Eraser className="w-3 h-3 text-[#B43E1D] shrink-0" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowGridModal(true)}
-            className="p-2 sm:px-2.5 sm:py-1 min-w-[36px] min-h-[36px] rounded-lg border border-[#EFE8D6] bg-[#FAF5EB] hover:bg-white text-xs font-bold text-[#6B5A4E] hover:text-[#2D2422] flex items-center justify-center gap-1 transition-colors cursor-pointer"
-            title="Mở bảng tổng quan 40 câu hỏi"
+            className="p-1.5 sm:px-2 sm:py-1 min-w-[32px] min-h-[32px] md:min-h-[28px] rounded-lg border border-[#EFE8D6] bg-[#FAF5EB] hover:bg-white text-xs font-bold text-[#6B5A4E] hover:text-[#2D2422] flex items-center justify-center gap-1 transition-colors cursor-pointer"
+            title="Mở bảng tổng quan câu hỏi"
           >
             <LayoutGrid className="w-3.5 h-3.5 text-[#5a7d4d]" />
-            <span className="hidden sm:inline text-xs">Lưới</span>
+            <span className="hidden sm:inline text-[11.5px]">Lưới</span>
           </button>
         </div>
       </div>
+      )}
 
       {/* ── Native Bottom Sheet / Top-Layer Dialog Lưới Tổng Quan ─────── */}
       <CrayonSheet
