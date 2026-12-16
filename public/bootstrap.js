@@ -160,8 +160,17 @@
     };
 
     window.addEventListener('error', function (ev) {
-      if (window.__hiAppBooted) return;
       var target = ev && ev.target;
+      var isEntryCssErr =
+        target &&
+        target.tagName === 'LINK' &&
+        String(target.rel || '').toLowerCase() === 'stylesheet' &&
+        String(target.href || '').indexOf('/assets/') !== -1;
+      if (isEntryCssErr) {
+        clearCachesAndReload(false);
+        return;
+      }
+      if (window.__hiAppBooted) return;
       var isEntryScriptErr =
         target &&
         target.tagName === 'SCRIPT' &&

@@ -53,6 +53,14 @@
   Content-Type: application/xml; charset=utf-8
   Cache-Control: public, max-age=86400
 
+# HTML entry points — Không cache để luôn trỏ đúng hash /assets/ mới nhất sau mỗi lần deploy
+/
+  Cache-Control: no-store, no-cache, must-revalidate, no-transform
+/index.html
+  Cache-Control: no-store, no-cache, must-revalidate, no-transform
+/app
+  Cache-Control: no-store, no-cache, must-revalidate, no-transform
+
 # Admin SPA route
 /admin
   Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
