@@ -311,7 +311,11 @@ async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed', { 
         { headers: userHeaders }
       );
       const tRows = tRes.ok ? await tRes.json().catch(() => []) : [];
-      publicTopics = (Array.isArray(tRows) ? tRows : []).filter((t) => (Number(t.word_count) || 0) >= 6);
+      publicTopics = (Array.isArray(tRows) ? tRows : []).filter(
+        (t) =>
+          (Number(t.word_count) || 0) >= 6 &&
+          String(t.category || '').trim().toLowerCase() !== 'từ vựng của tôi'
+      );
       if (cache && publicTopics.length) {
         try {
           await cache.put(

@@ -191,12 +191,6 @@ export default function ArenaLobbyView({
 
   const openMenuModal = (modalKey) => {
     if (!arena.soundMuted) playBattleSfx('ui_select');
-    if (modalKey === 'play_now' && topicSelection.mode !== 'auto') {
-      const pickedTopic = (arena.topics || []).find((t) => t.id === topicSelection.topicId);
-      if (topicSelection.mode !== 'topic' || !pickedTopic?.isPublic) {
-        handleTopicSelectionChange(EMPTY_TOPIC_SELECTION);
-      }
-    }
     setActiveModal(modalKey);
   };
 
@@ -213,18 +207,8 @@ export default function ArenaLobbyView({
       onRequireLogin?.('Đăng nhập để ghép cặp PvP và tích lũy điểm Rank!');
       return;
     }
-    // Quick Match 1v1 is strictly public-only.
-    // Auto mode sends topicId='' + levelId so server pulls from public Level pool and shares one queue.
-    let explicitTopic = '';
-    let explicitTest = '';
-    if (topicSelection.mode === 'topic' && topicSelection.topicId) {
-      const found = (arena.topics || []).find((t) => t.id === topicSelection.topicId && t.isPublic === true);
-      if (found) {
-        explicitTopic = found.id;
-        explicitTest = topicSelection.testId || '';
-      }
-    }
-    launchMode(() => arena.startQuickMatch(activePvpMode, explicitTopic, selectedLevel, explicitTest));
+    // Quick Match 1v1 only selects by Level (strictly public system pool on server).
+    launchMode(() => arena.startQuickMatch(activePvpMode, '', selectedLevel, ''));
   };
 
   const handleCreatePrivateRoom = () => {
@@ -595,15 +579,6 @@ export default function ArenaLobbyView({
                     </button>
                   );
                 })}
-              </div>
-
-              <div className="pt-1">
-                <ArenaTopicHierarchyPicker
-                  topics={arena.topics}
-                  allowPrivate={false}
-                  value={topicSelection}
-                  onChange={handleTopicSelectionChange}
-                />
               </div>
             </div>
 
