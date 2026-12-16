@@ -1096,6 +1096,7 @@ export class BattleRoomDO extends DurableObject {
         roomId: String(body.roomId),
         roomCode: String(body.roomCode || ''),
         mode,
+        stageId: pickRandomStageId(),
         matchType: String(body.matchType || 'quick'),
         topicId: body.topicId ? String(body.topicId) : null,
         topicName: String(body.topicName || 'Kho Từ Vựng Chung HiVocab'),
@@ -1166,6 +1167,9 @@ export class BattleRoomDO extends DurableObject {
         room.status = 'cancelled';
         room.phase = 'cancelled';
         await this.saveRoom(room);
+        try {
+          await this.ctx.storage.deleteAlarm();
+        } catch (_) {}
       }
       return Response.json({ ok: true });
     }

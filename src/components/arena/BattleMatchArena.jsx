@@ -538,7 +538,7 @@ export default function BattleMatchArena({
   const oppChar = opp?.characterId
     ? getCharacterById(opp.characterId)
     : getOpponentCharacter(myChar.id, isBotOpp, opp?.userId || opp?.displayName);
-  const activeStage = getStageById(selectedStage?.id);
+  const activeStage = getStageById(arena.roomStageId || selectedStage?.id);
 
   useEffect(() => {
     if (isFinished) {

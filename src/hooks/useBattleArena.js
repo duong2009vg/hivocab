@@ -112,6 +112,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const quickTopicLockedRef = useRef(false);
+  const lastQuickLevelRef = useRef('mixed');
 
   const clearSoloTimers = useCallback(() => {
     for (const t of soloTimersRef.current) {
@@ -643,18 +644,21 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   }, [phase, matchType, roomId, connectRoomWebSocket]);
 
   const startQuickMatch = useCallback(
-    async (modeOverride = null, topicOverride = null, levelOverride = 'mixed') => {
+    async (modeOverride = null, topicOverride = null, levelOverride = null) => {
       setErrorMsg('');
       const mode = modeOverride || selectedMode;
       const tId = topicOverride !== null ? topicOverride : selectedTopicId || null;
+      const resolvedLevel = levelOverride || lastQuickLevelRef.current || 'mixed';
+      lastQuickLevelRef.current = resolvedLevel;
       quickTopicLockedRef.current = Boolean(tId);
+      setRoomStageId('');
       setSelectedMode(mode);
       setIsSolo(false);
       setMatchType('quick');
       try {
         const res = await enterQuickMatchQueue({
           mode,
-          levelId: levelOverride || 'mixed',
+          levelId: resolvedLevel,
           topicId: tId,
           characterId: charIdRef.current,
         });
@@ -675,6 +679,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       setErrorMsg('');
       const mode = modeOverride || selectedMode;
       const tId = topicOverride !== null ? topicOverride : selectedTopicId || null;
+      setRoomStageId('');
       setSelectedMode(mode);
       setIsSolo(false);
       setMatchType('private');
@@ -701,6 +706,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   const joinRoomByCode = useCallback(
     async (code) => {
       setErrorMsg('');
+      setRoomStageId('');
       setIsSolo(false);
       setMatchType('private');
       try {
@@ -1366,6 +1372,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     setPlayers([]);
     setRoomCode('');
     setRoomId('');
+    setRoomStageId('');
     loadLobbyMeta();
   }, [clearSoloTimers, closeSocket, loadLobbyMeta]);
 

@@ -87,7 +87,8 @@ export function PageArena({ onMatchStateChange } = {}) {
 
   const selectedCharacter = getCharacterById(selectedCharacterId);
   const lobbyBg = getStageById(lobbyBgId);
-  const matchStage = getStageById(matchStageId);
+  // Always prioritize authoritative server roomStageId in PvP so both players render the exact same map!
+  const matchStage = getStageById(arena.roomStageId || matchStageId);
 
   const handleEquipCharacter = (charId) => {
     setSelectedCharacterId(charId);
@@ -135,10 +136,7 @@ export function PageArena({ onMatchStateChange } = {}) {
     if (phase === 'waiting' || phase === 'vs_intro' || phase === 'map_roll') {
       import('../arena/BattleMatchArena.jsx').catch(() => {});
     }
-    if (phase === 'vs_intro' && !arena.roomStageId) {
-      handleRollRandomMatchStage();
-    }
-  }, [phase, arena.roomStageId, resetCombatVisuals, handleRollRandomMatchStage]);
+  }, [phase, resetCombatVisuals]);
 
   useEffect(() => {
     const muted = sfxVolume <= 0;
