@@ -1,6 +1,6 @@
 // src/components/pages/PageLanding.jsx
 // Minimalist Cozy Crayon Landing Page — Borderless Header + Scroll-Reveal Feature Journey
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useLandingLang } from '../../context/LandingLangContext.jsx';
@@ -15,7 +15,101 @@ import {
   FileText,
   Gift,
   Shield,
+  Sparkles,
 } from 'lucide-react';
+
+let cachedWavingBlob = null;
+let wavingBlobPromise = null;
+
+function loadWavingMascotBlob() {
+  if (cachedWavingBlob) return Promise.resolve(cachedWavingBlob);
+  if (!wavingBlobPromise) {
+    wavingBlobPromise = fetch('/mascot/mascot_waving.webp')
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (blob) cachedWavingBlob = blob;
+        return blob;
+      })
+      .catch(() => null);
+  }
+  return wavingBlobPromise;
+}
+
+function LandingWavingMascot({ playKey, playing, alt }) {
+  const [animState, setAnimState] = useState({ src: null, decoded: false });
+  const activeUrlRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (activeUrlRef.current) {
+        URL.revokeObjectURL(activeUrlRef.current);
+        activeUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const revokeDelayed = (url) => {
+      if (!url) return;
+      setTimeout(() => URL.revokeObjectURL(url), 250);
+    };
+
+    if (!playing) {
+      const oldUrl = activeUrlRef.current;
+      activeUrlRef.current = null;
+      setAnimState({ src: null, decoded: false });
+      revokeDelayed(oldUrl);
+      return undefined;
+    }
+
+    let cancelled = false;
+    loadWavingMascotBlob().then((blob) => {
+      if (cancelled || !blob) return;
+      const nextUrl = URL.createObjectURL(blob);
+      const oldUrl = activeUrlRef.current;
+      activeUrlRef.current = nextUrl;
+      setAnimState({ src: nextUrl, decoded: false });
+      revokeDelayed(oldUrl);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [playing, playKey]);
+
+  return (
+    <span className="relative inline-block w-full h-full">
+      <img
+        src="/mascot/mascot_waving_static.webp"
+        alt={alt}
+        width={208}
+        height={208}
+        decoding="sync"
+        fetchPriority="high"
+        draggable={false}
+        className="w-full h-full object-contain drop-shadow-xs select-none pointer-events-none"
+        onError={(e) => {
+          e.currentTarget.src = '/mascot/mascot_waving.png';
+        }}
+      />
+      {animState.src && (
+        <img
+          src={animState.src}
+          alt=""
+          aria-hidden="true"
+          width={208}
+          height={208}
+          decoding="sync"
+          draggable={false}
+          onLoad={() => setAnimState((prev) => (prev.src === animState.src ? { ...prev, decoded: true } : prev))}
+          className={`absolute inset-0 w-full h-full object-contain drop-shadow-xs select-none pointer-events-none transition-opacity duration-75 ${
+            animState.decoded ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
+    </span>
+  );
+}
 
 function useCountUp(end, duration = 1400, delay = 0) {
   const [count, setCount] = useState(0);
@@ -62,6 +156,27 @@ export function PageLanding() {
   const examCount = useCountUp(48, 1100, 450);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [tigerTapIdx, setTigerTapIdx] = useState(0);
+  const [tigerPlaying, setTigerPlaying] = useState(true);
+  const [tigerPlayKey, setTigerPlayKey] = useState(0);
+
+  // Play waving animation on mount & replay periodically so Bé Hổ feels alive
+  useEffect(() => {
+    setTigerPlaying(true);
+    const stopTimer = setTimeout(() => setTigerPlaying(false), 2100);
+    return () => clearTimeout(stopTimer);
+  }, [tigerPlayKey]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTigerPlayKey((k) => k + 1);
+    }, 5500);
+    return () => clearInterval(interval);
+  }, []);
+
+  const triggerTigerWave = () => {
+    setTigerTapIdx((i) => (i + 1) % tigerLines.length);
+    setTigerPlayKey((k) => k + 1);
+  };
 
   const tigerLines = isEn
     ? [
@@ -336,41 +451,116 @@ export function PageLanding() {
             </div>
           </div>
 
-          {/* Right: Interactive Bé Hổ Churbito Card */}
+          {/* Right: Interactive Waving Bé Hổ Churbito Card with Cozy Crayon Botanicals */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <button
-              type="button"
-              onClick={() => setTigerTapIdx((i) => (i + 1) % tigerLines.length)}
-              className="crayon-hero-pop crayon-card-interactive w-full max-w-[340px] sm:max-w-[380px] rounded-[30px] bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[5px_6px_0px_#382E2B] p-6 text-center space-y-3 cursor-pointer group"
-              style={{ '--cr-delay': '110ms' }}
-              title={isEn ? 'Tap Churbito!' : 'Chạm vào Bé Hổ!'}
-            >
-              <div className="w-44 h-44 sm:w-52 sm:h-52 mx-auto rounded-3xl bg-[#FAF5EB] border border-[#E3D7C5] flex items-center justify-center p-3 overflow-hidden">
-                <img
-                  src={tigerTapIdx === 1 ? '/mascot/mascot_celebrating.png' : '/mascot/mascot_waving.webp'}
-                  alt="Bé Hổ Churbito"
-                  width={208}
-                  height={208}
-                  decoding="async"
-                  fetchPriority="high"
-                  className="w-full h-full object-contain drop-shadow-xs select-none transition-transform duration-300 group-hover:scale-105 group-active:scale-95"
-                  onError={(e) => {
-                    e.currentTarget.src = '/mascot/mascot_waving.png';
-                  }}
-                />
+            <div className="relative w-full max-w-[350px] sm:max-w-[390px]">
+              {/* Decorative floating speech bubble */}
+              <div
+                aria-hidden="true"
+                className="crayon-float-slow absolute -top-4 -right-2 sm:-right-4 z-20 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[2px_3px_0px_#382E2B] text-xs font-black text-[#D95D39] inline-flex items-center gap-1.5 select-none pointer-events-none"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#F4B41A] fill-[#F4B41A]" />
+                <span>{isEn ? 'Hi there!' : 'Chào bạn học!'}</span>
               </div>
-              <div className="space-y-1">
-                <h2 className="crayon-heading font-extrabold text-xl text-[#382E2B]">
-                  {isEn ? 'Churbito the Tiger' : 'Bé Hổ Churbito'}
-                </h2>
-                <p
-                  key={tigerTapIdx}
-                  className="crayon-tab-pop text-xs sm:text-sm font-semibold text-[#6E6259] min-h-[2.5rem] flex items-center justify-center"
+
+              {/* Floating botanical leaf sticker bottom-left */}
+              <div
+                aria-hidden="true"
+                className="crayon-float-alt hidden sm:flex absolute -bottom-3 -left-4 z-20 px-3 py-1 rounded-full bg-[#E8F1E8] border-2 border-[#382E2B] shadow-[2px_2.5px_0px_#382E2B] text-[11px] font-black text-[#2C4F20] select-none pointer-events-none"
+              >
+                {isEn ? 'Tap me to wave!' : 'Chạm để vẫy tay!'}
+              </div>
+
+              <button
+                type="button"
+                onClick={triggerTigerWave}
+                onMouseEnter={() => setTigerPlayKey((k) => k + 1)}
+                className="crayon-hero-pop crayon-card-interactive relative w-full rounded-[32px] bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[5px_6px_0px_#382E2B] p-5 sm:p-6 text-center space-y-3 cursor-pointer group overflow-hidden"
+                style={{ '--cr-delay': '110ms' }}
+                title={isEn ? 'Tap Churbito to wave!' : 'Chạm vào Bé Hổ để vẫy tay chào!'}
+              >
+                {/* Botanical Cozy Crayon Corner Leaves & Blossoms (Top-Left) */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 110 110"
+                  className="pointer-events-none absolute -top-2 -left-2 w-24 h-24 opacity-95 select-none"
+                  fill="none"
                 >
-                  {tigerLines[tigerTapIdx]}
-                </p>
-              </div>
-            </button>
+                  <path d="M12 68 C 22 44, 42 26, 68 18" stroke="#382E2B" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d="M26 52 C 12 42, 10 24, 24 22 C 34 26, 36 42, 26 52 Z" fill="#6F9375" stroke="#382E2B" strokeWidth="2" />
+                  <path d="M44 35 C 34 20, 42 6, 56 12 C 62 20, 56 32, 44 35 Z" fill="#4D6B53" stroke="#382E2B" strokeWidth="2" />
+                  <path d="M42 40 C 56 34, 72 38, 68 50 C 58 54, 46 48, 42 40 Z" fill="#8FB392" stroke="#382E2B" strokeWidth="2" />
+                  {/* Tiny cozy marigold blossom */}
+                  <circle cx="22" cy="76" r="5" fill="#F4B41A" stroke="#382E2B" strokeWidth="1.8" />
+                  <circle cx="22" cy="76" r="1.8" fill="#D95D39" />
+                  <circle cx="76" cy="22" r="3.5" fill="#D95D39" stroke="#382E2B" strokeWidth="1.5" />
+                </svg>
+
+                {/* Botanical Cozy Crayon Corner Leaves & Blossoms (Bottom-Right) */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 110 110"
+                  className="pointer-events-none absolute -bottom-2 -right-2 w-24 h-24 opacity-95 select-none rotate-180"
+                  fill="none"
+                >
+                  <path d="M12 68 C 22 44, 42 26, 68 18" stroke="#382E2B" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d="M26 52 C 12 42, 10 24, 24 22 C 34 26, 36 42, 26 52 Z" fill="#8FB392" stroke="#382E2B" strokeWidth="2" />
+                  <path d="M44 35 C 34 20, 42 6, 56 12 C 62 20, 56 32, 44 35 Z" fill="#4D6B53" stroke="#382E2B" strokeWidth="2" />
+                  <circle cx="74" cy="24" r="4.8" fill="#F4B41A" stroke="#382E2B" strokeWidth="1.8" />
+                  <circle cx="74" cy="24" r="1.6" fill="#D95D39" />
+                </svg>
+
+                {/* Sunlit Cozy Frame with Animated Waving Bé Hổ */}
+                <div
+                  className="relative w-48 h-48 sm:w-56 sm:h-56 mx-auto rounded-[28px] border-2 border-[#E6D4B8] flex items-center justify-center p-3 overflow-hidden"
+                  style={{
+                    background: 'radial-gradient(circle at 50% 45%, #FFF4D2 0%, #FAF5EB 72%)',
+                  }}
+                >
+                  {/* Twinkling crayon stars inside frame */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="crayon-float-slow pointer-events-none absolute top-3 left-3 w-5 h-5 text-[#F4B41A]"
+                    fill="currentColor"
+                  >
+                    <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z" stroke="#382E2B" strokeWidth="1.4" strokeLinejoin="round" />
+                  </svg>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="crayon-float-alt pointer-events-none absolute bottom-3 right-3 w-4 h-4 text-[#D95D39]"
+                    fill="currentColor"
+                  >
+                    <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z" stroke="#382E2B" strokeWidth="1.4" strokeLinejoin="round" />
+                  </svg>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-4 right-5 w-2.5 h-2.5 rounded-full bg-[#6F9375]/70 border border-[#382E2B]/50"
+                  />
+
+                  <div className="w-full h-full transition-transform duration-300 group-hover:scale-105 group-active:scale-95">
+                    <LandingWavingMascot
+                      playing={tigerPlaying}
+                      playKey={tigerPlayKey}
+                      alt="Bé Hổ Churbito vẫy tay chào"
+                    />
+                  </div>
+                </div>
+
+                <div className="relative z-10 space-y-1">
+                  <h2 className="crayon-heading font-extrabold text-xl text-[#382E2B]">
+                    {isEn ? 'Churbito the Tiger' : 'Bé Hổ Churbito'}
+                  </h2>
+                  <p
+                    key={tigerTapIdx}
+                    className="crayon-tab-pop text-xs sm:text-sm font-semibold text-[#6E6259] min-h-[2.5rem] flex items-center justify-center px-2"
+                  >
+                    {tigerLines[tigerTapIdx]}
+                  </p>
+                </div>
+              </button>
+            </div>
           </div>
         </section>
 
