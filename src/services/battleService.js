@@ -43,13 +43,20 @@ export function fetchArenaTopics() {
   return fetchBattleApi('/topics');
 }
 
-export function enterQuickMatchQueue({ mode = 'speed_blitz', levelId = 'mixed', topicId = null, characterId = null } = {}) {
+export function enterQuickMatchQueue({
+  mode = 'speed_blitz',
+  levelId = 'mixed',
+  topicId = null,
+  testId = null,
+  characterId = null,
+} = {}) {
   return fetchBattleApi('/queue', {
     method: 'POST',
     body: {
       mode,
       levelId: levelId || 'mixed',
       ...(topicId ? { topicId } : {}),
+      ...(topicId && testId ? { testId } : {}),
       ...(characterId ? { characterId } : {}),
     },
   });
@@ -65,10 +72,20 @@ export function tryRelaxQuickMatch({ roomId, characterId = null } = {}) {
   }).catch(() => ({ ok: false, matched: false }));
 }
 
-export function createPrivateBattleRoom({ mode = 'speed_blitz', topicId = null, characterId = null } = {}) {
+export function createPrivateBattleRoom({
+  mode = 'speed_blitz',
+  topicId = null,
+  testId = null,
+  characterId = null,
+} = {}) {
   return fetchBattleApi('/room/create', {
     method: 'POST',
-    body: { mode, ...(topicId ? { topicId } : {}), ...(characterId ? { characterId } : {}) },
+    body: {
+      mode,
+      ...(topicId ? { topicId } : {}),
+      ...(topicId && testId ? { testId } : {}),
+      ...(characterId ? { characterId } : {}),
+    },
   });
 }
 
@@ -97,8 +114,56 @@ export function recordSoloBattleXp(soloToken) {
   }).catch(() => null);
 }
 
-export async function fetchSoloWords(topicId = null, wordCount = 0) {
+const topicTestsCache = new Map();
+
+export async function fetchArenaTopicTests(topicId) {
+  const cleanId = String(topicId || '').trim();
+  if (!cleanId) return [];
+  if (topicTestsCache.has(cleanId)) {
+    return topicTestsCache.get(cleanId);
+  }
   try {
+    const { data, error } = await supabase
+      .from('tests')
+      .select('id, name, test_order')
+      .eq('topic_id', cleanId)
+      .order('test_order', { ascending: true });
+    if (error || !Array.isArray(data)) {
+      topicTestsCache.set(cleanId, []);
+      return [];
+    }
+    const list = data.map((t) => ({
+      id: t.id,
+      name: t.name,
+      testOrder: Number(t.test_order) || 0,
+    }));
+    topicTestsCache.set(cleanId, list);
+    return list;
+  } catch (_) {
+    return [];
+  }
+}
+
+export async function fetchSoloWords(topicId = null, wordCount = 0, testId = null) {
+  try {
+    if (topicId && testId) {
+      const { data: passages } = await supabase
+        .from('passages')
+        .select('id')
+        .eq('topic_id', topicId)
+        .eq('test_id', testId)
+        .limit(50);
+      const passageIds = (Array.isArray(passages) ? passages : []).map((p) => p.id).filter(Boolean);
+      if (passageIds.length > 0) {
+        const { data: testWords } = await supabase
+          .from('words')
+          .select('id, word, phonetic, meaning, example_sentence')
+          .eq('topic_id', topicId)
+          .in('passage_id', passageIds)
+          .limit(180);
+        if (Array.isArray(testWords) && testWords.length >= 4) return testWords;
+      }
+    }
     if (topicId) {
       const total = Number(wordCount) || 0;
       const randomOffset = total > 90 ? Math.floor(Math.random() * (total - 90)) : 0;
@@ -134,6 +199,7 @@ export async function fetchPublicArenaTopicsFallback() {
     const { data } = await supabase
       .from('topics')
       .select('id, name, icon, category, word_count, is_public, user_id')
+      .eq('is_public', true)
       .order('word_count', { ascending: false, nullsFirst: false })
       .limit(300);
     return (Array.isArray(data) ? data : [])
@@ -144,6 +210,7 @@ export async function fetchPublicArenaTopicsFallback() {
         icon: t.icon || 'folder',
         category: t.category || 'General English',
         wordCount: Number(t.word_count) || 0,
+        isPublic: true,
         isMine: false,
       }));
   } catch (_) {

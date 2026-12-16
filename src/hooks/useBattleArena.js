@@ -34,6 +34,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   const [phase, setPhase] = useState('lobby'); // 'lobby' | 'waiting' | 'vs_intro' | 'playing' | 'finished'
   const [selectedMode, setSelectedMode] = useState('speed_blitz');
   const [selectedTopicId, setSelectedTopicId] = useState('');
+  const [selectedTestId, setSelectedTestId] = useState('');
   const [topics, setTopics] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
   const [selfProfile, setSelfProfile] = useState(null);
@@ -644,10 +645,14 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   }, [phase, matchType, roomId, connectRoomWebSocket]);
 
   const startQuickMatch = useCallback(
-    async (modeOverride = null, topicOverride = null, levelOverride = null) => {
+    async (modeOverride = null, topicOverride = null, levelOverride = null, testOverride = null) => {
       setErrorMsg('');
       const mode = modeOverride || selectedMode;
-      const tId = topicOverride !== null ? topicOverride : selectedTopicId || null;
+      const rawTopicId = topicOverride !== null ? topicOverride : selectedTopicId || null;
+      // Quick Match is strictly public-only: strip any private topic before hitting /queue
+      const matchedTopic = rawTopicId ? topics.find((t) => t.id === rawTopicId) : null;
+      const tId = rawTopicId && (!matchedTopic || matchedTopic.isPublic) ? rawTopicId : null;
+      const resolvedTestId = tId ? (testOverride !== null ? testOverride : selectedTestId || null) : null;
       const resolvedLevel = levelOverride || lastQuickLevelRef.current || 'mixed';
       lastQuickLevelRef.current = resolvedLevel;
       quickTopicLockedRef.current = Boolean(tId);
@@ -660,6 +665,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
           mode,
           levelId: resolvedLevel,
           topicId: tId,
+          testId: resolvedTestId,
           characterId: charIdRef.current,
         });
         setRoomId(res.roomId);
@@ -671,14 +677,15 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         setErrorMsg(err?.message || 'Không thể tìm trận lúc này.');
       }
     },
-    [selectedMode, selectedTopicId, connectRoomWebSocket]
+    [selectedMode, selectedTopicId, selectedTestId, topics, connectRoomWebSocket]
   );
 
   const startPrivateRoom = useCallback(
-    async (modeOverride = null, topicOverride = null) => {
+    async (modeOverride = null, topicOverride = null, testOverride = null) => {
       setErrorMsg('');
       const mode = modeOverride || selectedMode;
       const tId = topicOverride !== null ? topicOverride : selectedTopicId || null;
+      const resolvedTestId = tId ? (testOverride !== null ? testOverride : selectedTestId || null) : null;
       setRoomStageId('');
       setSelectedMode(mode);
       setIsSolo(false);
@@ -687,6 +694,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         const res = await createPrivateBattleRoom({
           mode,
           topicId: tId,
+          testId: resolvedTestId,
           characterId: charIdRef.current,
         });
         setRoomId(res.roomId);
@@ -700,7 +708,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         return null;
       }
     },
-    [selectedMode, selectedTopicId, connectRoomWebSocket]
+    [selectedMode, selectedTopicId, selectedTestId, connectRoomWebSocket]
   );
 
   const joinRoomByCode = useCallback(
@@ -873,19 +881,21 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   );
 
   const startSoloPractice = useCallback(
-    async (modeOverride = null, topicOverride = null) => {
+    async (modeOverride = null, topicOverride = null, testOverride = null, testNameOverride = '') => {
       setErrorMsg('');
       closeSocket();
       clearSoloTimers();
       const mode = modeOverride || selectedMode;
       const tId = topicOverride !== null ? topicOverride : selectedTopicId || null;
+      const resolvedTestId = tId ? (testOverride !== null ? testOverride : selectedTestId || null) : null;
       const tMeta = topics.find((t) => t.id === tId);
       setSelectedMode(mode);
       setIsSolo(true);
       setMatchType('solo');
-      setTopicName(tMeta?.name || 'Kho Từ Vựng Chung HiVocab');
+      const baseTopicName = tMeta?.name || 'Kho Từ Vựng Chung HiVocab';
+      setTopicName(testNameOverride ? `${baseTopicName} · ${testNameOverride}` : baseTopicName);
 
-      const words = await fetchSoloWords(tId, tMeta?.wordCount || 0);
+      const words = await fetchSoloWords(tId, tMeta?.wordCount || 0, resolvedTestId);
       const deck = generateSoloDeck(words, mode);
       soloDeckRef.current = deck;
       soloStatsRef.current = { totalMs: 0, answers: 0, correct: 0, outcomes: {} };
@@ -924,7 +934,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       }, 4150);
       soloTimersRef.current.push(launchTimer);
     },
-    [clearSoloTimers, closeSocket, myUserId, roomStageId, selfProfile, selectedMode, selectedTopicId, startSoloRound, topics, user]
+    [clearSoloTimers, closeSocket, myUserId, roomStageId, selfProfile, selectedMode, selectedTopicId, selectedTestId, startSoloRound, topics, user]
   );
 
   const submitAnswer = useCallback(
@@ -1391,6 +1401,8 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     setSelectedMode,
     selectedTopicId,
     setSelectedTopicId,
+    selectedTestId,
+    setSelectedTestId,
     topics,
     leaderboard,
     selfProfile,

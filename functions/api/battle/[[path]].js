@@ -185,12 +185,59 @@ function sampleRandomItems(arr, limit = 45) {
   return copy.slice(0, limit);
 }
 
-async function fetchTopicWordsSlice(supabaseUrl, headers, topicId, topicName) {
+async function fetchTopicWordsSlice(supabaseUrl, headers, topicId, topicName, { requirePublic = false, testId = null } = {}) {
   const topicRes = await fetch(
-    `${supabaseUrl}/rest/v1/topics?id=eq.${encodeURIComponent(topicId)}&select=id,name,word_count&limit=1`,
+    `${supabaseUrl}/rest/v1/topics?id=eq.${encodeURIComponent(topicId)}&select=id,name,word_count,is_public,user_id&limit=1`,
     { headers }
   );
   const topicRow = topicRes.ok ? (await topicRes.json().catch(() => []))[0] : null;
+  if (!topicRow) {
+    return { topicRow: null, topicName: topicName || 'Chủ đề đã chọn', usable: [] };
+  }
+  if (requirePublic && !topicRow.is_public) {
+    throw new Error('Ghép trận ngẫu nhiên chỉ dùng bộ từ công khai của hệ thống. Hãy tạo phòng riêng để đấu bằng bộ từ cá nhân.');
+  }
+
+  let resolvedName = topicRow.name || topicName || 'Chủ đề đã chọn';
+
+  if (testId && UUID_RE.test(testId)) {
+    const [testRes, passagesRes] = await Promise.all([
+      fetch(
+        `${supabaseUrl}/rest/v1/tests?id=eq.${encodeURIComponent(testId)}&topic_id=eq.${encodeURIComponent(topicId)}&select=id,name&limit=1`,
+        { headers }
+      ),
+      fetch(
+        `${supabaseUrl}/rest/v1/passages?test_id=eq.${encodeURIComponent(testId)}&topic_id=eq.${encodeURIComponent(topicId)}&select=id&limit=50`,
+        { headers }
+      ),
+    ]);
+    const testRow = testRes.ok ? (await testRes.json().catch(() => []))[0] : null;
+    const passageRows = passagesRes.ok ? await passagesRes.json().catch(() => []) : [];
+    const passageIds = (Array.isArray(passageRows) ? passageRows : []).map((p) => p?.id).filter((id) => id && UUID_RE.test(id));
+    if (testRow?.name) {
+      resolvedName = `${resolvedName} · ${testRow.name}`;
+    }
+    if (passageIds.length > 0) {
+      const inClause = passageIds.join(',');
+      const testWordsRes = await fetch(
+        `${supabaseUrl}/rest/v1/words?topic_id=eq.${encodeURIComponent(topicId)}&passage_id=in.(${inClause})&select=id,word,phonetic,meaning,example_sentence&limit=180`,
+        { headers }
+      );
+      const testWordsRows = testWordsRes.ok ? await testWordsRes.json().catch(() => []) : [];
+      const testUsable = (Array.isArray(testWordsRows) ? testWordsRows : []).filter(
+        (w) => w?.word && w?.meaning && String(w.word).trim().length <= 36
+      );
+      if (testUsable.length >= 4) {
+        return {
+          topicRow,
+          topicName: resolvedName,
+          usable: testUsable,
+        };
+      }
+      throw new Error(`Bài "${resolvedName}" cần ít nhất 4 từ có nghĩa để mở đấu trường.`);
+    }
+  }
+
   const totalCount = Number(topicRow?.word_count) || 0;
   const randomOffset = totalCount > 90 ? Math.floor(Math.random() * (totalCount - 90)) : 0;
 
@@ -216,12 +263,12 @@ async function fetchTopicWordsSlice(supabaseUrl, headers, topicId, topicName) {
 
   return {
     topicRow,
-    topicName: topicRow?.name || topicName || 'Chủ đề đã chọn',
+    topicName: resolvedName,
     usable,
   };
 }
 
-async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed') {
+async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed', { requirePublic = false, testId = null } = {}) {
   const supabaseUrl = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const supabaseAnonKey = String(env.SUPABASE_ANON_KEY || '').trim();
   const serviceRoleKey = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
@@ -229,7 +276,10 @@ async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed') {
 
   if (topicId && UUID_RE.test(topicId)) {
     // Respect RLS with the user's own JWT for explicit custom/selected topics.
-    const { topicRow, topicName, usable } = await fetchTopicWordsSlice(supabaseUrl, userHeaders, topicId);
+    const { topicRow, topicName, usable } = await fetchTopicWordsSlice(supabaseUrl, userHeaders, topicId, null, {
+      requirePublic,
+      testId,
+    });
     if (topicRow && usable.length >= 4) {
       return {
         topicId: topicRow.id,
@@ -341,8 +391,9 @@ async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed') {
   );
 
   if (pool.length < 20) {
+    // Strictly join public topics so private user vocabulary can NEVER leak into random matchmaking
     const fallbackRes = await fetch(
-      `${supabaseUrl}/rest/v1/words?select=id,word,phonetic,meaning,example_sentence&limit=150`,
+      `${supabaseUrl}/rest/v1/words?select=id,word,phonetic,meaning,example_sentence,topics!inner(is_public)&topics.is_public=eq.true&limit=150`,
       {
         headers: {
           Authorization: `Bearer ${auth.token}`,
@@ -483,6 +534,7 @@ export async function onRequest(context) {
           icon: t.icon || 'folder',
           category: t.category || 'General English',
           wordCount: Number(t.word_count) || 0,
+          isPublic: Boolean(t.is_public),
           isMine: t.user_id === auth.user.id,
         }));
       return jsonResponse({ ok: true, topics: usableTopics }, 200, corsHeaders);
@@ -496,21 +548,29 @@ export async function onRequest(context) {
     const mode = ALLOWED_MODES.has(body?.mode) ? body.mode : 'speed_blitz';
     const levelId = normalizeBattleLevelId(body?.levelId);
     const rawTopicId = body?.topicId && UUID_RE.test(body.topicId) ? body.topicId : null;
+    const rawTestId = body?.testId && UUID_RE.test(body.testId) ? body.testId : null;
     const rawCharId = String(body?.characterId || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24);
+    const isQuickQueue = subPath === '/queue';
 
     try {
       const [user, deckPool] = await Promise.all([
         fetchUserBattleIdentity(auth, env),
-        fetchBattleWords(env, auth, rawTopicId, levelId),
+        fetchBattleWords(env, auth, rawTopicId, levelId, {
+          requirePublic: isQuickQueue,
+          testId: rawTestId,
+        }),
       ]);
       if (rawCharId) user.characterId = rawCharId;
 
-      const workerPath = subPath === '/queue' ? '/queue' : '/room/create';
+      const workerPath = isQuickQueue ? '/queue' : '/room/create';
+      const lockedQueueTopic = rawTopicId
+        ? (rawTestId ? `${deckPool.topicId}:${rawTestId}` : deckPool.topicId)
+        : null;
       const wRes = await callWorker(workerPath, {
         user,
         mode,
         levelId,
-        topicId: rawTopicId ? deckPool.topicId : null,
+        topicId: lockedQueueTopic,
         topicName: deckPool.topicName,
         words: deckPool.words,
       });

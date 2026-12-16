@@ -25,6 +25,7 @@ import { ARENA_STAGES } from './CharacterRoster.js';
 import { playBattleSfx } from '../../services/sound.js';
 import { PixelModeIcon, PixelRankCrest, PixelIcon } from './PixelSprites.jsx';
 import ArenaStageCanvas from '../arena3d/ArenaStageCanvas.jsx';
+import ArenaTopicHierarchyPicker from './ArenaTopicHierarchyPicker.jsx';
 import {
   CrayonButton,
   CrayonCard,
@@ -82,29 +83,49 @@ function matchesTopicLevel(topic, levelId) {
   return true;
 }
 
-function formatFolderLabel(category) {
-  if (category === 'Common Words') return '60 Common Words';
-  if (category === 'IELTS Actual Tests') return 'IELTS Actual Tests (Vol)';
-  return category || 'Khác';
-}
+const EMPTY_TOPIC_SELECTION = {
+  mode: 'auto',
+  folder: '',
+  topicId: '',
+  topicName: '',
+  testId: '',
+  testName: '',
+};
 
-function resolveTopicIdForSelection(selectedValue, levelId, topics) {
-  const list = Array.isArray(topics) ? topics : [];
-  if (!list.length) return '';
+function resolveTopicSelection(selection, levelId, topics, { allowPrivate = true } = {}) {
+  const rawList = Array.isArray(topics) ? topics : [];
+  const list = allowPrivate ? rawList : rawList.filter((t) => t.isPublic === true);
+  if (!list.length) return { topicId: '', testId: '', testName: '' };
 
-  if (typeof selectedValue === 'string' && selectedValue.startsWith('folder:')) {
-    const folderName = selectedValue.slice('folder:'.length);
-    const inFolder = list.filter((t) => (t.category || 'Khác') === folderName);
-    if (!inFolder.length) return '';
-    return inFolder[Math.floor(Math.random() * inFolder.length)]?.id || '';
+  if (selection?.mode === 'topic' && selection.topicId) {
+    const found = list.find((t) => t.id === selection.topicId);
+    if (found) {
+      return {
+        topicId: found.id,
+        testId: selection.testId || '',
+        testName: selection.testName || '',
+      };
+    }
   }
 
-  if (selectedValue) return selectedValue;
+  if (selection?.mode === 'folder' && selection.folder) {
+    const inFolder = list.filter((t) => {
+      const folderKey = String(t.category || (t.isMine && !t.isPublic ? 'Từ vựng của tôi' : 'Khác')).trim() || 'Khác';
+      return folderKey === selection.folder;
+    });
+    if (inFolder.length) {
+      const pick = inFolder[Math.floor(Math.random() * inFolder.length)];
+      return { topicId: pick?.id || '', testId: '', testName: '' };
+    }
+  }
 
-  const matches = list.filter((t) => matchesTopicLevel(t, levelId));
-  const pool = matches.length ? matches : list;
+  // Default: auto random by Level (strictly public topics when picking automatically so random pools stay clean)
+  const publicList = rawList.filter((t) => t.isPublic === true);
+  const autoBase = publicList.length ? publicList : list;
+  const matches = autoBase.filter((t) => matchesTopicLevel(t, levelId));
+  const pool = matches.length ? matches : autoBase;
   const pick = pool[Math.floor(Math.random() * pool.length)];
-  return pick?.id || '';
+  return { topicId: pick?.id || '', testId: '', testName: '' };
 }
 
 export default function ArenaLobbyView({
@@ -121,6 +142,7 @@ export default function ArenaLobbyView({
 }) {
   const [activeModal, setActiveModal] = useState(null);
   const [selectedLevel, setSelectedLevel] = useState('mixed');
+  const [topicSelection, setTopicSelection] = useState(EMPTY_TOPIC_SELECTION);
   const [pvpSubTab, setPvpSubTab] = useState('create');
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [isJoining, setIsJoining] = useState(false);
@@ -150,27 +172,12 @@ export default function ArenaLobbyView({
     ? arena.selectedMode
     : BATTLE_MODES[0].id;
 
-  const filteredTopicsForLevel = useMemo(() => {
-    const list = arena.topics || [];
-    if (selectedLevel === 'mixed') return list;
-    const filtered = list.filter((t) => matchesTopicLevel(t, selectedLevel));
-    return filtered.length ? filtered : list;
-  }, [arena.topics, selectedLevel]);
-
-  const topicFolders = useMemo(() => {
-    const map = new Map();
-    for (const t of arena.topics || []) {
-      const cat = t.category || 'Khác';
-      map.set(cat, (map.get(cat) || 0) + 1);
-    }
-    return Array.from(map.entries())
-      .map(([category, count]) => ({
-        category,
-        label: formatFolderLabel(category),
-        count,
-      }))
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
-  }, [arena.topics]);
+  const handleTopicSelectionChange = (nextSel) => {
+    const normalized = nextSel || EMPTY_TOPIC_SELECTION;
+    setTopicSelection(normalized);
+    arena.setSelectedTopicId(normalized.mode === 'topic' ? normalized.topicId : '');
+    arena.setSelectedTestId?.(normalized.mode === 'topic' ? normalized.testId : '');
+  };
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -184,6 +191,12 @@ export default function ArenaLobbyView({
 
   const openMenuModal = (modalKey) => {
     if (!arena.soundMuted) playBattleSfx('ui_select');
+    if (modalKey === 'play_now' && topicSelection.mode !== 'auto') {
+      const pickedTopic = (arena.topics || []).find((t) => t.id === topicSelection.topicId);
+      if (topicSelection.mode !== 'topic' || !pickedTopic?.isPublic) {
+        handleTopicSelectionChange(EMPTY_TOPIC_SELECTION);
+      }
+    }
     setActiveModal(modalKey);
   };
 
@@ -200,11 +213,18 @@ export default function ArenaLobbyView({
       onRequireLogin?.('Đăng nhập để ghép cặp PvP và tích lũy điểm Rank!');
       return;
     }
-    // When using auto-random by Level, send topicId='' + levelId so server picks words
-    // and all players on the same Level share one queue instead of splitting by random topic UUID!
-    const rawSelection = String(arena.selectedTopicId || '').trim();
-    const explicitTopic = rawSelection && !rawSelection.startsWith('folder:') ? rawSelection : '';
-    launchMode(() => arena.startQuickMatch(activePvpMode, explicitTopic, selectedLevel));
+    // Quick Match 1v1 is strictly public-only.
+    // Auto mode sends topicId='' + levelId so server pulls from public Level pool and shares one queue.
+    let explicitTopic = '';
+    let explicitTest = '';
+    if (topicSelection.mode === 'topic' && topicSelection.topicId) {
+      const found = (arena.topics || []).find((t) => t.id === topicSelection.topicId && t.isPublic === true);
+      if (found) {
+        explicitTopic = found.id;
+        explicitTest = topicSelection.testId || '';
+      }
+    }
+    launchMode(() => arena.startQuickMatch(activePvpMode, explicitTopic, selectedLevel, explicitTest));
   };
 
   const handleCreatePrivateRoom = () => {
@@ -213,8 +233,10 @@ export default function ArenaLobbyView({
       onRequireLogin?.('Đăng nhập để tạo phòng mời bạn bè thi đấu!');
       return;
     }
-    const chosenTopic = resolveTopicIdForSelection(arena.selectedTopicId, selectedLevel, arena.topics);
-    launchMode(() => arena.startPrivateRoom(activePvpMode, chosenTopic || ''));
+    const { topicId, testId } = resolveTopicSelection(topicSelection, selectedLevel, arena.topics, {
+      allowPrivate: true,
+    });
+    launchMode(() => arena.startPrivateRoom(activePvpMode, topicId || '', testId || ''));
   };
 
   const handleJoinCode = async (e) => {
@@ -235,8 +257,10 @@ export default function ArenaLobbyView({
   };
 
   const handleStartSingle = (modeId) => {
-    const chosenTopic = resolveTopicIdForSelection(arena.selectedTopicId, selectedLevel, arena.topics);
-    launchMode(() => arena.startSoloPractice(modeId, chosenTopic || ''));
+    const { topicId, testId, testName } = resolveTopicSelection(topicSelection, selectedLevel, arena.topics, {
+      allowPrivate: true,
+    });
+    launchMode(() => arena.startSoloPractice(modeId, topicId || '', testId || '', testName || ''));
   };
 
   const handleTapHero = () => {
@@ -559,7 +583,7 @@ export default function ArenaLobbyView({
                       type="button"
                       onClick={() => {
                         setSelectedLevel(lv.id);
-                        arena.setSelectedTopicId('');
+                        handleTopicSelectionChange(EMPTY_TOPIC_SELECTION);
                       }}
                       className={`px-3 py-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer ${
                         active
@@ -574,20 +598,12 @@ export default function ArenaLobbyView({
               </div>
 
               <div className="pt-1">
-                <select
-                  aria-label="Chọn thư mục hoặc bộ từ cụ thể theo cấp độ"
-                  value={arena.selectedTopicId}
-                  onChange={(e) => arena.setSelectedTopicId(e.target.value)}
-                  className="w-full bg-white text-[#3D352E] border-2 border-[#3D352E] rounded-2xl px-3.5 py-2.5 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-[#557A46]/30"
-                >
-                  <option value="">🎲 Tự động bốc ngẫu nhiên theo Level đã chọn</option>
-                  {filteredTopicsForLevel.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.isMine ? '⭐ ' : '📚 '}
-                      {t.name} ({t.wordCount || '?'} từ)
-                    </option>
-                  ))}
-                </select>
+                <ArenaTopicHierarchyPicker
+                  topics={arena.topics}
+                  allowPrivate={false}
+                  value={topicSelection}
+                  onChange={handleTopicSelectionChange}
+                />
               </div>
             </div>
 
@@ -689,7 +705,7 @@ export default function ArenaLobbyView({
                           type="button"
                           onClick={() => {
                             setSelectedLevel(lv.id);
-                            arena.setSelectedTopicId('');
+                            handleTopicSelectionChange(EMPTY_TOPIC_SELECTION);
                           }}
                           className={`px-3 py-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer ${
                             active
@@ -705,34 +721,15 @@ export default function ArenaLobbyView({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-black text-[#557A46] uppercase tracking-wider block">
-                    2. Chọn Thư Mục Hoặc Chủ Đề Mong Muốn
-                  </label>
-                  <select
-                    aria-label="Chọn thư mục hoặc bộ từ cho phòng riêng"
-                    value={arena.selectedTopicId}
-                    onChange={(e) => arena.setSelectedTopicId(e.target.value)}
-                    className="w-full bg-white text-[#3D352E] border-2 border-[#3D352E] rounded-2xl px-3.5 py-2.5 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-[#557A46]/30"
-                  >
-                    <option value="">🎲 Tự động bốc ngẫu nhiên theo Level đã chọn</option>
-                    {topicFolders.length > 0 && (
-                      <optgroup label="📁 Chọn cả thư mục (bốc ngẫu nhiên chủ đề / bài)">
-                        {topicFolders.map((f) => (
-                          <option key={`folder:${f.category}`} value={`folder:${f.category}`}>
-                            📁 {f.label} ({f.count} chủ đề)
-                          </option>
-                        ))}
-                      </optgroup>
-                    )}
-                    <optgroup label="📚 Hoặc chọn 1 chủ đề cụ thể">
-                      {filteredTopicsForLevel.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.isMine ? '⭐ ' : '📚 '}
-                          {t.name} ({t.wordCount || '?'} từ)
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
+                  <div className="text-[11px] font-black text-[#557A46] uppercase tracking-wider">
+                    2. Chọn Thư Mục · Chủ Đề · Bài Test
+                  </div>
+                  <ArenaTopicHierarchyPicker
+                    topics={arena.topics}
+                    allowPrivate
+                    value={topicSelection}
+                    onChange={handleTopicSelectionChange}
+                  />
                 </div>
 
                 <div className="space-y-1.5">
@@ -849,7 +846,7 @@ export default function ArenaLobbyView({
                       type="button"
                       onClick={() => {
                         setSelectedLevel(lv.id);
-                        arena.setSelectedTopicId('');
+                        handleTopicSelectionChange(EMPTY_TOPIC_SELECTION);
                       }}
                       className={`px-3 py-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer ${
                         active
@@ -863,31 +860,12 @@ export default function ArenaLobbyView({
                 })}
               </div>
 
-              <select
-                aria-label="Chọn thư mục hoặc bộ từ tự luyện"
-                value={arena.selectedTopicId}
-                onChange={(e) => arena.setSelectedTopicId(e.target.value)}
-                className="w-full bg-white text-[#3D352E] border-2 border-[#3D352E] rounded-2xl px-3.5 py-2.5 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-[#557A46]/30"
-              >
-                <option value="">🎲 Tự động bốc ngẫu nhiên theo Level đã chọn</option>
-                {topicFolders.length > 0 && (
-                  <optgroup label="📁 Chọn cả thư mục (bốc ngẫu nhiên chủ đề / bài)">
-                    {topicFolders.map((f) => (
-                      <option key={`folder:${f.category}`} value={`folder:${f.category}`}>
-                        📁 {f.label} ({f.count} chủ đề)
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                <optgroup label="📚 Hoặc chọn 1 chủ đề cụ thể">
-                  {filteredTopicsForLevel.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.isMine ? '⭐ ' : '📚 '}
-                      {t.name} ({t.wordCount || '?'} từ)
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
+              <ArenaTopicHierarchyPicker
+                topics={arena.topics}
+                allowPrivate
+                value={topicSelection}
+                onChange={handleTopicSelectionChange}
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
