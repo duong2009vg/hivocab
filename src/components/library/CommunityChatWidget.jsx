@@ -69,6 +69,18 @@ export function CommunityChatWidget({
           : 'bg-gradient-to-b from-[#E7EFE3] to-[#F1F7EE] border-[2.5px] border-[#2D2824] rounded-3xl p-4 xl:p-5 shadow-[3px_3px_0px_#2D2824] relative overflow-hidden flex flex-col h-[460px]'
       }
     >
+      {/* Mobile drag-down pill handle inside modal sheet */}
+      {isModal && (
+        <div
+          aria-hidden="true"
+          data-sheet-handle="true"
+          style={{ touchAction: 'none' }}
+          className="sm:hidden -mt-2 mb-1.5 pt-1 pb-1 flex justify-center cursor-grab active:cursor-grabbing shrink-0"
+        >
+          <span className="w-10 h-1.5 rounded-full bg-[#B9C5B1]" />
+        </div>
+      )}
+
       {/* Header Bar */}
       <div className="flex items-center justify-between gap-2 mb-2.5 shrink-0">
         <div className="flex items-center gap-2 min-w-0">

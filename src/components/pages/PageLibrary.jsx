@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import {
   BookOpen,
   Heart,
@@ -30,7 +30,7 @@ import { useCommunityChat } from '../../hooks/useCommunityChat';
 import { CommunityChatWidget } from '../library/CommunityChatWidget';
 import { useModal } from '../../context/ModalContext';
 import { useRoute } from '../../router/RouteContext';
-import { CrayonCard, CrayonButton, CrayonChip, CrayonInput } from '../ui/crayon/index.jsx';
+import { CrayonCard, CrayonButton, CrayonChip, CrayonInput, attachSheetSwipeDismiss } from '../ui/crayon/index.jsx';
 
 const TRUSTED_AVATAR_HOST_SUFFIXES = [
   '.googleusercontent.com',
@@ -167,6 +167,52 @@ function EmptyState({ tab, onOpenCreate }) {
   );
 }
 
+function LibraryBottomSheetOverlay({
+  onClose,
+  zClass = 'z-[60]',
+  backdropClass = 'bg-black/40',
+  panelClass = 'w-full max-w-2xl',
+  showHandle = false,
+  children,
+}) {
+  const sheetRef = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const el = sheetRef.current;
+    if (!el) return undefined;
+    return attachSheetSwipeDismiss(el, {
+      onDismiss: () => closeRef.current?.(),
+    });
+  }, []);
+
+  return (
+    <div
+      className={`fixed inset-0 ${zClass} flex items-end sm:items-center justify-center ${backdropClass} backdrop-blur-xs p-0 sm:p-4`}
+      onClick={onClose}
+    >
+      <div
+        ref={sheetRef}
+        onClick={(e) => e.stopPropagation()}
+        className={panelClass}
+      >
+        {showHandle && (
+          <div
+            aria-hidden="true"
+            data-sheet-handle="true"
+            style={{ touchAction: 'none' }}
+            className="sm:hidden shrink-0 pt-2.5 pb-1 flex justify-center bg-[#FAF5EB]/95 cursor-grab active:cursor-grabbing"
+          >
+            <span className="w-10 h-1.5 rounded-full bg-[#D5C7B2]" />
+          </div>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function CommentsDrawer({ lib }) {
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && e.ctrlKey) {
@@ -175,9 +221,14 @@ function CommentsDrawer({ lib }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4">
-      <div className="bg-[#FAF5EB] w-full max-w-xl h-[80vh] sm:h-[600px] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-[0_6px_0px_#3D352E] border-2 border-[#3D352E] overflow-hidden">
-        <div className="flex items-center justify-between p-4 border-b-2 border-dashed border-[#3D352E]/20 sticky top-0 bg-[#FAF5EB]/95 backdrop-blur-md z-10">
+    <LibraryBottomSheetOverlay
+      onClose={lib.closeComments}
+      zClass="z-[60]"
+      backdropClass="bg-black/40"
+      panelClass="bg-[#FAF5EB] w-full max-w-xl h-[80vh] sm:h-[600px] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-[0_6px_0px_#3D352E] border-2 border-[#3D352E] overflow-hidden"
+      showHandle
+    >
+      <div className="flex items-center justify-between p-4 border-b-2 border-dashed border-[#3D352E]/20 sticky top-0 bg-[#FAF5EB]/95 backdrop-blur-md z-10">
           <div className="flex items-center gap-2">
             <MessageSquare className="w-5 h-5 text-[#557A46]" />
             <h3 className="font-black text-base sm:text-lg text-[#3D352E] truncate pr-4">
@@ -245,8 +296,7 @@ function CommentsDrawer({ lib }) {
             <Send className="w-4 h-4" />
           </CrayonButton>
         </div>
-      </div>
-    </div>
+    </LibraryBottomSheetOverlay>
   );
 }
 
@@ -1364,25 +1414,25 @@ export function PageLibrary() {
       {lib.publishTopicId && <HashtagPublishModal lib={lib} />}
       {isSearchOpen && <LibrarySearchModal lib={lib} onClose={() => setIsSearchOpen(false)} />}
       {isChatModalOpen && (
-        <div
-          className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-xs p-0 sm:p-4"
-          onClick={() => setIsChatModalOpen(false)}
+        <LibraryBottomSheetOverlay
+          onClose={() => setIsChatModalOpen(false)}
+          zClass="z-[65]"
+          backdropClass="bg-black/45"
+          panelClass="w-full max-w-2xl"
         >
-          <div className="w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
-            <CommunityChatWidget
-              chat={chat}
-              currentUserId={lib.currentUserId}
-              getSafeAvatarUrl={getSafeAvatarUrl}
-              onOpenTopicDetail={(topicId) => {
-                setIsChatModalOpen(false);
-                lib.openDetail(topicId);
-              }}
-              onOpenCreateTopic={handleOpenCreate}
-              variant="modal"
-              onCloseModal={() => setIsChatModalOpen(false)}
-            />
-          </div>
-        </div>
+          <CommunityChatWidget
+            chat={chat}
+            currentUserId={lib.currentUserId}
+            getSafeAvatarUrl={getSafeAvatarUrl}
+            onOpenTopicDetail={(topicId) => {
+              setIsChatModalOpen(false);
+              lib.openDetail(topicId);
+            }}
+            onOpenCreateTopic={handleOpenCreate}
+            variant="modal"
+            onCloseModal={() => setIsChatModalOpen(false)}
+          />
+        </LibraryBottomSheetOverlay>
       )}
     </div>
   );

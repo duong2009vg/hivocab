@@ -179,6 +179,187 @@ export function CrayonInput({
   );
 }
 
+function hasScrolledAncestor(target, boundaryEl) {
+  let node = target instanceof Element ? target : target?.parentElement;
+  while (node && node !== boundaryEl) {
+    if (node.scrollHeight > node.clientHeight + 2) {
+      const overflowY = window.getComputedStyle(node).overflowY;
+      if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollTop > 2) {
+        return true;
+      }
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
+
+/**
+ * Attaches native touch swipe-down-to-dismiss physics to a mobile bottom-sheet container.
+ * Allows normal inner scrolling when content is scrolled, and drags/dismisses cleanly
+ * from the top handle bar or when scrolled to the top.
+ */
+export function attachSheetSwipeDismiss(el, { onDismiss, isEnabled } = {}) {
+  if (!el || typeof window === 'undefined') return () => {};
+
+  let active = false;
+  let dragging = false;
+  let aborted = false;
+  let fromHandle = false;
+  let touchTarget = null;
+  let startX = 0;
+  let startY = 0;
+  let lastY = 0;
+  let prevY = 0;
+  let lastTime = 0;
+  let prevTime = 0;
+  let resetTimer = null;
+  let dismissTimer = null;
+
+  const clearTimers = () => {
+    if (resetTimer) {
+      clearTimeout(resetTimer);
+      resetTimer = null;
+    }
+    if (dismissTimer) {
+      clearTimeout(dismissTimer);
+      dismissTimer = null;
+    }
+  };
+
+  const resetStyles = () => {
+    el.style.transform = '';
+    el.style.transition = '';
+  };
+
+  const handleTouchStart = (e) => {
+    if (e.touches.length !== 1) {
+      active = false;
+      return;
+    }
+    if (typeof isEnabled === 'function' && !isEnabled()) return;
+    if (window.innerWidth >= 640) return;
+
+    const target = e.target;
+    fromHandle = Boolean(target instanceof Element && target.closest('[data-sheet-handle="true"]'));
+    if (
+      !fromHandle &&
+      target instanceof Element &&
+      target.closest('input, textarea, select, [contenteditable="true"], [data-no-sheet-swipe="true"]')
+    ) {
+      return;
+    }
+
+    clearTimers();
+    resetStyles();
+
+    const t = e.touches[0];
+    active = true;
+    dragging = false;
+    aborted = false;
+    touchTarget = target;
+    startX = t.clientX;
+    startY = t.clientY;
+    lastY = t.clientY;
+    prevY = t.clientY;
+    const now = performance.now();
+    lastTime = now;
+    prevTime = now;
+  };
+
+  const handleTouchMove = (e) => {
+    if (!active || aborted || e.touches.length !== 1) return;
+
+    const t = e.touches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+
+    if (!dragging) {
+      if (dy < -4 || Math.abs(dx) > Math.max(8, Math.abs(dy) * 1.15)) {
+        aborted = true;
+        return;
+      }
+      if (dy < 8) return;
+      if (!fromHandle && hasScrolledAncestor(touchTarget, el)) {
+        aborted = true;
+        return;
+      }
+      dragging = true;
+      el.style.transition = 'none';
+    }
+
+    if (e.cancelable) {
+      e.preventDefault();
+    }
+
+    const now = performance.now();
+    if (now - lastTime >= 16) {
+      prevY = lastY;
+      prevTime = lastTime;
+      lastY = t.clientY;
+      lastTime = now;
+    }
+
+    const dragY = Math.max(0, dy);
+    el.style.transform = `translate3d(0, ${dragY}px, 0)`;
+  };
+
+  const finishGesture = (e, isCancel) => {
+    if (!active) return;
+    const wasDragging = dragging;
+    active = false;
+    dragging = false;
+    aborted = false;
+    touchTarget = null;
+
+    if (!wasDragging) return;
+
+    const endTouch = e.changedTouches?.[0];
+    const finalY = endTouch ? endTouch.clientY : lastY;
+    const totalDy = Math.max(0, finalY - startY);
+    const dt = Math.max(1, performance.now() - prevTime);
+    const velocity = (finalY - prevY) / dt;
+    const sheetHeight = el.offsetHeight || 400;
+    const distanceThreshold = Math.min(115, Math.max(72, sheetHeight * 0.28));
+    const shouldDismiss =
+      !isCancel && (totalDy >= distanceThreshold || (velocity > 0.45 && totalDy >= 36));
+
+    el.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+
+    if (shouldDismiss) {
+      triggerHaptic(6);
+      el.style.transform = 'translate3d(0, 100%, 0)';
+      dismissTimer = setTimeout(() => {
+        dismissTimer = null;
+        resetStyles();
+        onDismiss?.();
+      }, 185);
+    } else {
+      el.style.transform = '';
+      resetTimer = setTimeout(() => {
+        resetTimer = null;
+        el.style.transition = '';
+      }, 220);
+    }
+  };
+
+  const handleTouchEnd = (e) => finishGesture(e, false);
+  const handleTouchCancel = (e) => finishGesture(e, true);
+
+  el.addEventListener('touchstart', handleTouchStart, { passive: true });
+  el.addEventListener('touchmove', handleTouchMove, { passive: false });
+  el.addEventListener('touchend', handleTouchEnd, { passive: true });
+  el.addEventListener('touchcancel', handleTouchCancel, { passive: true });
+
+  return () => {
+    clearTimers();
+    resetStyles();
+    el.removeEventListener('touchstart', handleTouchStart);
+    el.removeEventListener('touchmove', handleTouchMove);
+    el.removeEventListener('touchend', handleTouchEnd);
+    el.removeEventListener('touchcancel', handleTouchCancel);
+  };
+}
+
 /**
  * Native <dialog> modal primitive using showModal() (top-layer, focus containment,
  * Esc dismissal, inert background) with Safari fallback for closedby="any".
@@ -203,6 +384,8 @@ export function CrayonDialog({
     if (!dialog) return undefined;
 
     if (open && !dialog.open) {
+      dialog.style.transform = '';
+      dialog.style.transition = '';
       if (typeof dialog.showModal === 'function') {
         dialog.showModal();
       } else {
@@ -213,11 +396,28 @@ export function CrayonDialog({
     }
 
     return () => {
+      dialog.style.transform = '';
+      dialog.style.transition = '';
       if (dialog.open) {
         dialog.close();
       }
     };
   }, [open]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || !open || !sheetOnMobile || closedBy === 'none') return undefined;
+    return attachSheetSwipeDismiss(dialog, {
+      isEnabled: () => dialog.open,
+      onDismiss: () => {
+        if (dialog.open) {
+          dialog.close();
+        } else {
+          onCloseRef.current?.();
+        }
+      },
+    });
+  }, [open, sheetOnMobile, closedBy]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -285,7 +485,9 @@ export function CrayonDialog({
       {sheetOnMobile && (
         <div
           aria-hidden="true"
-          className="sm:hidden shrink-0 pt-2.5 pb-1 flex justify-center bg-transparent"
+          data-sheet-handle="true"
+          style={{ touchAction: 'none' }}
+          className="sm:hidden shrink-0 pt-2.5 pb-1.5 flex justify-center bg-transparent cursor-grab active:cursor-grabbing"
         >
           <span className="w-10 h-1.5 rounded-full bg-[#D5C7B2]" />
         </div>
