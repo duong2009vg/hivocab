@@ -6,7 +6,44 @@ import { isProOrHigher } from '../_tier.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_MODES = new Set(['speed_blitz', 'audio_sniper', 'word_duel', 'flash_match']);
+const ALLOWED_LEVELS = new Set(['mixed', 'a1_a2', 'b1_b2', 'c1_c2']);
 const GENERAL_POOL_CACHE_KEY = 'https://battle-cache.hivocab.internal/general-word-pool-v2';
+const TOPICS_LIST_CACHE_KEY = 'https://battle-cache.hivocab.internal/battle-topics-list-v1';
+
+function normalizeBattleLevelId(raw) {
+  const clean = String(raw || '').trim().toLowerCase();
+  return ALLOWED_LEVELS.has(clean) ? clean : 'mixed';
+}
+
+function matchesBattleTopicLevel(topic, levelId) {
+  if (!topic) return false;
+  if (!levelId || levelId === 'mixed') return true;
+  const cat = String(topic.category || '').trim().toLowerCase();
+  const name = String(topic.name || '').trim().toLowerCase();
+  if (levelId === 'a1_a2') {
+    return cat === 'common words' || cat.includes('common word') || name.includes('common word');
+  }
+  if (levelId === 'b1_b2') {
+    return (
+      cat === 'cam' ||
+      cat.includes('cambridge') ||
+      cat === 'ielts actual tests' ||
+      cat.includes('actual') ||
+      cat.includes('vol') ||
+      cat.includes('thpt') ||
+      cat.includes('đgnl') ||
+      cat.includes('dgnl') ||
+      /^cam\s*\d+/i.test(name) ||
+      /\bvol\s*\d+/i.test(name) ||
+      name.includes('thpt') ||
+      name.includes('đgnl')
+    );
+  }
+  if (levelId === 'c1_c2') {
+    return cat === 'sat' || cat.includes('sat') || /\bsat\b/i.test(name);
+  }
+  return true;
+}
 
 function jsonResponse(payload, status = 200, corsHeaders = {}) {
   return new Response(JSON.stringify(payload), {
@@ -148,52 +185,55 @@ function sampleRandomItems(arr, limit = 45) {
   return copy.slice(0, limit);
 }
 
-async function fetchBattleWords(env, auth, topicId = null) {
+async function fetchTopicWordsSlice(supabaseUrl, headers, topicId, topicName) {
+  const topicRes = await fetch(
+    `${supabaseUrl}/rest/v1/topics?id=eq.${encodeURIComponent(topicId)}&select=id,name,word_count&limit=1`,
+    { headers }
+  );
+  const topicRow = topicRes.ok ? (await topicRes.json().catch(() => []))[0] : null;
+  const totalCount = Number(topicRow?.word_count) || 0;
+  const randomOffset = totalCount > 90 ? Math.floor(Math.random() * (totalCount - 90)) : 0;
+
+  let wordsRes = await fetch(
+    `${supabaseUrl}/rest/v1/words?topic_id=eq.${encodeURIComponent(topicId)}&select=id,word,phonetic,meaning,example_sentence&limit=90&offset=${randomOffset}`,
+    { headers }
+  );
+  let wordsRows = wordsRes.ok ? await wordsRes.json().catch(() => []) : [];
+  let usable = (Array.isArray(wordsRows) ? wordsRows : []).filter(
+    (w) => w?.word && w?.meaning && String(w.word).trim().length <= 36
+  );
+
+  if (randomOffset > 0 && usable.length < 4) {
+    wordsRes = await fetch(
+      `${supabaseUrl}/rest/v1/words?topic_id=eq.${encodeURIComponent(topicId)}&select=id,word,phonetic,meaning,example_sentence&limit=90`,
+      { headers }
+    );
+    wordsRows = wordsRes.ok ? await wordsRes.json().catch(() => []) : [];
+    usable = (Array.isArray(wordsRows) ? wordsRows : []).filter(
+      (w) => w?.word && w?.meaning && String(w.word).trim().length <= 36
+    );
+  }
+
+  return {
+    topicRow,
+    topicName: topicRow?.name || topicName || 'Chủ đề đã chọn',
+    usable,
+  };
+}
+
+async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed') {
   const supabaseUrl = String(env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const supabaseAnonKey = String(env.SUPABASE_ANON_KEY || '').trim();
   const serviceRoleKey = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const userHeaders = { Authorization: `Bearer ${auth.token}`, apikey: supabaseAnonKey };
 
   if (topicId && UUID_RE.test(topicId)) {
-    // Respect RLS with the user's own JWT for custom/selected topics.
-    // For large topics (CAM, IELTS Vol, SAT), pick a random offset slice so every match samples random lessons.
-    const topicRes = await fetch(
-      `${supabaseUrl}/rest/v1/topics?id=eq.${encodeURIComponent(topicId)}&select=id,name,word_count&limit=1`,
-      {
-        headers: { Authorization: `Bearer ${auth.token}`, apikey: supabaseAnonKey },
-      }
-    );
-    const topicRow = topicRes.ok ? (await topicRes.json().catch(() => []))[0] : null;
-    const totalCount = Number(topicRow?.word_count) || 0;
-    const randomOffset = totalCount > 90 ? Math.floor(Math.random() * (totalCount - 90)) : 0;
-
-    let wordsRes = await fetch(
-      `${supabaseUrl}/rest/v1/words?topic_id=eq.${encodeURIComponent(topicId)}&select=id,word,phonetic,meaning,example_sentence&limit=90&offset=${randomOffset}`,
-      {
-        headers: { Authorization: `Bearer ${auth.token}`, apikey: supabaseAnonKey },
-      }
-    );
-    let wordsRows = wordsRes.ok ? await wordsRes.json().catch(() => []) : [];
-    let usable = (Array.isArray(wordsRows) ? wordsRows : []).filter(
-      (w) => w?.word && w?.meaning && String(w.word).trim().length <= 36
-    );
-
-    if (randomOffset > 0 && usable.length < 4) {
-      wordsRes = await fetch(
-        `${supabaseUrl}/rest/v1/words?topic_id=eq.${encodeURIComponent(topicId)}&select=id,word,phonetic,meaning,example_sentence&limit=90`,
-        {
-          headers: { Authorization: `Bearer ${auth.token}`, apikey: supabaseAnonKey },
-        }
-      );
-      wordsRows = wordsRes.ok ? await wordsRes.json().catch(() => []) : [];
-      usable = (Array.isArray(wordsRows) ? wordsRows : []).filter(
-        (w) => w?.word && w?.meaning && String(w.word).trim().length <= 36
-      );
-    }
-
+    // Respect RLS with the user's own JWT for explicit custom/selected topics.
+    const { topicRow, topicName, usable } = await fetchTopicWordsSlice(supabaseUrl, userHeaders, topicId);
     if (topicRow && usable.length >= 4) {
       return {
         topicId: topicRow.id,
-        topicName: topicRow.name || 'Chủ đề đã chọn',
+        topicName,
         words: sampleRandomItems(usable, 45),
       };
     }
@@ -202,8 +242,63 @@ async function fetchBattleWords(env, auth, topicId = null) {
     }
   }
 
-  // General high-quality pool (cached 10 mins at Cloudflare Edge to keep Supabase DB load near zero)
+  // Server-side random topic selection by Level when user did NOT lock a specific topicId
+  // so every player on the same Level shares a single matchable pool (`queueTopicId = null`)!
   const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const normLevel = normalizeBattleLevelId(levelId);
+  try {
+    let publicTopics = null;
+    if (cache) {
+      const cachedTopics = await cache.match(TOPICS_LIST_CACHE_KEY);
+      if (cachedTopics) {
+        const parsed = await cachedTopics.json().catch(() => null);
+        if (Array.isArray(parsed) && parsed.length) publicTopics = parsed;
+      }
+    }
+    if (!publicTopics) {
+      const tRes = await fetch(
+        `${supabaseUrl}/rest/v1/topics?select=id,name,category,word_count&is_public=eq.true&order=word_count.desc.nullslast&limit=300`,
+        { headers: userHeaders }
+      );
+      const tRows = tRes.ok ? await tRes.json().catch(() => []) : [];
+      publicTopics = (Array.isArray(tRows) ? tRows : []).filter((t) => (Number(t.word_count) || 0) >= 6);
+      if (cache && publicTopics.length) {
+        try {
+          await cache.put(
+            TOPICS_LIST_CACHE_KEY,
+            new Response(JSON.stringify(publicTopics), {
+              headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=600' },
+            })
+          );
+        } catch (_) {}
+      }
+    }
+
+    const levelPool = normLevel === 'mixed'
+      ? publicTopics
+      : publicTopics.filter((t) => matchesBattleTopicLevel(t, normLevel));
+
+    if (levelPool.length) {
+      const candidates = sampleRandomItems(levelPool, 3);
+      for (const candidate of candidates) {
+        const { topicName, usable } = await fetchTopicWordsSlice(
+          supabaseUrl,
+          userHeaders,
+          candidate.id,
+          candidate.name
+        );
+        if (usable.length >= 6) {
+          return {
+            topicId: null,
+            topicName,
+            words: sampleRandomItems(usable, 45),
+          };
+        }
+      }
+    }
+  } catch (_) {}
+
+  // General high-quality pool (cached 10 mins at Cloudflare Edge to keep Supabase DB load near zero)
   if (cache) {
     try {
       const cached = await cache.match(GENERAL_POOL_CACHE_KEY);
@@ -399,13 +494,14 @@ export async function onRequest(context) {
   if (request.method === 'POST' && (subPath === '/queue' || subPath === '/room/create')) {
     const body = await request.json().catch(() => ({}));
     const mode = ALLOWED_MODES.has(body?.mode) ? body.mode : 'speed_blitz';
+    const levelId = normalizeBattleLevelId(body?.levelId);
     const rawTopicId = body?.topicId && UUID_RE.test(body.topicId) ? body.topicId : null;
     const rawCharId = String(body?.characterId || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24);
 
     try {
       const [user, deckPool] = await Promise.all([
         fetchUserBattleIdentity(auth, env),
-        fetchBattleWords(env, auth, rawTopicId),
+        fetchBattleWords(env, auth, rawTopicId, levelId),
       ]);
       if (rawCharId) user.characterId = rawCharId;
 
@@ -413,7 +509,8 @@ export async function onRequest(context) {
       const wRes = await callWorker(workerPath, {
         user,
         mode,
-        topicId: deckPool.topicId,
+        levelId,
+        topicId: rawTopicId ? deckPool.topicId : null,
         topicName: deckPool.topicName,
         words: deckPool.words,
       });
@@ -443,6 +540,37 @@ export async function onRequest(context) {
     } catch (err) {
       return jsonResponse({ ok: false, error: err?.message || 'Lỗi khởi tạo trận đấu.' }, 400, corsHeaders);
     }
+  }
+
+  if (request.method === 'POST' && subPath === '/queue/try-relax') {
+    const body = await request.json().catch(() => ({}));
+    const roomId = String(body?.roomId || '').trim();
+    const rawCharId = String(body?.characterId || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24);
+    if (!roomId) {
+      return jsonResponse({ ok: false, error: 'Missing roomId' }, 400, corsHeaders);
+    }
+    const user = await fetchUserBattleIdentity(auth, env);
+    if (rawCharId) user.characterId = rawCharId;
+    const wRes = await callWorker('/queue/try-relax', { user, roomId });
+    if (!wRes.ok || !wRes.data?.ok || !wRes.data?.matched || !wRes.data?.roomId) {
+      return jsonResponse({ ok: true, matched: false }, 200, corsHeaders);
+    }
+    const ticket = await signTicket(
+      { roomId: wRes.data.roomId, userId: user.userId, exp: Date.now() + 10 * 60 * 1000 },
+      internalSecret
+    );
+    return jsonResponse(
+      {
+        ok: true,
+        matched: true,
+        roomId: wRes.data.roomId,
+        roomCode: wRes.data.roomCode,
+        mode: wRes.data.mode,
+        ticket,
+      },
+      200,
+      corsHeaders
+    );
   }
 
   if (request.method === 'POST' && subPath === '/room/join') {

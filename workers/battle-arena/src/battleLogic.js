@@ -619,3 +619,66 @@ export function computeBotReactionDelayMs(bot, round, mode = 'speed_blitz', roun
   const raw = minMs + Math.floor(r * (maxMs - minMs)) + textReadBonus + audioBonus;
   return Math.min(Math.max(hardFloor, roundTimeMs - 1200), Math.max(hardFloor, raw));
 }
+
+export const QUICK_QUEUE_TTL_MS = 90 * 1000;
+export const CROSS_LEVEL_RELAX_MS = 6 * 1000;
+export const ALLOWED_LEVEL_IDS = new Set(['mixed', 'a1_a2', 'b1_b2', 'c1_c2']);
+
+export function normalizeLevelId(raw) {
+  const clean = String(raw || '').trim().toLowerCase();
+  return ALLOWED_LEVEL_IDS.has(clean) ? clean : 'mixed';
+}
+
+// Pure Quick-Match Candidate Selector (shared by MatchmakerDO & unit tests):
+// - Enforces same mode & different userId
+// - Explicit topicId matches only identical topic_id
+// - Auto/Level pool (topicId === null): prefers exact level_id first, then relaxes across levels after CROSS_LEVEL_RELAX_MS
+// - Ranks eligible candidates strictly by closest XP rank (ABS(host_xp - xp)), tie-broken by longest wait (created_at ASC)
+export function selectQuickMatchCandidate(
+  candidates = [],
+  { userId, mode, xp = 0, levelId = 'mixed', topicId = null, now = Date.now(), allowRelaxSelf = false } = {}
+) {
+  const targetUserId = String(userId || '').trim();
+  const targetMode = String(mode || 'speed_blitz').trim();
+  const targetXp = Math.max(0, Number(xp) || 0);
+  const targetLevel = normalizeLevelId(levelId);
+  const targetTopic = topicId ? String(topicId) : null;
+
+  const eligible = [];
+  for (const row of candidates || []) {
+    if (!row || row.mode !== targetMode) continue;
+    if (!targetUserId || row.host_user_id === targetUserId) continue;
+
+    const rowTopic = row.topic_id ? String(row.topic_id) : null;
+    const rowLevel = normalizeLevelId(row.level_id);
+    const waitMs = Math.max(0, now - (Number(row.created_at) || now));
+
+    if (targetTopic) {
+      if (rowTopic !== targetTopic) continue;
+      eligible.push({ row, levelPenalty: 0, xpDiff: Math.abs((Number(row.host_xp) || 0) - targetXp) });
+      continue;
+    }
+
+    // Standard random/level pool must not hijack players waiting on an explicit private/custom topic
+    if (rowTopic) continue;
+
+    const sameLevel = rowLevel === targetLevel;
+    if (!sameLevel && !allowRelaxSelf && waitMs < CROSS_LEVEL_RELAX_MS) {
+      continue;
+    }
+
+    eligible.push({
+      row,
+      levelPenalty: sameLevel ? 0 : 1,
+      xpDiff: Math.abs((Number(row.host_xp) || 0) - targetXp),
+    });
+  }
+
+  eligible.sort((a, b) => {
+    if (a.levelPenalty !== b.levelPenalty) return a.levelPenalty - b.levelPenalty;
+    if (a.xpDiff !== b.xpDiff) return a.xpDiff - b.xpDiff;
+    return (Number(a.row.created_at) || 0) - (Number(b.row.created_at) || 0);
+  });
+
+  return eligible[0]?.row || null;
+}

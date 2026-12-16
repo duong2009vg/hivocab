@@ -197,11 +197,14 @@ export default function ArenaLobbyView({
   const handlePlayNowStart = () => {
     if (!user) {
       setActiveModal(null);
-      onRequireLogin?.('Đăng nhập để ghép cặp PvP và lưu điểm xếp hạng ELO!');
+      onRequireLogin?.('Đăng nhập để ghép cặp PvP và tích lũy điểm Rank!');
       return;
     }
-    const chosenTopic = resolveTopicIdForSelection(arena.selectedTopicId, selectedLevel, arena.topics);
-    launchMode(() => arena.startQuickMatch(activePvpMode, chosenTopic || ''));
+    // When using auto-random by Level, send topicId='' + levelId so server picks words
+    // and all players on the same Level share one queue instead of splitting by random topic UUID!
+    const rawSelection = String(arena.selectedTopicId || '').trim();
+    const explicitTopic = rawSelection && !rawSelection.startsWith('folder:') ? rawSelection : '';
+    launchMode(() => arena.startQuickMatch(activePvpMode, explicitTopic, selectedLevel));
   };
 
   const handleCreatePrivateRoom = () => {

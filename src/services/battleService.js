@@ -43,11 +43,26 @@ export function fetchArenaTopics() {
   return fetchBattleApi('/topics');
 }
 
-export function enterQuickMatchQueue({ mode = 'speed_blitz', topicId = null, characterId = null } = {}) {
+export function enterQuickMatchQueue({ mode = 'speed_blitz', levelId = 'mixed', topicId = null, characterId = null } = {}) {
   return fetchBattleApi('/queue', {
     method: 'POST',
-    body: { mode, ...(topicId ? { topicId } : {}), ...(characterId ? { characterId } : {}) },
+    body: {
+      mode,
+      levelId: levelId || 'mixed',
+      ...(topicId ? { topicId } : {}),
+      ...(characterId ? { characterId } : {}),
+    },
   });
+}
+
+export function tryRelaxQuickMatch({ roomId, characterId = null } = {}) {
+  return fetchBattleApi('/queue/try-relax', {
+    method: 'POST',
+    body: {
+      roomId,
+      ...(characterId ? { characterId } : {}),
+    },
+  }).catch(() => ({ ok: false, matched: false }));
 }
 
 export function createPrivateBattleRoom({ mode = 'speed_blitz', topicId = null, characterId = null } = {}) {

@@ -12,6 +12,8 @@ import {
   cleanBattleWord,
   getBotProfileForRank,
   computeBotReactionDelayMs,
+  CROSS_LEVEL_RELAX_MS,
+  selectQuickMatchCandidate,
 } from '../workers/battle-arena/src/battleLogic.js';
 import {
   BATTLE_MODES,
@@ -165,6 +167,48 @@ export async function runBattleArenaTests() {
   assert(
     fastestMasterQuizMs >= 2200 && fastestMasterAudioMs >= 2850,
     'Even Cao Thủ bot respects human reading-time & audio playback floor (>=2.2s quiz, >=2.85s audio)'
+  );
+
+  // 7. XP-priority matchmaking & 6s progressive cross-level queue relaxation
+  const baseNow = 1_700_000_000_000;
+  const xpCandidates = [
+    { room_id: 'r_far_xp', mode: 'speed_blitz', host_user_id: 'u1', host_elo: 1000, host_xp: 3500, level_id: 'b1_b2', topic_id: null, created_at: baseNow - 5000 },
+    { room_id: 'r_near_xp', mode: 'speed_blitz', host_user_id: 'u2', host_elo: 1800, host_xp: 1120, level_id: 'b1_b2', topic_id: null, created_at: baseNow - 2000 },
+    { room_id: 'r_wrong_lvl_fresh', mode: 'speed_blitz', host_user_id: 'u3', host_elo: 1000, host_xp: 1100, level_id: 'a1_a2', topic_id: null, created_at: baseNow - 1500 },
+  ];
+  const pickedSameLvlXp = selectQuickMatchCandidate(xpCandidates, {
+    userId: 'u_me',
+    mode: 'speed_blitz',
+    xp: 1100,
+    levelId: 'b1_b2',
+    topicId: null,
+    now: baseNow,
+  });
+  assert(
+    pickedSameLvlXp?.room_id === 'r_near_xp',
+    'Matchmaking ranks by closest Rank XP (ignores old ELO) and prefers exact level_id first'
+  );
+
+  const blockedFreshCross = selectQuickMatchCandidate(
+    [{ room_id: 'r_other_fresh', mode: 'speed_blitz', host_user_id: 'u4', host_xp: 500, level_id: 'a1_a2', topic_id: null, created_at: baseNow - 2500 }],
+    { userId: 'u_me', mode: 'speed_blitz', xp: 500, levelId: 'mixed', topicId: null, now: baseNow }
+  );
+  const matchedRelaxedCross = selectQuickMatchCandidate(
+    [{ room_id: 'r_other_aged', mode: 'speed_blitz', host_user_id: 'u4', host_xp: 500, level_id: 'a1_a2', topic_id: null, created_at: baseNow - (CROSS_LEVEL_RELAX_MS + 100) }],
+    { userId: 'u_me', mode: 'speed_blitz', xp: 500, levelId: 'mixed', topicId: null, now: baseNow }
+  );
+  assert(
+    blockedFreshCross === null && matchedRelaxedCross?.room_id === 'r_other_aged',
+    'Cross-level rooms stay separate under 6s wait and auto-merge after CROSS_LEVEL_RELAX_MS (6s)'
+  );
+
+  const customTopicIsolation = selectQuickMatchCandidate(
+    [{ room_id: 'r_custom', mode: 'speed_blitz', host_user_id: 'u5', host_xp: 100, level_id: 'mixed', topic_id: 'topic-uuid-123', created_at: baseNow - 20000 }],
+    { userId: 'u_me', mode: 'speed_blitz', xp: 100, levelId: 'mixed', topicId: null, now: baseNow, allowRelaxSelf: true }
+  );
+  assert(
+    customTopicIsolation === null,
+    'Auto/Level quick queue never steals players waiting on an explicit specific topic_id'
   );
 
   return { totalTests, passedTests };

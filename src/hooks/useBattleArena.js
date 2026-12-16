@@ -26,6 +26,7 @@ import {
   joinPrivateBattleRoom,
   recordSoloBattleXp,
   startSoloBattleSession,
+  tryRelaxQuickMatch,
 } from '../services/battleService.js';
 import { playBattleSfx, playCharacterUltiSfx, playWordAudio, preloadCharacterUltiSfx } from '../services/sound.js';
 
@@ -110,6 +111,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   const deepLinkHandledRef = useRef(false);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  const quickTopicLockedRef = useRef(false);
 
   const clearSoloTimers = useCallback(() => {
     for (const t of soloTimersRef.current) {
@@ -210,18 +212,35 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     return () => clearInterval(timer);
   }, [phase, roundDeadline, roundFeedback, triggerSfx]);
 
-  // Offer Bot sparring after 8s in Quick Match queue
+  // Offer Bot sparring after 8s in Quick Match queue + auto-sweep cross-level match after 6.2s
   useEffect(() => {
     if (phase !== 'waiting' || matchType !== 'quick') {
       setBotReadyOffer(false);
       return undefined;
     }
     setBotReadyOffer(false);
-    const t = setTimeout(() => {
+    const botTimer = setTimeout(() => {
       setBotReadyOffer(true);
     }, BATTLE_BOT_WAIT_MS);
-    return () => clearTimeout(t);
-  }, [phase, matchType]);
+
+    let relaxTimer = null;
+    if (roomId && !quickTopicLockedRef.current) {
+      relaxTimer = setTimeout(async () => {
+        if (phaseRef.current !== 'waiting') return;
+        const res = await tryRelaxQuickMatch({ roomId, characterId: charIdRef.current });
+        if (res?.matched && res.roomId && res.ticket && phaseRef.current === 'waiting') {
+          setRoomId(res.roomId);
+          setRoomCode(res.roomCode || '');
+          connectRoomWebSocket(res.roomId, res.ticket);
+        }
+      }, 6200);
+    }
+
+    return () => {
+      clearTimeout(botTimer);
+      if (relaxTimer) clearTimeout(relaxTimer);
+    };
+  }, [phase, matchType, roomId, connectRoomWebSocket]);
 
   const handleServerEvent = useCallback(
     (msg) => {
@@ -624,16 +643,18 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   );
 
   const startQuickMatch = useCallback(
-    async (modeOverride = null, topicOverride = null) => {
+    async (modeOverride = null, topicOverride = null, levelOverride = 'mixed') => {
       setErrorMsg('');
       const mode = modeOverride || selectedMode;
       const tId = topicOverride !== null ? topicOverride : selectedTopicId || null;
+      quickTopicLockedRef.current = Boolean(tId);
       setSelectedMode(mode);
       setIsSolo(false);
       setMatchType('quick');
       try {
         const res = await enterQuickMatchQueue({
           mode,
+          levelId: levelOverride || 'mixed',
           topicId: tId,
           characterId: charIdRef.current,
         });

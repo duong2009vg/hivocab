@@ -1160,6 +1160,16 @@ export class BattleRoomDO extends DurableObject {
       });
     }
 
+    if (request.method === 'POST' && url.pathname === '/cancel') {
+      const room = await this.loadRoom();
+      if (room && room.status === 'waiting' && room.players.length <= 1) {
+        room.status = 'cancelled';
+        room.phase = 'cancelled';
+        await this.saveRoom(room);
+      }
+      return Response.json({ ok: true });
+    }
+
     return Response.json({ ok: false, error: 'Not found' }, { status: 404 });
   }
 }

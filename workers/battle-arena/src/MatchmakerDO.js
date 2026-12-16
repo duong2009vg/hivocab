@@ -1,6 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
+import {
+  QUICK_QUEUE_TTL_MS,
+  normalizeLevelId,
+  selectQuickMatchCandidate,
+} from './battleLogic.js';
 
-const QUICK_QUEUE_TTL_MS = 45 * 1000;
 const PRIVATE_ROOM_TTL_MS = 30 * 60 * 1000;
 const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -22,6 +26,8 @@ export class MatchmakerDO extends DurableObject {
         mode TEXT NOT NULL,
         host_user_id TEXT NOT NULL,
         host_elo INTEGER NOT NULL DEFAULT 1000,
+        host_xp INTEGER NOT NULL DEFAULT 0,
+        level_id TEXT NOT NULL DEFAULT 'mixed',
         topic_id TEXT,
         created_at INTEGER NOT NULL
       );
@@ -34,6 +40,17 @@ export class MatchmakerDO extends DurableObject {
         created_at INTEGER NOT NULL
       );
     `);
+
+    for (const ddl of [
+      'ALTER TABLE waiting_queue ADD COLUMN host_xp INTEGER NOT NULL DEFAULT 0',
+      "ALTER TABLE waiting_queue ADD COLUMN level_id TEXT NOT NULL DEFAULT 'mixed'",
+    ]) {
+      try {
+        this.ctx.storage.sql.exec(ddl);
+      } catch (_) {
+        // Column already exists
+      }
+    }
   }
 
   cleanupExpired(now = Date.now()) {
@@ -62,6 +79,8 @@ export class MatchmakerDO extends DurableObject {
       const userId = String(body?.userId || '').trim();
       const mode = String(body?.mode || 'speed_blitz').trim();
       const elo = Number(body?.elo) || 1000;
+      const xp = Math.max(0, Number(body?.xp) || 0);
+      const levelId = normalizeLevelId(body?.levelId);
       const topicId = body?.topicId ? String(body.topicId) : null;
 
       if (!userId) return Response.json({ ok: false, error: 'Missing userId' }, { status: 400 });
@@ -69,24 +88,23 @@ export class MatchmakerDO extends DurableObject {
       // Remove any previous stale waiting room owned by the same user
       this.ctx.storage.sql.exec('DELETE FROM waiting_queue WHERE host_user_id = ?', userId);
 
-      // Look for an open quick-match waiting room with matching mode & topic preference
+      // Load active waiting rooms for this mode and pick best match by:
+      // 1) exact level_id first (relaxes across levels after CROSS_LEVEL_RELAX_MS),
+      // 2) closest XP rank (ABS(host_xp - xp)), 3) FIFO wait order
       const candidates = this.ctx.storage.sql
-        .exec(
-          `SELECT * FROM waiting_queue
-           WHERE mode = ? AND host_user_id != ?
-             AND (? IS NULL AND topic_id IS NULL OR topic_id = ?)
-           ORDER BY ABS(host_elo - ?) ASC, created_at ASC
-           LIMIT 1`,
-          mode,
-          userId,
-          topicId,
-          topicId,
-          elo
-        )
+        .exec('SELECT * FROM waiting_queue WHERE mode = ? AND host_user_id != ?', mode, userId)
         .toArray();
 
-      if (candidates.length > 0) {
-        const match = candidates[0];
+      const match = selectQuickMatchCandidate(candidates, {
+        userId,
+        mode,
+        xp,
+        levelId,
+        topicId,
+        now,
+      });
+
+      if (match) {
         this.ctx.storage.sql.exec('DELETE FROM waiting_queue WHERE room_id = ?', match.room_id);
         return Response.json({
           ok: true,
@@ -99,12 +117,14 @@ export class MatchmakerDO extends DurableObject {
       const roomId = crypto.randomUUID();
       const roomCode = this.allocateUniqueCode();
       this.ctx.storage.sql.exec(
-        'INSERT INTO waiting_queue (room_id, room_code, mode, host_user_id, host_elo, topic_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO waiting_queue (room_id, room_code, mode, host_user_id, host_elo, host_xp, level_id, topic_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
         roomId,
         roomCode,
         mode,
         userId,
         elo,
+        xp,
+        levelId,
         topicId,
         now
       );
@@ -121,6 +141,55 @@ export class MatchmakerDO extends DurableObject {
         matched: false,
         roomId,
         roomCode,
+      });
+    }
+
+    // Progressive cross-level sweep invoked by a waiting quick-match player after CROSS_LEVEL_RELAX_MS:
+    // atomically merges two waiting players from different levels (e.g. A1-A2 & Mixed) if both are still open!
+    if (request.method === 'POST' && url.pathname === '/queue/try-relax') {
+      const body = await request.json().catch(() => null);
+      const userId = String(body?.userId || '').trim();
+      const ownRoomId = String(body?.roomId || '').trim();
+      const xp = Math.max(0, Number(body?.xp) || 0);
+      if (!userId || !ownRoomId) {
+        return Response.json({ ok: false, error: 'Missing userId or roomId' }, { status: 400 });
+      }
+
+      const ownRow = this.ctx.storage.sql
+        .exec('SELECT * FROM waiting_queue WHERE room_id = ? AND host_user_id = ?', ownRoomId, userId)
+        .toArray()[0];
+
+      // Own room already matched or expired
+      if (!ownRow || ownRow.topic_id) {
+        return Response.json({ ok: true, matched: false });
+      }
+
+      const candidates = this.ctx.storage.sql
+        .exec('SELECT * FROM waiting_queue WHERE mode = ? AND host_user_id != ?', ownRow.mode, userId)
+        .toArray();
+
+      const match = selectQuickMatchCandidate(candidates, {
+        userId,
+        mode: ownRow.mode,
+        xp,
+        levelId: ownRow.level_id,
+        topicId: null,
+        now,
+        allowRelaxSelf: true,
+      });
+
+      if (!match) {
+        return Response.json({ ok: true, matched: false });
+      }
+
+      // Atomically remove both rooms from public waiting_queue before joining
+      this.ctx.storage.sql.exec('DELETE FROM waiting_queue WHERE room_id IN (?, ?)', ownRoomId, match.room_id);
+      return Response.json({
+        ok: true,
+        matched: true,
+        roomId: match.room_id,
+        roomCode: match.room_code,
+        mode: match.mode,
       });
     }
 

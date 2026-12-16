@@ -63,6 +63,8 @@ export default {
           userId: body.user.userId,
           mode: body.mode || 'speed_blitz',
           elo,
+          xp,
+          levelId: body.levelId || 'mixed',
           topicId: body.topicId || null,
         }),
       });
@@ -96,6 +98,9 @@ export default {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             mode: body.mode || 'speed_blitz',
+            elo,
+            xp,
+            levelId: body.levelId || 'mixed',
             topicId: body.topicId || null,
             userId: playerObj.userId,
           }),
@@ -155,6 +160,61 @@ export default {
         roomId: claimData.roomId,
         roomCode: claimData.roomCode,
         mode: body.mode || 'speed_blitz',
+      });
+    }
+
+    if (url.pathname === '/queue/try-relax' && request.method === 'POST') {
+      const body = await request.json().catch(() => null);
+      if (!body?.user?.userId || !body?.roomId) {
+        return Response.json({ ok: false, error: 'Missing user or roomId' }, { status: 400 });
+      }
+
+      const lbRes = await lbStub.fetch('https://do/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body.user),
+      });
+      const lbData = await lbRes.json().catch(() => null);
+      const elo = lbData?.profile?.elo || 1000;
+      const xp = lbData?.profile?.xp || 0;
+
+      const relaxRes = await mmStub.fetch('https://do/queue/try-relax', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: body.user.userId,
+          roomId: body.roomId,
+          xp,
+        }),
+      });
+      const relaxData = await relaxRes.json().catch(() => null);
+      if (!relaxData?.ok || !relaxData?.matched || !relaxData?.roomId) {
+        return Response.json({ ok: true, matched: false });
+      }
+
+      const targetRoomStub = env.BATTLE_ROOM.get(env.BATTLE_ROOM.idFromName(relaxData.roomId));
+      const joinRes = await targetRoomStub.fetch('https://do/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ player: { ...body.user, elo, xp } }),
+      });
+      const joinData = await joinRes.json().catch(() => null);
+      if (!joinRes.ok || !joinData?.ok) {
+        return Response.json({ ok: true, matched: false });
+      }
+
+      // Close out the caller's old waiting room silently
+      try {
+        const oldRoomStub = env.BATTLE_ROOM.get(env.BATTLE_ROOM.idFromName(String(body.roomId)));
+        await oldRoomStub.fetch('https://do/cancel', { method: 'POST' });
+      } catch (_) {}
+
+      return Response.json({
+        ok: true,
+        matched: true,
+        roomId: relaxData.roomId,
+        roomCode: relaxData.roomCode,
+        mode: joinData.mode || relaxData.mode || 'speed_blitz',
       });
     }
 
