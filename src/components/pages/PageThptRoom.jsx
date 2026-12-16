@@ -208,7 +208,7 @@ export function PageThptRoom() {
               currentSec = {
                 index: sections.length + 1,
                 part: sections.length + 1,
-                name: isArr ? 'Sắp xếp câu / hội thoại / đoạn văn' : `Bài đọc ${sections.length + 1}`,
+                name: isArr ? 'Sentence Arrangement' : `Reading Passage ${sections.length + 1}`,
                 type: isArr ? 'arrangement' : 'reading',
                 startQ: q.number,
                 endQ: q.number,
@@ -217,8 +217,8 @@ export function PageThptRoom() {
                 from_question: q.number,
                 to_question: q.number,
                 instruction: isArr
-                  ? 'Đọc kỹ ngữ liệu sắp xếp câu và chọn phương án trả lời đúng.'
-                  : 'Đọc kỹ ngữ liệu và chọn phương án trả lời đúng.',
+                  ? 'Mark the letter A, B, C, or D on your answer sheet to indicate the correct arrangement of the sentences to make a meaningful text.'
+                  : 'Read the following passage and mark the letter A, B, C, or D on your answer sheet to indicate the correct answer to each of the questions.',
                 passage: p,
                 raw_text: p,
                 paragraphs: p ? p.split(/\n\s*\n/).filter(Boolean) : [],

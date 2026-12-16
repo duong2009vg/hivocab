@@ -18,8 +18,6 @@ import {
 import { formatPromptHtml } from '../../utils/thptPassageUtils';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
-const BOILERPLATE_BLANK_RE =
-  /^Mark\s+the\s+letter\s+A,\s*B,\s*C,?\s+or\s+D\s+on\s+your\s+answer\s+sheet\s+to\s+indicate\s+the\s+option\s+that\s+best\s+fits\s+(?:the\s+)?(?:numbered\s+)?blank\s*\(?\s*(\d+)\s*\)?\.?$/i;
 
 function escapeOptionHtml(str) {
   return String(str ?? '')
@@ -352,9 +350,9 @@ function ArrangementPrompt({ qNum, q, fontSizeClass }) {
 
   return (
     <p
-      className={`italic text-[#6B5A4E] mt-1 mb-3 ${fontSizeClass ?? 'text-xs sm:text-sm'}`}
+      className={`italic text-[#6B5A4E] mt-1 mb-2.5 ${fontSizeClass ?? 'text-xs sm:text-sm'}`}
     >
-      Xem câu {labelStr} ở ngữ liệu cột bên trái.
+      Refer to sentences {labelStr} in the left passage.
     </p>
   );
 }
@@ -387,7 +385,6 @@ function QuestionCard({
   const isFlagged = Boolean(flags?.[qNum]);
   const isExercise = Boolean(exam?.is_exercise);
   const rawPrompt = String(q.prompt || q.question || '').trim();
-  const blankPromptMatch = rawPrompt.match(BOILERPLATE_BLANK_RE);
 
   // Ở chế độ luyện tập 29 chuyên đề: hiển thị giải thích và kết quả ngay khi chọn đáp án
   const showReview = isReviewMode || (isExercise && Boolean(userAnswer));
@@ -442,19 +439,10 @@ function QuestionCard({
           >
             <span>Câu {qNum}</span>
           </button>
-          {blankPromptMatch ? (
-            <span
-              title={rawPrompt}
-              className={`font-bold text-[#382E2B] leading-snug font-sans select-text ${fontSizeClass ?? 'text-sm sm:text-[15px]'}`}
-            >
-              Chỗ trống <span className="font-mono text-[#2A7BA0]">({blankPromptMatch[1]})</span> — chọn từ điền phù hợp
-            </span>
-          ) : (
-            <span
-              className={`font-bold text-[#2D2422] leading-snug font-sans whitespace-pre-line select-text ${fontSizeClass ?? 'text-sm sm:text-[15px]'}`}
-              dangerouslySetInnerHTML={promptHtmlObj}
-            />
-          )}
+          <span
+            className={`font-bold text-[#2D2422] leading-snug font-sans whitespace-pre-line select-text ${fontSizeClass ?? 'text-sm sm:text-[15px]'}`}
+            dangerouslySetInnerHTML={promptHtmlObj}
+          />
         </div>
 
         {/* Action buttons */}
