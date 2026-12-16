@@ -10,6 +10,7 @@ import CrayonPopReveal from '../landing/CrayonPopReveal.jsx';
 import '../../styles/crayon-landing.css';
 import {
   ArrowRight,
+  ChevronDown,
   Crown,
   FileText,
   Gift,
@@ -59,6 +60,39 @@ export function PageLanding() {
   const vocabCount = useCountUp(84370, 1400, 100);
   const studioCount = useCountUp(300, 1200, 300);
   const examCount = useCountUp(48, 1100, 450);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [tigerTapIdx, setTigerTapIdx] = useState(0);
+
+  const tigerLines = isEn
+    ? [
+        '15 minutes a day — zero stress, real progress.',
+        'Tap "View Pricing" to claim 2 months Pro free!',
+        'Scroll down to test AI phoneme grading & Battle!',
+      ]
+    : [
+        '15 phút mỗi ngày — nhớ sâu, nói chuẩn, học vui.',
+        'Mở Bảng giá để nhận 2 tháng Pro miễn phí nha!',
+        'Lướt xuống thử chạm soi lỗi âm vị AI & xem ulti!',
+      ];
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        setScrollProgress(Math.min(100, Math.max(0, (window.scrollY / max) * 100)));
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
 
   const scrollToShowcase = () => {
     const el = document.getElementById('landing-showcase');
@@ -172,6 +206,13 @@ export function PageLanding() {
               {isEn ? 'Get Started' : 'Bắt đầu'}
             </button>
           </div>
+        </div>
+        {/* Live Cozy Crayon scroll progress bar */}
+        <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-transparent overflow-hidden pointer-events-none" aria-hidden="true">
+          <div
+            className="h-full bg-gradient-to-r from-[#D95D39] via-[#F4B41A] to-[#4D6B53] transition-[width] duration-75"
+            style={{ width: `${scrollProgress}%` }}
+          />
         </div>
       </header>
 
@@ -295,21 +336,24 @@ export function PageLanding() {
             </div>
           </div>
 
-          {/* Right: Clean Bé Hổ Churbito Card */}
+          {/* Right: Interactive Bé Hổ Churbito Card */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <div
-              className="crayon-hero-pop w-full max-w-[340px] sm:max-w-[380px] rounded-[30px] bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[5px_6px_0px_#382E2B] p-6 text-center space-y-3"
+            <button
+              type="button"
+              onClick={() => setTigerTapIdx((i) => (i + 1) % tigerLines.length)}
+              className="crayon-hero-pop crayon-card-interactive w-full max-w-[340px] sm:max-w-[380px] rounded-[30px] bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[5px_6px_0px_#382E2B] p-6 text-center space-y-3 cursor-pointer group"
               style={{ '--cr-delay': '110ms' }}
+              title={isEn ? 'Tap Churbito!' : 'Chạm vào Bé Hổ!'}
             >
-              <div className="w-44 h-44 sm:w-52 sm:h-52 mx-auto rounded-3xl bg-[#FAF5EB] border border-[#E3D7C5] flex items-center justify-center p-3">
+              <div className="w-44 h-44 sm:w-52 sm:h-52 mx-auto rounded-3xl bg-[#FAF5EB] border border-[#E3D7C5] flex items-center justify-center p-3 overflow-hidden">
                 <img
-                  src="/mascot/mascot_waving.webp"
+                  src={tigerTapIdx === 1 ? '/mascot/mascot_celebrating.png' : '/mascot/mascot_waving.webp'}
                   alt="Bé Hổ Churbito"
                   width={208}
                   height={208}
                   decoding="async"
                   fetchPriority="high"
-                  className="w-full h-full object-contain drop-shadow-xs select-none"
+                  className="w-full h-full object-contain drop-shadow-xs select-none transition-transform duration-300 group-hover:scale-105 group-active:scale-95"
                   onError={(e) => {
                     e.currentTarget.src = '/mascot/mascot_waving.png';
                   }}
@@ -319,15 +363,28 @@ export function PageLanding() {
                 <h2 className="crayon-heading font-extrabold text-xl text-[#382E2B]">
                   {isEn ? 'Churbito the Tiger' : 'Bé Hổ Churbito'}
                 </h2>
-                <p className="text-xs sm:text-sm font-semibold text-[#6E6259]">
-                  {isEn
-                    ? '15 minutes a day — zero stress, real progress.'
-                    : '15 phút mỗi ngày — nhớ sâu, nói chuẩn, học vui.'}
+                <p
+                  key={tigerTapIdx}
+                  className="crayon-tab-pop text-xs sm:text-sm font-semibold text-[#6E6259] min-h-[2.5rem] flex items-center justify-center"
+                >
+                  {tigerLines[tigerTapIdx]}
                 </p>
               </div>
-            </div>
+            </button>
           </div>
         </section>
+
+        {/* Subtle interactive scroll cue */}
+        <div className="flex justify-center mt-8 sm:mt-10">
+          <button
+            type="button"
+            onClick={scrollToShowcase}
+            className="crayon-scroll-cue inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#E3D7C5] text-xs font-extrabold text-[#6E6259] hover:text-[#382E2B] hover:border-[#382E2B] transition-colors cursor-pointer"
+          >
+            <span>{isEn ? 'Scroll to explore features' : 'Lướt xuống khám phá tính năng'}</span>
+            <ChevronDown className="w-3.5 h-3.5 text-[#D95D39]" />
+          </button>
+        </div>
 
         {/* ── SCROLL-REVEAL FULL FEATURE JOURNEY (NO HIDDEN TABS) ── */}
         <LandingShowcaseSection isEn={isEn} navigateTo={navigateTo} />

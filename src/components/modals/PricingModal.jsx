@@ -18,11 +18,16 @@ import {
   Infinity as InfinityIcon,
   Sprout,
   Flame,
+  Gift,
 } from 'lucide-react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
+import {
+  fetchUserPromoStatus,
+  setPromoClaimedLocally,
+} from '../../config/promoCampaign.js';
 import {
   PAYOS_CHECKOUT_ENABLED,
   SUPPORT_FACEBOOK_URL,
@@ -140,12 +145,32 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
   const [loadingPlanId, setLoadingPlanId] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [copiedField, setCopiedField] = useState('');
+  const [promoStatus, setPromoStatus] = useState(null);
+  const [showFreeProConfirm, setShowFreeProConfirm] = useState(false);
+  const [isClaimingFreePro, setIsClaimingFreePro] = useState(false);
+  const [freeProError, setFreeProError] = useState('');
 
   const pollingRef = useRef(null);
 
   useEffect(() => {
+    if (!isOpen) return undefined;
+    let cancelled = false;
+    fetchUserPromoStatus(user?.id || '')
+      .then((status) => {
+        if (!cancelled) setPromoStatus(status);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, user?.id]);
+
+  useEffect(() => {
     if (!isOpen) {
       if (pollingRef.current) clearInterval(pollingRef.current);
+      setShowFreeProConfirm(false);
+      setFreeProError('');
+      setIsClaimingFreePro(false);
       return;
     }
 
@@ -182,6 +207,89 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
   const activeCycleMeta = BILLING_CYCLES.find((c) => c.id === billingCycle) || BILLING_CYCLES[2];
   const reasonBanner = modalData?.reason ? REASON_BANNERS[modalData.reason] : null;
   const emphasizePremium = modalData?.defaultTier === 'premium' || modalData?.reason === 'youtube_limit';
+  const promoMonths = promoStatus?.campaign?.months || 2;
+  const canClaimFreePro = Boolean(
+    promoStatus?.campaign?.enabled &&
+      promoStatus?.campaign?.tier === 'pro' &&
+      !promoStatus?.claimed &&
+      (!user?.id || currentTier === 'free')
+  );
+
+  const handleConfirmFreeProUpgrade = async () => {
+    if (isClaimingFreePro) return;
+    if (!user?.id) {
+      setShowFreeProConfirm(false);
+      closeModal('pricingModal');
+      if (typeof window !== 'undefined' && typeof window.navigateTo === 'function') {
+        window.navigateTo('login');
+      }
+      return;
+    }
+
+    setIsClaimingFreePro(true);
+    setFreeProError('');
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const accessToken = session?.access_token;
+      if (!accessToken) {
+        throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.');
+      }
+
+      const tokenRes = await fetch('/api/promo/claim', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const tokenData = await tokenRes.json().catch(() => null);
+      const claimToken = tokenRes.ok && tokenData?.ok ? tokenData.claimToken : '';
+
+      const campaignId = promoStatus?.campaign?.campaignId || tokenData?.campaignId || 'social_launch_2026_12';
+      const claimRes = await fetch('/api/promo/claim', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          campaignId,
+          completedTaskIds: [],
+          claimToken,
+        }),
+      });
+      const claimData = await claimRes.json().catch(() => null);
+
+      if (!claimRes.ok || !claimData?.ok) {
+        if (claimData?.alreadyClaimed) {
+          setPromoClaimedLocally(user.id, campaignId);
+          setPromoStatus((prev) => (prev ? { ...prev, claimed: true } : prev));
+          setShowFreeProConfirm(false);
+          toastError(claimData.error || 'Tài khoản của bạn đã nhận ưu đãi này rồi!');
+          return;
+        }
+        throw new Error(claimData?.error || 'Không thể kích hoạt gói Pro miễn phí lúc này.');
+      }
+
+      setPromoClaimedLocally(user.id, campaignId);
+      setPromoStatus((prev) => (prev ? { ...prev, claimed: true } : prev));
+      if (typeof window !== 'undefined') {
+        window._isUserPro = true;
+        window.dispatchEvent(new CustomEvent('hivocab:promo-claimed'));
+      }
+      if (typeof refreshProfile === 'function') {
+        await refreshProfile().catch(() => {});
+      }
+
+      setSelectedPlanId('pro_1m');
+      setShowFreeProConfirm(false);
+      setView('success');
+      success(`Đã nâng cấp HiVocab Pro ${promoMonths} tháng miễn phí thành công!`);
+    } catch (err) {
+      setFreeProError(err?.message || 'Có lỗi xảy ra, vui lòng thử lại.');
+    } finally {
+      setIsClaimingFreePro(false);
+    }
+  };
 
   const handleClose = () => {
     if (pollingRef.current) clearInterval(pollingRef.current);
@@ -575,7 +683,25 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
 
                   {/* CTA */}
                   <div className="mt-5">
-                    {PAYOS_CHECKOUT_ENABLED ? (
+                    {canClaimFreePro ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFreeProError('');
+                            setShowFreeProConfirm(true);
+                          }}
+                          className="w-full h-11 rounded-full bg-[#4D6B53] hover:bg-[#3F5944] text-white font-black text-sm border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          <Gift className="w-4 h-4 shrink-0" />
+                          <span>Nhận free {promoMonths} tháng</span>
+                          <ArrowRight className="w-4 h-4 shrink-0" />
+                        </button>
+                        <p className="text-[10.5px] text-[#4D6B53] text-center mt-2 font-bold">
+                          Ưu đãi thành viên mới · Miễn phí 0đ, mở khóa ngay
+                        </p>
+                      </>
+                    ) : PAYOS_CHECKOUT_ENABLED ? (
                       <>
                         <button
                           type="button"
@@ -1043,6 +1169,95 @@ export function PricingModal({ onSuccess: propOnSuccess }) {
               <span>Bắt đầu học ngay</span>
               <ArrowRight className="w-4 h-4" />
             </button>
+          </div>
+        )}
+        {/* ── FREE 2-MONTH PRO CONFIRMATION SUB-MODAL ── */}
+        {showFreeProConfirm && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pricing-free-pro-confirm-title"
+            className="fixed inset-0 z-[100001] flex items-center justify-center p-4 bg-[#3D352E]/65 backdrop-blur-xs animate-in fade-in duration-150"
+            onClick={() => !isClaimingFreePro && setShowFreeProConfirm(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-3xl bg-[#FAF5EB] border-2 border-[#382E2B] shadow-[0_6px_0px_#382E2B] p-5 sm:p-6 space-y-4 text-[#382E2B]"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-[#FFF6E5] border-[1.5px] border-[#382E2B] p-1.5 shrink-0">
+                    <img
+                      src="/mascot/mascot_celebrating.png"
+                      alt="Bé Hổ HiVocab"
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        e.currentTarget.src = '/mascot/mascot_cozy.png';
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F1E8] text-[#2C4F20] text-[10px] font-black uppercase">
+                      <Gift className="w-3 h-3" />
+                      <span>Miễn phí {promoMonths} tháng</span>
+                    </span>
+                    <h3
+                      id="pricing-free-pro-confirm-title"
+                      className="font-heading font-black text-base sm:text-lg text-[#382E2B] leading-snug mt-0.5"
+                    >
+                      Xác nhận nâng cấp Pro miễn phí?
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={isClaimingFreePro}
+                  onClick={() => setShowFreeProConfirm(false)}
+                  aria-label="Đóng"
+                  className="w-8 h-8 rounded-full bg-white border border-[#E3D7C5] flex items-center justify-center text-[#6E6259] hover:text-[#382E2B] cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className="text-xs sm:text-sm font-semibold text-[#6E6259] leading-relaxed">
+                {user?.id
+                  ? `Tài khoản của bạn sẽ được nâng cấp ngay lên HiVocab Pro trong ${promoMonths} tháng (60 ngày) hoàn toàn miễn phí — không cần thẻ, không tự động gia hạn.`
+                  : `Đăng nhập tài khoản mới để nhận ngay ${promoMonths} tháng HiVocab Pro miễn phí (60 ngày) chỉ với 1 chạm.`}
+              </p>
+
+              {freeProError && (
+                <div className="rounded-xl border border-[#D95D39]/50 bg-[#FBECE7] px-3 py-2 text-xs font-bold text-[#B43E1D]">
+                  {freeProError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={isClaimingFreePro}
+                  onClick={() => setShowFreeProConfirm(false)}
+                  className="min-h-[44px] rounded-full bg-white hover:bg-[#EFE6D6] text-[#382E2B] font-extrabold text-xs sm:text-sm border-2 border-[#382E2B] cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  Để sau
+                </button>
+                <button
+                  type="button"
+                  disabled={isClaimingFreePro}
+                  onClick={handleConfirmFreeProUpgrade}
+                  className="min-h-[44px] rounded-full bg-[#4D6B53] hover:bg-[#3F5944] text-white font-black text-xs sm:text-sm border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] active:translate-y-0.5 cursor-pointer transition-all inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                >
+                  {isClaimingFreePro ? (
+                    <>
+                      <RotateCcw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      <span>Đang mở...</span>
+                    </>
+                  ) : (
+                    <span>{user?.id ? 'Xác nhận ngay' : 'Đăng nhập nhận'}</span>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

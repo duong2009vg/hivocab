@@ -143,19 +143,22 @@ const LEVEL_STYLES = {
 };
 
 const FSRS_BARS = [
-  { lv: 'Lv1', h: 32, color: 'bg-[#E6D4B8]' },
-  { lv: 'Lv2', h: 48, color: 'bg-[#F4B41A]' },
-  { lv: 'Lv3', h: 66, color: 'bg-[#D98A1C]' },
-  { lv: 'Lv4', h: 82, color: 'bg-[#6F9375]' },
-  { lv: 'Lv5', h: 96, color: 'bg-[#4D6B53]' },
+  { lv: 'Lv1', h: 32, color: 'bg-[#E6D4B8]', intervalVi: 'Nhắc lại sau 1 giờ', intervalEn: 'Review in 1 hour' },
+  { lv: 'Lv2', h: 48, color: 'bg-[#F4B41A]', intervalVi: 'Nhắc lại sau 8 giờ', intervalEn: 'Review in 8 hours' },
+  { lv: 'Lv3', h: 66, color: 'bg-[#D98A1C]', intervalVi: 'Nhắc lại sau 2 ngày', intervalEn: 'Review in 2 days' },
+  { lv: 'Lv4', h: 82, color: 'bg-[#6F9375]', intervalVi: 'Nhắc lại sau 7 ngày', intervalEn: 'Review in 7 days' },
+  { lv: 'Lv5', h: 96, color: 'bg-[#4D6B53]', intervalVi: 'Ghi nhớ bền > 30 ngày', intervalEn: 'Mastered > 30 days' },
 ];
 
 export function LandingShowcaseSection({ isEn = false, navigateTo }) {
   // Default to index 4 ("think") so the AI phoneme error breakdown is immediately obvious on scroll
   const [selectedWordIdx, setSelectedWordIdx] = useState(4);
   const [speakingWord, setSpeakingWord] = useState(false);
+  const [activeFsrsIdx, setActiveFsrsIdx] = useState(4);
+  const [dictationSolved, setDictationSolved] = useState(false);
 
   const activeWord = SHADOWING_WORDS[selectedWordIdx] || SHADOWING_WORDS[4];
+  const activeFsrs = FSRS_BARS[activeFsrsIdx] || FSRS_BARS[4];
 
   const handleSpeakWord = (text) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -248,7 +251,8 @@ export function LandingShowcaseSection({ isEn = false, navigateTo }) {
               ].map((book) => (
                 <div
                   key={book.tag}
-                  className={`rounded-2xl ${book.bg} ${book.text} border-2 border-[#382E2B] shadow-[2px_3px_0px_#382E2B] p-3 sm:p-4 flex flex-col justify-between min-h-[112px] sm:min-h-[132px]`}
+                  onClick={() => navigateTo('topics')}
+                  className={`crayon-book-tilt cursor-pointer rounded-2xl ${book.bg} ${book.text} border-2 border-[#382E2B] shadow-[2px_3px_0px_#382E2B] p-3 sm:p-4 flex flex-col justify-between min-h-[112px] sm:min-h-[132px]`}
                 >
                   <span className="self-start px-2 py-0.5 rounded-md bg-white/20 text-[10px] font-black tracking-wider">
                     {book.tag}
@@ -265,27 +269,47 @@ export function LandingShowcaseSection({ isEn = false, navigateTo }) {
               ))}
             </div>
 
-            {/* Compact FSRS-6 Memory Curve Strip */}
+            {/* Interactive FSRS-6 Memory Curve Strip */}
             <div className="rounded-2xl bg-[#FAF5EB] border border-[#E3D7C5] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#4D6B53] uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>FSRS-6 Memory</span>
+                  <span>FSRS-6 · {activeFsrs.lv}</span>
                 </span>
-                <p className="text-xs sm:text-sm font-bold text-[#382E2B]">
-                  {isEn ? 'Smart intervals from 1h to 30+ days' : 'Tự tính lịch ôn từ 1 giờ đến 30+ ngày'}
+                <p key={activeFsrs.lv} className="crayon-tab-pop text-xs sm:text-sm font-bold text-[#382E2B]">
+                  {isEn ? activeFsrs.intervalEn : activeFsrs.intervalVi}
                 </p>
               </div>
               <div className="flex items-end gap-2 h-14 px-2 shrink-0">
-                {FSRS_BARS.map((bar) => (
-                  <div key={bar.lv} className="flex flex-col items-center gap-1">
-                    <div
-                      className={`w-6 sm:w-7 rounded-t-lg border border-[#382E2B]/70 ${bar.color}`}
-                      style={{ height: `${Math.round(bar.h * 0.42)}px` }}
-                    />
-                    <span className="text-[10px] font-bold text-[#6E6259]">{bar.lv}</span>
-                  </div>
-                ))}
+                {FSRS_BARS.map((bar, idx) => {
+                  const isActive = idx === activeFsrsIdx;
+                  return (
+                    <button
+                      key={bar.lv}
+                      type="button"
+                      onMouseEnter={() => setActiveFsrsIdx(idx)}
+                      onClick={() => setActiveFsrsIdx(idx)}
+                      className="flex flex-col items-center gap-1 cursor-pointer group focus:outline-none"
+                      aria-label={bar.lv}
+                    >
+                      <div
+                        className={`w-6 sm:w-7 rounded-t-lg border transition-all duration-200 ${bar.color} ${
+                          isActive
+                            ? 'border-[#382E2B] ring-2 ring-[#382E2B]/30 -translate-y-1'
+                            : 'border-[#382E2B]/50 opacity-75 group-hover:opacity-100'
+                        }`}
+                        style={{ height: `${Math.round(bar.h * 0.42)}px` }}
+                      />
+                      <span
+                        className={`text-[10px] font-bold transition-colors ${
+                          isActive ? 'text-[#382E2B] font-black' : 'text-[#6E6259]'
+                        }`}
+                      >
+                        {bar.lv}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -384,7 +408,10 @@ export function LandingShowcaseSection({ isEn = false, navigateTo }) {
               </div>
 
               {/* Right: Phoneme-by-Phoneme Error Card */}
-              <div className="lg:col-span-6 rounded-2xl bg-[#FAF5EB] border-2 border-[#382E2B] p-4 space-y-3">
+              <div
+                key={activeWord.word}
+                className="crayon-tab-pop lg:col-span-6 rounded-2xl bg-[#FAF5EB] border-2 border-[#382E2B] p-4 space-y-3"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-baseline gap-2 flex-wrap">
                     <span className="font-heading font-black text-lg sm:text-xl text-[#382E2B]">
@@ -464,13 +491,17 @@ export function LandingShowcaseSection({ isEn = false, navigateTo }) {
               </button>
             </div>
 
-            {/* Visual Dictation Slot Preview */}
+            {/* Interactive Dictation Slot Preview */}
             <div className="lg:col-span-7 rounded-2xl bg-[#FAF5EB] border border-[#E3D7C5] p-4 space-y-3">
               <div className="flex items-center justify-between text-[11px] font-bold text-[#6E6259]">
                 <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#E3D7C5] text-[#382E2B] font-extrabold">
                   {isEn ? 'Cue 12 / 28 · 0.8x Slow' : 'Câu 12 / 28 · Tốc độ 0.8x'}
                 </span>
-                <span className="text-[#4D6B53] font-black">6/7 từ chính xác</span>
+                <span className="text-[#4D6B53] font-black">
+                  {dictationSolved
+                    ? isEn ? '7/7 Perfect · +12 EXP' : '7/7 chính xác · +12 EXP'
+                    : isEn ? '6/7 words · Tap slot' : '6/7 từ · Chạm ô điền thử'}
+                </span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-sm sm:text-base font-extrabold">
                 {['Wait,', 'did', 'you', 'actually', 'think', 'through'].map((w) => (
@@ -482,9 +513,18 @@ export function LandingShowcaseSection({ isEn = false, navigateTo }) {
                     <span>{w}</span>
                   </span>
                 ))}
-                <span className="px-3 py-1 rounded-xl bg-white text-[#2A7BA0] border-2 border-dashed border-[#2A7BA0] font-mono">
-                  caref_lly|
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setDictationSolved((prev) => !prev)}
+                  className={`px-3 py-1 rounded-xl border-2 font-mono transition-all cursor-pointer active:scale-95 ${
+                    dictationSolved
+                      ? 'bg-[#4D6B53] text-white border-[#382E2B] crayon-tab-pop inline-flex items-center gap-1'
+                      : 'bg-white text-[#2A7BA0] border-dashed border-[#2A7BA0] hover:bg-[#EAF4FB]'
+                  }`}
+                >
+                  {dictationSolved && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                  <span>{dictationSolved ? 'carefully?' : 'caref_lly|'}</span>
+                </button>
               </div>
             </div>
           </div>
