@@ -10,7 +10,7 @@ import {
 } from '../../config/promoCampaign.js';
 
 export function ProfilePromoBanner({ className = '' }) {
-  const { user } = useAuth();
+  const { user, tier } = useAuth();
   const userId = user?.id || '';
 
   const [campaign, setCampaign] = useState(null);
@@ -51,12 +51,12 @@ export function ProfilePromoBanner({ className = '' }) {
     };
   }, [syncStatus]);
 
-  if (!userId || claimed || !campaign?.enabled || !campaign.tasks?.length) {
+  if (!userId || claimed || !campaign?.enabled || tier !== 'free') {
     return null;
   }
 
   const tierLabel = campaign.tier === 'premium' ? 'Premium' : 'Pro';
-  const totalTasks = campaign.tasks.length;
+  const totalTasks = Array.isArray(campaign.tasks) ? campaign.tasks.length : 0;
 
   return (
     <section
@@ -67,7 +67,7 @@ export function ProfilePromoBanner({ className = '' }) {
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-12 h-12 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] p-1 shrink-0 -rotate-3">
             <img
-              src={`/mascot/${campaign.mascot || 'mascot_waving.png'}`}
+              src={`/mascot/${campaign.mascot || 'mascot_celebrating.png'}`}
               alt="Bé Hổ HiVocab"
               className="w-full h-full object-contain"
               onError={(e) => {
@@ -82,7 +82,9 @@ export function ProfilePromoBanner({ className = '' }) {
                 <span>Chưa nhận quà</span>
               </span>
               <span className="text-[11px] font-black text-[#557A46]">
-                Tiến độ: {doneCount}/{totalTasks} bước
+                {totalTasks > 0
+                  ? `Tiến độ: ${doneCount}/${totalTasks} bước`
+                  : 'Miễn phí · Không cần nhiệm vụ'}
               </span>
             </div>
             <h3 className="font-heading font-black text-sm sm:text-base text-[#3D352E] mt-1 truncate">
@@ -97,7 +99,7 @@ export function ProfilePromoBanner({ className = '' }) {
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#DE5D53] hover:bg-[#cc4c42] text-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 text-xs sm:text-sm font-black shrink-0 cursor-pointer transition-all"
         >
           <Gift className="w-4 h-4 shrink-0" />
-          <span>{doneCount >= totalTasks ? campaign.claimButtonText : 'Mở nhận quà'}</span>
+          <span>{totalTasks === 0 || doneCount >= totalTasks ? campaign.claimButtonText : 'Mở nhận quà'}</span>
           <ArrowRight className="w-4 h-4 shrink-0" />
         </button>
       </div>

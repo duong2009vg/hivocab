@@ -101,12 +101,21 @@ export function AdminPromoCampaignTab({ profiles = [], onRefresh }) {
 
   const handleApplySmartCopy = () => {
     const tierLabel = campaign.tier === 'premium' ? 'Premium' : 'Pro';
-    const taskCount = Math.max(1, campaign.tasks.length);
+    const taskCount = campaign.tasks.length;
     setCampaign((prev) => ({
       ...prev,
-      title: `Tặng bạn ${tierLabel} ${prev.months} tháng chỉ với ${taskCount} bước đơn giản đây`,
-      subtitle: `Hoàn thành ${taskCount} nhiệm vụ bên dưới để mở khóa ngay gói ${tierLabel} miễn phí cho tài khoản học của bạn nhé!`,
-      claimButtonText: `Claim ${prev.months} tháng`,
+      title:
+        taskCount > 0
+          ? `Tặng bạn ${tierLabel} ${prev.months} tháng chỉ với ${taskCount} bước đơn giản đây`
+          : `Tặng bạn ${prev.months} tháng HiVocab ${tierLabel} miễn phí`,
+      subtitle:
+        taskCount > 0
+          ? `Hoàn thành ${taskCount} nhiệm vụ bên dưới để mở khóa ngay gói ${tierLabel} miễn phí cho tài khoản học của bạn nhé!`
+          : `Mở khóa ngay toàn bộ đề THPT, IELTS Song ngữ, FSRS-6 & AI — không cần làm nhiệm vụ.`,
+      claimButtonText:
+        taskCount > 0
+          ? `Claim ${prev.months} tháng`
+          : `Mở khóa ${prev.months} tháng ${tierLabel} ngay`,
     }));
   };
 
@@ -145,10 +154,6 @@ export function AdminPromoCampaignTab({ profiles = [], onRefresh }) {
   };
 
   const handleRemoveTask = (idx) => {
-    if (campaign.tasks.length <= 1) {
-      showToast('Cần ít nhất 1 nhiệm vụ trong chiến dịch.', 'error');
-      return;
-    }
     setCampaign((prev) => ({
       ...prev,
       tasks: prev.tasks.filter((_, i) => i !== idx),

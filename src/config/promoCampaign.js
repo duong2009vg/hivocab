@@ -25,28 +25,13 @@ export const DEFAULT_PROMO_CAMPAIGN = Object.freeze({
   enabled: true,
   tier: 'pro',
   months: 2,
-  mascot: 'mascot_waving.png',
-  badgeText: 'QUÀ TẶNG ĐẶC BIỆT',
-  title: 'Tặng bạn Pro 2 tháng chỉ với 2 bước đơn giản đây',
-  subtitle: 'Hoàn thành 2 nhiệm vụ bên dưới để mở khóa ngay gói Pro miễn phí cho tài khoản học của bạn nhé!',
-  claimButtonText: 'Claim 2 tháng',
-  skipButtonText: 'Để sau (thu gọn vào Hồ sơ)',
-  tasks: [
-    {
-      id: 'follow_facebook',
-      platform: 'facebook',
-      label: 'Follow Page Facebook HiVocab',
-      sublabel: 'Theo dõi fanpage chính thức để cập nhật mẹo học & ưu đãi',
-      url: 'https://www.facebook.com/profile.php?id=61597463422564',
-    },
-    {
-      id: 'follow_tiktok',
-      platform: 'tiktok',
-      label: 'Follow kênh TikTok @hivocabapp',
-      sublabel: 'Xem video từ vựng & luyện nghe mỗi ngày cùng bé hổ',
-      url: 'https://www.tiktok.com/@hivocabapp?is_from_webapp=1&sender_device=pc',
-    },
-  ],
+  mascot: 'mascot_celebrating.png',
+  badgeText: 'QUÀ CHÀO MỪNG THÀNH VIÊN MỚI',
+  title: 'Tặng bạn 2 tháng HiVocab Pro miễn phí',
+  subtitle: 'Mở khóa ngay toàn bộ đề THPT, IELTS Song ngữ, FSRS-6 & AI — không cần làm nhiệm vụ.',
+  claimButtonText: 'Mở khóa 2 tháng Pro ngay',
+  skipButtonText: 'Để sau',
+  tasks: [],
 });
 
 export const DEFAULT_APP_NOTICE = Object.freeze({
@@ -111,6 +96,12 @@ export function normalizePromoCampaign(raw) {
     });
 
   const tierLabel = tier === 'premium' ? 'Premium' : 'Pro';
+  const defaultTitle = tasks.length > 0
+    ? `Tặng bạn ${tierLabel} ${months} tháng chỉ với ${tasks.length} bước đơn giản đây`
+    : `Tặng bạn ${months} tháng HiVocab ${tierLabel} miễn phí`;
+  const defaultClaimText = tasks.length > 0
+    ? `Claim ${months} tháng`
+    : `Mở khóa ${months} tháng ${tierLabel} ngay`;
   return {
     campaignId: String(src.campaignId || DEFAULT_PROMO_CAMPAIGN.campaignId).trim().slice(0, 80) || DEFAULT_PROMO_CAMPAIGN.campaignId,
     enabled: src.enabled !== false,
@@ -118,9 +109,9 @@ export function normalizePromoCampaign(raw) {
     months,
     mascot,
     badgeText: String(src.badgeText ?? DEFAULT_PROMO_CAMPAIGN.badgeText).trim().slice(0, 60) || DEFAULT_PROMO_CAMPAIGN.badgeText,
-    title: String(src.title ?? `Tặng bạn ${tierLabel} ${months} tháng chỉ với ${Math.max(1, tasks.length)} bước đơn giản đây`).trim().slice(0, 200),
+    title: String(src.title ?? defaultTitle).trim().slice(0, 200) || defaultTitle,
     subtitle: String(src.subtitle ?? DEFAULT_PROMO_CAMPAIGN.subtitle).trim().slice(0, 400),
-    claimButtonText: String(src.claimButtonText ?? `Claim ${months} tháng`).trim().slice(0, 80) || `Claim ${months} tháng`,
+    claimButtonText: String(src.claimButtonText ?? defaultClaimText).trim().slice(0, 80) || defaultClaimText,
     skipButtonText: String(src.skipButtonText ?? DEFAULT_PROMO_CAMPAIGN.skipButtonText).trim().slice(0, 80) || DEFAULT_PROMO_CAMPAIGN.skipButtonText,
     tasks,
   };

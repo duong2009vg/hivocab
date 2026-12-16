@@ -13,7 +13,6 @@ import {
   sbRequest,
 } from '../telegram/_supabase.js';
 
-const DEFAULT_TASK_IDS = ['follow_facebook', 'follow_tiktok'];
 const TIER_RANK = { free: 0, pro: 1, premium: 2, lifetime: 3 };
 const MIN_TASK_DWELL_MS = 8000;
 
@@ -90,7 +89,7 @@ function normalizeServerCampaign(raw) {
   const months = Number.isFinite(rawMonths) ? Math.min(36, Math.max(1, Math.round(rawMonths))) : 2;
   const tasks = Array.isArray(src.tasks)
     ? src.tasks.filter((t) => t && typeof t === 'object' && String(t.id || '').trim() && String(t.url || '').trim())
-    : DEFAULT_TASK_IDS.map((id) => ({ id }));
+    : [];
   return {
     campaignId: String(src.campaignId || 'social_launch_2026_12').trim() || 'social_launch_2026_12',
     enabled: src.enabled === true,
@@ -205,7 +204,7 @@ export async function onRequestPost(context) {
     );
   }
 
-  // Verify server-issued promo session token & minimum task dwell time
+  // Verify server-issued promo session token & enforce minimum task dwell time only when campaign has tasks
   const secret = getPromoSigningSecret(env);
   const verifiedToken = secret ? await verifyPromoToken(body?.claimToken, secret) : null;
   if (!verifiedToken || verifiedToken.userId !== user.id || verifiedToken.campaignId !== campaign.campaignId) {
@@ -215,7 +214,7 @@ export async function onRequestPost(context) {
       corsHeaders
     );
   }
-  if (Date.now() - Number(verifiedToken.issuedAt) < MIN_TASK_DWELL_MS) {
+  if (campaign.tasks.length > 0 && Date.now() - Number(verifiedToken.issuedAt) < MIN_TASK_DWELL_MS) {
     return jsonResponse(
       { ok: false, error: 'Vui lòng hoàn thành các nhiệm vụ trên trang xã hội trước khi bấm nhận quà.' },
       400,
