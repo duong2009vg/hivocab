@@ -1,7 +1,15 @@
 // src/components/ui/crayon/index.jsx
-// Crayon One UI Design System — Core Reusable Primitives
-// Palette: Primary #557A46 / #3D6130 · Secondary #DE5D53 · Ink #3D352E · Canvas #FAF5EB · Surface #FFFFFF
-import React, { useEffect, useRef } from 'react';
+// Crayon One UI Design System — Core Reusable Primitives (synced with DESIGN.md & crayonTokens.js)
+// Palette: Primary #4D6B53 / #3E5943 · Accent #D95D39 · Ink #382E2B · Canvas #FAF5EB · Surface #FFFDF9
+import React, { useEffect, useRef, useState } from 'react';
+import { triggerHaptic } from '../../../theme/crayonTokens.js';
+export { triggerHaptic };
+export {
+  CrayonRollNumber,
+  CrayonVoiceOrb,
+  CrayonQuickPopover,
+  useLongPress,
+} from './CrayonMotion.jsx';
 
 const CARD_VARIANTS = {
   elevated:
@@ -43,17 +51,19 @@ export function CrayonCard({
 
 const BTN_VARIANTS = {
   primary:
-    'bg-[#557A46] hover:bg-[#496A3B] text-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]',
+    'bg-[#4D6B53] hover:bg-[#3E5943] text-white border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#382E2B]',
   primaryDark:
-    'bg-[#3D6130] hover:bg-[#325126] text-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]',
+    'bg-[#3E5943] hover:bg-[#324936] text-white border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#382E2B]',
   secondary:
-    'bg-[#DE5D53] hover:bg-[#C84E45] text-white border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]',
+    'bg-[#D95D39] hover:bg-[#BF4D2C] text-white border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#382E2B]',
+  danger:
+    'bg-[#C84437] hover:bg-[#B2382C] text-white border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#382E2B]',
   ink:
-    'bg-[#3D352E] hover:bg-[#2C2520] text-white border-2 border-[#3D352E] shadow-[0_3px_0px_#211A14] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#211A14]',
+    'bg-[#382E2B] hover:bg-[#27201E] text-white border-2 border-[#382E2B] shadow-[0_3px_0px_#211A14] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#211A14]',
   outline:
-    'bg-white hover:bg-[#FAF5EB] text-[#3D352E] border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E]',
+    'bg-[#FFFDF9] hover:bg-[#FAF5EB] text-[#382E2B] border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#382E2B]',
   ghost:
-    'bg-transparent hover:bg-[#FAEBE1] text-[#3D352E] border-2 border-transparent',
+    'bg-transparent hover:bg-[#F5EFE3] text-[#382E2B] border-2 border-transparent',
 };
 
 const BTN_SIZES = {
@@ -89,22 +99,43 @@ export function CrayonButton({
 
 const CHIP_TONES = {
   neutral: {
-    active: 'bg-[#3D352E] text-white border-[#3D352E]',
-    inactive: 'bg-white text-[#3D352E] border-[#3D352E]/35 hover:border-[#3D352E]',
+    active: 'bg-[#382E2B] text-white border-[#382E2B]',
+    inactive: 'bg-[#FFFDF9] text-[#382E2B] border-[#E3D7C5] hover:border-[#382E2B]',
   },
   primary: {
-    active: 'bg-[#557A46] text-white border-[#3D352E]',
-    inactive: 'bg-[#EAF3E7] text-[#2C4F20] border-[#557A46]/45',
+    active: 'bg-[#4D6B53] text-white border-[#382E2B]',
+    inactive: 'bg-[#E8F1E8] text-[#324D37] border-[#4D6B53]/35',
   },
   coral: {
-    active: 'bg-[#DE5D53] text-white border-[#3D352E]',
-    inactive: 'bg-[#FFF0EE] text-[#A93630] border-[#DE5D53]/45',
+    active: 'bg-[#D95D39] text-white border-[#382E2B]',
+    inactive: 'bg-[#FBECE7] text-[#A93630] border-[#D95D39]/35',
   },
   sky: {
-    active: 'bg-[#2A7BA0] text-white border-[#3D352E]',
+    active: 'bg-[#2A7BA0] text-white border-[#382E2B]',
     inactive: 'bg-[#EAF4FB] text-[#226493] border-[#9ECBE0]',
   },
 };
+
+/**
+ * Borderless inset list row for mobile screens — avoids nested cards inside CrayonCard.
+ */
+export function CrayonListRow({
+  as: Component = 'button',
+  className = '',
+  children,
+  ...rest
+}) {
+  const extraProps = Component === 'button' && !rest.type ? { type: 'button' } : {};
+  return (
+    <Component
+      {...extraProps}
+      className={`w-full min-h-[54px] px-3.5 py-2.5 flex items-center gap-3 text-left transition-colors active:bg-[#F5EFE3] cursor-pointer ${className}`.trim()}
+      {...rest}
+    >
+      {children}
+    </Component>
+  );
+}
 
 export function CrayonChip({
   as: Component = 'span',
@@ -372,12 +403,24 @@ export function CrayonDialog({
   ariaLabel,
   id,
   sheetOnMobile = true,
+  detents = null, // optional: ['half', 'full'] for multi-detent mobile spring sheet
+  initialDetent = 'half',
   className = '',
   children,
 }) {
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const hasMultiDetents = Boolean(
+    sheetOnMobile && Array.isArray(detents) && detents.includes('half') && detents.includes('full')
+  );
+  const [activeDetent, setActiveDetent] = useState(initialDetent);
+
+  useEffect(() => {
+    if (open && hasMultiDetents) {
+      setActiveDetent(initialDetent);
+    }
+  }, [open, hasMultiDetents, initialDetent]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -472,6 +515,12 @@ export function CrayonDialog({
   const dialogMaxWidthClass = dialogWidthTokens.length > 0 ? dialogWidthTokens.join(' ') : 'max-w-md';
   const innerClass = innerTokens.join(' ') || 'p-5 sm:p-6';
 
+  const detentHeightClass = hasMultiDetents
+    ? activeDetent === 'full'
+      ? 'max-h-[92dvh] sm:max-h-[90dvh] transition-[max-height] duration-300 ease-out'
+      : 'max-h-[62dvh] sm:max-h-[90dvh] transition-[max-height] duration-300 ease-out'
+    : 'max-h-[90dvh]';
+
   return (
     <dialog
       ref={dialogRef}
@@ -480,16 +529,37 @@ export function CrayonDialog({
       {...(closedBy ? { closedby: closedBy } : {})}
       aria-labelledby={labelledBy}
       aria-label={!labelledBy ? ariaLabel : undefined}
-      className={`hi-crayon-dialog ${sheetOnMobile ? 'hi-sheet-mobile' : ''} w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2rem)] ${dialogMaxWidthClass} max-h-[90dvh] bg-[#FAF5EB] rounded-3xl border-2 border-[#382E2B] shadow-[0_6px_0px_#382E2B] text-[#382E2B] font-['Quicksand',sans-serif] overflow-hidden p-0`.trim()}
+      className={`hi-crayon-dialog ${sheetOnMobile ? 'hi-sheet-mobile' : ''} w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2rem)] ${dialogMaxWidthClass} ${detentHeightClass} bg-[#FAF5EB] rounded-3xl border-2 border-[#382E2B] shadow-[0_6px_0px_#382E2B] text-[#382E2B] font-['Quicksand',sans-serif] overflow-hidden p-0`.trim()}
     >
       {sheetOnMobile && (
         <div
-          aria-hidden="true"
+          aria-hidden={!hasMultiDetents}
+          role={hasMultiDetents ? 'button' : undefined}
+          tabIndex={hasMultiDetents ? 0 : undefined}
+          aria-label={
+            hasMultiDetents
+              ? activeDetent === 'full'
+                ? 'Thu gọn bảng'
+                : 'Mở rộng bảng'
+              : undefined
+          }
+          onClick={
+            hasMultiDetents
+              ? () => {
+                  triggerHaptic(6);
+                  setActiveDetent((d) => (d === 'full' ? 'half' : 'full'));
+                }
+              : undefined
+          }
           data-sheet-handle="true"
           style={{ touchAction: 'none' }}
-          className="sm:hidden shrink-0 pt-2.5 pb-1.5 flex justify-center bg-transparent cursor-grab active:cursor-grabbing"
+          className="sm:hidden shrink-0 pt-2.5 pb-1.5 flex flex-col items-center justify-center bg-transparent cursor-grab active:cursor-grabbing"
         >
-          <span className="w-10 h-1.5 rounded-full bg-[#D5C7B2]" />
+          <span
+            className={`h-1.5 rounded-full bg-[#D5C7B2] transition-all duration-200 ${
+              hasMultiDetents && activeDetent === 'full' ? 'w-12 bg-[#4D6B53]/60' : 'w-10'
+            }`}
+          />
         </div>
       )}
       <div className={`w-full flex-1 min-h-0 overflow-y-auto overscroll-contain ${innerClass}`.trim()}>
@@ -501,21 +571,6 @@ export function CrayonDialog({
 
 export function CrayonSheet(props) {
   return <CrayonDialog sheetOnMobile {...props} />;
-}
-
-/**
- * Lightweight haptic pulse (safe no-op on iOS Safari / desktop / reduced-motion).
- */
-export function triggerHaptic(pattern = 8) {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
-  try {
-    if (typeof navigator.vibrate === 'function') {
-      navigator.vibrate(pattern);
-    }
-  } catch {
-    // Ignore browsers blocking vibrate before user gesture
-  }
 }
 
 /**

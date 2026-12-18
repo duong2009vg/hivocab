@@ -217,11 +217,13 @@ export function MobileBottomNav() {
 
   return (
     <div id="mobile-bottom-nav" className="lg:hidden">
-      {/* Native Crayon Bottom Sheet for "+" More Features */}
+      {/* Native Crayon Multi-Detent Bottom Sheet for "+" More Features */}
       <CrayonSheet
         open={isMoreOpen}
         onClose={() => setIsMoreOpen(false)}
         labelledBy="mobile-more-sheet-title"
+        detents={['half', 'full']}
+        initialDetent="full"
         className="max-w-md px-4 pt-1 pb-5"
       >
         <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E3D7C5]">
@@ -252,7 +254,7 @@ export function MobileBottomNav() {
               <div className="px-1 pb-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#6E6259]">
                 {group.label}
               </div>
-              <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/75">
+              <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-dashed divide-[#E3D7C5]">
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const isItemActive = activeTab === item.id;
@@ -283,12 +285,12 @@ export function MobileBottomNav() {
                           </span>
                           {item.badge && (
                             <span
-                              className={`px-2 py-0.5 text-[9.5px] font-extrabold rounded-full shrink-0 ${
+                              className={`px-2 py-0.5 text-[10px] font-extrabold rounded-full shrink-0 ${
                                 item.badge === 'Beta'
                                   ? 'bg-[#FEF3C7] text-[#92400E]'
                                   : isItemActive
-                                  ? 'bg-[#4D6B53] text-white'
-                                  : 'bg-[#F5EFE3] text-[#6E6259]'
+                                  ? 'bg-[#E8F1E8] text-[#2F4B35]'
+                                  : 'bg-[#F5EFE3] text-[#4E443E]'
                               }`}
                             >
                               {item.badge}

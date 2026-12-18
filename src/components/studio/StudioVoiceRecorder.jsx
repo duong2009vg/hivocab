@@ -17,6 +17,7 @@ import { convertBlobTo16kMonoWav, encodeFloat32ChunksTo16kMonoWav } from '../../
 import { buildLocalPronunciationResult } from '../../utils/studioCore.js';
 import PronunciationResultCard from './PronunciationResultCard.jsx';
 import DeepAiScoringProgress from './DeepAiScoringProgress.jsx';
+import { CrayonVoiceOrb } from '../ui/crayon/index.jsx';
 
 const RECORDER_MIME_CANDIDATES = [
   'audio/webm;codecs=opus',
@@ -756,18 +757,44 @@ export function StudioVoiceRecorder({
             <span>{recordedBlob ? 'Ghi âm lại' : 'Ghi âm giọng nói'}</span>
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={stopRecording}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl bg-[#2E2823] text-white text-xs sm:text-sm font-black border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] animate-pulse cursor-pointer min-h-[44px] sm:min-h-0"
-          >
-            <Square className="w-3.5 h-3.5 fill-current shrink-0" />
-            <span>
-              {speechUsedRef.current
-                ? `Hoàn thành ghi (${seconds}s) · Tự động chấm Free`
-                : `Hoàn thành ghi (${seconds}s)`}
-            </span>
-          </button>
+          <>
+            <div className="sm:hidden w-full">
+              <CrayonVoiceOrb
+                mode="recording"
+                seconds={seconds}
+                onStop={stopRecording}
+                label="Đang thu giọng nói · Chạm để dừng"
+                subLabel={
+                  speechUsedRef.current
+                    ? 'Tự động chấm điểm Free sau khi dừng'
+                    : 'Nói rõ câu thoại rồi chạm để chấm AI'
+                }
+              />
+            </div>
+            <button
+              type="button"
+              onClick={stopRecording}
+              className="hidden sm:inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl bg-[#2E2823] text-white text-xs sm:text-sm font-black border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] animate-pulse cursor-pointer min-h-[44px] sm:min-h-0"
+            >
+              <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+              <span>
+                {speechUsedRef.current
+                  ? `Hoàn thành ghi (${seconds}s) · Tự động chấm Free`
+                  : `Hoàn thành ghi (${seconds}s)`}
+              </span>
+            </button>
+          </>
+        )}
+
+        {scoring && !isRecording && (
+          <div className="sm:hidden w-full">
+            <CrayonVoiceOrb
+              mode="scoring"
+              progress={scoringCompleted ? 100 : scoringProgress}
+              label={scoringCompleted ? 'Hoàn tất phân tích!' : 'AI đang bắt lỗi từng âm vị...'}
+              subLabel="Đang đối chiếu IPA & trọng âm câu thoại"
+            />
+          </div>
         )}
 
         {showSampleButton && expectedText && !isRecording && (

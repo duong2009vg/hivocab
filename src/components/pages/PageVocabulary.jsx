@@ -15,6 +15,8 @@ import {
   ChevronUp,
   ChevronRight,
   SlidersHorizontal,
+  MoreHorizontal,
+  Eye,
 } from 'lucide-react';
 import { useVocabulary } from '../../hooks/useVocabulary.js';
 import { useModal } from '../../context/ModalContext.jsx';
@@ -22,7 +24,99 @@ import { useRoute } from '../../router/RouteContext.jsx';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { getFSRSDesiredRetention } from '../../services/db.js';
 import { getFSRSLevelIntervals } from '../../utils/fsrs.js';
-import { CrayonCard, CrayonButton, CrayonInput, CrayonSheet } from '../ui/crayon/index.jsx';
+import {
+  CrayonCard,
+  CrayonButton,
+  CrayonInput,
+  CrayonSheet,
+  CrayonRollNumber,
+  CrayonQuickPopover,
+  useLongPress,
+} from '../ui/crayon/index.jsx';
+
+function MobileVocabWordRow({
+  word,
+  lvlTheme,
+  lvl,
+  countdownLabel,
+  onOpenDetail,
+  onPlayWord,
+  onOpenQuickActions,
+}) {
+  const longPress = useLongPress(() => onOpenQuickActions(word));
+
+  return (
+    <div
+      onClick={() => {
+        if (longPress.wasLongPressed()) return;
+        onOpenDetail(word);
+      }}
+      onTouchStart={longPress.onTouchStart}
+      onTouchMove={longPress.onTouchMove}
+      onTouchEnd={longPress.onTouchEnd}
+      onTouchCancel={longPress.onTouchCancel}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpenDetail(word);
+        }
+      }}
+      className="px-3.5 py-3 flex items-center justify-between gap-2 active:bg-[#F5EFE3] transition-colors cursor-pointer select-none"
+    >
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className={`w-2.5 h-2.5 rounded-full shrink-0 border border-[#382E2B]/50 ${lvlTheme.fill}`}
+            title={`Level ${lvl}`}
+          />
+          <h3 className="text-[16px] font-black text-[#382E2B] truncate leading-tight">
+            {word.word}
+          </h3>
+          {word.phonetic && (
+            <span className="text-[11px] font-mono text-[#6E6259] truncate hidden xs:inline">
+              {word.phonetic}
+            </span>
+          )}
+        </div>
+        <p className="text-[13.5px] font-semibold text-[#6E6259] truncate mt-0.5 pl-4.5">
+          {word.meaning}
+        </p>
+        <div className="flex items-center gap-1.5 mt-1 pl-4.5">
+          <span className={`px-1.5 py-0.5 text-[10px] font-extrabold rounded-md tabular-nums ${lvlTheme.badgeBg}`}>
+            L{lvl} · {countdownLabel}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onPlayWord(word.word);
+          }}
+          aria-label={`Phát âm từ ${word.word}`}
+          className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#FAF5EB] active:bg-[#EFE5D5] text-[#382E2B] flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <Volume2 className="w-4.5 h-4.5" />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenQuickActions(word);
+          }}
+          aria-label={`Thao tác nhanh cho ${word.word}`}
+          className="w-9 h-11 min-h-[44px] rounded-full text-[#8E8176] active:bg-[#EFE5D5] active:text-[#382E2B] flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <MoreHorizontal className="w-4.5 h-4.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 const LEVEL_COLORS = {
   0: { bg: 'bg-[#f5ede2]', text: 'text-[#7a7267]', border: 'border-[#d8c8b4]', fill: 'bg-[#8fa4b8]', badgeBg: 'bg-gray-100 text-gray-700' },
@@ -163,6 +257,7 @@ export function PageVocabulary() {
   const [isMobileAddMenuOpen, setIsMobileAddMenuOpen] = useState(false);
   const [isMobileTopicSheetOpen, setIsMobileTopicSheetOpen] = useState(false);
   const [mobileDetailWord, setMobileDetailWord] = useState(null);
+  const [mobileQuickWord, setMobileQuickWord] = useState(null);
   const [desiredRetention, setDesiredRetention] = useState(() => getFSRSDesiredRetention());
   const [nowMs, setNowMs] = useState(() => Date.now());
   const desktopSearchRef = useRef(null);
@@ -324,7 +419,7 @@ export function PageVocabulary() {
               Sổ từ
             </h1>
             <span className="inline-block px-2 py-0.5 text-[11px] font-extrabold text-[#4D6B53] bg-[#E8F1E8] rounded-full tabular-nums shrink-0">
-              {total.toLocaleString('vi-VN')}
+              <CrayonRollNumber value={total} />
             </span>
           </div>
 
@@ -546,66 +641,23 @@ export function PageVocabulary() {
               )}
             </div>
           ) : (
-            <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-[#E3D7C5]/75">
+            <div className="bg-[#FFFDF9] border-[1.5px] border-[#E3D7C5] rounded-2xl overflow-hidden divide-y divide-dashed divide-[#E3D7C5]">
               {words.map((w, index) => {
                 const lvl = w.level || 0;
                 const lvlTheme = LEVEL_COLORS[lvl] || LEVEL_COLORS[0];
                 const countdown = formatReviewCountdown(w, nowMs);
 
                 return (
-                  <div
+                  <MobileVocabWordRow
                     key={w.id || index}
-                    onClick={() => setMobileDetailWord(w)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setMobileDetailWord(w);
-                      }
-                    }}
-                    className="px-3.5 py-3 flex items-center justify-between gap-2.5 active:bg-[#F5EFE3] transition-colors cursor-pointer"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className={`w-2.5 h-2.5 rounded-full shrink-0 border border-[#382E2B]/50 ${lvlTheme.fill}`}
-                          title={`Level ${lvl}`}
-                        />
-                        <h3 className="text-[16px] font-black text-[#382E2B] truncate leading-tight">
-                          {w.word}
-                        </h3>
-                        {w.phonetic && (
-                          <span className="text-[11px] font-mono text-[#6E6259] truncate hidden xs:inline">
-                            {w.phonetic}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[13.5px] font-semibold text-[#6E6259] truncate mt-0.5 pl-4.5">
-                        {w.meaning}
-                      </p>
-                      <div className="flex items-center gap-1.5 mt-1 pl-4.5">
-                        <span className={`px-1.5 py-0.5 text-[10px] font-extrabold rounded-md tabular-nums ${lvlTheme.badgeBg}`}>
-                          L{lvl} · {countdown.label}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          playWord(w.word);
-                        }}
-                        aria-label={`Phát âm từ ${w.word}`}
-                        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#FAF5EB] active:bg-[#EFE5D5] text-[#382E2B] flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <Volume2 className="w-4.5 h-4.5" />
-                      </button>
-                      <ChevronRight className="w-4 h-4 text-[#B5A99E] shrink-0" />
-                    </div>
-                  </div>
+                    word={w}
+                    lvl={lvl}
+                    lvlTheme={lvlTheme}
+                    countdownLabel={countdown.label}
+                    onOpenDetail={setMobileDetailWord}
+                    onPlayWord={playWord}
+                    onOpenQuickActions={setMobileQuickWord}
+                  />
                 );
               })}
             </div>
@@ -690,11 +742,13 @@ export function PageVocabulary() {
           </div>
         </CrayonSheet>
 
-        {/* Mobile Topic Filter Sheet */}
+        {/* Mobile Topic Filter Sheet (Multi-Detent Spring Sheet) */}
         <CrayonSheet
           open={isMobileTopicSheetOpen}
           onClose={() => setIsMobileTopicSheetOpen(false)}
           labelledBy="vocab-topic-sheet-title"
+          detents={['half', 'full']}
+          initialDetent="half"
           className="max-w-sm px-4 pt-1 pb-5"
         >
           <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E3D7C5]">
@@ -833,6 +887,38 @@ export function PageVocabulary() {
             );
           })()}
         </CrayonSheet>
+        {/* Mobile Long-Press / "..." Contextual Quick-Action Popover */}
+        <CrayonQuickPopover
+          open={Boolean(mobileQuickWord)}
+          title={mobileQuickWord?.word || ''}
+          subtitle={mobileQuickWord?.meaning || ''}
+          onClose={() => setMobileQuickWord(null)}
+          actions={
+            mobileQuickWord
+              ? [
+                  {
+                    id: 'play',
+                    label: 'Nghe phát âm',
+                    icon: Volume2,
+                    onSelect: () => playWord(mobileQuickWord.word),
+                  },
+                  {
+                    id: 'detail',
+                    label: 'Xem chi tiết & ví dụ',
+                    icon: Eye,
+                    onSelect: () => setMobileDetailWord(mobileQuickWord),
+                  },
+                  {
+                    id: 'delete',
+                    label: 'Xoá khỏi sổ từ',
+                    icon: Trash2,
+                    danger: true,
+                    onSelect: () => deleteWord(mobileQuickWord.id, mobileQuickWord.word),
+                  },
+                ]
+              : []
+          }
+        />
       </div>
 
       {/* ========================================================================= */}

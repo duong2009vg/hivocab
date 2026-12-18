@@ -1,6 +1,8 @@
 // src/context/ToastContext.jsx
-// 100% Pure React Toast Notification System with Liquid-Glass Floating UI
+// 100% Pure React Toast Notification System
+// Mobile: Top Dynamic Pill Toast (Cozy Crayon, never overlaps MobileBottomNav) · Desktop: Bottom Floating Toast
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
 
 const ToastContext = createContext(null);
 
@@ -49,47 +51,54 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ showToast, success, error, info, warning, removeToast }}>
       {children}
 
-      {/* Floating Toast Container */}
+      {/* Floating Toast Container — Top Dynamic Pill on Mobile, Bottom on Desktop */}
       <div
-        className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[99999] pointer-events-none flex flex-col items-center gap-2 max-w-[92vw] sm:max-w-md w-full px-4"
+        style={{ top: undefined }}
+        className="fixed top-[max(12px,env(safe-area-inset-top,0px))] lg:top-auto lg:bottom-8 left-1/2 -translate-x-1/2 z-[99999] pointer-events-none flex flex-col items-center gap-2 max-w-[92vw] sm:max-w-md w-full px-3"
         aria-live="polite"
       >
         {toasts.map((t) => {
-          let bgClass = 'bg-slate-900/90 text-white border-white/10';
-          let icon = 'info';
-          let iconColor = 'text-blue-400';
+          let pillClass =
+            'bg-[#FFFDF9]/95 text-[#382E2B] border-[#382E2B] lg:bg-slate-900/90 lg:text-white lg:border-white/10';
+          let IconComp = Info;
+          let iconBadgeClass = 'bg-[#EAF4FB] text-[#2A7BA0] lg:bg-transparent lg:text-blue-400';
 
           if (t.type === 'success') {
-            bgClass = 'bg-emerald-700/95 text-white border-emerald-500/30';
-            icon = 'check_circle';
-            iconColor = 'text-emerald-300';
+            pillClass =
+              'bg-[#FFFDF9]/95 text-[#382E2B] border-[#382E2B] lg:bg-emerald-700/95 lg:text-white lg:border-emerald-500/30';
+            IconComp = CheckCircle2;
+            iconBadgeClass = 'bg-[#E8F1E8] text-[#4D6B53] lg:bg-transparent lg:text-emerald-300';
           } else if (t.type === 'error') {
-            bgClass = 'bg-rose-700/95 text-white border-rose-500/30';
-            icon = 'error';
-            iconColor = 'text-rose-200';
+            pillClass =
+              'bg-[#FFFDF9]/95 text-[#382E2B] border-[#D95D39] lg:bg-rose-700/95 lg:text-white lg:border-rose-500/30';
+            IconComp = AlertCircle;
+            iconBadgeClass = 'bg-[#FBECE7] text-[#C84437] lg:bg-transparent lg:text-rose-200';
           } else if (t.type === 'warning') {
-            bgClass = 'bg-amber-600/95 text-white border-amber-400/30';
-            icon = 'warning';
-            iconColor = 'text-amber-200';
+            pillClass =
+              'bg-[#FFFDF9]/95 text-[#382E2B] border-[#D98A1C] lg:bg-amber-600/95 lg:text-white lg:border-amber-400/30';
+            IconComp = AlertTriangle;
+            iconBadgeClass = 'bg-[#FEF3C7] text-[#B45309] lg:bg-transparent lg:text-amber-200';
           }
 
           return (
             <div
               key={t.id}
-              className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl backdrop-blur-md border text-xs sm:text-sm font-semibold transition-all transform animate-in fade-in slide-in-from-bottom-2 duration-200 ${bgClass}`}
+              className={`hi-pill-toast-in pointer-events-auto inline-flex items-center gap-2.5 pl-2.5 pr-3 py-2 lg:px-4 lg:py-3 rounded-full lg:rounded-2xl shadow-[0_6px_20px_rgba(56,46,43,0.16),0_2px_0px_#382E2B] lg:shadow-xl backdrop-blur-md border-2 lg:border text-xs sm:text-sm font-extrabold lg:font-semibold max-w-full ${pillClass}`}
               role="alert"
             >
-              <span className={`material-symbols-outlined text-[20px] shrink-0 ${iconColor}`}>
-                {icon}
+              <span
+                className={`w-7 h-7 lg:w-auto lg:h-auto rounded-full flex items-center justify-center shrink-0 ${iconBadgeClass}`}
+              >
+                <IconComp className="w-4 h-4 lg:w-5 lg:h-5 shrink-0" strokeWidth={2.4} />
               </span>
               <span className="flex-1 leading-snug break-words">{t.message}</span>
               <button
                 type="button"
                 onClick={() => removeToast(t.id)}
-                className="ml-1 p-0.5 rounded-full hover:bg-white/20 text-white/70 hover:text-white transition-colors cursor-pointer"
+                className="ml-0.5 w-7 h-7 lg:w-auto lg:h-auto lg:p-0.5 rounded-full flex items-center justify-center hover:bg-[#F5EFE3] lg:hover:bg-white/20 text-[#6E6259] hover:text-[#382E2B] lg:text-white/70 lg:hover:text-white transition-colors cursor-pointer shrink-0"
                 aria-label="Đóng thông báo"
               >
-                <span className="material-symbols-outlined text-[16px]">close</span>
+                <X className="w-3.5 h-3.5 lg:w-4 lg:h-4" strokeWidth={2.4} />
               </button>
             </div>
           );

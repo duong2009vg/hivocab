@@ -42,6 +42,7 @@ import {
   CrayonButton,
   CrayonTabs,
   CrayonInput,
+  CrayonRollNumber,
   triggerHaptic,
 } from '../ui/crayon/index.jsx';
 
@@ -501,7 +502,7 @@ function DailyQuestsCard({ quests, completedCount, onToggle, onAction, variant =
             </div>
           </div>
 
-          <div className="divide-y divide-[#E3D7C5]/70">
+          <div className="divide-y divide-dashed divide-[#E3D7C5]">
             {quests.map((q) => (
               <div
                 key={q.id}
@@ -516,7 +517,7 @@ function DailyQuestsCard({ quests, completedCount, onToggle, onAction, variant =
                   className="flex items-center gap-2.5 text-left flex-1 min-w-0 min-h-[44px] cursor-pointer"
                 >
                   {q.done ? (
-                    <CheckCircle2 className="w-5 h-5 text-[#4D6B53] shrink-0" />
+                    <CheckCircle2 className="hi-quest-pop w-5 h-5 text-[#4D6B53] shrink-0" />
                   ) : (
                     <Circle className="w-5 h-5 text-[#A5988C] shrink-0" />
                   )}
@@ -1068,7 +1069,7 @@ export function PageDashboard() {
               aria-label={`Chuỗi ${streak} ngày`}
             >
               <Flame className="w-4 h-4 text-[#D98A1C] fill-[#D98A1C] shrink-0" />
-              <span className="text-sm font-extrabold">{streak}</span>
+              <CrayonRollNumber value={streak} locale="" className="text-sm font-extrabold" />
             </div>
           </section>
 
@@ -1151,13 +1152,13 @@ export function PageDashboard() {
                     </p>
                   </div>
 
-                  {/* Selection Over Manual Input: 3 tappable goal cards */}
-                  <div className="grid grid-cols-1 gap-2">
+                  {/* Selection Over Manual Input: borderless inset rows (zero nested cards inside CrayonCard) */}
+                  <div className="-mx-4 -mb-4 border-t border-dashed border-[#E3D7C5] divide-y divide-dashed divide-[#E3D7C5]">
                     {[
                       {
                         id: 'topics',
                         title: 'Từ vựng theo Chủ đề',
-                        sub: 'Lưu 5 từ đầu tiên & học bằng Flashcard',
+                        sub: 'Lưu 5 từ đầu tiên & học Flashcard',
                         icon: FolderOpen,
                         tone: 'bg-[#FBECE7] text-[#D95D39]',
                       },
@@ -1171,7 +1172,7 @@ export function PageDashboard() {
                       {
                         id: 'bilingual-reading',
                         title: 'Đọc báo song ngữ IELTS',
-                        sub: 'Chạm từ để tra & lưu trực tiếp khi đọc',
+                        sub: 'Chạm từ để tra & lưu trực tiếp',
                         icon: BookOpen,
                         tone: 'bg-[#E8F1E8] text-[#4D6B53]',
                       },
@@ -1190,7 +1191,7 @@ export function PageDashboard() {
                             }
                             navigateTo(goal.id);
                           }}
-                          className="w-full min-h-[56px] px-3 py-2.5 rounded-2xl bg-[#FAF5EB] border border-[#E3D7C5] flex items-center gap-3 text-left active:scale-[0.99] transition-transform cursor-pointer"
+                          className="w-full min-h-[58px] px-4 py-3 flex items-center gap-3 text-left active:bg-[#F5EFE3] transition-colors cursor-pointer"
                         >
                           <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${goal.tone}`}>
                             <GoalIcon className="w-5 h-5" />
@@ -1273,8 +1274,8 @@ export function PageDashboard() {
                           <span className="text-sm font-bold text-[#382E2B] tabular-nums">{count}</span>
                           <div className="h-20 flex items-end justify-center w-full py-1">
                             <div
-                              className={`${dims} ${bgClass} ${borderClass} rounded-full relative shadow-xs ${opacity} transition-all`}
-                              style={{ height: getBarHeight(count) }}
+                              className={`hi-bar-grow ${dims} ${bgClass} ${borderClass} rounded-full relative shadow-xs ${opacity} transition-all`}
+                              style={{ height: getBarHeight(count), animationDelay: `${lvl * 40}ms` }}
                             />
                           </div>
                           <span className="text-[11px] font-bold text-[#6E6259] mt-1">L{lvl}</span>
@@ -1285,7 +1286,11 @@ export function PageDashboard() {
 
                   <div className="mt-2 pt-2.5 border-t border-dashed border-[#E3D7C5] flex items-center justify-between gap-2 text-xs text-[#6E6259]">
                     <span className="font-semibold tabular-nums">
-                      Tổng: <strong className="text-[#382E2B]">{total.toLocaleString('vi-VN')}</strong> từ
+                      Tổng:{' '}
+                      <strong className="text-[#382E2B]">
+                        <CrayonRollNumber value={total} />
+                      </strong>{' '}
+                      từ
                       {(streak >= 7 || (memoryLevels.lv4 || 0) + (memoryLevels.lv5 || 0) >= 50) && (
                         <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full bg-[#E8F1E8] text-[#4D6B53] text-[10.5px] font-bold">
                           Thành thạo {(memoryLevels.lv4 || 0) + (memoryLevels.lv5 || 0)}
@@ -1294,7 +1299,7 @@ export function PageDashboard() {
                     </span>
                     {wordsDueCount > 0 && (
                       <span className="font-extrabold text-[#D95D39] tabular-nums shrink-0">
-                        {wordsDueCount} từ đến hạn
+                        <CrayonRollNumber value={wordsDueCount} /> từ đến hạn
                       </span>
                     )}
                   </div>
@@ -1394,12 +1399,6 @@ export function PageDashboard() {
             variant="mobile"
             onRequireLogin={() => navigateTo('login')}
           />
-
-          <footer className="text-center py-2 mb-4">
-            <p className="text-[11px] text-[#6E6259] font-semibold">
-              © 2026 HiVocab · Học từ vựng &amp; luyện thi thông minh
-            </p>
-          </footer>
         </div>
       </div>
 

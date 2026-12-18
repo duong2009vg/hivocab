@@ -550,7 +550,16 @@ export function PageTopics() {
         } catch (_) {}
         return next;
       });
-      openTopic(book.id, book.title, book.category || shelf?.id);
+      const go = () => openTopic(book.id, book.title, book.category || shelf?.id);
+      if (
+        typeof document !== 'undefined' &&
+        typeof document.startViewTransition === 'function' &&
+        !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+      ) {
+        document.startViewTransition(go);
+      } else {
+        go();
+      }
     },
     [openTopic]
   );
@@ -616,7 +625,7 @@ export function PageTopics() {
               onClick={() => handleOpenCreateTopic(effectiveCategory)}
               aria-label="Tạo chủ đề hoặc thư mục mới"
               title="Tạo chủ đề mới"
-              className="flex h-11 w-11 sm:w-auto px-0 sm:px-3.5 lg:px-4 rounded-full bg-[#DE5D53] hover:bg-[#C94D43] text-white font-extrabold text-xs border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+              className="flex h-11 w-11 sm:w-auto px-0 sm:px-3.5 lg:px-4 rounded-full bg-[#D95D39] hover:bg-[#BF4D2C] text-white font-extrabold text-xs border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#382E2B] transition-all items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Tạo chủ đề mới</span>
