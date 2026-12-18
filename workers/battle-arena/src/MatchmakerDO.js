@@ -229,6 +229,47 @@ export class MatchmakerDO extends DurableObject {
       return Response.json({ ok: true });
     }
 
+    if (request.method === 'POST' && url.pathname === '/admin/queue-stats') {
+      const rows = this.ctx.storage.sql
+        .exec('SELECT room_id, room_code, mode, host_user_id, host_xp, level_id, topic_id, created_at FROM waiting_queue ORDER BY created_at ASC')
+        .toArray();
+      const privateCountRow = this.ctx.storage.sql
+        .exec('SELECT COUNT(*) AS cnt FROM room_codes')
+        .toArray()[0];
+
+      const byMode = {};
+      const byLevel = {};
+      for (const r of rows) {
+        byMode[r.mode] = (byMode[r.mode] || 0) + 1;
+        const lv = r.level_id || 'mixed';
+        byLevel[lv] = (byLevel[lv] || 0) + 1;
+      }
+
+      return Response.json({
+        ok: true,
+        waitingCount: rows.length,
+        activeRoomCodes: Number(privateCountRow?.cnt) || 0,
+        byMode,
+        byLevel,
+        queue: rows.slice(0, 40).map((r) => ({
+          roomId: r.room_id,
+          roomCode: r.room_code,
+          mode: r.mode,
+          hostUserId: r.host_user_id,
+          hostXp: Number(r.host_xp) || 0,
+          levelId: r.level_id || 'mixed',
+          topicId: r.topic_id || null,
+          waitSeconds: Math.max(0, Math.round((now - (Number(r.created_at) || now)) / 1000)),
+        })),
+      });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/admin/queue-flush') {
+      const beforeRow = this.ctx.storage.sql.exec('SELECT COUNT(*) AS cnt FROM waiting_queue').toArray()[0];
+      this.ctx.storage.sql.exec('DELETE FROM waiting_queue');
+      return Response.json({ ok: true, flushed: Number(beforeRow?.cnt) || 0 });
+    }
+
     return Response.json({ ok: false, error: 'Not found' }, { status: 404 });
   }
 }

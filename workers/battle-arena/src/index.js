@@ -41,6 +41,63 @@ export default {
       return lbStub.fetch('https://do/record', request);
     }
 
+    if (url.pathname === '/game/settings' && request.method === 'POST') {
+      return lbStub.fetch('https://do/config/get', { method: 'POST', body: '{}' });
+    }
+
+    if (url.pathname === '/admin/game/overview' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      const [cfgRes, playersRes, queueRes] = await Promise.all([
+        lbStub.fetch('https://do/config/get', { method: 'POST', body: '{}' }),
+        lbStub.fetch('https://do/admin/players', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: body?.query || '', limit: body?.limit || 60 }),
+        }),
+        mmStub.fetch('https://do/admin/queue-stats', { method: 'POST', body: '{}' }),
+      ]);
+      const [cfg, players, queue] = await Promise.all([
+        cfgRes.json().catch(() => ({})),
+        playersRes.json().catch(() => ({})),
+        queueRes.json().catch(() => ({})),
+      ]);
+      return Response.json({
+        ok: true,
+        botProfiles: cfg.botProfiles,
+        defaultBotProfiles: cfg.defaultBotProfiles,
+        gameSettings: cfg.gameSettings,
+        defaultGameSettings: cfg.defaultGameSettings,
+        meta: cfg.meta || {},
+        stats: players.stats || { totalPlayers: 0, totalMatches: 0, masterCount: 0 },
+        players: players.players || [],
+        queue: queue || { waitingCount: 0, activeRoomCodes: 0, byMode: {}, byLevel: {}, queue: [] },
+      });
+    }
+
+    if (url.pathname === '/admin/game/bot-profiles' && request.method === 'POST') {
+      return lbStub.fetch('https://do/config/set-bot-profiles', request);
+    }
+
+    if (url.pathname === '/admin/game/bot-profiles/reset' && request.method === 'POST') {
+      return lbStub.fetch('https://do/config/reset-bot-profiles', { method: 'POST', body: '{}' });
+    }
+
+    if (url.pathname === '/admin/game/settings' && request.method === 'POST') {
+      return lbStub.fetch('https://do/config/set-game-settings', request);
+    }
+
+    if (url.pathname === '/admin/game/players' && request.method === 'POST') {
+      return lbStub.fetch('https://do/admin/players', request);
+    }
+
+    if (url.pathname === '/admin/game/player-update' && request.method === 'POST') {
+      return lbStub.fetch('https://do/admin/player-update', request);
+    }
+
+    if (url.pathname === '/admin/game/queue/flush' && request.method === 'POST') {
+      return mmStub.fetch('https://do/admin/queue-flush', { method: 'POST', body: '{}' });
+    }
+
     if (url.pathname === '/queue' && request.method === 'POST') {
       const body = await request.json().catch(() => null);
       if (!body?.user?.userId) {

@@ -555,9 +555,73 @@ export const BOT_RANK_PROFILES = Object.freeze({
   },
 });
 
-export function getBotProfileForRank(playerXp = 0) {
+export const BOT_RANK_TIERS_ORDER = Object.freeze(['bronze', 'silver', 'gold', 'diamond', 'elite', 'master']);
+
+export const DEFAULT_GAME_SETTINGS = Object.freeze({
+  respectReadingFloor: true,
+  crossLevelRelaxMs: 6000,
+  botWaitMs: 12000,
+  maintenanceMode: false,
+  maintenanceMessage: 'Đấu trường đang bảo trì để nâng cấp. Vui lòng quay lại sau ít phút!',
+});
+
+function clampNum(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+export function sanitizeBotProfilesConfig(raw = null) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (const tierId of BOT_RANK_TIERS_ORDER) {
+    const def = BOT_RANK_PROFILES[tierId];
+    const item = src[tierId] && typeof src[tierId] === 'object' ? src[tierId] : {};
+    const accuracy = Number(clampNum(item.accuracy, 0.35, 0.95, def.accuracy).toFixed(3));
+    const minDelayMs = Math.round(clampNum(item.minDelayMs, 1800, 9000, def.minDelayMs));
+    const maxDelayMs = Math.round(clampNum(item.maxDelayMs, minDelayMs + 600, 10000, Math.max(minDelayMs + 600, def.maxDelayMs)));
+    const wordDuelMinMs = Math.round(clampNum(item.wordDuelMinMs, 4000, 16000, def.wordDuelMinMs));
+    const wordDuelMaxMs = Math.round(
+      clampNum(item.wordDuelMaxMs, wordDuelMinMs + 800, 17500, Math.max(wordDuelMinMs + 800, def.wordDuelMaxMs))
+    );
+    const flashMatchMinMs = Math.round(clampNum(item.flashMatchMinMs, 8500, 30000, def.flashMatchMinMs));
+    const flashMatchMaxMs = Math.round(
+      clampNum(item.flashMatchMaxMs, flashMatchMinMs + 1200, 32000, Math.max(flashMatchMinMs + 1200, def.flashMatchMaxMs))
+    );
+    out[tierId] = {
+      accuracy,
+      minDelayMs,
+      maxDelayMs,
+      wordDuelMinMs,
+      wordDuelMaxMs,
+      flashMatchMinMs,
+      flashMatchMaxMs,
+    };
+  }
+  return out;
+}
+
+export function sanitizeGameSettings(raw = null) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    respectReadingFloor:
+      typeof src.respectReadingFloor === 'boolean'
+        ? src.respectReadingFloor
+        : DEFAULT_GAME_SETTINGS.respectReadingFloor,
+    crossLevelRelaxMs: Math.round(clampNum(src.crossLevelRelaxMs, 2000, 30000, DEFAULT_GAME_SETTINGS.crossLevelRelaxMs)),
+    botWaitMs: Math.round(clampNum(src.botWaitMs, 4000, 45000, DEFAULT_GAME_SETTINGS.botWaitMs)),
+    maintenanceMode: Boolean(src.maintenanceMode),
+    maintenanceMessage:
+      String(src.maintenanceMessage || DEFAULT_GAME_SETTINGS.maintenanceMessage)
+        .trim()
+        .slice(0, 220) || DEFAULT_GAME_SETTINGS.maintenanceMessage,
+  };
+}
+
+export function getBotProfileForRank(playerXp = 0, customProfiles = null, { respectReadingFloor = true } = {}) {
   const tier = getRankTier(playerXp);
-  const base = BOT_RANK_PROFILES[tier.tierId] || BOT_RANK_PROFILES.bronze;
+  const profiles = customProfiles ? sanitizeBotProfilesConfig(customProfiles) : BOT_RANK_PROFILES;
+  const base = profiles[tier.tierId] || BOT_RANK_PROFILES.bronze;
 
   // Smooth fine-tuning across sub-divisions (4 -> 1 or 5 -> 1) within the same rank tier
   let divNorm = 0.5;
@@ -566,55 +630,68 @@ export function getBotProfileForRank(playerXp = 0) {
   }
   const shift = divNorm - 0.5; // -0.5 (lowest division) .. +0.5 (division 1)
 
+  const quizFloor = respectReadingFloor ? 2200 : 1800;
+  const minDelayMs = Math.max(quizFloor, Math.round(base.minDelayMs - shift * 220));
+  const maxDelayMs = Math.max(minDelayMs + 600, Math.round(base.maxDelayMs - shift * 260));
+  const wordDuelMinMs = Math.max(4000, Math.round(base.wordDuelMinMs - shift * 350));
+  const wordDuelMaxMs = Math.max(wordDuelMinMs + 800, Math.round(base.wordDuelMaxMs - shift * 450));
+  const flashMatchMinMs = Math.max(8500, Math.round(base.flashMatchMinMs - shift * 600));
+  const flashMatchMaxMs = Math.max(flashMatchMinMs + 1200, Math.round(base.flashMatchMaxMs - shift * 800));
+
   return {
     tierId: tier.tierId,
     tierName: tier.tierName,
     rankName: tier.name,
     xp: tier.exp,
-    accuracy: Number(Math.max(0.52, Math.min(0.92, base.accuracy + shift * 0.03)).toFixed(3)),
-    minDelayMs: Math.max(2200, Math.round(base.minDelayMs - shift * 220)),
-    maxDelayMs: Math.max(3500, Math.round(base.maxDelayMs - shift * 260)),
-    wordDuelMinMs: Math.max(5000, Math.round(base.wordDuelMinMs - shift * 350)),
-    wordDuelMaxMs: Math.max(7200, Math.round(base.wordDuelMaxMs - shift * 450)),
-    flashMatchMinMs: Math.max(9800, Math.round(base.flashMatchMinMs - shift * 600)),
-    flashMatchMaxMs: Math.max(13400, Math.round(base.flashMatchMaxMs - shift * 800)),
+    accuracy: Number(Math.max(0.35, Math.min(0.95, base.accuracy + shift * 0.03)).toFixed(3)),
+    minDelayMs,
+    maxDelayMs,
+    wordDuelMinMs,
+    wordDuelMaxMs,
+    flashMatchMinMs,
+    flashMatchMaxMs,
+    respectReadingFloor: Boolean(respectReadingFloor),
   };
 }
 
 export function computeBotReactionDelayMs(bot, round, mode = 'speed_blitz', roundTimeMs = 10000, randFn = Math.random) {
   const r = Math.max(0, Math.min(1, Number(randFn()) || 0));
+  const respectFloor = bot?.respectReadingFloor !== false;
 
   if (mode === 'flash_match') {
-    const minMs = Math.max(9800, Number(bot?.flashMatchMinMs) || 16500);
+    const floorMs = respectFloor ? 9800 : 8500;
+    const minMs = Math.max(floorMs, Number(bot?.flashMatchMinMs) || 16500);
     const maxMs = Math.max(minMs + 1200, Number(bot?.flashMatchMaxMs) || 22500);
     const pairTextLen = (round?.pairs || []).reduce(
       (sum, p) => sum + String(p?.word || '').length + String(p?.meaning || '').length,
       0
     );
-    const readBonus = pairTextLen > 120 ? Math.min(1800, Math.round((pairTextLen - 120) * 12)) : 0;
+    const readBonus = respectFloor && pairTextLen > 120 ? Math.min(1800, Math.round((pairTextLen - 120) * 12)) : 0;
     const raw = minMs + Math.floor(r * (maxMs - minMs)) + readBonus;
-    return Math.min(Math.max(9800, roundTimeMs - 2000), Math.max(9800, raw));
+    return Math.min(Math.max(floorMs, roundTimeMs - 2000), Math.max(floorMs, raw));
   }
 
   if (mode === 'word_duel') {
-    const minMs = Math.max(5000, Number(bot?.wordDuelMinMs) || 8500);
-    const maxMs = Math.max(minMs + 1000, Number(bot?.wordDuelMaxMs) || 12000);
+    const floorMs = respectFloor ? 5000 : 4000;
+    const minMs = Math.max(floorMs, Number(bot?.wordDuelMinMs) || 8500);
+    const maxMs = Math.max(minMs + 800, Number(bot?.wordDuelMaxMs) || 12000);
     const meaningLen = String(round?.meaning || '').length;
-    const readBonus = meaningLen > 24 ? Math.min(1000, Math.round((meaningLen - 24) * 18)) : 0;
+    const readBonus = respectFloor && meaningLen > 24 ? Math.min(1000, Math.round((meaningLen - 24) * 18)) : 0;
     const raw = minMs + Math.floor(r * (maxMs - minMs)) + readBonus;
-    return Math.min(Math.max(5000, roundTimeMs - 1600), Math.max(5000, raw));
+    return Math.min(Math.max(floorMs, roundTimeMs - 1600), Math.max(floorMs, raw));
   }
 
   // Standard 4-choice quiz (speed_blitz / audio_sniper):
-  // Always include reading-time floor + audio playback buffer so human players can read prompt & check options
-  const minMs = Math.max(2200, Number(bot?.minDelayMs) || 4200);
-  const maxMs = Math.max(minMs + 800, Number(bot?.maxDelayMs) || 6500);
+  // When respectFloor is enabled (default), include reading-time floor + audio playback buffer
+  const baseFloor = respectFloor ? 2200 : 1800;
+  const minMs = Math.max(baseFloor, Number(bot?.minDelayMs) || 4200);
+  const maxMs = Math.max(minMs + 600, Number(bot?.maxDelayMs) || 6500);
   const promptLen = String(round?.promptTitle || '').length;
   const optionsLen = (round?.options || []).reduce((sum, opt) => sum + String(opt || '').length, 0);
   const totalChars = promptLen + optionsLen;
-  const textReadBonus = totalChars > 55 ? Math.min(900, Math.round((totalChars - 55) * 10)) : 0;
-  const audioBonus = round?.kind === 'audio_to_word' || mode === 'audio_sniper' ? 650 : 0;
-  const hardFloor = 2200 + audioBonus + Math.round(textReadBonus * 0.6);
+  const textReadBonus = respectFloor && totalChars > 55 ? Math.min(900, Math.round((totalChars - 55) * 10)) : 0;
+  const audioBonus = respectFloor && (round?.kind === 'audio_to_word' || mode === 'audio_sniper') ? 650 : 0;
+  const hardFloor = baseFloor + audioBonus + Math.round(textReadBonus * 0.6);
 
   const raw = minMs + Math.floor(r * (maxMs - minMs)) + textReadBonus + audioBonus;
   return Math.min(Math.max(hardFloor, roundTimeMs - 1200), Math.max(hardFloor, raw));

@@ -1,5 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
-import { calculateEloDelta, getRankTier } from './battleLogic.js';
+import {
+  BOT_RANK_PROFILES,
+  DEFAULT_GAME_SETTINGS,
+  calculateEloDelta,
+  getRankTier,
+  sanitizeBotProfilesConfig,
+  sanitizeGameSettings,
+} from './battleLogic.js';
 
 export class LeaderboardDO extends DurableObject {
   constructor(ctx, env) {
@@ -26,6 +33,12 @@ export class LeaderboardDO extends DurableObject {
       CREATE TABLE IF NOT EXISTS recorded_rooms (
         room_id TEXT PRIMARY KEY,
         recorded_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS game_config (
+        key TEXT PRIMARY KEY,
+        value_json TEXT NOT NULL,
+        updated_at INTEGER NOT NULL DEFAULT 0,
+        updated_by TEXT NOT NULL DEFAULT ''
       );
     `);
     try {
@@ -346,6 +359,181 @@ export class LeaderboardDO extends DurableObject {
       }
 
       return Response.json({ ok: true, deltas });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/config/get') {
+      const rows = this.ctx.storage.sql
+        .exec('SELECT key, value_json, updated_at, updated_by FROM game_config')
+        .toArray();
+      const byKey = {};
+      for (const r of rows) {
+        try {
+          byKey[r.key] = {
+            value: JSON.parse(r.value_json),
+            updatedAt: Number(r.updated_at) || 0,
+            updatedBy: r.updated_by || '',
+          };
+        } catch (_) {}
+      }
+      const botProfiles = sanitizeBotProfilesConfig(byKey.bot_profiles?.value || null);
+      const gameSettings = sanitizeGameSettings(byKey.game_settings?.value || null);
+      return Response.json({
+        ok: true,
+        botProfiles,
+        defaultBotProfiles: BOT_RANK_PROFILES,
+        gameSettings,
+        defaultGameSettings: DEFAULT_GAME_SETTINGS,
+        meta: {
+          botProfilesUpdatedAt: byKey.bot_profiles?.updatedAt || 0,
+          botProfilesUpdatedBy: byKey.bot_profiles?.updatedBy || '',
+          gameSettingsUpdatedAt: byKey.game_settings?.updatedAt || 0,
+          gameSettingsUpdatedBy: byKey.game_settings?.updatedBy || '',
+        },
+      });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/config/set-bot-profiles') {
+      const body = await request.json().catch(() => ({}));
+      const sanitized = sanitizeBotProfilesConfig(body?.botProfiles || body);
+      const updatedBy = String(body?.updatedBy || '').slice(0, 120);
+      const now = Date.now();
+      this.ctx.storage.sql.exec(
+        'INSERT OR REPLACE INTO game_config (key, value_json, updated_at, updated_by) VALUES (?, ?, ?, ?)',
+        'bot_profiles',
+        JSON.stringify(sanitized),
+        now,
+        updatedBy
+      );
+      return Response.json({ ok: true, botProfiles: sanitized, updatedAt: now, updatedBy });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/config/reset-bot-profiles') {
+      this.ctx.storage.sql.exec('DELETE FROM game_config WHERE key = ?', 'bot_profiles');
+      return Response.json({ ok: true, botProfiles: sanitizeBotProfilesConfig(null) });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/config/set-game-settings') {
+      const body = await request.json().catch(() => ({}));
+      const sanitized = sanitizeGameSettings(body?.gameSettings || body);
+      const updatedBy = String(body?.updatedBy || '').slice(0, 120);
+      const now = Date.now();
+      this.ctx.storage.sql.exec(
+        'INSERT OR REPLACE INTO game_config (key, value_json, updated_at, updated_by) VALUES (?, ?, ?, ?)',
+        'game_settings',
+        JSON.stringify(sanitized),
+        now,
+        updatedBy
+      );
+      return Response.json({ ok: true, gameSettings: sanitized, updatedAt: now, updatedBy });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/admin/players') {
+      const body = await request.json().catch(() => ({}));
+      const q = String(body?.query || '').trim().toLowerCase();
+      const limit = Math.max(10, Math.min(200, Number(body?.limit) || 60));
+
+      const statsRow = this.ctx.storage.sql
+        .exec(
+          'SELECT COUNT(*) AS total_players, COALESCE(SUM(matches_played), 0) AS total_matches, COALESCE(SUM(CASE WHEN xp >= 5000 THEN 1 ELSE 0 END), 0) AS master_count FROM battle_ratings'
+        )
+        .toArray()[0];
+
+      const rows = q
+        ? this.ctx.storage.sql
+            .exec(
+              `SELECT * FROM battle_ratings
+               WHERE LOWER(display_name) LIKE ? OR LOWER(user_id) LIKE ?
+               ORDER BY xp DESC, wins DESC
+               LIMIT ?`,
+              `%${q}%`,
+              `%${q}%`,
+              limit
+            )
+            .toArray()
+        : this.ctx.storage.sql
+            .exec('SELECT * FROM battle_ratings ORDER BY xp DESC, wins DESC LIMIT ?', limit)
+            .toArray();
+
+      const players = rows.map((r, idx) => {
+        const tier = getRankTier(r.xp || 0);
+        return {
+          rank: idx + 1,
+          userId: r.user_id,
+          displayName: r.display_name,
+          avatarUrl: r.avatar_url || '',
+          isPro: Boolean(r.is_pro),
+          xp: Number(r.xp) || 0,
+          elo: Number(r.elo) || 1000,
+          wins: Number(r.wins) || 0,
+          losses: Number(r.losses) || 0,
+          draws: Number(r.draws) || 0,
+          winStreak: Number(r.win_streak) || 0,
+          bestWinStreak: Number(r.best_win_streak) || 0,
+          matchesPlayed: Number(r.matches_played) || 0,
+          updatedAt: Number(r.updated_at) || 0,
+          tierId: tier.tierId,
+          tierName: tier.name,
+          tierColor: tier.color,
+        };
+      });
+
+      return Response.json({
+        ok: true,
+        stats: {
+          totalPlayers: Number(statsRow?.total_players) || 0,
+          totalMatches: Number(statsRow?.total_matches) || 0,
+          masterCount: Number(statsRow?.master_count) || 0,
+        },
+        players,
+      });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/admin/player-update') {
+      const body = await request.json().catch(() => ({}));
+      const userId = String(body?.userId || '').trim();
+      if (!userId) {
+        return Response.json({ ok: false, error: 'Thiếu userId.' }, { status: 400 });
+      }
+      const existing = this.ctx.storage.sql
+        .exec('SELECT * FROM battle_ratings WHERE user_id = ?', userId)
+        .toArray()[0];
+      if (!existing) {
+        return Response.json({ ok: false, error: 'Không tìm thấy người chơi trên BXH.' }, { status: 404 });
+      }
+      const nextXp =
+        body.xp !== undefined ? Math.max(0, Math.min(500000, Math.round(Number(body.xp) || 0))) : Number(existing.xp) || 0;
+      const nextWins =
+        body.wins !== undefined ? Math.max(0, Math.round(Number(body.wins) || 0)) : Number(existing.wins) || 0;
+      const nextLosses =
+        body.losses !== undefined ? Math.max(0, Math.round(Number(body.losses) || 0)) : Number(existing.losses) || 0;
+      const nextStreak =
+        body.winStreak !== undefined ? Math.max(0, Math.round(Number(body.winStreak) || 0)) : Number(existing.win_streak) || 0;
+      const now = Date.now();
+
+      this.ctx.storage.sql.exec(
+        'UPDATE battle_ratings SET xp = ?, wins = ?, losses = ?, win_streak = ?, updated_at = ? WHERE user_id = ?',
+        nextXp,
+        nextWins,
+        nextLosses,
+        nextStreak,
+        now,
+        userId
+      );
+      const tier = getRankTier(nextXp);
+      return Response.json({
+        ok: true,
+        player: {
+          userId,
+          displayName: existing.display_name,
+          xp: nextXp,
+          wins: nextWins,
+          losses: nextLosses,
+          winStreak: nextStreak,
+          tierId: tier.tierId,
+          tierName: tier.name,
+          tierColor: tier.color,
+        },
+      });
     }
 
     return Response.json({ ok: false, error: 'Not found' }, { status: 404 });

@@ -12,6 +12,8 @@ import {
   cleanBattleWord,
   getBotProfileForRank,
   computeBotReactionDelayMs,
+  sanitizeBotProfilesConfig,
+  sanitizeGameSettings,
   CROSS_LEVEL_RELAX_MS,
   selectQuickMatchCandidate,
 } from '../workers/battle-arena/src/battleLogic.js';
@@ -209,6 +211,45 @@ export async function runBattleArenaTests() {
   assert(
     customTopicIsolation === null,
     'Auto/Level quick queue never steals players waiting on an explicit specific topic_id'
+  );
+
+  // 8. Admin dynamic Bot difficulty sanitization & custom profile override
+  const clampedProfiles = sanitizeBotProfilesConfig({
+    bronze: { accuracy: 0.05, minDelayMs: 100, maxDelayMs: 200 },
+    master: { accuracy: 1.5, minDelayMs: 20000, maxDelayMs: 500 },
+  });
+  assert(
+    clampedProfiles.bronze.accuracy === 0.35 &&
+      clampedProfiles.bronze.minDelayMs === 1800 &&
+      clampedProfiles.bronze.maxDelayMs >= 2400 &&
+      clampedProfiles.master.accuracy === 0.95 &&
+      clampedProfiles.master.minDelayMs === 9000 &&
+      clampedProfiles.master.maxDelayMs >= 9600,
+    'sanitizeBotProfilesConfig clamps extreme admin values into safe bounds'
+  );
+
+  const customBronze = getBotProfileForRank(0, {
+    bronze: { accuracy: 0.45, minDelayMs: 5500, maxDelayMs: 7800 },
+  });
+  assert(
+    customBronze.accuracy >= 0.43 && customBronze.accuracy <= 0.47 && customBronze.minDelayMs >= 5400,
+    'getBotProfileForRank applies admin custom tier overrides cleanly'
+  );
+
+  const cleanSettings = sanitizeGameSettings({
+    respectReadingFloor: false,
+    crossLevelRelaxMs: 500,
+    botWaitMs: 999999,
+    maintenanceMode: true,
+    maintenanceMessage: 'Đang bảo trì hệ thống',
+  });
+  assert(
+    cleanSettings.respectReadingFloor === false &&
+      cleanSettings.crossLevelRelaxMs === 2000 &&
+      cleanSettings.botWaitMs === 45000 &&
+      cleanSettings.maintenanceMode === true &&
+      cleanSettings.maintenanceMessage === 'Đang bảo trì hệ thống',
+    'sanitizeGameSettings clamps timings and preserves maintenance switches'
   );
 
   return { totalTests, passedTests };

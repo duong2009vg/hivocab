@@ -27,6 +27,7 @@ export const ADMIN_GROUPS = [
       { id: 'thpt', label: 'Đề thi THPT Quốc Gia', icon: 'school' },
       { id: 'reading', label: 'Đọc Song ngữ IELTS', icon: 'menu_book' },
       { id: 'shadowing_dictation', label: 'Shadowing & Dictation', icon: 'record_voice_over' },
+      { id: 'game', label: 'Game · Đấu trường', icon: 'sports_esports' },
       { id: 'words', label: 'Từ điển 66k Từ', icon: 'translate' },
       { id: 'import', label: 'Thêm từ hàng loạt', icon: 'upload_file' },
     ],

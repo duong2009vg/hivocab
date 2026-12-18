@@ -557,13 +557,25 @@ export async function onRequest(context) {
     const isQuickQueue = subPath === '/queue';
 
     try {
-      const [user, deckPool] = await Promise.all([
+      const [user, deckPool, settingsRes] = await Promise.all([
         fetchUserBattleIdentity(auth, env),
         fetchBattleWords(env, auth, rawTopicId, levelId, {
           requirePublic: isQuickQueue,
           testId: rawTestId,
         }),
+        callWorker('/game/settings', {}).catch(() => null),
       ]);
+      const gameSettings = settingsRes?.data?.gameSettings;
+      if (gameSettings?.maintenanceMode) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: gameSettings.maintenanceMessage || 'Đấu trường đang bảo trì. Vui lòng quay lại sau ít phút!',
+          },
+          503,
+          corsHeaders
+        );
+      }
       if (rawCharId) user.characterId = rawCharId;
 
       const workerPath = isQuickQueue ? '/queue' : '/room/create';

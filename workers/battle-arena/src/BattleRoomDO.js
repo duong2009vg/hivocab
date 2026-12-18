@@ -28,8 +28,8 @@ function sanitizeCharId(id, fallback = 'ichigo') {
   return SAFE_CHAR_RE.test(s) ? s : fallback;
 }
 
-function createBotOpponent(playerXp = 0, playerElo = 1000, hostCharId = 'ichigo') {
-  const profile = getBotProfileForRank(playerXp);
+function createBotOpponent(playerXp = 0, playerElo = 1000, hostCharId = 'ichigo', customProfiles = null, { respectReadingFloor = true } = {}) {
+  const profile = getBotProfileForRank(playerXp, customProfiles, { respectReadingFloor });
   const candidates = BOT_CHARACTER_POOL.filter((c) => c !== hostCharId);
   const botCharId = candidates[Math.floor(Math.random() * candidates.length)] || 'naruto';
   return {
@@ -48,6 +48,7 @@ function createBotOpponent(playerXp = 0, playerElo = 1000, hostCharId = 'ichigo'
     wordDuelMaxMs: profile.wordDuelMaxMs,
     flashMatchMinMs: profile.flashMatchMinMs,
     flashMatchMaxMs: profile.flashMatchMaxMs,
+    respectReadingFloor: profile.respectReadingFloor,
   };
 }
 
@@ -690,8 +691,22 @@ export class BattleRoomDO extends DurableObject {
 
     if (msg?.type === 'request_bot') {
       if (room.status === 'waiting' && room.players.length === 1) {
+        let customProfiles = null;
+        let respectReadingFloor = true;
+        try {
+          if (this.env?.LEADERBOARD) {
+            const lbStub = this.env.LEADERBOARD.get(this.env.LEADERBOARD.idFromName('global-leaderboard'));
+            const cfgRes = await lbStub.fetch('https://do/config/get', { method: 'POST', body: '{}' });
+            const cfgData = cfgRes.ok ? await cfgRes.json().catch(() => null) : null;
+            if (cfgData?.botProfiles) customProfiles = cfgData.botProfiles;
+            if (typeof cfgData?.gameSettings?.respectReadingFloor === 'boolean') {
+              respectReadingFloor = cfgData.gameSettings.respectReadingFloor;
+            }
+          }
+        } catch (_) {}
+
         const botPlayer = this.createPlayerRecord(
-          createBotOpponent(player.xp, player.elo, player.characterId)
+          createBotOpponent(player.xp, player.elo, player.characterId, customProfiles, { respectReadingFloor })
         );
         room.players.push(botPlayer);
         room.matchType = 'bot';
