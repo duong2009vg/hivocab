@@ -5,14 +5,16 @@
 // - Subtle non-bloated BackSide silhouette hulls
 import * as THREE from 'three';
 import { getOutlineMaterial, getToonGradientMap } from '../toonMaterials.js';
+import { getActiveGraphicsTier, getTierRenderBudget } from './deviceProfile.js';
 
 const creaseMatCache = new Map();
 const celMatCache = new Map();
+const canvasTexCache = new Map();
+const MAX_CANVAS_TEX_CACHE = 48;
 let cachedGradient2 = null;
 
-function isCompactMobileGpu() {
-  if (typeof window === 'undefined') return false;
-  return window.innerWidth < 768 || (typeof navigator !== 'undefined' && navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4);
+function getCurrentBudget() {
+  return getTierRenderBudget(getActiveGraphicsTier());
 }
 
 export function seededRand(seed) {
@@ -23,12 +25,53 @@ export function seededRand(seed) {
   };
 }
 
-export function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1 } = {}) {
+export function makeCanvasTex(w, h, drawFn, { repeatX = 1, repeatY = 1, cacheKey = '' } = {}) {
+  const budget = getCurrentBudget();
+  const scaledW = Math.max(32, Math.round((w * budget.texScale) / 16) * 16);
+  const scaledH = Math.max(32, Math.round((h * budget.texScale) / 16) * 16);
+
+  if (cacheKey) {
+    const fullKey = `${cacheKey}|${scaledW}x${scaledH}|${repeatX}x${repeatY}`;
+    const existing = canvasTexCache.get(fullKey);
+    if (existing) return existing;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = scaledW;
+    canvas.height = scaledH;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.save();
+      ctx.scale(scaledW / w, scaledH / h);
+      drawFn(ctx, w, h);
+      ctx.restore();
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    if (repeatX !== 1 || repeatY !== 1) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+    }
+    tex.userData.shared = true;
+    tex.needsUpdate = true;
+    if (canvasTexCache.size >= MAX_CANVAS_TEX_CACHE) {
+      const oldestKey = canvasTexCache.keys().next().value;
+      if (oldestKey) canvasTexCache.delete(oldestKey);
+    }
+    canvasTexCache.set(fullKey, tex);
+    return tex;
+  }
+
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = scaledW;
+  canvas.height = scaledH;
   const ctx = canvas.getContext('2d');
-  drawFn(ctx, w, h);
+  if (ctx) {
+    ctx.save();
+    ctx.scale(scaledW / w, scaledH / h);
+    drawFn(ctx, w, h);
+    ctx.restore();
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   if (repeatX !== 1 || repeatY !== 1) {
@@ -152,17 +195,17 @@ export function addInkedMesh(parent, geometry, color, opts = {}) {
     side,
   });
 
-  const lowGpu = isCompactMobileGpu();
+  const budget = getCurrentBudget();
   const mesh = new THREE.Mesh(geometry, mat);
   mesh.position.set(position[0], position[1], position[2]);
   mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
   mesh.scale.set(scale[0], scale[1], scale[2]);
-  // On mobile/low-core GPUs, skip shadow casting on static background scenery (fighters still cast shadows)
-  mesh.castShadow = !lowGpu && castShadow && !transparent;
-  mesh.receiveShadow = receiveShadow;
+  // On medium/low GPUs, skip shadow casting on static background scenery (fighters still cast shadows)
+  mesh.castShadow = !budget.skipStaticShadows && castShadow && !transparent;
+  mesh.receiveShadow = receiveShadow && budget.shadows;
   if (name) mesh.name = name;
 
-  if (outline > 0 && !transparent && !lowGpu) {
+  if (outline > 0 && !transparent && !budget.skipStaticShadows) {
     const hull = new THREE.Mesh(geometry, getOutlineMaterial(outline, outlineColor));
     hull.userData.isOutline = true;
     hull.castShadow = false;
@@ -170,7 +213,7 @@ export function addInkedMesh(parent, geometry, color, opts = {}) {
     mesh.add(hull);
   }
 
-  if (creases && !transparent) {
+  if (creases && !transparent && !budget.skipCreases) {
     const edgesGeo = new THREE.EdgesGeometry(geometry, creaseAngle);
     const lines = new THREE.LineSegments(edgesGeo, getCreaseLineMaterial(creaseColor, creaseOpacity));
     lines.userData.isCrease = true;

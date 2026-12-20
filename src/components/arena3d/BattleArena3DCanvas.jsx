@@ -8,6 +8,11 @@ import { getCharacterById, getStageById } from '../arena/CharacterRoster.js';
 import { loadStage3D } from './Stage3DBuilder.js';
 import { createFighter3DController } from './Fighter3DBuilder.js';
 import { createCombatVFX3D } from './CombatVFX3D.js';
+import {
+  getTierRenderBudget,
+  resolveGraphicsTier,
+  setActiveGraphicsTier,
+} from './art/deviceProfile.js';
 
 const P1_REST_X = -2.35;
 const P2_REST_X = 2.35;
@@ -59,14 +64,20 @@ export default function BattleArena3DCanvas({
   doubleStrikeActive = false,
   reduceShake = false,
   reduceFlash = false,
+  graphicsQuality = 'auto',
+  paused = false,
+  targetFps = 60,
   previewMode = false,
   lobbyMode = false,
   transparentBg = false,
   previewLabel = '',
   onHeroClick = null,
+  onStageReady = null,
   className = '',
   onWebGLFailed = null,
 }) {
+  const graphicsTier = resolveGraphicsTier(graphicsQuality);
+  setActiveGraphicsTier(graphicsTier);
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const labelAnchorRef = useRef(null);
@@ -115,6 +126,13 @@ export default function BattleArena3DCanvas({
     dramaticTimer: null,
     p1Mana: 0,
     p2Mana: 0,
+    paused: Boolean(paused),
+    targetFps: Number(targetFps) || 60,
+    viewportW: 1280,
+    viewportH: 720,
+    onStageReady,
+    startLoopFn: null,
+    stopLoopFn: null,
   });
 
   stateRef.current.previewMode = previewMode;
@@ -122,6 +140,9 @@ export default function BattleArena3DCanvas({
   stateRef.current.transparentBg = transparentBg;
   stateRef.current.reduceShake = reduceShake;
   stateRef.current.reduceFlash = reduceFlash;
+  stateRef.current.paused = Boolean(paused);
+  stateRef.current.targetFps = Number(targetFps) || 60;
+  stateRef.current.onStageReady = onStageReady;
   stateRef.current.p1Mana = Number(p1Mana) || 0;
   stateRef.current.p2Mana = Number(p2Mana) || 0;
   stateRef.current.p1Meta = getCharacterById(p1Id);
@@ -182,20 +203,24 @@ export default function BattleArena3DCanvas({
     s.scene.add(rig.root);
   };
 
-  // Mount & swap 3D Procedural Stage asynchronously whenever stageId changes
+  // Mount & swap 3D Procedural Stage asynchronously whenever stageId changes (uses LRU cache + compileAsync)
   const mountStage = (nextStageId) => {
     const s = stateRef.current;
     if (!s.scene || s.transparentBg) return;
+    if (s.stage?.id === nextStageId) {
+      s.onStageReady?.(nextStageId);
+      return;
+    }
     const seq = ++stageLoadSeqRef.current;
     loadStage3D(nextStageId)
-      .then((stage) => {
+      .then(async (stage) => {
         if (seq !== stageLoadSeqRef.current || !s.scene) {
-          stage.dispose();
+          stage.release?.();
           return;
         }
         if (s.stage) {
           s.scene.remove(s.stage.group);
-          s.stage.dispose();
+          s.stage.release ? s.stage.release() : s.stage.dispose();
           s.stage = null;
         }
         s.stage = stage;
@@ -212,6 +237,15 @@ export default function BattleArena3DCanvas({
           s.hemiLight.color.setHex(stage.hemiSky);
           s.hemiLight.groundColor.setHex(stage.hemiGround);
           s.hemiLight.intensity = stage.hemiIntensity;
+        }
+        // Pre-compile GLSL shaders off-frame when supported so first battle frame has zero jank
+        if (s.renderer?.compileAsync && s.camera) {
+          try {
+            await s.renderer.compileAsync(s.scene, s.camera);
+          } catch (_) {}
+        }
+        if (seq === stageLoadSeqRef.current) {
+          s.onStageReady?.(nextStageId);
         }
       })
       .catch((err) => {
@@ -276,18 +310,19 @@ export default function BattleArena3DCanvas({
 
   const resetCameraToRest = () => {
     const s = stateRef.current;
-    const isMobilePortrait = (s.camera?.aspect || 16 / 9) < 0.95;
+    const aspect = s.camera?.aspect || 16 / 9;
+    const isMobilePortrait = aspect < 0.92;
+    const isMobileLandscape = s.viewportH > 0 && s.viewportH < 500 && aspect >= 1.35;
     if (s.previewMode) {
       s.camPosTarget.set(0, 1.32, 4.4);
       s.camLookTarget.set(0, 1.0, 0);
     } else if (s.lobbyMode) {
-      // Straight centered camera; on tall narrow mobile screens shift lookAt down slightly so hero stands cleanly above the mobile bottom menu!
-      s.camPosTarget.set(0, 2.35, isMobilePortrait ? 10.6 : 9.8);
-      s.camLookTarget.set(0, isMobilePortrait ? 0.25 : 0.9, 0);
+      s.camPosTarget.set(0, isMobileLandscape ? 2.1 : 2.35, isMobilePortrait ? 10.6 : isMobileLandscape ? 10.2 : 9.8);
+      s.camLookTarget.set(0, isMobilePortrait ? 0.25 : isMobileLandscape ? 0.65 : 0.9, 0);
     } else {
-      // Lower lookAt Y shifts both fighters higher into the upper half — completely clear of the bottom quiz pop-up!
-      s.camPosTarget.set(0, 2.65, isMobilePortrait ? 12.2 : 10.8);
-      s.camLookTarget.set(0, isMobilePortrait ? -0.1 : 0.15, 0);
+      // Lower lookAt Y shifts both fighters higher into the upper half — clear of the bottom quiz pop-up across portrait, landscape & desktop
+      s.camPosTarget.set(0, isMobileLandscape ? 2.45 : 2.65, isMobilePortrait ? 12.2 : isMobileLandscape ? 11.4 : 10.8);
+      s.camLookTarget.set(0, isMobilePortrait ? -0.18 : isMobileLandscape ? -0.25 : 0.15, 0);
     }
     s.camRollTarget = 0;
   };
@@ -542,24 +577,22 @@ export default function BattleArena3DCanvas({
     );
   };
 
-  // Main Three.js Scene & Render Loop
+  // Main Three.js Scene & Render Loop (persists across lobby <-> battle so WebGL context is never destroyed!)
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas || !container) return undefined;
 
-    const isLowEndDevice =
-      typeof window !== 'undefined' &&
-      (window.innerWidth < 768 ||
-        (typeof navigator !== 'undefined' && navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4));
+    setActiveGraphicsTier(graphicsTier);
+    const budget = getTierRenderBudget(graphicsTier);
 
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: !isLowEndDevice,
+        antialias: budget.antialias,
         alpha: true,
-        powerPreference: isLowEndDevice ? 'default' : 'high-performance',
+        powerPreference: graphicsTier === 'low' ? 'default' : 'high-performance',
       });
     } catch (err) {
       onWebGLFailed?.(err);
@@ -567,9 +600,10 @@ export default function BattleArena3DCanvas({
     }
 
     const s = stateRef.current;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowEndDevice ? 1.25 : 1.5));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = isLowEndDevice ? THREE.BasicShadowMap : THREE.PCFShadowMap;
+    let activeDpr = Math.min(window.devicePixelRatio || 1, budget.maxDpr);
+    renderer.setPixelRatio(activeDpr);
+    renderer.shadowMap.enabled = budget.shadows;
+    renderer.shadowMap.type = budget.pcfShadows ? THREE.PCFShadowMap : THREE.BasicShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
 
@@ -582,8 +616,8 @@ export default function BattleArena3DCanvas({
 
     const keyLight = new THREE.DirectionalLight(0xfff8e6, 2.35);
     keyLight.position.set(7, 13, 8);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(isLowEndDevice ? 512 : 1024, isLowEndDevice ? 512 : 1024);
+    keyLight.castShadow = budget.shadows;
+    keyLight.shadow.mapSize.set(budget.shadowMapSize, budget.shadowMapSize);
     keyLight.shadow.bias = -0.0008;
     keyLight.shadow.normalBias = 0.03;
     const sc = keyLight.shadow.camera;
@@ -649,28 +683,26 @@ export default function BattleArena3DCanvas({
       if (w === lastW && h === lastH) return;
       lastW = w;
       lastH = h;
+      s.viewportW = w;
+      s.viewportH = h;
       camera.aspect = w / h;
-      // Wide cinematic FOV so the sprawling 3D world breathes across desktop and mobile
-      camera.fov = w < 640 ? 52 : 44;
+      // Adaptive FOV across mobile portrait, mobile landscape, tablet, and desktop/ultrawide
+      const isShortLandscape = h < 500 && w / h >= 1.35;
+      camera.fov = w < 640 ? 52 : isShortLandscape ? 48 : w > 1600 ? 41 : 44;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
       if (s.lobbyMode) {
         const nextRestX = getLobbyRestX(camera);
         s.p1.restX = nextRestX;
         if (!s.p1.currentStep && !s.p1.queue.length) s.p1.x = nextRestX;
-        const isMobilePortrait = (camera.aspect || 16 / 9) < 0.95;
-        s.camPosTarget.set(0, 2.35, isMobilePortrait ? 10.6 : 9.8);
-        s.camLookTarget.set(0, isMobilePortrait ? 0.25 : 0.9, 0);
       } else if (!s.previewMode) {
         const bx = getBattleRestX(camera);
         s.p1.restX = -bx;
         s.p2.restX = bx;
         if (!s.p1.currentStep && !s.p1.queue.length) s.p1.x = -bx;
         if (!s.p2.currentStep && !s.p2.queue.length) s.p2.x = bx;
-        const isMobilePortrait = (camera.aspect || 16 / 9) < 0.95;
-        s.camPosTarget.set(0, 2.65, isMobilePortrait ? 12.2 : 10.8);
-        s.camLookTarget.set(0, isMobilePortrait ? -0.1 : 0.15, 0);
       }
+      resetCameraToRest();
     };
 
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncSize) : null;
@@ -784,7 +816,53 @@ export default function BattleArena3DCanvas({
       }
     };
 
-    const renderFrame = () => {
+    let lastFrameWallMs = 0;
+    let fpsAccumMs = 0;
+    let fpsFrames = 0;
+    let lowFpsStreak = 0;
+    let governorSteppedDown = false;
+
+    const renderFrame = (wallNow) => {
+      if (s.paused) return;
+
+      // Smart FPS cap for static lobby / battery saving (full 60fps in active battle)
+      const capFps = s.lobbyMode ? Math.min(s.targetFps || 60, budget.lobbyFpsCap || 30) : s.targetFps || 60;
+      if (capFps < 55 && lastFrameWallMs > 0) {
+        const minInterval = 1000 / capFps;
+        if (wallNow - lastFrameWallMs < minInterval - 1.5) return;
+      }
+      const frameElapsedWall = lastFrameWallMs > 0 ? wallNow - lastFrameWallMs : 16.6;
+      lastFrameWallMs = wallNow;
+
+      // Auto-FPS Governor during active battle: smoothly lowers DPR & disables shadows if FPS < 42 for ~2.5s
+      if (!s.lobbyMode && !s.previewMode && !governorSteppedDown && frameElapsedWall < 250) {
+        fpsAccumMs += frameElapsedWall;
+        fpsFrames += 1;
+        if (fpsFrames >= 45) {
+          const avgFps = (fpsFrames * 1000) / Math.max(1, fpsAccumMs);
+          if (avgFps < 42) {
+            lowFpsStreak += 1;
+            if (lowFpsStreak >= 2) {
+              governorSteppedDown = true;
+              const nextDpr = Math.max(1.0, Number((activeDpr * 0.78).toFixed(2)));
+              if (nextDpr < activeDpr) {
+                activeDpr = nextDpr;
+                renderer.setPixelRatio(activeDpr);
+                renderer.setSize(lastW || 1, lastH || 1, false);
+              }
+              if (renderer.shadowMap.enabled) {
+                renderer.shadowMap.enabled = false;
+                keyLight.castShadow = false;
+              }
+            }
+          } else {
+            lowFpsStreak = 0;
+          }
+          fpsAccumMs = 0;
+          fpsFrames = 0;
+        }
+      }
+
       timer.update();
       const rawDt = Math.min(0.05, Math.max(0.001, timer.getDelta()));
       const t = timer.getElapsed();
@@ -849,14 +927,22 @@ export default function BattleArena3DCanvas({
     };
 
     const startLoop = () => {
-      if (!document.hidden && !isContextLost) {
+      if (!document.hidden && !isContextLost && !s.paused) {
+        lastFrameWallMs = 0;
         renderer.setAnimationLoop(renderFrame);
       }
     };
 
+    const stopLoop = () => {
+      renderer.setAnimationLoop(null);
+    };
+
+    s.startLoopFn = startLoop;
+    s.stopLoopFn = stopLoop;
+
     const onVisibilityChange = () => {
       if (document.hidden) {
-        renderer.setAnimationLoop(null);
+        stopLoop();
       } else {
         timer.update();
         startLoop();
@@ -903,7 +989,7 @@ export default function BattleArena3DCanvas({
       if (s.cutInTimer) clearTimeout(s.cutInTimer);
       if (s.dramaticTimer) clearTimeout(s.dramaticTimer);
       s.vfx?.dispose();
-      s.stage?.dispose();
+      s.stage?.release ? s.stage.release() : s.stage?.dispose();
       s.p1.rig?.dispose();
       s.p2.rig?.dispose();
       renderer.dispose();
@@ -913,11 +999,72 @@ export default function BattleArena3DCanvas({
       s.vfx = null;
       s.p1.rig = null;
       s.p2.rig = null;
+      s.startLoopFn = null;
+      s.stopLoopFn = null;
       if (typeof window !== 'undefined' && window.__hivocab3d?.renderer === renderer) {
         delete window.__hivocab3d;
       }
     };
-  }, [previewMode, lobbyMode, transparentBg]); // Re-init only when fundamental mode changes
+  }, [previewMode, transparentBg, graphicsTier]); // Persistent WebGL context across lobby <-> battle!
+
+  // Pause/resume GPU loop cleanly when covered by waiting screen
+  useEffect(() => {
+    const s = stateRef.current;
+    if (paused) {
+      s.stopLoopFn?.();
+    } else {
+      s.startLoopFn?.();
+    }
+  }, [paused]);
+
+  // Seamless in-place lobby <-> battle transition WITHOUT recreating WebGL context!
+  useEffect(() => {
+    const s = stateRef.current;
+    if (!s.scene || previewMode) return;
+    s.p1.queue = [];
+    s.p1.currentStep = null;
+    s.p1.koMode = null;
+    s.p1.knockX = 0;
+    s.p1.hurtTimer = 0;
+    s.p2.queue = [];
+    s.p2.currentStep = null;
+    s.p2.koMode = null;
+    s.p2.knockX = 0;
+    s.p2.hurtTimer = 0;
+
+    if (lobbyMode) {
+      // Remove p2 when returning to lobby and recenter p1 to lobby hero spot
+      if (s.p2.rig) {
+        s.scene.remove(s.p2.rig.root);
+        s.p2.rig.dispose();
+        s.p2.rig = null;
+      }
+      const nextRestX = getLobbyRestX(s.camera);
+      s.p1.restX = nextRestX;
+      s.p1.x = nextRestX;
+      if (s.p1.rig) s.p1.rig.root.position.set(nextRestX, 0, 0);
+    } else {
+      const bx = getBattleRestX(s.camera);
+      s.p1.restX = -bx;
+      s.p1.x = -bx;
+      if (s.p1.rig) {
+        s.p1.rig.root.position.set(-bx, 0, 0);
+        s.p1.rig.root.rotation.y = 0;
+      }
+      s.p2.restX = bx;
+      s.p2.x = bx;
+      if (p2Id) {
+        if (!s.p2.rig || s.p2.id !== p2Id) {
+          mountFighter('p2', p2Id);
+        } else {
+          s.p2.rig.root.position.set(bx, 0, 0);
+        }
+      }
+    }
+    resetCameraToRest();
+    s.camPosCurrent.copy(s.camPosTarget);
+    s.camLookCurrent.copy(s.camLookTarget);
+  }, [lobbyMode, previewMode, p2Id]);
 
   // Hot-swap fighters without recreating WebGL context
   useEffect(() => {

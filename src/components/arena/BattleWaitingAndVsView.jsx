@@ -234,6 +234,11 @@ export function BattleVsScreen({ arena, selectedCharacter, selectedStage }) {
               <PixelRankCrest tierId={t1.tierId} division={t1.division} size={26} />
               <span>{t1.name}</span>
             </CrayonChip>
+            {(arena.selfProfile?.winStreak || 0) >= 2 && (
+              <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#D97706] text-[10px] font-black text-[#92400E]">
+                🔥 Chuỗi {arena.selfProfile.winStreak} thắng
+              </span>
+            )}
           </CrayonCard>
 
           <div className="sm:col-span-1 flex flex-col items-center justify-center py-0.5">

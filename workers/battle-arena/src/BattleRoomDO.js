@@ -279,6 +279,7 @@ export class BattleRoomDO extends DurableObject {
     await this.saveRoom(room);
 
     const safeQuestion = sanitizeRoundForClient(room.deck[nextIdx]);
+    const nextSafe = room.deck[nextIdx + 1] ? sanitizeRoundForClient(room.deck[nextIdx + 1]) : null;
     this.broadcast({
       type: 'round_start',
       roundIndex: nextIdx,
@@ -287,6 +288,7 @@ export class BattleRoomDO extends DurableObject {
       roundStartedAt: room.roundStartedAt,
       roundDeadline: room.roundDeadline,
       question: safeQuestion,
+      nextAudioWord: nextSafe?.audioWord || '',
       players: this.makePublicPlayers(room),
     });
 
@@ -438,7 +440,7 @@ export class BattleRoomDO extends DurableObject {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            roomId: room.roomId,
+            roomId: room.matchSeq ? `${room.roomId}:r${room.matchSeq}` : room.roomId,
             winnerUserId,
             isBotMatch: room.players.some((p) => p.isBot),
             players: room.players.map((p) => ({
@@ -729,6 +731,59 @@ export class BattleRoomDO extends DurableObject {
           } catch (_) {}
         }
         await this.purgeRoomStorage();
+      }
+      return;
+    }
+
+    if (msg?.type === 'request_rematch') {
+      if (room.status === 'finished' && room.matchType === 'private' && room.players.length === 2) {
+        if (!room.rematchVotes || typeof room.rematchVotes !== 'object') {
+          room.rematchVotes = {};
+        }
+        room.rematchVotes[userId] = true;
+        const voteIds = Object.keys(room.rematchVotes);
+        const allHumansVoted = room.players.every((p) => p.isBot || room.rematchVotes[p.userId]);
+        if (!allHumansVoted) {
+          await this.saveRoom(room);
+          this.broadcast({ type: 'rematch_state', votes: voteIds });
+          return;
+        }
+
+        // Both friends agreed to rematch: reshuffle deck, roll a fresh map, reset HP/Mana/PowerUps!
+        room.rematchVotes = {};
+        room.winnerUserId = null;
+        room.forfeitUserId = null;
+        room.currentRound = -1;
+        room.wordOutcomes = {};
+        room.eloDeltas = {};
+        room.reviewWords = [];
+        room.matchSeq = (Number(room.matchSeq) || 0) + 1;
+        room.stageId = pickRandomStageId(room.stageId);
+        if (Array.isArray(room.deck) && room.deck.length > 1) {
+          for (let i = room.deck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [room.deck[i], room.deck[j]] = [room.deck[j], room.deck[i]];
+          }
+          this._deckSaved = false;
+        }
+        for (const p of room.players) {
+          p.hp = START_HP;
+          p.maxHp = START_HP;
+          p.mana = 0;
+          p.score = 0;
+          p.combo = 0;
+          p.maxCombo = 0;
+          p.correctCount = 0;
+          p.answerCount = 0;
+          p.totalResponseMs = 0;
+          p.answeredRound = -1;
+          p.doubleStrikeRound = -1;
+          p.waveProgress = 0;
+          p.matchedPairsInWave = [];
+          p.wordDuelLetters = [];
+          p.powerUps = { fifty_fifty: 1, slow_audio: 1, double_strike: 1 };
+        }
+        await this.startVsIntro(room);
       }
       return;
     }

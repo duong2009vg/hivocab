@@ -8,6 +8,8 @@ import { getArenaAudioVolume, setArenaAudioVolume } from '../services/sound.js';
 const STORAGE_KEY = 'hi_arena_feel_v1';
 const EMPTY_ARRAY = Object.freeze([]);
 
+const VALID_QUALITIES = new Set(['auto', 'high', 'medium', 'low']);
+
 function readInitialSettings() {
   const prefersReduced =
     typeof window !== 'undefined' &&
@@ -20,6 +22,8 @@ function readInitialSettings() {
         reduceShake: Boolean(parsed.reduceShake),
         reduceFlash: Boolean(parsed.reduceFlash),
         graphicsMode: parsed.graphicsMode === '2d' ? '2d' : '3d',
+        graphicsQuality: VALID_QUALITIES.has(parsed.graphicsQuality) ? parsed.graphicsQuality : 'auto',
+        hapticsEnabled: parsed.hapticsEnabled !== false,
         sfxVolume:
           typeof parsed.sfxVolume === 'number'
             ? Math.max(0, Math.min(1, parsed.sfxVolume))
@@ -31,6 +35,8 @@ function readInitialSettings() {
     reduceShake: Boolean(prefersReduced),
     reduceFlash: Boolean(prefersReduced),
     graphicsMode: '3d',
+    graphicsQuality: 'auto',
+    hapticsEnabled: true,
     sfxVolume: getArenaAudioVolume(),
   };
 }
@@ -58,10 +64,31 @@ export function useBattleFeel() {
     setSettings((prev) => ({ ...prev, graphicsMode: mode === '2d' ? '2d' : '3d' }));
   }, []);
 
+  const setGraphicsQuality = useCallback((quality) => {
+    const clean = VALID_QUALITIES.has(quality) ? quality : 'auto';
+    setSettings((prev) => ({ ...prev, graphicsQuality: clean, graphicsMode: '3d' }));
+  }, []);
+
+  const setHapticsEnabled = useCallback((enabled) => {
+    setSettings((prev) => ({ ...prev, hapticsEnabled: Boolean(enabled) }));
+  }, []);
+
   const setSfxVolume = useCallback((vol) => {
     const clamped = Math.max(0, Math.min(1, Number(vol) || 0));
     setSettings((prev) => ({ ...prev, sfxVolume: clamped }));
   }, []);
+
+  const triggerHaptic = useCallback(
+    (pattern = 14) => {
+      if (!settings.hapticsEnabled || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
+        return;
+      }
+      try {
+        navigator.vibrate(pattern);
+      } catch (_) {}
+    },
+    [settings.hapticsEnabled]
+  );
 
   const triggerCombatEvent = useCallback(() => {}, []);
   const resetCombatVisuals = useCallback(() => {}, []);
@@ -77,11 +104,16 @@ export function useBattleFeel() {
     reduceShake: settings.reduceShake,
     reduceFlash: settings.reduceFlash,
     graphicsMode: settings.graphicsMode || '3d',
+    graphicsQuality: settings.graphicsQuality || 'auto',
+    hapticsEnabled: settings.hapticsEnabled !== false,
     sfxVolume: settings.sfxVolume,
     setReduceShake,
     setReduceFlash,
     setGraphicsMode,
+    setGraphicsQuality,
+    setHapticsEnabled,
     setSfxVolume,
+    triggerHaptic,
     triggerCombatEvent,
     resetCombatVisuals,
   };

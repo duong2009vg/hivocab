@@ -1,12 +1,13 @@
 // src/components/arena/BattleResultView.jsx
 // Compact Centered In-Game Victory/Defeat Pop-up floating directly over the live 3D Arena Map.
 // Built 100% with Official HiVocab Crayon One UI (frosted warm cream-yellow card + expandable Mistake Vault).
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   RotateCcw,
   ArrowLeft,
   Volume2,
   BookmarkPlus,
+  Check,
   CheckCircle2,
   XCircle,
   Zap,
@@ -15,8 +16,10 @@ import {
   TrendingDown,
   BookOpen,
   ChevronLeft,
+  Sparkles,
 } from 'lucide-react';
 import { useModal } from '../../context/ModalContext.jsx';
+import { supabase } from '../../lib/supabaseClient.js';
 import { getRankTier } from '../../utils/battleEngine.js';
 import { getCharacterById, getOpponentCharacter } from './CharacterRoster.js';
 import { ArenaRankBadge } from './PixelSprites.jsx';
@@ -32,9 +35,94 @@ const FROSTED_RESULT_CARD_STYLE = {
 export default function BattleResultView({ arena, selectedCharacter, onRollRandomStage }) {
   const { openModal } = useModal();
   const [showVault, setShowVault] = useState(false);
+  const [savedWordsMap, setSavedWordsMap] = useState({}); // wordLower -> 'saving' | 'saved' | 'err'
 
   const self = arena.selfPlayer;
   const opp = arena.oppPlayer;
+
+  const sortedReviewWords = useMemo(() => {
+    const list = Array.isArray(arena.reviewWords) ? [...arena.reviewWords] : [];
+    return list.sort((a, b) => {
+      const aWrong = a.byUser?.[arena.myUserId] && !a.byUser[arena.myUserId].isCorrect ? 0 : 1;
+      const bWrong = b.byUser?.[arena.myUserId] && !b.byUser[arena.myUserId].isCorrect ? 0 : 1;
+      return aWrong - bWrong;
+    });
+  }, [arena.reviewWords, arena.myUserId]);
+
+  const mistakeCount = useMemo(
+    () =>
+      sortedReviewWords.filter((item) => {
+        const out = item.byUser?.[arena.myUserId];
+        return out && !out.isCorrect;
+      }).length,
+    [sortedReviewWords, arena.myUserId]
+  );
+
+  const handleQuickSaveWord = async (item) => {
+    const key = String(item?.word || '').trim().toLowerCase();
+    if (!key || savedWordsMap[key] === 'saving' || savedWordsMap[key] === 'saved') return;
+    setSavedWordsMap((prev) => ({ ...prev, [key]: 'saving' }));
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const uid = userData?.user?.id;
+      if (!uid) {
+        setSavedWordsMap((prev) => ({ ...prev, [key]: '' }));
+        openModal('saveWordToTopic', {
+          wordData: {
+            word: item.word,
+            phonetic: item.phonetic || '',
+            meaning: item.meaning || '',
+            example_sentence: item.example || '',
+          },
+        });
+        return;
+      }
+      // Find or create user's personal "Từ sai Đấu trường" topic
+      let { data: existingTopics } = await supabase
+        .from('topics')
+        .select('id')
+        .eq('user_id', uid)
+        .eq('name', 'Từ vựng Đấu trường')
+        .limit(1);
+      let targetTopicId = existingTopics?.[0]?.id;
+      if (!targetTopicId) {
+        const { data: created, error: createErr } = await supabase
+          .from('topics')
+          .insert({
+            user_id: uid,
+            name: 'Từ vựng Đấu trường',
+            category: 'Từ vựng của tôi',
+            icon: 'swords',
+            is_public: false,
+          })
+          .select('id')
+          .single();
+        if (createErr || !created?.id) throw createErr || new Error('Không tạo được sổ từ');
+        targetTopicId = created.id;
+      }
+      const { error: insErr } = await supabase.from('words').insert({
+        topic_id: targetTopicId,
+        word: item.word,
+        phonetic: item.phonetic || '',
+        meaning: item.meaning || '',
+        example_sentence: item.example || '',
+      });
+      if (insErr && !String(insErr.message || '').toLowerCase().includes('duplicate')) {
+        throw insErr;
+      }
+      setSavedWordsMap((prev) => ({ ...prev, [key]: 'saved' }));
+    } catch (_) {
+      setSavedWordsMap((prev) => ({ ...prev, [key]: '' }));
+      openModal('saveWordToTopic', {
+        wordData: {
+          word: item.word,
+          phonetic: item.phonetic || '',
+          meaning: item.meaning || '',
+          example_sentence: item.example || '',
+        },
+      });
+    }
+  };
 
   const isDraw = !arena.isSolo && arena.winnerUserId === null;
   const isWin = arena.isSolo
@@ -96,7 +184,16 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
     ? getCharacterById(opp.characterId)
     : getOpponentCharacter(myChar.id, isBotOpp, opp?.userId || opp?.displayName);
 
+  const isPrivateRoom = arena.matchType === 'private' && !arena.isSolo && !isBotOpp;
+  const rematchVotes = Array.isArray(arena.rematchVotes) ? arena.rematchVotes : [];
+  const iVotedRematch = rematchVotes.includes(arena.myUserId);
+  const oppVotedRematch = Boolean(opp?.userId && rematchVotes.includes(opp.userId));
+
   const handleRematch = () => {
+    if (isPrivateRoom) {
+      if (!iVotedRematch) arena.requestRematch?.();
+      return;
+    }
     onRollRandomStage?.();
     if (arena.isSolo) arena.startSoloPractice();
     else arena.startQuickMatch();
@@ -162,11 +259,20 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
               )}
             </div>
 
-            {/* Compact Rank Badge & Animated EXP Bar */}
+            {/* Compact Rank Badge & Animated EXP Bar (with Rank-Up Celebration!) */}
             <div
-              className="rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] p-2.5 sm:p-3 text-left space-y-2"
+              className={`rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0_#3D352E] p-2.5 sm:p-3 text-left space-y-2 relative overflow-hidden ${
+                promoted ? 'ring-2 ring-[#ECA43B] ring-offset-1' : ''
+              }`}
               style={{ backgroundColor: tierAfter.bg || '#FFFDF6' }}
             >
+              {promoted && (
+                <div className="mb-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-[#557A46] via-[#74A161] to-[#ECA43B] text-white border border-[#3D352E] flex items-center justify-center gap-1.5 text-[11px] font-black animate-pulse">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>CHÚC MỪNG THĂNG HẠNG {tierAfter.name.toUpperCase()}!</span>
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                </div>
+              )}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
@@ -290,9 +396,25 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
 
             {/* Compact Action Row */}
             <div className="grid grid-cols-2 gap-2 pt-0.5">
-              <CrayonButton variant="primary" size="sm" onClick={handleRematch} className="w-full">
+              <CrayonButton
+                variant="primary"
+                size="sm"
+                onClick={handleRematch}
+                disabled={isPrivateRoom && iVotedRematch}
+                className="w-full"
+              >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>{arena.isSolo ? 'Đấu lại' : 'Trận mới'}</span>
+                <span>
+                  {isPrivateRoom
+                    ? iVotedRematch
+                      ? 'Đợi bạn (1/2)...'
+                      : oppVotedRematch
+                        ? 'Nhận tái đấu!'
+                        : 'Tái đấu ngay'
+                    : arena.isSolo
+                      ? 'Đấu lại'
+                      : 'Trận mới'}
+                </span>
               </CrayonButton>
 
               <CrayonButton variant="outline" size="sm" onClick={arena.leaveMatch} className="w-full bg-white">
@@ -305,10 +427,18 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
               <button
                 type="button"
                 onClick={() => setShowVault(true)}
-                className="w-full py-1.5 px-3 rounded-xl bg-white/80 hover:bg-[#FDF4DC] border-[1.5px] border-[#3D352E]/50 hover:border-[#3D352E] text-[11.5px] font-extrabold text-[#3D352E] inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                className={`w-full py-1.5 px-3 rounded-xl border-[1.5px] text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  mistakeCount > 0
+                    ? 'bg-[#FFF0EE] hover:bg-[#FDE2DF] border-[#DE5D53] text-[#A93630]'
+                    : 'bg-white/80 hover:bg-[#FDF4DC] border-[#3D352E]/50 hover:border-[#3D352E] text-[#3D352E]'
+                }`}
               >
-                <BookOpen className="w-3.5 h-3.5 text-[#557A46]" />
-                <span>Xem kho từ vừa học ({totalWords} từ)</span>
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {mistakeCount > 0
+                    ? `Ôn & lưu nhanh ${mistakeCount} từ sai (trong ${totalWords} từ)`
+                    : `Xem kho từ vừa học (${totalWords} từ)`}
+                </span>
               </button>
             )}
           </div>
@@ -330,9 +460,10 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
             </div>
 
             <div className="p-3 space-y-2 overflow-y-auto flex-1">
-              {arena.reviewWords.map((item, idx) => {
+              {sortedReviewWords.map((item, idx) => {
                 const myOutcome = item.byUser?.[arena.myUserId];
                 const wrongOrUnanswered = myOutcome && !myOutcome.isCorrect;
+                const saveState = savedWordsMap[String(item.word || '').trim().toLowerCase()];
 
                 return (
                   <div
@@ -373,21 +504,27 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          openModal('saveWordToTopic', {
-                            wordData: {
-                              word: item.word,
-                              phonetic: item.phonetic || '',
-                              meaning: item.meaning || '',
-                              example_sentence: item.example || '',
-                            },
-                          })
-                        }
-                        title="Lưu vào Sổ từ"
-                        aria-label={`Lưu từ ${item.word} vào Sổ từ`}
-                        className="w-7 h-7 rounded-full bg-[#557A46] hover:bg-[#496A3B] text-white border-2 border-[#3D352E] flex items-center justify-center cursor-pointer"
+                        disabled={saveState === 'saving' || saveState === 'saved'}
+                        onClick={() => handleQuickSaveWord(item)}
+                        title={saveState === 'saved' ? 'Đã lưu vào Từ vựng Đấu trường' : 'Lưu nhanh 1 chạm vào Từ vựng của tôi'}
+                        aria-label={`Lưu nhanh từ ${item.word}`}
+                        className={`h-7 px-2 rounded-full border-2 border-[#3D352E] flex items-center justify-center gap-1 text-[10px] font-black cursor-pointer transition-all ${
+                          saveState === 'saved'
+                            ? 'bg-[#EAF3E7] text-[#2C4F20] cursor-default'
+                            : 'bg-[#557A46] hover:bg-[#496A3B] text-white'
+                        }`}
                       >
-                        <BookmarkPlus className="w-3 h-3" />
+                        {saveState === 'saved' ? (
+                          <>
+                            <Check className="w-3 h-3" />
+                            <span>Đã lưu</span>
+                          </>
+                        ) : (
+                          <>
+                            <BookmarkPlus className="w-3 h-3" />
+                            <span>{saveState === 'saving' ? '...' : 'Lưu'}</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>

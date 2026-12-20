@@ -1,5 +1,7 @@
 // HiVocab Service Worker — PWA Cache Engine
-const CACHE_NAME = 'hivocab-shell-v66';
+const CACHE_NAME = 'hivocab-shell-v67';
+const ARENA_ASSET_CACHE = 'hivocab-arena-assets-v1';
+const ARENA_R2_HOST = 'pub-cacd93fa272d490a875125df96a7ffdb.r2.dev';
 const PRECACHE_URLS = [
   '/manifest.webmanifest',
   '/logo-mark.svg',
@@ -25,7 +27,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      keys.filter((key) => key !== CACHE_NAME && key !== ARENA_ASSET_CACHE).map((key) => caches.delete(key))
     )).then(() => self.clients.claim())
   );
 });
@@ -52,6 +54,28 @@ self.addEventListener('fetch', (event) => {
 
   // Bỏ qua CDN và external domains — để browser xử lý trực tiếp
   if (BYPASS_HOSTS.some((host) => url.hostname === host || url.hostname.endsWith('.' + host))) return;
+
+  // Cache-First for immutable R2 Vocab Battle fighter sprites, portraits, maps & frame JSON
+  if (
+    url.hostname === ARENA_R2_HOST &&
+    url.pathname.startsWith('/bvn/') &&
+    (url.pathname.endsWith('.png') || url.pathname.endsWith('.webp') || url.pathname.endsWith('.json'))
+  ) {
+    event.respondWith(
+      caches.open(ARENA_ASSET_CACHE).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((networkRes) => {
+            if (networkRes && networkRes.ok) {
+              cache.put(event.request, networkRes.clone()).catch(() => {});
+            }
+            return networkRes;
+          });
+        })
+      )
+    );
+    return;
+  }
 
   // Bỏ qua các API requests và Supabase để luôn nhận dữ liệu mới nhất
   if (url.pathname.startsWith('/api/') || url.hostname.includes('supabase.co')) return;

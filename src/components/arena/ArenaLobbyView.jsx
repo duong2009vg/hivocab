@@ -134,6 +134,8 @@ export default function ArenaLobbyView({
   feel,
   selectedCharacter,
   lobbyBg,
+  usePersistentStage = false,
+  onTapHero = null,
   onSelectLobbyBg,
   onRollRandomStage,
   onOpenCharacter,
@@ -248,6 +250,10 @@ export default function ArenaLobbyView({
   };
 
   const handleTapHero = () => {
+    if (onTapHero) {
+      onTapHero();
+      return;
+    }
     if (!arena.soundMuted) playBattleSfx('hit');
     setPreviewTrigger({ id: `tap-${Date.now()}`, clip: 'attack1' });
   };
@@ -258,22 +264,25 @@ export default function ArenaLobbyView({
     'w-full px-3 py-2 text-left cursor-pointer flex items-center justify-between gap-2 rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all text-[#3D352E]';
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden flex flex-col justify-between font-['Quicksand',sans-serif]">
-      {/* FULL-SCREEN LIVE 3D DIORAMA OR 2D STAGE */}
+    <div className="relative z-10 h-[100dvh] w-full overflow-hidden flex flex-col justify-between font-['Quicksand',sans-serif] pointer-events-none">
+      {/* FULL-SCREEN LIVE 3D DIORAMA OR 2D STAGE (skipped when hosted persistently by PageArena!) */}
       {is3DMode ? (
-        <div className="absolute inset-0 w-full h-full">
-          <ArenaStageCanvas
-            graphicsMode="3d"
-            lobbyMode
-            p1Id={selectedCharacter.id}
-            stageId={lobbyBg.id}
-            previewTrigger={previewTrigger}
-            previewLabel={selectedCharacter.name}
-            onHeroClick={handleTapHero}
-            reduceShake={feel?.reduceShake}
-            reduceFlash={feel?.reduceFlash}
-          />
-        </div>
+        !usePersistentStage && (
+          <div className="absolute inset-0 w-full h-full pointer-events-auto">
+            <ArenaStageCanvas
+              graphicsMode="3d"
+              graphicsQuality={feel?.graphicsQuality}
+              lobbyMode
+              p1Id={selectedCharacter.id}
+              stageId={lobbyBg.id}
+              previewTrigger={previewTrigger}
+              previewLabel={selectedCharacter.name}
+              onHeroClick={handleTapHero}
+              reduceShake={feel?.reduceShake}
+              reduceFlash={feel?.reduceFlash}
+            />
+          </div>
+        )
       ) : (
         lobbyBg?.bgUrl && (
           <img
@@ -288,7 +297,7 @@ export default function ArenaLobbyView({
       )}
 
       {/* TOP UTILITY STRIP — Official HiVocab Crayon Frosted Pills */}
-      <header className="relative z-20 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 flex items-center justify-between gap-2 pwa-safe-top">
+      <header className="relative z-20 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-2.5 sm:pt-4 flex items-center justify-between gap-2 pwa-safe-top pointer-events-auto">
         <button
           type="button"
           onClick={onExitGame}
@@ -527,7 +536,7 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Chơi ngay - Chọn Level và Chế độ"
-          className="fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
+          className="pointer-events-auto fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
         >
           <CrayonCard
             variant="elevated"
@@ -628,7 +637,7 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Phòng đấu 1vs1 cùng bạn bè"
-          className="fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
+          className="pointer-events-auto fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
         >
           <CrayonCard
             variant="elevated"
@@ -778,7 +787,7 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Chọn chế độ Tự luyện từ vựng"
-          className="fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
+          className="pointer-events-auto fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
         >
           <CrayonCard
             variant="elevated"
@@ -878,7 +887,7 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Cài đặt Đấu trường và Background"
-          className="fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
+          className="pointer-events-auto fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
         >
           <CrayonCard
             variant="elevated"
@@ -939,11 +948,20 @@ export default function ArenaLobbyView({
                     className="w-4 h-4 accent-[#557A46]"
                   />
                 </label>
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span>Rung xúc giác khi đánh trúng (Mobile)</span>
+                  <input
+                    type="checkbox"
+                    checked={feel.hapticsEnabled !== false}
+                    onChange={(e) => feel.setHapticsEnabled?.(e.target.checked)}
+                    className="w-4 h-4 accent-[#557A46]"
+                  />
+                </label>
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E5D8CD]">
                   <div>
                     <div>Chế độ đồ họa Đấu trường</div>
                     <div className="text-[10px] font-bold text-[#6E6259]">
-                      3D Cel-Shaded mới hoặc 2D BVN cổ điển
+                      3D Cel-Shaded mượt 60fps hoặc 2D BVN siêu nhẹ
                     </div>
                   </div>
                   <div className="inline-flex rounded-full overflow-hidden border-2 border-[#3D352E] shrink-0">
@@ -967,6 +985,38 @@ export default function ArenaLobbyView({
                     </button>
                   </div>
                 </div>
+                {is3DMode && (
+                  <div className="flex flex-col gap-1.5 pt-2 border-t border-[#E5D8CD]">
+                    <div className="flex items-center justify-between">
+                      <span>Chất lượng đồ họa 3D</span>
+                      <span className="text-[10px] font-bold text-[#557A46]">Auto-FPS bảo vệ mượt</span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[
+                        { id: 'auto', label: 'Tự động' },
+                        { id: 'high', label: 'Cao' },
+                        { id: 'medium', label: 'Cân bằng' },
+                        { id: 'low', label: 'Nhẹ' },
+                      ].map((q) => {
+                        const active = (feel.graphicsQuality || 'auto') === q.id;
+                        return (
+                          <button
+                            key={q.id}
+                            type="button"
+                            onClick={() => feel.setGraphicsQuality?.(q.id)}
+                            className={`py-1 px-1.5 rounded-xl border-2 text-[10.5px] font-black cursor-pointer transition-all ${
+                              active
+                                ? 'bg-[#FDF4DC] border-[#3D352E] text-[#3D352E] shadow-[0_2px_0_#3D352E]'
+                                : 'bg-white border-[#3D352E]/25 text-[#6E6259] hover:border-[#3D352E]'
+                            }`}
+                          >
+                            {q.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </CrayonCard>
             )}
 
@@ -1030,7 +1080,7 @@ export default function ArenaLobbyView({
           role="dialog"
           aria-modal="true"
           aria-label="Bảng Xếp Hạng Đấu Trường"
-          className="fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
+          className="pointer-events-auto fixed inset-0 z-50 bg-[#3D352E]/50 sm:backdrop-blur-[4px] flex items-start sm:items-center justify-center pt-10 sm:pt-4 p-3 sm:p-4 overflow-y-auto"
         >
           <CrayonCard
             variant="elevated"

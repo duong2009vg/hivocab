@@ -16,19 +16,23 @@ const STAGE_FALLBACK = (
   />
 );
 
-const ArenaStageCanvas = memo(function ArenaStageCanvas({ graphicsMode = '3d', ...props }) {
+const ArenaStageCanvas = memo(function ArenaStageCanvas({ graphicsMode = '3d', graphicsQuality = 'auto', ...props }) {
   const [webglError, setWebglError] = useState(false);
   const canUseWebGL = useMemo(() => isWebGLAvailable(), []);
   const handleWebGLFailed = useCallback(() => setWebglError(true), []);
 
-  const use2D = graphicsMode === '2d' || !canUseWebGL || webglError;
+  const use2D = graphicsMode === '2d' || graphicsQuality === '2d' || !canUseWebGL || webglError;
 
   return (
     <Suspense fallback={STAGE_FALLBACK}>
       {use2D ? (
         <BvnBattleCanvas {...props} />
       ) : (
-        <BattleArena3DCanvas {...props} onWebGLFailed={handleWebGLFailed} />
+        <BattleArena3DCanvas
+          {...props}
+          graphicsQuality={graphicsQuality}
+          onWebGLFailed={handleWebGLFailed}
+        />
       )}
     </Suspense>
   );

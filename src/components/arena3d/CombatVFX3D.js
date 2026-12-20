@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { createToonMaterial, disposeObject3D } from './toonMaterials.js';
 import { createSignatureUltis3D } from './SignatureUltis3D.js';
+import { getActiveGraphicsTier, getTierRenderBudget } from './art/deviceProfile.js';
 import {
   createCrossedBeamGeo,
   createEnergyRibbonMaterial,
@@ -97,12 +98,11 @@ export function createCombatVFX3D(scene) {
   root.name = 'combat_vfx_3d';
   scene.add(root);
 
-  const isCompactGpu =
-    typeof window !== 'undefined' &&
-    (window.innerWidth < 768 ||
-      (typeof navigator !== 'undefined' && navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4));
-  const vfxScaleCount = (desktopCount) =>
-    isCompactGpu ? Math.max(3, Math.round(desktopCount * 0.45)) : desktopCount;
+  const isCompactGpu = getActiveGraphicsTier() !== 'high';
+  const vfxScaleCount = (desktopCount) => {
+    const budget = getTierRenderBudget(getActiveGraphicsTier());
+    return Math.max(3, Math.round(desktopCount * budget.vfxScale));
+  };
 
   const items = [];
   const projectiles = [];

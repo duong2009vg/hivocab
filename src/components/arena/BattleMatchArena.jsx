@@ -204,10 +204,38 @@ function SpeedOrAudioRound({ arena, myChar, disabledByPause }) {
       const st = keyStateRef.current;
       if (!st || st.disabledByPause) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-      if ((e.key === 'u' || e.key === 'U') && (st.arena.selfPlayer?.mana || 0) >= 100) {
+      if ((e.key === 'u' || e.key === 'U' || e.key === 'r' || e.key === 'R') && (st.arena.selfPlayer?.mana || 0) >= 100) {
         e.preventDefault();
         st.arena.triggerUltimate(st.ultiName);
         return;
+      }
+      if (e.code === 'Space' && (st.arena.question?.audioWord || st.arena.question?.kind === 'audio_to_word')) {
+        e.preventDefault();
+        st.arena.speakWord(st.arena.question.audioWord, 0.9);
+        return;
+      }
+      if (!st.feedback) {
+        if (e.key === 'q' || e.key === 'Q') {
+          if ((st.arena.selfPlayer?.powerUps?.fifty_fifty || 0) > 0) {
+            e.preventDefault();
+            st.arena.usePowerUp('fifty_fifty');
+            return;
+          }
+        }
+        if (e.key === 'w' || e.key === 'W') {
+          if ((st.arena.selfPlayer?.powerUps?.slow_audio || 0) > 0) {
+            e.preventDefault();
+            st.arena.usePowerUp('slow_audio');
+            return;
+          }
+        }
+        if (e.key === 'e' || e.key === 'E') {
+          if ((st.arena.selfPlayer?.powerUps?.double_strike || 0) > 0) {
+            e.preventDefault();
+            st.arena.usePowerUp('double_strike');
+            return;
+          }
+        }
       }
       if (st.feedback) return;
       const idx = ['1', '2', '3', '4'].indexOf(e.key);
@@ -291,7 +319,7 @@ function SpeedOrAudioRound({ arena, myChar, disabledByPause }) {
               type="button"
               disabled={Boolean(feedback) || isEliminated}
               onClick={() => arena.submitAnswer(opt)}
-              className={`px-focus rounded-2xl px-2 sm:px-2.5 py-1.5 min-h-[44px] sm:min-h-[44px] text-left flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${btnCls}`}
+              className={`px-focus touch-manipulation rounded-2xl px-2 sm:px-2.5 py-1.5 min-h-[44px] sm:min-h-[44px] text-left flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer ${btnCls}`}
             >
               <span className="w-5 h-5 rounded-full bg-[#FAF5EB] border-[1.5px] border-[#3D352E]/70 text-[#3D352E] text-[10px] font-black flex items-center justify-center shrink-0">
                 {idx + 1}
@@ -515,6 +543,7 @@ export default function BattleMatchArena({
   feel,
   selectedCharacter,
   selectedStage,
+  usePersistentStage = false,
   resultOverlay = null,
 }) {
   const [pauseOpen, setPauseOpen] = useState(false);
@@ -556,16 +585,27 @@ export default function BattleMatchArena({
   }, [isFinished]);
 
   const is3DMode = (feel?.graphicsMode || '3d') !== '2d';
+  const pingMs = arena.pingMs;
+  const pingTone =
+    arena.wsStatus === 'reconnecting'
+      ? 'bg-[#DE5D53] animate-pulse'
+      : pingMs == null
+        ? 'bg-[#94A3B8]'
+        : pingMs < 120
+          ? 'bg-[#22C55E]'
+          : pingMs < 280
+            ? 'bg-[#F59E0B]'
+            : 'bg-[#EF4444]';
 
   return (
     <div
       className={
         is3DMode
-          ? "relative h-[100dvh] w-full overflow-hidden bg-[#FAF5EB] font-['Quicksand',sans-serif]"
+          ? `relative z-10 h-[100dvh] w-full overflow-hidden ${usePersistentStage ? 'bg-transparent' : 'bg-[#FAF5EB]'} font-['Quicksand',sans-serif]`
           : "h-[100dvh] w-full flex flex-col overflow-hidden bg-[#FAF5EB] font-['Quicksand',sans-serif]"
       }
     >
-      {/* FULL-VIEWPORT 3D STAGE OR FLUID TOP 2D STAGE */}
+      {/* FULL-VIEWPORT 3D STAGE OR FLUID TOP 2D STAGE (skipped when hosted persistently by PageArena!) */}
       <section
         data-testid="bvn-stage-section"
         className={
@@ -574,22 +614,25 @@ export default function BattleMatchArena({
             : 'relative flex-1 min-h-[34dvh] sm:min-h-[42dvh] w-full overflow-hidden select-none'
         }
       >
-        <ArenaStageCanvas
-          graphicsMode={feel?.graphicsMode || '3d'}
-          p1Id={myChar.id}
-          p2Id={oppChar.id}
-          stageId={activeStage.id}
-          combatEvent={arena.combatEvent}
-          comboCount={self?.combo || 0}
-          p1Mana={self?.mana ?? 0}
-          p2Mana={opp?.mana ?? 0}
-          doubleStrikeActive={arena.doubleStrikeActive}
-          reduceShake={feel?.reduceShake}
-          reduceFlash={feel?.reduceFlash}
-        />
+        {(!is3DMode || !usePersistentStage) && (
+          <ArenaStageCanvas
+            graphicsMode={feel?.graphicsMode || '3d'}
+            graphicsQuality={feel?.graphicsQuality}
+            p1Id={myChar.id}
+            p2Id={oppChar.id}
+            stageId={activeStage.id}
+            combatEvent={arena.combatEvent}
+            comboCount={self?.combo || 0}
+            p1Mana={self?.mana ?? 0}
+            p2Mana={opp?.mana ?? 0}
+            doubleStrikeActive={arena.doubleStrikeActive}
+            reduceShake={feel?.reduceShake}
+            reduceFlash={feel?.reduceFlash}
+          />
+        )}
 
         {/* Minimalist Crayon Top HUD: 1 Bold HP Bar + 1 Slim Mana Bar per side + Center Countdown Timer */}
-        <header className="absolute top-0 inset-x-0 z-20 px-2 sm:px-6 pt-2 sm:pt-2.5 pointer-events-none">
+        <header className="absolute top-0 inset-x-0 z-20 px-2 sm:px-6 pt-2 sm:pt-2.5 pointer-events-none pwa-safe-top">
           <div className="max-w-3xl mx-auto flex items-start gap-1.5 sm:gap-3 pointer-events-auto">
             <div className="flex-1 min-w-0">
               <BvnHpAndManaBar
@@ -601,7 +644,7 @@ export default function BattleMatchArena({
               />
             </div>
 
-            <div className="shrink-0 flex flex-col items-center">
+            <div className="shrink-0 flex flex-col items-center gap-0.5">
               <div
                 className={`min-w-[44px] sm:min-w-[52px] h-7 sm:h-8 px-2 rounded-full border-2 border-[#3D352E] shadow-[0_2px_0px_#3D352E] flex items-center justify-center ${
                   timeSec <= 3
@@ -613,6 +656,27 @@ export default function BattleMatchArena({
                   {timeSec}s
                 </span>
               </div>
+              {!arena.isSolo && (
+                <div
+                  title={
+                    arena.wsStatus === 'reconnecting'
+                      ? 'Đang kết nối lại máy chủ...'
+                      : pingMs != null
+                        ? `Độ trễ mạng: ${pingMs}ms`
+                        : 'Đang đo độ trễ...'
+                  }
+                  className="inline-flex items-center gap-1 px-1.5 py-[1px] rounded-full bg-white/85 border border-[#3D352E]/40 text-[9px] font-black text-[#3D352E] leading-none"
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${pingTone}`} />
+                  <span className="tabular-nums">
+                    {arena.wsStatus === 'reconnecting'
+                      ? 'Nối lại...'
+                      : pingMs != null
+                        ? `${pingMs}ms`
+                        : 'Live'}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="flex-1 min-w-0">

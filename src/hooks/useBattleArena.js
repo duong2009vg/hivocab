@@ -28,7 +28,7 @@ import {
   startSoloBattleSession,
   tryRelaxQuickMatch,
 } from '../services/battleService.js';
-import { playBattleSfx, playCharacterUltiSfx, playWordAudio, preloadCharacterUltiSfx } from '../services/sound.js';
+import { playBattleSfx, playCharacterUltiSfx, playWordAudio, preloadCharacterUltiSfx, preloadWordAudio } from '../services/sound.js';
 
 export function useBattleArena({ user = null, initialRoomCode = '', selectedCharacterId = 'ichigo' } = {}) {
   const [phase, setPhase] = useState('lobby'); // 'lobby' | 'waiting' | 'vs_intro' | 'playing' | 'finished'
@@ -71,8 +71,12 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   const [reviewWords, setReviewWords] = useState([]);
   const [combatEvent, setCombatEvent] = useState(null);
   const [soloEnemyHp, setSoloEnemyHp] = useState(BATTLE_START_HP);
+  const [pingMs, setPingMs] = useState(null);
+  const [wsStatus, setWsStatus] = useState('idle'); // 'idle' | 'connected' | 'reconnecting'
+  const [rematchVotes, setRematchVotes] = useState([]);
 
   const wsRef = useRef(null);
+  const pingSentAtRef = useRef(0);
   const soloDeckRef = useRef([]);
   const soloTimersRef = useRef([]);
   const soloStatsRef = useRef({ totalMs: 0, answers: 0, correct: 0, outcomes: {} });
@@ -250,12 +254,18 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
       if (msg.type === 'match_found') {
         setPlayers(msg.players || []);
         setTotalRounds(msg.totalRounds || 45);
+        setRematchVotes([]);
         if (msg.stageId) setRoomStageId(msg.stageId);
         setTopicName(msg.topicName || 'Kho Từ Vựng Chung HiVocab');
         setRoundDeadline(msg.vsEndsAt || Date.now() + BATTLE_VS_INTRO_MS);
         setVsTimeLeftMs(Math.max(1000, (msg.vsEndsAt || Date.now() + BATTLE_VS_INTRO_MS) - Date.now()));
         setPhase('vs_intro');
         triggerSfx('vs_gong');
+        return;
+      }
+
+      if (msg.type === 'rematch_state') {
+        if (Array.isArray(msg.votes)) setRematchVotes(msg.votes);
         return;
       }
 
@@ -283,6 +293,10 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
 
         if (msg.question?.audioWord && !mutedRef.current) {
           setTimeout(() => playWordAudio(msg.question.audioWord, 0.92), 120);
+        }
+        // Preload audio for the upcoming round so Audio Sniper plays with 0ms delay!
+        if (msg.nextAudioWord) {
+          preloadWordAudio(msg.nextAudioWord);
         }
         return;
       }
@@ -562,31 +576,42 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
 
       ws.onopen = () => {
         wsReconnectMetaRef.current.attempts = 0;
+        setWsStatus('connected');
         setErrorMsg('');
+        const sendPing = () => {
+          if (wsRef.current?.readyState === WebSocket.OPEN) {
+            try {
+              pingSentAtRef.current = typeof performance !== 'undefined' ? performance.now() : Date.now();
+              wsRef.current.send(JSON.stringify({ type: 'ping' }));
+            } catch (_) {}
+          }
+        };
         try {
           if (charIdRef.current) {
             ws.send(JSON.stringify({ type: 'set_character', characterId: charIdRef.current }));
           }
         } catch (_) {}
+        sendPing();
         if (wsPingIntervalRef.current) clearInterval(wsPingIntervalRef.current);
-        wsPingIntervalRef.current = setInterval(() => {
-          if (wsRef.current?.readyState === WebSocket.OPEN) {
-            try {
-              wsRef.current.send(JSON.stringify({ type: 'ping' }));
-            } catch (_) {}
-          }
-        }, 20000);
+        wsPingIntervalRef.current = setInterval(sendPing, 12000);
       };
 
       ws.onmessage = (event) => {
         try {
           const parsed = JSON.parse(event.data);
-          if (parsed?.type === 'pong') return;
+          if (parsed?.type === 'pong') {
+            if (pingSentAtRef.current > 0) {
+              const nowPerf = typeof performance !== 'undefined' ? performance.now() : Date.now();
+              setPingMs(Math.max(1, Math.round(nowPerf - pingSentAtRef.current)));
+            }
+            return;
+          }
           handleServerEvent(parsed);
         } catch (_) {}
       };
 
       ws.onerror = () => {
+        setWsStatus('reconnecting');
         setErrorMsg('Kết nối WebSocket bị gián đoạn. Đang thử đồng bộ lại...');
       };
 
@@ -598,16 +623,20 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         const activePhase = phaseRef.current;
         const meta = wsReconnectMetaRef.current;
         if (
-          (activePhase === 'waiting' || activePhase === 'vs_intro' || activePhase === 'playing') &&
+          (activePhase === 'waiting' || activePhase === 'vs_intro' || activePhase === 'playing' || activePhase === 'finished') &&
           meta.roomId === targetRoomId &&
           meta.ticket &&
           meta.attempts < 3
         ) {
+          setWsStatus('reconnecting');
           const nextAttempt = meta.attempts + 1;
           const delayMs = nextAttempt * 1400;
           wsReconnectTimerRef.current = setTimeout(() => {
             connectRoomWebSocket(meta.roomId, meta.ticket, nextAttempt);
           }, delayMs);
+        } else {
+          setWsStatus('idle');
+          setPingMs(null);
         }
       };
     },
@@ -747,6 +776,12 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     }
   }, []);
 
+  const requestRematch = useCallback(() => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: 'request_rematch' }));
+    }
+  }, []);
+
   // ── Solo Arcade Mode (runs cleanly locally for practice or guests) ─────────
   const startSoloRound = useCallback(
     (roundIdx, modeId, finishOverride = null) => {
@@ -846,6 +881,9 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
 
       if (round.audioWord && !mutedRef.current) {
         setTimeout(() => playWordAudio(round.audioWord, 0.92), 120);
+      }
+      if (deck[roundIdx + 1]?.audioWord) {
+        preloadWordAudio(deck[roundIdx + 1].audioWord);
       }
 
       const timeoutId = setTimeout(() => {
@@ -1438,12 +1476,16 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     reviewWords,
     combatEvent,
     soloEnemyHp,
+    pingMs,
+    wsStatus,
+    rematchVotes,
     myUserId,
     loadLobbyMeta,
     startQuickMatch,
     startPrivateRoom,
     joinRoomByCode,
     requestBotNow,
+    requestRematch,
     startSoloPractice,
     submitAnswer,
     submitWordDuelLetter,

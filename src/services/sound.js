@@ -401,6 +401,30 @@ export function playCharacterUltiSfx(characterId) {
   });
 }
 
+const preloadedTtsWords = new Set();
+
+export function preloadWordAudio(word) {
+  const clean = String(word || '').trim();
+  if (!clean || typeof window === 'undefined' || typeof fetch !== 'function') return;
+  const key = clean.toLowerCase();
+  if (preloadedTtsWords.has(key)) return;
+  if (preloadedTtsWords.size > 80) preloadedTtsWords.clear();
+  preloadedTtsWords.add(key);
+
+  if (window.HiAudio && typeof window.HiAudio.preloadWord === 'function') {
+    try {
+      window.HiAudio.preloadWord(clean);
+      return;
+    } catch (_) {}
+  }
+
+  // Warm the browser HTTP cache for `/api/tts` in the background without blocking gameplay
+  try {
+    const url = `/api/tts?text=${encodeURIComponent(clean)}&tl=en`;
+    fetch(url, { mode: 'same-origin', credentials: 'same-origin' }).catch(() => {});
+  } catch (_) {}
+}
+
 export function playWordAudio(word, rate = 0.9) {
   if (!word) return;
 
