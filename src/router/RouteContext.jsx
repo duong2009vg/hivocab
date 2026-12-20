@@ -10,7 +10,7 @@ const RouteContext = createContext({
   isExerciseDetail: false,
 });
 
-export const MAIN_TABS = ['dashboard', 'topics', 'library', 'vocabulary', 'exercises', 'bilingual-reading', 'studio', 'arena', 'dictionary', 'settings', 'profile'];
+export const MAIN_TABS = ['dashboard', 'topics', 'library', 'vocabulary', 'exercises', 'word-craft', 'bilingual-reading', 'studio', 'arena', 'dictionary', 'settings', 'profile'];
 
 function normalizeRoute(raw) {
   if (!raw) return 'landing';
@@ -22,11 +22,12 @@ function normalizeRoute(raw) {
   if (clean === 'bilingual' || clean === 'reading') return 'bilingual-reading';
   if (clean === 'shadowing' || clean === 'dictation' || clean === 'pronunciation') return 'studio';
   if (clean === 'battle' || clean === 'arena') return 'arena';
+  if (clean === 'word-craft' || clean === 'wordcraft' || clean === 'xep-tu' || clean === 'ghep-tu') return 'word-craft';
   if (clean === 'settings') return 'profile';
   return clean || 'landing';
 }
 
-export const PUBLIC_ROUTES = ['landing', 'features', 'reviews', 'faq', 'support', 'login'];
+export const PUBLIC_ROUTES = ['landing', 'features', 'reviews', 'faq', 'support', 'login', 'word-craft'];
 
 export function isPublicRoute(route) {
   if (!route) return true;
@@ -91,7 +92,10 @@ function getInitialRoute() {
       const clean = normalizeRoute(hash);
       if (isPublicRoute(clean)) return clean;
     }
-    if (path && isPublicRoute(path)) return path;
+    if (path) {
+      const cleanPath = normalizeRoute(path);
+      if (isPublicRoute(cleanPath)) return cleanPath;
+    }
     return 'landing';
   }
 
@@ -104,6 +108,10 @@ function getInitialRoute() {
   if (path === 'login') return isLoggedIn ? 'dashboard' : 'login';
   if (path === 'app') return 'dashboard';
   if (path === 'admin') return 'admin';
+  if (path) {
+    const cleanPath = normalizeRoute(path);
+    if (cleanPath === 'word-craft') return 'word-craft';
+  }
 
   return isLoggedIn ? 'dashboard' : 'landing';
 }

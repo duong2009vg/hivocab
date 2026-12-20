@@ -16,6 +16,7 @@ import {
   Crown,
   X,
   ChevronRight,
+  Puzzle,
 } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
@@ -33,6 +34,17 @@ const MORE_GROUPS = [
         icon: Map,
         badge: '3 quyển',
         accent: 'bg-[#E8F1E8] text-[#4D6B53]',
+      },
+      {
+        id: 'word-craft',
+        label: 'Ghép từ',
+        sub: 'THPT · 9+ · Voca IELTS',
+        icon: Puzzle,
+        badge: 'Mới',
+        accent: 'bg-[#FBECE7] text-[#D95D39]',
+        onTouchPrefetch: () => {
+          import('../wordcraft/WordCraftPage.jsx').catch(() => {});
+        },
       },
       {
         id: 'bilingual-reading',
@@ -90,6 +102,7 @@ const MORE_GROUPS = [
 
 const MORE_ROUTE_IDS = new Set([
   'exercises',
+  'word-craft',
   'thpt-room',
   'bilingual-reading',
   'studio',

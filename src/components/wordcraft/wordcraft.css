@@ -1,0 +1,112 @@
+/* src/components/wordcraft/wordcraft.css */
+/* Full-screen Dotted Tabletop Workbench + True 3D Extruded Jigsaw Tiles */
+
+@keyframes wc-shake-x {
+  0%, 100% { transform: translate(-50%, -50%) translateX(0); }
+  20% { transform: translate(-50%, -50%) translateX(-9px) rotate(-2deg); }
+  45% { transform: translate(-50%, -50%) translateX(8px) rotate(2deg); }
+  70% { transform: translate(-50%, -50%) translateX(-5px) rotate(-1deg); }
+  88% { transform: translate(-50%, -50%) translateX(3px); }
+}
+
+@keyframes wc-fuse-burst {
+  0% { transform: scale(0.76); filter: brightness(1.18); }
+  55% { transform: scale(1.09); filter: brightness(1.05); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes wc-spawn-in {
+  0% { opacity: 0; transform: scale(0.84); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes wc-hint-pulse {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(217, 138, 28, 0)); }
+  50% { filter: drop-shadow(0 0 12px rgba(217, 138, 28, 0.85)); }
+}
+
+@keyframes wc-modal-in {
+  0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes wc-toast-in {
+  0% { opacity: 0; transform: translateY(-8px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes wc-bottom-pop {
+  0% { opacity: 0; transform: translateY(22px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Full-screen tabletop dotted canvas (simulating a huge physical puzzle mat) */
+.wc-tabletop-canvas {
+  background-color: #FAF5EB;
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(255, 253, 249, 0.55) 0%, rgba(242, 232, 214, 0.45) 100%),
+    radial-gradient(#CFC0A6 1.5px, transparent 1.5px),
+    radial-gradient(#E3D6C0 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 12px 12px;
+  background-position: 0 0, 0 0, 12px 12px;
+}
+
+/* 3D Extruded Tactile Jigsaw Piece Surface */
+.wc-tile-3d {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+              filter 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wc-tile-3d-lifted {
+  filter: drop-shadow(0 18px 20px rgba(42, 31, 24, 0.28));
+}
+
+.wc-tile-3d-resting {
+  filter: drop-shadow(0 5px 6px rgba(42, 31, 24, 0.16));
+}
+
+.wc-tile-3d-magnet {
+  filter: drop-shadow(0 0 14px rgba(77, 107, 83, 0.65));
+}
+
+.wc-fuse-pop {
+  animation: wc-fuse-burst 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wc-spawn-pop {
+  animation: wc-spawn-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wc-shake-piece {
+  animation: wc-shake-x 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wc-hint-glow {
+  animation: wc-hint-pulse 1.4s ease-in-out infinite;
+}
+
+.wc-modal-enter {
+  animation: wc-modal-in 190ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wc-toast-enter {
+  animation: wc-toast-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wc-bottom-pop {
+  animation: wc-bottom-pop 210ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wc-fuse-pop,
+  .wc-spawn-pop,
+  .wc-shake-piece,
+  .wc-hint-glow,
+  .wc-modal-enter,
+  .wc-toast-enter,
+  .wc-bottom-pop {
+    animation: none !important;
+  }
+}

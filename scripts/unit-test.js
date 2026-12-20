@@ -399,6 +399,13 @@ assert(
   'ErrorBoundary.jsx performs cache-busted forceHardReload with visible isResetting lock instead of soft reload'
 );
 
+// 9.10 Word Craft THPT Engine & Strict Whitelist Test Suite
+console.log('\n9.10 Running Word Craft THPT Engine Test Suite:');
+const { runWordCraftTests } = await import('../tests/word-craft.test.js');
+const wcResults = await runWordCraftTests();
+totalTests += wcResults.totalTests;
+passedTests += wcResults.passedTests;
+
 // Summary
 console.log('\n=======================================================');
 console.log(`📊 INTEGRATION TEST RESULTS: ${passedTests}/${totalTests} PASSED`);

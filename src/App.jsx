@@ -51,6 +51,7 @@ const PageArena = lazy(() => import('./components/pages/PageArena.jsx'));
 const PageSettings = lazy(() => import('./components/pages/PageSettings.jsx'));
 const PageProfile = lazy(() => import('./components/pages/PageProfile.jsx'));
 const PageBilingualReading = lazy(() => import('./components/pages/PageBilingualReading.jsx'));
+const PageWordCraft = lazy(() => import('./components/wordcraft/WordCraftPage.jsx'));
 const PageLearning = lazy(() => import('./components/pages/PageLearning.jsx'));
 const PageAdmin = lazy(() => import('./components/admin/PageAdmin.jsx'));
 
@@ -76,7 +77,7 @@ function AppRoutes() {
     } else {
       // Guest user: if on an in-app route without having clicked "Bắt đầu ngay" in this session, redirect to landing
       const guestEntered = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('hivocab_guest_entered') === '1';
-      const isPublic = ['landing', 'features', 'reviews', 'faq', 'support', 'login'].includes(currentRoute) ||
+      const isPublic = ['landing', 'features', 'reviews', 'faq', 'support', 'login', 'word-craft'].includes(currentRoute) ||
         currentRoute.startsWith('d=') || currentRoute.startsWith('deck=');
       // Admin has its own authentication gate and must remain reachable even
       // before a normal guest has entered the study room.
@@ -155,6 +156,8 @@ function AppRoutes() {
         return <ProtectedRoute><PageProfile /></ProtectedRoute>;
       case 'bilingual-reading':
         return <PageBilingualReading onReadingModeChange={setBilingualReadingFocused} />;
+      case 'word-craft':
+        return <PageWordCraft />;
       case 'learning':
         return <PageLearning />;
       case 'admin':
@@ -167,12 +170,14 @@ function AppRoutes() {
   const hideSidebarForStudio = currentRoute === 'studio' && studioVideoFocused;
   const hideSidebarForReading = currentRoute === 'bilingual-reading' && bilingualReadingFocused;
   const hideChromeForArena = currentRoute === 'arena';
+  const hideChromeForWordCraft = currentRoute === 'word-craft';
 
   const shouldShowSidebar =
     (isMainTab || isTopicDetail) &&
     !hideSidebarForStudio &&
     !hideSidebarForReading &&
     !hideChromeForArena &&
+    !hideChromeForWordCraft &&
     currentRoute !== 'landing' &&
     currentRoute !== 'learning' &&
     currentRoute !== 'thpt-room' &&
@@ -184,6 +189,7 @@ function AppRoutes() {
     !hideSidebarForStudio &&
     !hideSidebarForReading &&
     !hideChromeForArena &&
+    !hideChromeForWordCraft &&
     currentRoute !== 'landing' &&
     currentRoute !== 'learning' &&
     currentRoute !== 'thpt-room' &&
@@ -227,7 +233,7 @@ function AppRoutes() {
         {modals.flashcardMode?.open && <FlashcardModeModal />}
         {modals.reviewLauncher?.open && <ReviewLauncherModal />}
         {modals.requireLogin?.open && <RequireLoginModal />}
-        {!['landing', 'features', 'reviews', 'faq', 'support', 'login', 'admin'].includes(currentRoute) && (
+        {!['landing', 'features', 'reviews', 'faq', 'support', 'login', 'admin', 'word-craft'].includes(currentRoute) && (
           <>
             <PromoGiftModal />
             <UpgradeNoticeToast />
