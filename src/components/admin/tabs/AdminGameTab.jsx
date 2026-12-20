@@ -31,12 +31,12 @@ const RANK_META = [
 ];
 
 const DEFAULT_BOT_PROFILES = {
-  bronze: { accuracy: 0.56, minDelayMs: 4800, maxDelayMs: 7400, wordDuelMinMs: 9500, wordDuelMaxMs: 13500, flashMatchMinMs: 18500, flashMatchMaxMs: 25000 },
-  silver: { accuracy: 0.64, minDelayMs: 4200, maxDelayMs: 6500, wordDuelMinMs: 8500, wordDuelMaxMs: 12000, flashMatchMinMs: 16500, flashMatchMaxMs: 22500 },
-  gold: { accuracy: 0.72, minDelayMs: 3600, maxDelayMs: 5600, wordDuelMinMs: 7400, wordDuelMaxMs: 10600, flashMatchMinMs: 14500, flashMatchMaxMs: 19800 },
-  diamond: { accuracy: 0.79, minDelayMs: 3100, maxDelayMs: 4800, wordDuelMinMs: 6500, wordDuelMaxMs: 9400, flashMatchMinMs: 12800, flashMatchMaxMs: 17400 },
-  elite: { accuracy: 0.85, minDelayMs: 2600, maxDelayMs: 4100, wordDuelMinMs: 5700, wordDuelMaxMs: 8200, flashMatchMinMs: 11200, flashMatchMaxMs: 15200 },
-  master: { accuracy: 0.9, minDelayMs: 2200, maxDelayMs: 3500, wordDuelMinMs: 5000, wordDuelMaxMs: 7200, flashMatchMinMs: 9800, flashMatchMaxMs: 13400 },
+  bronze: { accuracy: 0.56, minDelayMs: 4800, maxDelayMs: 7400, wordDuelMinMs: 9500, wordDuelMaxMs: 13500, flashMatchMinMs: 18500, flashMatchMaxMs: 25000, ultiChance: 0.4, powerupChance: 0.15 },
+  silver: { accuracy: 0.64, minDelayMs: 4200, maxDelayMs: 6500, wordDuelMinMs: 8500, wordDuelMaxMs: 12000, flashMatchMinMs: 16500, flashMatchMaxMs: 22500, ultiChance: 0.58, powerupChance: 0.3 },
+  gold: { accuracy: 0.72, minDelayMs: 3600, maxDelayMs: 5600, wordDuelMinMs: 7400, wordDuelMaxMs: 10600, flashMatchMinMs: 14500, flashMatchMaxMs: 19800, ultiChance: 0.72, powerupChance: 0.48 },
+  diamond: { accuracy: 0.79, minDelayMs: 3100, maxDelayMs: 4800, wordDuelMinMs: 6500, wordDuelMaxMs: 9400, flashMatchMinMs: 12800, flashMatchMaxMs: 17400, ultiChance: 0.82, powerupChance: 0.65 },
+  elite: { accuracy: 0.85, minDelayMs: 2600, maxDelayMs: 4100, wordDuelMinMs: 5700, wordDuelMaxMs: 8200, flashMatchMinMs: 11200, flashMatchMaxMs: 15200, ultiChance: 0.88, powerupChance: 0.78 },
+  master: { accuracy: 0.9, minDelayMs: 2200, maxDelayMs: 3500, wordDuelMinMs: 5000, wordDuelMaxMs: 7200, flashMatchMinMs: 9800, flashMatchMaxMs: 13400, ultiChance: 0.94, powerupChance: 0.88 },
 };
 
 const DEFAULT_SETTINGS = {
@@ -78,7 +78,10 @@ function scaleProfiles(base, accDelta, speedFactor) {
     const wordDuelMaxMs = Math.max(wordDuelMinMs + 800, Math.min(17500, Math.round((src.wordDuelMaxMs * speedFactor) / 100) * 100));
     const flashMatchMinMs = Math.max(8500, Math.min(30000, Math.round((src.flashMatchMinMs * speedFactor) / 100) * 100));
     const flashMatchMaxMs = Math.max(flashMatchMinMs + 1200, Math.min(32000, Math.round((src.flashMatchMaxMs * speedFactor) / 100) * 100));
+    const baseUlti = src.ultiChance ?? DEFAULT_BOT_PROFILES[r.id].ultiChance;
+    const basePu = src.powerupChance ?? DEFAULT_BOT_PROFILES[r.id].powerupChance;
     out[r.id] = {
+      ...src,
       accuracy: acc,
       minDelayMs,
       maxDelayMs,
@@ -86,6 +89,8 @@ function scaleProfiles(base, accDelta, speedFactor) {
       wordDuelMaxMs,
       flashMatchMinMs,
       flashMatchMaxMs,
+      ultiChance: Math.max(0, Math.min(1, Number((baseUlti + accDelta * 1.2).toFixed(2)))),
+      powerupChance: Math.max(0, Math.min(1, Number((basePu + accDelta * 1.2).toFixed(2)))),
     };
   }
   return out;
@@ -497,6 +502,40 @@ export default function AdminGameTab() {
                       onChange={(e) => updateTierField(rank.id, 'accuracy', Number(e.target.value) / 100)}
                       className="w-full accent-[#557A46] cursor-pointer"
                     />
+                  </div>
+
+                  {/* Tactical Ulti & Power-up Sliders */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="bg-[#FAF5EB] border border-[#E5D8CD] rounded-xl px-2.5 py-1.5 space-y-1">
+                      <div className="flex items-center justify-between text-[10.5px] font-black">
+                        <span className="text-[#DE5D53]">⚡ Tung Ulti</span>
+                        <span className="text-[#3D352E]">{Math.round((p.ultiChance ?? DEFAULT_BOT_PROFILES[rank.id].ultiChance) * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={2}
+                        value={Math.round((p.ultiChance ?? DEFAULT_BOT_PROFILES[rank.id].ultiChance) * 100)}
+                        onChange={(e) => updateTierField(rank.id, 'ultiChance', Number(e.target.value) / 100)}
+                        className="w-full accent-[#DE5D53] cursor-pointer"
+                      />
+                    </div>
+                    <div className="bg-[#FAF5EB] border border-[#E5D8CD] rounded-xl px-2.5 py-1.5 space-y-1">
+                      <div className="flex items-center justify-between text-[10.5px] font-black">
+                        <span className="text-[#2A7BA0]">🎯 Power-up</span>
+                        <span className="text-[#3D352E]">{Math.round((p.powerupChance ?? DEFAULT_BOT_PROFILES[rank.id].powerupChance) * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={2}
+                        value={Math.round((p.powerupChance ?? DEFAULT_BOT_PROFILES[rank.id].powerupChance) * 100)}
+                        onChange={(e) => updateTierField(rank.id, 'powerupChance', Number(e.target.value) / 100)}
+                        className="w-full accent-[#2A7BA0] cursor-pointer"
+                      />
+                    </div>
                   </div>
 
                   {/* Reaction Time Inputs (seconds for human-friendly editing) */}

@@ -1,5 +1,5 @@
 // HiVocab Service Worker — PWA Cache Engine
-const CACHE_NAME = 'hivocab-shell-v67';
+const CACHE_NAME = 'hivocab-shell-v68';
 const ARENA_ASSET_CACHE = 'hivocab-arena-assets-v1';
 const ARENA_R2_HOST = 'pub-cacd93fa272d490a875125df96a7ffdb.r2.dev';
 const PRECACHE_URLS = [

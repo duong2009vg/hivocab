@@ -349,18 +349,34 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         return;
       }
 
+      if (msg.type === 'opponent_powerup') {
+        if (Array.isArray(msg.players)) setPlayers(msg.players);
+        if (msg.actorUserId && msg.actorUserId !== myUserId) {
+          triggerSfx('powerup');
+          emitCombatEvent({
+            type: 'p2_powerup',
+            powerUp: msg.powerUp || 'double_strike',
+          });
+        }
+        return;
+      }
+
       if (msg.type === 'opponent_acted') {
         if (Array.isArray(msg.players)) setPlayers(msg.players);
         if (msg.actorUserId && msg.actorUserId !== myUserId) {
           if (msg.isCorrect) {
             const dmg = msg.enemyDamage || 12;
             const oppLabel = msg.comboLabel || '1x';
+            const oppCombo = Number(msg.comboTier) || 1;
+            const isOppCrit = oppCombo >= 3 || dmg >= 24 || Boolean(msg.doubleStrike);
             pushFloating('self', `${oppLabel} -${dmg} HP`, 'selfDmg');
-            triggerSfx('damage');
+            triggerSfx(isOppCrit ? 'crit' : 'damage');
             emitCombatEvent({
-              type: 'p2_hit',
+              type: isOppCrit ? 'p2_crit' : 'p2_hit',
               label: `-${dmg} HP`,
-              sublabel: msg.firstStrike ? `ĐỐI THỦ ${oppLabel}!` : 'RIVAL HIT!',
+              sublabel: msg.doubleStrike ? 'RIVAL x2 ĐÒN!' : msg.firstStrike ? `ĐỐI THỦ ${oppLabel}!` : 'RIVAL HIT!',
+              combo: oppCombo,
+              doubleStrike: Boolean(msg.doubleStrike),
             });
             if (msg.firstStrike) {
               setRoundFeedback((prev) =>

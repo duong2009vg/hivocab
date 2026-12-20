@@ -496,8 +496,8 @@ export function getRankTier(exp = 0) {
   return getRankTier(0);
 }
 
-// 6-Tier Rank-Scaled Bot AI profiles (speed scales proportionally with player Rank,
-// while always preserving a fair human reading-time floor so players can read & check options).
+// 6-Tier Rank-Scaled Human-Like Bot AI profiles (speed, Ulti & Power-up tactics scale
+// proportionally with player Rank while strictly enforcing a vocabulary reading-time floor).
 export const BOT_RANK_PROFILES = Object.freeze({
   bronze: {
     accuracy: 0.56,
@@ -507,6 +507,11 @@ export const BOT_RANK_PROFILES = Object.freeze({
     wordDuelMaxMs: 13500,
     flashMatchMinMs: 18500,
     flashMatchMaxMs: 25000,
+    ultiChance: 0.4,
+    ultiDelayMinMs: 2400,
+    ultiDelayMaxMs: 3400,
+    powerupChance: 0.15,
+    emoteChance: 0.18,
   },
   silver: {
     accuracy: 0.64,
@@ -516,6 +521,11 @@ export const BOT_RANK_PROFILES = Object.freeze({
     wordDuelMaxMs: 12000,
     flashMatchMinMs: 16500,
     flashMatchMaxMs: 22500,
+    ultiChance: 0.58,
+    ultiDelayMinMs: 2100,
+    ultiDelayMaxMs: 3000,
+    powerupChance: 0.3,
+    emoteChance: 0.22,
   },
   gold: {
     accuracy: 0.72,
@@ -525,6 +535,11 @@ export const BOT_RANK_PROFILES = Object.freeze({
     wordDuelMaxMs: 10600,
     flashMatchMinMs: 14500,
     flashMatchMaxMs: 19800,
+    ultiChance: 0.72,
+    ultiDelayMinMs: 1800,
+    ultiDelayMaxMs: 2700,
+    powerupChance: 0.48,
+    emoteChance: 0.25,
   },
   diamond: {
     accuracy: 0.79,
@@ -534,6 +549,11 @@ export const BOT_RANK_PROFILES = Object.freeze({
     wordDuelMaxMs: 9400,
     flashMatchMinMs: 12800,
     flashMatchMaxMs: 17400,
+    ultiChance: 0.82,
+    ultiDelayMinMs: 1600,
+    ultiDelayMaxMs: 2400,
+    powerupChance: 0.65,
+    emoteChance: 0.28,
   },
   elite: {
     accuracy: 0.85,
@@ -543,6 +563,11 @@ export const BOT_RANK_PROFILES = Object.freeze({
     wordDuelMaxMs: 8200,
     flashMatchMinMs: 11200,
     flashMatchMaxMs: 15200,
+    ultiChance: 0.88,
+    ultiDelayMinMs: 1400,
+    ultiDelayMaxMs: 2200,
+    powerupChance: 0.78,
+    emoteChance: 0.3,
   },
   master: {
     accuracy: 0.9,
@@ -552,6 +577,11 @@ export const BOT_RANK_PROFILES = Object.freeze({
     wordDuelMaxMs: 7200,
     flashMatchMinMs: 9800,
     flashMatchMaxMs: 13400,
+    ultiChance: 0.94,
+    ultiDelayMinMs: 1200,
+    ultiDelayMaxMs: 2000,
+    powerupChance: 0.88,
+    emoteChance: 0.32,
   },
 });
 
@@ -588,6 +618,13 @@ export function sanitizeBotProfilesConfig(raw = null) {
     const flashMatchMaxMs = Math.round(
       clampNum(item.flashMatchMaxMs, flashMatchMinMs + 1200, 32000, Math.max(flashMatchMinMs + 1200, def.flashMatchMaxMs))
     );
+    const ultiChance = Number(clampNum(item.ultiChance, 0, 1, def.ultiChance).toFixed(2));
+    const ultiDelayMinMs = Math.round(clampNum(item.ultiDelayMinMs, 1000, 4500, def.ultiDelayMinMs));
+    const ultiDelayMaxMs = Math.round(
+      clampNum(item.ultiDelayMaxMs, ultiDelayMinMs + 400, 5500, Math.max(ultiDelayMinMs + 400, def.ultiDelayMaxMs))
+    );
+    const powerupChance = Number(clampNum(item.powerupChance, 0, 1, def.powerupChance).toFixed(2));
+    const emoteChance = Number(clampNum(item.emoteChance, 0, 0.5, def.emoteChance).toFixed(2));
     out[tierId] = {
       accuracy,
       minDelayMs,
@@ -596,6 +633,11 @@ export function sanitizeBotProfilesConfig(raw = null) {
       wordDuelMaxMs,
       flashMatchMinMs,
       flashMatchMaxMs,
+      ultiChance,
+      ultiDelayMinMs,
+      ultiDelayMaxMs,
+      powerupChance,
+      emoteChance,
     };
   }
   return out;
@@ -637,6 +679,10 @@ export function getBotProfileForRank(playerXp = 0, customProfiles = null, { resp
   const wordDuelMaxMs = Math.max(wordDuelMinMs + 800, Math.round(base.wordDuelMaxMs - shift * 450));
   const flashMatchMinMs = Math.max(8500, Math.round(base.flashMatchMinMs - shift * 600));
   const flashMatchMaxMs = Math.max(flashMatchMinMs + 1200, Math.round(base.flashMatchMaxMs - shift * 800));
+  const ultiChance = Number(clampNum(base.ultiChance + shift * 0.06, 0, 1, base.ultiChance).toFixed(2));
+  const ultiDelayMinMs = Math.max(1000, Math.round((base.ultiDelayMinMs || 1800) - shift * 180));
+  const ultiDelayMaxMs = Math.max(ultiDelayMinMs + 400, Math.round((base.ultiDelayMaxMs || 2700) - shift * 220));
+  const powerupChance = Number(clampNum(base.powerupChance + shift * 0.06, 0, 1, base.powerupChance).toFixed(2));
 
   return {
     tierId: tier.tierId,
@@ -650,13 +696,43 @@ export function getBotProfileForRank(playerXp = 0, customProfiles = null, { resp
     wordDuelMaxMs,
     flashMatchMinMs,
     flashMatchMaxMs,
+    ultiChance,
+    ultiDelayMinMs,
+    ultiDelayMaxMs,
+    powerupChance,
+    emoteChance: Number(clampNum(base.emoteChance, 0, 0.5, 0.22).toFixed(2)),
     respectReadingFloor: Boolean(respectReadingFloor),
   };
 }
 
-export function computeBotReactionDelayMs(bot, round, mode = 'speed_blitz', roundTimeMs = 10000, randFn = Math.random) {
-  const r = Math.max(0, Math.min(1, Number(randFn()) || 0));
+function sampleHumanBell(randFn = Math.random) {
+  const a = Math.max(0, Math.min(1, Number(randFn()) || 0));
+  const b = Math.max(0, Math.min(1, Number(randFn()) || 0));
+  const c = Math.max(0, Math.min(1, Number(randFn()) || 0));
+  return (a + b + c) / 3;
+}
+
+export function computeBotReactionDelayMs(
+  bot,
+  round,
+  mode = 'speed_blitz',
+  roundTimeMs = 10000,
+  randFn = Math.random,
+  context = {}
+) {
+  const bell = sampleHumanBell(randFn);
+  const moodRoll = Math.max(0, Math.min(1, Number(randFn()) || 0));
   const respectFloor = bot?.respectReadingFloor !== false;
+  const botRattled = Boolean(context?.botRattled);
+  const humanMissStreak = Math.max(0, Number(context?.humanMissStreak) || 0);
+
+  // Match psychology adjustments:
+  // - Rattled after eating human Crit/Ulti -> slight hesitation (+420ms)
+  // - Anti-stomp Learning Cushion when learner missed >= 2 in a row -> breathing room (+650ms)
+  const rattleBonus = botRattled ? 420 : 0;
+  const cushionBonus = humanMissStreak >= 2 ? 650 : 0;
+  // Natural human variance: 15% hesitation spike on tricky words, 15% quick recall on familiar words
+  const varianceFactor = moodRoll > 0.85 ? 1.18 : moodRoll < 0.15 ? 0.91 : 1.0;
 
   if (mode === 'flash_match') {
     const floorMs = respectFloor ? 9800 : 8500;
@@ -666,8 +742,9 @@ export function computeBotReactionDelayMs(bot, round, mode = 'speed_blitz', roun
       (sum, p) => sum + String(p?.word || '').length + String(p?.meaning || '').length,
       0
     );
-    const readBonus = respectFloor && pairTextLen > 120 ? Math.min(1800, Math.round((pairTextLen - 120) * 12)) : 0;
-    const raw = minMs + Math.floor(r * (maxMs - minMs)) + readBonus;
+    const readBonus = respectFloor && pairTextLen > 110 ? Math.min(2000, Math.round((pairTextLen - 110) * 12)) : 0;
+    const baseSample = (minMs + Math.floor(bell * (maxMs - minMs))) * varianceFactor;
+    const raw = Math.round(baseSample) + readBonus + rattleBonus + cushionBonus;
     return Math.min(Math.max(floorMs, roundTimeMs - 2000), Math.max(floorMs, raw));
   }
 
@@ -676,25 +753,93 @@ export function computeBotReactionDelayMs(bot, round, mode = 'speed_blitz', roun
     const minMs = Math.max(floorMs, Number(bot?.wordDuelMinMs) || 8500);
     const maxMs = Math.max(minMs + 800, Number(bot?.wordDuelMaxMs) || 12000);
     const meaningLen = String(round?.meaning || '').length;
-    const readBonus = respectFloor && meaningLen > 24 ? Math.min(1000, Math.round((meaningLen - 24) * 18)) : 0;
-    const raw = minMs + Math.floor(r * (maxMs - minMs)) + readBonus;
+    const readBonus = respectFloor && meaningLen > 22 ? Math.min(1100, Math.round((meaningLen - 22) * 18)) : 0;
+    const baseSample = (minMs + Math.floor(bell * (maxMs - minMs))) * varianceFactor;
+    const raw = Math.round(baseSample) + readBonus + rattleBonus + cushionBonus;
     return Math.min(Math.max(floorMs, roundTimeMs - 1600), Math.max(floorMs, raw));
   }
 
   // Standard 4-choice quiz (speed_blitz / audio_sniper):
-  // When respectFloor is enabled (default), include reading-time floor + audio playback buffer
+  // Vocabulary Reading-Time Floor guarantees the human learner can read the prompt, listen to audio,
+  // and scan all 4 Vietnamese/English options before the Bot acts.
+  const promptLen = String(round?.promptTitle || '').length;
+  const options = Array.isArray(round?.options) ? round.options : [];
+  const optionsLen = options.reduce((sum, opt) => sum + String(opt || '').length, 0);
+  const promptReadMs = respectFloor ? 650 + Math.min(650, Math.round(promptLen * 14)) : 450;
+  const optionsScanMs = respectFloor
+    ? 1040 + (optionsLen > 48 ? Math.min(950, Math.round((optionsLen - 48) * 10)) : 0)
+    : 750;
+  const audioBonus = respectFloor && (round?.kind === 'audio_to_word' || mode === 'audio_sniper') ? 750 : 0;
   const baseFloor = respectFloor ? 2200 : 1800;
+  const readingFloorMs = Math.max(baseFloor + audioBonus, Math.round((promptReadMs + optionsScanMs) * 0.92) + audioBonus);
+
   const minMs = Math.max(baseFloor, Number(bot?.minDelayMs) || 4200);
   const maxMs = Math.max(minMs + 600, Number(bot?.maxDelayMs) || 6500);
-  const promptLen = String(round?.promptTitle || '').length;
-  const optionsLen = (round?.options || []).reduce((sum, opt) => sum + String(opt || '').length, 0);
-  const totalChars = promptLen + optionsLen;
-  const textReadBonus = respectFloor && totalChars > 55 ? Math.min(900, Math.round((totalChars - 55) * 10)) : 0;
-  const audioBonus = respectFloor && (round?.kind === 'audio_to_word' || mode === 'audio_sniper') ? 650 : 0;
-  const hardFloor = baseFloor + audioBonus + Math.round(textReadBonus * 0.6);
+  const textReadBonus = respectFloor && promptLen + optionsLen > 52 ? Math.min(1050, Math.round((promptLen + optionsLen - 52) * 11)) : 0;
+  const hesitationExtra = moodRoll > 0.85 ? 750 : 0;
 
-  const raw = minMs + Math.floor(r * (maxMs - minMs)) + textReadBonus + audioBonus;
-  return Math.min(Math.max(hardFloor, roundTimeMs - 1200), Math.max(hardFloor, raw));
+  const baseSample = (minMs + Math.floor(bell * (maxMs - minMs))) * varianceFactor;
+  const raw = Math.round(baseSample) + textReadBonus + audioBonus + hesitationExtra + rattleBonus + cushionBonus;
+  const ceiling = Math.max(readingFloorMs, roundTimeMs - 1100);
+  return Math.min(ceiling, Math.max(readingFloorMs, raw));
+}
+
+export function planBotRoundActions(
+  bot,
+  human,
+  round,
+  mode = 'speed_blitz',
+  roundTimeMs = 10000,
+  context = {},
+  randFn = Math.random
+) {
+  const answerDelayMs = computeBotReactionDelayMs(bot, round, mode, roundTimeMs, randFn, context);
+  const botRattled = Boolean(context?.botRattled);
+  const baseAcc = clampNum(bot?.accuracy, 0.35, 0.95, 0.64);
+  let effectiveAccuracy = botRattled ? Math.max(0.35, baseAcc - 0.04) : baseAcc;
+
+  // 1. Tactical Ulti planning: only when Bot genuinely accumulated 100% Mana
+  let ultiDelayMs = null;
+  if ((Number(bot?.mana) || 0) >= 100) {
+    const ultiChance = clampNum(bot?.ultiChance, 0, 1, 0.65);
+    const humanLowHp = human && (Number(human.hp) || 0) <= 65;
+    const botLowHp = (Number(bot?.hp) || 0) <= 55;
+    // Slight tactical boost when finishing blow or comeback is on the line
+    const tacticalChance = Math.min(0.98, ultiChance + (humanLowHp || botLowHp ? 0.12 : 0));
+    if (randFn() < tacticalChance) {
+      const uMin = Math.max(1000, Number(bot?.ultiDelayMinMs) || 1600);
+      const uMax = Math.max(uMin + 400, Number(bot?.ultiDelayMaxMs) || 2600);
+      const sampled = uMin + Math.floor(sampleHumanBell(randFn) * (uMax - uMin));
+      // Fire Ulti before the round expires (and slightly before or alongside the answer window)
+      ultiDelayMs = Math.min(Math.max(1100, roundTimeMs - 2200), sampled);
+    }
+  }
+
+  // 2. Tactical Power-Up planning: strictly respects Bot's real inventory (max 1 each per match)
+  let plannedPowerup = null;
+  const powerupChance = clampNum(bot?.powerupChance, 0, 1, 0.4);
+  const powerUps = bot?.powerUps || {};
+  const canDouble = (Number(powerUps.double_strike) || 0) > 0;
+  const canFifty = (Number(powerUps.fifty_fifty) || 0) > 0 && mode !== 'flash_match';
+
+  const botCombo = Number(bot?.combo) || 0;
+  const botLowHp = (Number(bot?.hp) || 100) <= 55;
+  const optionsLen = (round?.options || []).reduce((sum, opt) => sum + String(opt || '').length, 0);
+  const isHardPrompt = optionsLen >= 72 || String(round?.promptTitle || '').length >= 26;
+
+  if (canDouble && (botCombo >= 2 || botLowHp) && randFn() < powerupChance * 0.55) {
+    plannedPowerup = 'double_strike';
+  } else if (canFifty && isHardPrompt && randFn() < powerupChance * 0.45) {
+    plannedPowerup = 'fifty_fifty';
+    effectiveAccuracy = Math.min(0.95, Number((effectiveAccuracy + 0.16).toFixed(3)));
+  }
+
+  return {
+    answerDelayMs,
+    ultiDelayMs,
+    plannedPowerup,
+    effectiveAccuracy: Number(effectiveAccuracy.toFixed(3)),
+  };
 }
 
 export const QUICK_QUEUE_TTL_MS = 90 * 1000;

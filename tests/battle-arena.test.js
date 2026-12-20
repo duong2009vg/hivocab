@@ -12,6 +12,7 @@ import {
   cleanBattleWord,
   getBotProfileForRank,
   computeBotReactionDelayMs,
+  planBotRoundActions,
   sanitizeBotProfilesConfig,
   sanitizeGameSettings,
   CROSS_LEVEL_RELAX_MS,
@@ -250,6 +251,72 @@ export async function runBattleArenaTests() {
       cleanSettings.maintenanceMode === true &&
       cleanSettings.maintenanceMessage === 'Đang bảo trì hệ thống',
     'sanitizeGameSettings clamps timings and preserves maintenance switches'
+  );
+
+  // 9. Human-like Bot AI simulation: Ulti planning, Power-up fairness, Learning Cushion & reading floor
+  const longOptionsRound = {
+    kind: 'en_to_vi',
+    promptTitle: 'come to terms with something',
+    options: [
+      'học cách chấp nhận sự thật đau buồn khó khăn',
+      'nảy ra trong đầu ngay lập tức một ý tưởng mới',
+      'viết thư hoặc nhắn tin liên lạc ngắn cho ai đó',
+      'có chuyện bực mình cần nói thẳng cho ra lẽ',
+    ],
+  };
+  const masterBot = {
+    ...getBotProfileForRank(5200),
+    hp: 90,
+    mana: 100,
+    combo: 2,
+    powerUps: { double_strike: 1, fifty_fifty: 1, slow_audio: 1 },
+  };
+  const normalDelay = computeBotReactionDelayMs(masterBot, longOptionsRound, 'speed_blitz', 10000, () => 0.5, {});
+  const cushionDelay = computeBotReactionDelayMs(
+    masterBot,
+    longOptionsRound,
+    'speed_blitz',
+    10000,
+    () => 0.5,
+    { humanMissStreak: 2, botRattled: true }
+  );
+  assert(
+    normalDelay >= 3100 && cushionDelay > normalDelay,
+    `Long-option vocabulary reading floor (${normalDelay}ms) & Learning Cushion (${cushionDelay}ms) give human learners time to read`
+  );
+
+  const planWithMana = planBotRoundActions(
+    masterBot,
+    { hp: 50 },
+    longOptionsRound,
+    'speed_blitz',
+    10000,
+    {},
+    () => 0.1
+  );
+  const planNoManaNoPu = planBotRoundActions(
+    { ...masterBot, mana: 75, powerUps: { double_strike: 0, fifty_fifty: 0, slow_audio: 0 } },
+    { hp: 50 },
+    longOptionsRound,
+    'speed_blitz',
+    10000,
+    {},
+    () => 0.1
+  );
+  assert(
+    planWithMana.ultiDelayMs !== null &&
+      planWithMana.ultiDelayMs >= 1000 &&
+      planWithMana.plannedPowerup === 'double_strike' &&
+      planNoManaNoPu.ultiDelayMs === null &&
+      planNoManaNoPu.plannedPowerup === null,
+    'Bot plans Ulti only at 100% Mana with human delay and never cheats empty Power-up inventory'
+  );
+
+  assert(
+    getBotProfileForRank(0).ultiChance < getBotProfileForRank(1000).ultiChance &&
+      getBotProfileForRank(1000).ultiChance < getBotProfileForRank(5200).ultiChance &&
+      getBotProfileForRank(0).powerupChance < getBotProfileForRank(5200).powerupChance,
+    'Bot Ulti & Power-up tactical rates scale monotonically across ranks (Bronze -> Gold -> Master)'
   );
 
   return { totalTests, passedTests };

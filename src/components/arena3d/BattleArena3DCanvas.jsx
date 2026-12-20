@@ -1136,13 +1136,31 @@ export default function BattleArena3DCanvas({
       queueMoveSequence(s.p1, s.p2, s.p1Meta, chosen);
       return;
     }
+    if (type === 'p2_crit') {
+      const pattern = s.moveCycle % 3 === 0 ? 'skill_ranged' : 'combo_3hit';
+      s.moveCycle += 1;
+      triggerDramaticSpeedlines(s.p2Meta?.accent || '#EF4444', 520);
+      queueMoveSequence(s.p2, s.p1, s.p2Meta, pattern);
+      return;
+    }
     if (type === 'p2_hit' || type === 'self_damage') {
       if (type === 'self_damage') {
         s.vfx?.spawnGuardBreak(s.p1.x, 1.12, 0.1, 1);
       }
-      const chosen = s.moveCycle % 2 === 0 ? 'shunpo_2hit' : 'skill_ranged';
+      const chosen =
+        combatEvent.doubleStrike || (combatEvent.combo || 0) >= 2
+          ? 'combo_3hit'
+          : s.moveCycle % 2 === 0
+            ? 'shunpo_2hit'
+            : 'skill_ranged';
       s.moveCycle += 1;
       queueMoveSequence(s.p2, s.p1, s.p2Meta, chosen);
+      return;
+    }
+    if (type === 'p2_powerup') {
+      s.p2.auraTimer = 1.25;
+      s.trauma = Math.min(1, s.trauma + 0.16);
+      s.vfx?.spawnImpactBurst(s.p2.x, 1.0, 0, s.p2Meta?.accent || '#F59E0B', { withSmoke: true });
       return;
     }
     if (type === 'powerup') {

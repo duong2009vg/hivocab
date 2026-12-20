@@ -12,11 +12,11 @@ import {
   VS_INTRO_MS,
   buildQuestionDeck,
   calculateHitOutcome,
-  computeBotReactionDelayMs,
   getBotProfileForRank,
   getComboChainMeta,
   getModeConfig,
   pickRandomStageId,
+  planBotRoundActions,
   sanitizeRoundForClient,
 } from './battleLogic.js';
 
@@ -48,6 +48,11 @@ function createBotOpponent(playerXp = 0, playerElo = 1000, hostCharId = 'ichigo'
     wordDuelMaxMs: profile.wordDuelMaxMs,
     flashMatchMinMs: profile.flashMatchMinMs,
     flashMatchMaxMs: profile.flashMatchMaxMs,
+    ultiChance: profile.ultiChance,
+    ultiDelayMinMs: profile.ultiDelayMinMs,
+    ultiDelayMaxMs: profile.ultiDelayMaxMs,
+    powerupChance: profile.powerupChance,
+    emoteChance: profile.emoteChance,
     respectReadingFloor: profile.respectReadingFloor,
   };
 }
@@ -265,15 +270,29 @@ export class BattleRoomDO extends DurableObject {
       p.doubleStrikeRound = -1;
     }
 
-    // Schedule rank-scaled bot reaction time with human reading-time safety floor
+    // Schedule rank-scaled human-like Bot actions (Ulti, Power-up, humanized answer timing)
     const bot = room.players.find((p) => p.isBot);
+    const human = room.players.find((p) => !p.isBot);
     let nextAlarm = room.roundDeadline;
     if (bot) {
-      const botDelay = computeBotReactionDelayMs(bot, room.deck[nextIdx], room.mode, cfg.roundTimeMs);
-      room.botActionAt = now + botDelay;
-      nextAlarm = Math.min(room.roundDeadline, room.botActionAt);
+      const plan = planBotRoundActions(bot, human, room.deck[nextIdx], room.mode, cfg.roundTimeMs, {
+        botRattled: Number(room.botRattledRound) === nextIdx,
+        humanMissStreak: Number(room.humanMissStreak) || 0,
+      });
+      room.botActionAt = now + plan.answerDelayMs;
+      room.botUltiAt = plan.ultiDelayMs ? now + plan.ultiDelayMs : null;
+      room.botPlannedPowerup = plan.plannedPowerup;
+      room.botEffectiveAccuracy = plan.effectiveAccuracy;
+      nextAlarm = Math.min(
+        room.roundDeadline,
+        room.botActionAt,
+        room.botUltiAt || Number.MAX_SAFE_INTEGER
+      );
     } else {
       room.botActionAt = null;
+      room.botUltiAt = null;
+      room.botPlannedPowerup = null;
+      room.botEffectiveAccuracy = null;
     }
 
     await this.saveRoom(room);
@@ -320,6 +339,12 @@ export class BattleRoomDO extends DurableObject {
       player.correctCount += 1;
       player.mana = Math.min(100, (Number(player.mana) || 0) + ULTI_MANA_GAIN);
       room.roundWinnerUserId = player.userId;
+      if (!player.isBot) {
+        room.humanMissStreak = 0;
+        if (outcome.comboTier >= 3 && opponent?.isBot) {
+          room.botRattledRound = room.currentRound + 1;
+        }
+      }
       if (opponent) {
         opponent.hp = Math.max(0, opponent.hp - outcome.enemyDamage);
         // Getting struck first breaks opponent's active combo streak
@@ -327,6 +352,9 @@ export class BattleRoomDO extends DurableObject {
       }
     } else {
       player.hp = Math.max(0, player.hp - outcome.selfDamage);
+      if (!player.isBot) {
+        room.humanMissStreak = (Number(room.humanMissStreak) || 0) + 1;
+      }
     }
 
     // Track per-word outcome for post-match mistake vault
@@ -558,8 +586,68 @@ export class BattleRoomDO extends DurableObject {
 
     if (room.status === 'playing' && room.phase === 'round_active') {
       const bot = room.players.find((p) => p.isBot);
+      const human = room.players.find((p) => !p.isBot);
 
-      // 1. Trigger Bot Bé Hổ's simulated move if it's due before round deadline
+      // 0. Bot casts Signature Ultimate when Mana reaches 100% & scheduled reaction moment arrives
+      if (
+        bot &&
+        human &&
+        !room.roundWinnerUserId &&
+        (Number(bot.mana) || 0) >= 100 &&
+        room.botUltiAt &&
+        now >= room.botUltiAt - 80
+      ) {
+        room.botUltiAt = null;
+        bot.mana = 0;
+        bot.score += 200;
+        human.hp = Math.max(0, human.hp - ULTI_DAMAGE);
+
+        // Extend active question timer slightly (+1.5s) so Ulti Cut-In never steals vocabulary reading time!
+        if (human.hp > 0) {
+          room.roundDeadline = (room.roundDeadline || now) + 1500;
+          if (room.botActionAt) room.botActionAt = Math.max(room.botActionAt + 1200, now + 1500);
+        }
+
+        await this.saveRoom(room);
+        this.broadcast({
+          type: 'ulti_cast',
+          actorUserId: bot.userId,
+          characterId: bot.characterId || 'naruto',
+          ultiName: 'TUYỆT CHIÊU TỐI THƯỢNG',
+          enemyDamage: ULTI_DAMAGE,
+          pointsEarned: 200,
+          players: this.makePublicPlayers(room),
+        });
+
+        if (human.hp <= 0) {
+          await this.finishMatch(room);
+          return;
+        }
+
+        this.broadcast({
+          type: 'round_deadline_updated',
+          roundIndex: room.currentRound,
+          roundDeadline: room.roundDeadline,
+        });
+
+        // Occasional natural emote on Ulti (max 2 emotes per match, never spams)
+        if ((Number(room.botEmotesUsed) || 0) < 2 && Math.random() < (Number(bot.emoteChance) || 0.22)) {
+          room.botEmotesUsed = (Number(room.botEmotesUsed) || 0) + 1;
+          await this.saveRoom(room);
+          this.broadcast({
+            type: 'emote',
+            fromUserId: bot.userId,
+            emote: Math.random() < 0.5 ? '🔥' : '⚡',
+            ts: Date.now(),
+          });
+        }
+
+        const nextTarget = room.botActionAt ? Math.min(room.roundDeadline, room.botActionAt) : room.roundDeadline;
+        await this.ctx.storage.setAlarm(nextTarget);
+        return;
+      }
+
+      // 1. Trigger Bot Bé Hổ's simulated move (+ optional tactical Power-Up) if due before round deadline
       if (
         bot &&
         !room.roundWinnerUserId &&
@@ -567,7 +655,27 @@ export class BattleRoomDO extends DurableObject {
         room.botActionAt &&
         now >= room.botActionAt - 80
       ) {
-        const botCorrect = Math.random() < bot.accuracy;
+        let usedDoubleStrike = false;
+        const plannedPu = room.botPlannedPowerup;
+        room.botPlannedPowerup = null;
+        if (plannedPu && bot.powerUps?.[plannedPu] > 0) {
+          bot.powerUps[plannedPu] -= 1;
+          if (plannedPu === 'double_strike') {
+            bot.doubleStrikeRound = room.currentRound;
+            usedDoubleStrike = true;
+          }
+          this.broadcast({
+            type: 'opponent_powerup',
+            actorUserId: bot.userId,
+            powerUp: plannedPu,
+            players: this.makePublicPlayers(room),
+          });
+        }
+
+        const effAcc = Number.isFinite(Number(room.botEffectiveAccuracy))
+          ? Number(room.botEffectiveAccuracy)
+          : bot.accuracy;
+        const botCorrect = Math.random() < effAcc;
         const botElapsed = Math.max(1200, now - room.roundStartedAt);
         const outcome = await this.applyAnswerForPlayer(room, bot, {
           isCorrect: botCorrect,
@@ -583,6 +691,7 @@ export class BattleRoomDO extends DurableObject {
           isCorrect: botCorrect,
           firstStrike: botCorrect,
           lostTurn: !botCorrect,
+          doubleStrike: usedDoubleStrike,
           comboTier: outcome.comboTier,
           comboLabel: outcome.comboLabel,
           damageMultiplier: outcome.damageMultiplier,
@@ -590,6 +699,22 @@ export class BattleRoomDO extends DurableObject {
           selfDamage: outcome.selfDamage,
           players: this.makePublicPlayers(room),
         });
+
+        if (
+          botCorrect &&
+          outcome.comboTier >= 3 &&
+          (Number(room.botEmotesUsed) || 0) < 2 &&
+          Math.random() < (Number(bot.emoteChance) || 0.22)
+        ) {
+          room.botEmotesUsed = (Number(room.botEmotesUsed) || 0) + 1;
+          await this.saveRoom(room);
+          this.broadcast({
+            type: 'emote',
+            fromUserId: bot.userId,
+            emote: '🔥',
+            ts: Date.now(),
+          });
+        }
 
         const transitioned = await this.maybeEnterRoundReveal(room);
         if (!transitioned && room.roundDeadline) {
@@ -619,8 +744,12 @@ export class BattleRoomDO extends DurableObject {
 
       // Re-arm alarm cleanly if woken early
       const targetAlarm =
-        bot && bot.answeredRound !== room.currentRound && room.botActionAt
-          ? Math.min(room.roundDeadline, room.botActionAt)
+        bot && bot.answeredRound !== room.currentRound
+          ? Math.min(
+              room.roundDeadline,
+              room.botActionAt || Number.MAX_SAFE_INTEGER,
+              room.botUltiAt || Number.MAX_SAFE_INTEGER
+            )
           : room.roundDeadline;
       await this.ctx.storage.setAlarm(targetAlarm);
     }
@@ -675,6 +804,18 @@ export class BattleRoomDO extends DurableObject {
       player.score += ultiPoints;
       if (opponent) {
         opponent.hp = Math.max(0, opponent.hp - ultiDamage);
+        if (opponent.isBot) {
+          room.botRattledRound = room.currentRound + 1;
+          if ((Number(room.botEmotesUsed) || 0) < 2 && Math.random() < (Number(opponent.emoteChance) || 0.25)) {
+            room.botEmotesUsed = (Number(room.botEmotesUsed) || 0) + 1;
+            this.broadcast({
+              type: 'emote',
+              fromUserId: opponent.userId,
+              emote: Math.random() < 0.5 ? '😱' : '👏',
+              ts: Date.now(),
+            });
+          }
+        }
       }
       await this.saveRoom(room);
       this.broadcast({
