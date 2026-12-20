@@ -274,7 +274,7 @@ export function PageAdmin() {
   return (
     <AdminProtectedRoute>
       <div
-        className="min-h-screen bg-[#FAF5EB] text-[#3D352E] flex font-nunito relative selection:bg-[#EBDDC8] selection:text-[#3D352E]"
+        className="min-h-screen bg-[#FAF5EB] text-[#382E2B] flex font-nunito relative overflow-x-hidden selection:bg-[#EBDDC8] selection:text-[#382E2B]"
         style={{
           backgroundImage: 'radial-gradient(#E2D6C3 1.2px, transparent 1.2px)',
           backgroundSize: '24px 24px',
@@ -292,15 +292,17 @@ export function PageAdmin() {
         {/* Main Content Area (Offset by Sidebar on Desktop) */}
         <div className="flex-1 flex flex-col min-w-0 lg:pl-64 min-h-screen">
           <AdminHeader
+            activeTab={activeTab}
             activeTabTitle={TAB_TITLES[activeTab] || 'Studio'}
             onOpenMobile={() => setIsMobileOpen(true)}
             onRefresh={loadAllAdminData}
             isRefreshing={isRefreshing}
             activeProCount={stats.activePro}
+            pendingReportsCount={counts.pendingReports || 0}
             onSelectTab={setActiveTab}
           />
 
-          <main className="flex-1 p-4 lg:p-7 max-w-[1560px] w-full mx-auto animate-fade-in">
+          <main className="flex-1 px-3 py-3.5 sm:p-4 lg:p-7 pb-[max(24px,env(safe-area-inset-bottom,0px))] max-w-[1560px] w-full mx-auto animate-fade-in">
             {renderActiveTabContent()}
           </main>
         </div>

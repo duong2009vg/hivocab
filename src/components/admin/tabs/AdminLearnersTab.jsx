@@ -201,7 +201,7 @@ export function AdminLearnersTab() {
       )}
 
       {/* 4 Overview KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="p-4 sm:p-5 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E]">
           <div className="flex items-center justify-between text-[11px] font-extrabold text-[#86756C] uppercase tracking-wider">
             <span>Tổng từ đã học</span>

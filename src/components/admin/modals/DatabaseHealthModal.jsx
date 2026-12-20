@@ -54,7 +54,7 @@ export function DatabaseHealthModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[95] flex items-center justify-center p-3 sm:p-5 bg-[#2E2823]/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[95] flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#2E2823]/55 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-db-modal-title"
@@ -62,7 +62,7 @@ export function DatabaseHealthModal({
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
-      <div className="w-full max-w-xl max-h-[90vh] flex flex-col bg-[#FFFDF9] border-2 border-[#3D352E] rounded-3xl shadow-[4px_5px_0px_#3D352E] overflow-hidden animate-in fade-in zoom-in-95 duration-150 font-nunito text-[#3D352E]">
+      <div className="w-full sm:max-w-xl max-h-[92dvh] flex flex-col bg-[#FFFDF9] border-t-2 sm:border-2 border-[#3D352E] rounded-t-3xl sm:rounded-3xl shadow-[4px_5px_0px_#3D352E] overflow-hidden animate-in fade-in zoom-in-95 duration-150 font-nunito text-[#3D352E]">
         {/* Header */}
         <div className="px-5 py-4 border-b-2 border-[#3D352E]/15 bg-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -198,7 +198,7 @@ export function DatabaseHealthModal({
               </div>
 
               {/* 3 Compact Telemetry Pills */}
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="p-3 rounded-2xl bg-[#FAF5EB] border border-[#DECDBB] space-y-0.5">
                   <div className="text-[10px] font-extrabold uppercase text-[#86756C]">Kết nối</div>
                   <div className="font-quicksand font-black text-base text-[#3D352E] tabular-nums">

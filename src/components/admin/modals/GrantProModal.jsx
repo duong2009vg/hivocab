@@ -121,10 +121,10 @@ export function GrantProModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fade-in">
-      <div className="bg-surface w-full max-w-lg rounded-2xl border border-outline-variant/20 shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-xs animate-fade-in">
+      <div className="bg-[#FFFDF9] w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border-t-2 sm:border-2 border-[#382E2B] shadow-xl overflow-hidden flex flex-col max-h-[92dvh]">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-outline-variant/15 flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#E3D7C5] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <span className="material-symbols-outlined text-[20px]">card_giftcard</span>
@@ -146,7 +146,7 @@ export function GrantProModal({
         </div>
 
         {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 pb-[max(20px,env(safe-area-inset-bottom,0px))] sm:pb-6 overflow-y-auto space-y-4">
           {/* Target Info */}
           {isBulk ? (
             <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/20">

@@ -140,11 +140,11 @@ export function LearnerDetailModal({ userId, isOpen, onClose }) {
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
-      className="fixed inset-0 z-[10050] flex items-center justify-center p-3 sm:p-5 bg-[#3D352E]/60 backdrop-blur-xs animate-fade-in font-nunito text-[#3D352E]"
+      className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#3D352E]/60 backdrop-blur-xs animate-fade-in font-nunito text-[#3D352E]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[92vh] rounded-3xl border-2 border-[#3D352E] bg-[#FAF5EB] shadow-[0_8px_0px_#3D352E] flex flex-col overflow-hidden"
+        className="w-full sm:max-w-4xl max-h-[93dvh] rounded-t-3xl sm:rounded-3xl border-t-2 sm:border-2 border-[#3D352E] bg-[#FAF5EB] shadow-[0_8px_0px_#3D352E] flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="bg-white border-b-2 border-[#3D352E] px-5 py-4 flex items-center justify-between gap-3 shrink-0">

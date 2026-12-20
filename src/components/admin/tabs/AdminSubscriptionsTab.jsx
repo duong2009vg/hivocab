@@ -212,17 +212,17 @@ export function AdminSubscriptionsTab({
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex flex-1 w-full sm:w-auto items-center gap-2">
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex flex-col sm:flex-row flex-1 w-full sm:w-auto items-stretch sm:items-center gap-2">
           {/* Search Box */}
-          <div className="relative flex-1 max-w-md">
+          <div className="relative flex-1 sm:max-w-md">
             <span className="material-symbols-outlined absolute left-3 top-2.5 text-[18px] text-[#86756C]">search</span>
             <input
               type="text"
               placeholder="Tìm theo email, tên, id học viên..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-[38px] pl-9 pr-3 py-2 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-bold text-[#3D352E] placeholder:text-[#86756C]/70 focus:outline-none focus:ring-2 focus:ring-[#557A46]"
+              className="w-full min-h-[42px] sm:min-h-0 sm:h-[38px] pl-9 pr-3 py-2 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-bold text-[#3D352E] placeholder:text-[#86756C]/70 focus:outline-none focus:ring-2 focus:ring-[#557A46]"
             />
           </div>
 
@@ -230,7 +230,7 @@ export function AdminSubscriptionsTab({
           <select
             value={tierFilter}
             onChange={(e) => setTierFilter(e.target.value)}
-            className="h-[38px] px-3.5 py-2 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#557A46] cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] sm:min-h-0 sm:h-[38px] px-3.5 py-2 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#557A46] cursor-pointer"
           >
             <option value="ALL">Tất cả hội viên</option>
             <option value="PRO">Đang dùng PRO</option>
@@ -258,7 +258,7 @@ export function AdminSubscriptionsTab({
 
       {/* Floating Bulk Action Bar */}
       {selectedUserIds.size > 0 && (
-        <div className="sticky top-20 z-20 p-3 rounded-2xl bg-[#FFF9EE] border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] flex items-center justify-between gap-4 animate-fade-in">
+        <div className="sticky top-[106px] lg:top-20 z-20 p-3 rounded-2xl bg-[#FFF9EE] border-2 border-[#3D352E] shadow-[3px_4px_0px_#3D352E] flex flex-wrap items-center justify-between gap-2.5 sm:gap-4 animate-fade-in">
           <div className="flex items-center gap-2 text-xs font-black text-[#3D352E]">
             <span className="material-symbols-outlined text-[#DE5D53] text-[18px]">check_box</span>
             <span>Đã chọn {selectedUserIds.size} học viên</span>
@@ -284,8 +284,118 @@ export function AdminSubscriptionsTab({
         </div>
       )}
 
-      {/* Subscribers Table */}
-      <div className="bg-white rounded-2xl border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] overflow-hidden">
+      {/* Mobile Subscribers Card List */}
+      <div className="md:hidden space-y-2.5">
+        {filteredProfiles.length === 0 ? (
+          <div className="p-8 rounded-2xl bg-white border-2 border-[#3D352E] text-center text-xs font-bold text-[#86756C]">
+            Không tìm thấy học viên nào phù hợp.
+          </div>
+        ) : (
+          filteredProfiles.map((p) => {
+            const isSelected = selectedUserIds.has(p.id);
+            const { isActivePro, isActivePremium, isLifetime, isExpiringSoon, expiresAt } = evaluateProStatus(p);
+            const initial = p.full_name?.charAt(0) || p.email?.charAt(0).toUpperCase() || 'U';
+
+            return (
+              <div
+                key={p.id}
+                className={`p-3.5 rounded-2xl border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] space-y-2.5 ${
+                  isSelected ? 'bg-[#FEF3D6]/50' : 'bg-white'
+                }`}
+              >
+                <div className="flex items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => handleToggleSelectUser(p.id)}
+                    aria-label={`Chọn ${p.email || 'học viên'}`}
+                    className="mt-1.5 w-4 h-4 rounded text-[#557A46] focus:ring-[#557A46] shrink-0"
+                  />
+                  <div
+                    className={`w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 border border-[#3D352E]/30 ${
+                      isActivePremium || isLifetime
+                        ? 'bg-[#F3E8FF] text-[#6B21A8]'
+                        : isActivePro
+                        ? 'bg-[#FFE8C2] text-[#B45309]'
+                        : 'bg-[#FAF5EB] text-[#86756C]'
+                    }`}
+                  >
+                    {initial}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-extrabold text-[#3D352E] truncate">{p.email || 'Chưa có email'}</p>
+                    {p.full_name && <p className="text-[11px] font-semibold text-[#86756C] truncate">{p.full_name}</p>}
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-black text-[10px] border ${
+                          isLifetime
+                            ? 'bg-[#F3E8FF] text-[#7E22CE] border-[#C084FC]'
+                            : isActivePremium
+                            ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#A855F7]'
+                            : isActivePro
+                            ? 'bg-[#EAF3E7] text-[#557A46] border-[#8FB383]'
+                            : 'bg-[#FAF5EB] text-[#86756C] border-[#3D352E]/20'
+                        }`}
+                      >
+                        {isLifetime
+                          ? 'Trọn đời ✨'
+                          : isActivePremium
+                          ? p.subscription_plan || 'PREMIUM 💎'
+                          : isActivePro
+                          ? p.subscription_plan || 'PRO 👑'
+                          : 'Miễn phí 🌱'}
+                      </span>
+                      {isActivePro && (
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                            isExpiringSoon
+                              ? 'bg-[#FEEFEA] text-[#DE5D53] border-[#DE5D53]'
+                              : 'bg-[#EAF3E7] text-[#557A46] border-[#8FB383]'
+                          }`}
+                        >
+                          {isLifetime ? 'Vĩnh viễn' : `HSD: ${formatDate(expiresAt)}`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 pt-2 border-t border-dashed border-[#DECDBB]">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setModalTargetUser({
+                        id: p.id,
+                        email: p.email,
+                        expiresAt: p.subscription_expires_at,
+                        tier: p.tier || 'free',
+                      })
+                    }
+                    className="flex-1 min-h-[40px] px-3 py-1.5 rounded-xl bg-white active:bg-[#FAF5EB] text-[#D95D39] border-2 border-[#382E2B] shadow-[1.5px_1.5px_0px_#382E2B] font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>🎁</span>
+                    <span>Tặng / Gia hạn</span>
+                  </button>
+                  {isActivePro && (
+                    <button
+                      type="button"
+                      onClick={() => handleRevokePro(p)}
+                      disabled={isRevokingId === p.id}
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#FBECE7] text-[#C84437] border border-[#D95D39]/50 font-black text-xs flex items-center justify-center gap-1 disabled:opacity-50 cursor-pointer shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">cancel</span>
+                      <span>Thu hồi</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Subscribers Table */}
+      <div className="hidden md:block bg-white rounded-2xl border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] overflow-hidden">
         <div className="overflow-x-auto max-h-[640px]">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[#FAF5EB] border-b-2 border-[#3D352E] text-[#6E5D53] font-black uppercase tracking-wider text-[11px]">

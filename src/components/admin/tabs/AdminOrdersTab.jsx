@@ -212,17 +212,17 @@ export function AdminOrdersTab({ orders = [], onRefresh }) {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex flex-1 w-full sm:w-auto items-center gap-2">
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-2 sm:flex sm:flex-1 w-full sm:w-auto items-center gap-2">
           {/* Search Input */}
-          <div className="relative flex-1 max-w-sm">
+          <div className="relative col-span-2 sm:flex-1 sm:max-w-sm">
             <span className="material-symbols-outlined absolute left-3 top-2.5 text-[18px] text-[#86756C]">search</span>
             <input
               type="text"
               placeholder="Tìm mã đơn, email học viên..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-[38px] pl-9 pr-8 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-bold text-[#3D352E] placeholder:text-[#86756C]/70 focus:outline-none focus:ring-2 focus:ring-[#557A46]"
+              className="w-full min-h-[42px] sm:min-h-0 sm:h-[38px] pl-9 pr-8 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-bold text-[#3D352E] placeholder:text-[#86756C]/70 focus:outline-none focus:ring-2 focus:ring-[#557A46]"
             />
             {searchTerm && (
               <button
@@ -239,7 +239,7 @@ export function AdminOrdersTab({ orders = [], onRefresh }) {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-[38px] px-3 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#557A46] cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] sm:min-h-0 sm:h-[38px] px-2.5 sm:px-3 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#557A46] cursor-pointer"
           >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="PAID">Đã thanh toán (PAID)</option>
@@ -251,7 +251,7 @@ export function AdminOrdersTab({ orders = [], onRefresh }) {
           <select
             value={tierFilter}
             onChange={(e) => setTierFilter(e.target.value)}
-            className="h-[38px] px-3 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#6B21A8] cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] sm:min-h-0 sm:h-[38px] px-2.5 sm:px-3 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#6B21A8] cursor-pointer"
           >
             <option value="ALL">Tất cả gói</option>
             <option value="PRO">Gói PRO</option>
@@ -264,15 +264,88 @@ export function AdminOrdersTab({ orders = [], onRefresh }) {
         <button
           type="button"
           onClick={handleExportCSV}
-          className="w-full sm:w-auto h-[38px] px-3.5 rounded-xl bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E] text-xs font-black text-[#3D352E] flex items-center justify-center gap-1.5 transition-all active:translate-y-0.5 cursor-pointer"
+          className="w-full sm:w-auto min-h-[42px] sm:min-h-0 sm:h-[38px] px-3.5 rounded-xl bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E] text-xs font-black text-[#3D352E] flex items-center justify-center gap-1.5 transition-all active:translate-y-0.5 cursor-pointer shrink-0"
         >
           <span className="material-symbols-outlined text-[16px] text-[#557A46]">download</span>
           <span>Xuất CSV</span>
         </button>
       </div>
 
-      {/* Orders Table */}
-      <div className="bg-white rounded-2xl border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] overflow-hidden">
+      {/* Mobile Orders Card List */}
+      <div className="md:hidden space-y-2.5">
+        {filteredOrders.length === 0 ? (
+          <div className="p-8 rounded-2xl bg-white border-2 border-[#3D352E] text-center text-xs font-bold text-[#86756C]">
+            Không tìm thấy đơn hàng nào phù hợp với bộ lọc.
+          </div>
+        ) : (
+          filteredOrders.map((order) => {
+            const isPaid = order.status === 'PAID';
+            const isGift = isGiftOrder(order);
+            const isPremiumOrder = String(order.plan_id || '').toLowerCase().startsWith('premium');
+
+            return (
+              <div
+                key={order.id}
+                className="p-3.5 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-black text-xs text-[#3D352E]">#{order.order_code}</span>
+                  {isPaid ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#EAF3E7] text-[#557A46] border border-[#8FB383]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#557A46]"></span>
+                      <span>{isGift ? (isPremiumOrder ? 'TẶNG PREMIUM' : 'TẶNG PRO') : 'ĐÃ THANH TOÁN'}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-[#FEF3D6] text-[#B45309] border border-[#ECA43B]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#B45309] animate-pulse"></span>
+                      <span>CHỜ THANH TOÁN</span>
+                    </span>
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-[#3D352E] truncate">{order.user_email || '—'}</p>
+                  <p className="text-[11px] font-mono text-[#86756C] mt-0.5">{formatDate(order.created_at)}</p>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-dashed border-[#DECDBB]">
+                  <span
+                    className={`px-2 py-0.5 rounded-lg font-black text-[11px] border ${
+                      isPremiumOrder
+                        ? 'bg-[#F3E8FF] border-[#A855F7] text-[#6B21A8]'
+                        : 'bg-[#FAF5EB] border-[#3D352E]/20 text-[#3D352E]'
+                    }`}
+                  >
+                    {getPlanDisplayName(order.plan_id, isPremiumOrder ? 'premium' : 'pro')}
+                  </span>
+                  <span className="text-sm font-black text-[#3D352E] tabular-nums">
+                    {isGift ? <span className="text-[#DE5D53]">0đ (Tặng)</span> : formatCurrency(order.amount)}
+                  </span>
+                </div>
+
+                {!isPaid && (
+                  <button
+                    type="button"
+                    onClick={() => handleApprovePending(order)}
+                    disabled={processingOrderId === order.id}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-[#4D6B53] hover:bg-[#3E5943] text-white font-black text-xs border-2 border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B] active:translate-y-0.5 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {processingOrderId === order.id ? (
+                      <span className="material-symbols-outlined text-[15px] animate-spin">refresh</span>
+                    ) : (
+                      <span>✓</span>
+                    )}
+                    <span>Duyệt &amp; Kích hoạt đơn</span>
+                  </button>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Orders Table */}
+      <div className="hidden md:block bg-white rounded-2xl border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] overflow-hidden">
         <div className="overflow-x-auto max-h-[640px]">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[#FAF5EB] border-b-2 border-[#3D352E] text-[#6E5D53] font-black uppercase tracking-wider text-[11px]">

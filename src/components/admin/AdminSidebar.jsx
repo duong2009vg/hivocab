@@ -74,7 +74,7 @@ export function AdminSidebar({
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#FBF8F1]/98 backdrop-blur-md border-r-2 border-[#3D352E] flex flex-col transition-transform duration-300 lg:translate-x-0 select-none ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-[82vw] max-w-[296px] lg:w-64 bg-[#FBF8F1]/98 backdrop-blur-md border-r-2 border-[#382E2B] flex flex-col transition-transform duration-300 lg:translate-x-0 select-none ${
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -103,11 +103,13 @@ export function AdminSidebar({
           </div>
 
           <button
+            type="button"
             onClick={onCloseMobile}
-            className="lg:hidden p-1.5 rounded-xl border-2 border-[#3D352E] text-[#3D352E] hover:bg-[#FAF5EB] transition-colors"
+            aria-label="Đóng menu"
+            className="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl border-2 border-[#382E2B] text-[#382E2B] hover:bg-[#FAF5EB] transition-colors cursor-pointer shrink-0"
             title="Đóng menu"
           >
-            <span className="material-symbols-outlined text-[18px]">close</span>
+            <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
 
@@ -148,10 +150,10 @@ export function AdminSidebar({
                             onSelectTab(item.id);
                             onCloseMobile();
                           }}
-                          className={`w-full flex h-[38px] items-center justify-between px-2.5 rounded-xl text-[12.5px] transition-all text-left cursor-pointer ${
+                          className={`w-full flex min-h-[44px] lg:min-h-0 lg:h-[38px] items-center justify-between px-3 lg:px-2.5 rounded-xl text-[13px] lg:text-[12.5px] transition-all text-left cursor-pointer ${
                             isActive
-                              ? 'bg-[#557A46] text-white font-black border-2 border-[#3D352E] shadow-[1.5px_2px_0px_#3D352E]'
-                              : 'text-[#6E5D53] hover:text-[#3D352E] hover:bg-white/90 font-bold border border-transparent'
+                              ? 'bg-[#4D6B53] text-white font-black border-2 border-[#382E2B] shadow-[1.5px_2px_0px_#382E2B]'
+                              : 'text-[#6E6259] hover:text-[#382E2B] hover:bg-white/90 font-bold border border-transparent'
                           }`}
                         >
                           <div className="flex items-center gap-2 truncate flex-1 min-w-0">
@@ -187,7 +189,7 @@ export function AdminSidebar({
         </nav>
 
         {/* Footer: Return to App & User Profile Row */}
-        <div className="p-3 border-t-2 border-[#3D352E]/15 shrink-0 space-y-2 bg-[#FFFDF9]">
+        <div className="p-3 pb-[max(14px,env(safe-area-inset-bottom,0px))] border-t-2 border-[#382E2B]/15 shrink-0 space-y-2 bg-[#FFFDF9]">
           <button
             onClick={() => navigateTo('dashboard')}
             className="w-full flex h-10 items-center justify-center gap-2 px-3 rounded-2xl text-xs font-black text-[#3D352E] bg-white hover:bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer"

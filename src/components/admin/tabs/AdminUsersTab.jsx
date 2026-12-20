@@ -109,23 +109,23 @@ export function AdminUsersTab({ profiles = [], onRefresh }) {
   return (
     <div className="space-y-5 animate-fade-in">
       {/* Top Filter and Search Bar */}
-      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex flex-1 w-full sm:w-auto items-center gap-2">
-          <div className="relative flex-1 max-w-sm">
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF9] border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-2 sm:flex sm:flex-1 w-full sm:w-auto items-center gap-2">
+          <div className="relative col-span-2 sm:flex-1 sm:max-w-sm">
             <span className="material-symbols-outlined absolute left-3 top-2.5 text-[18px] text-[#86756C]">search</span>
             <input
               type="text"
               placeholder="Tìm tài khoản theo email, tên, ID..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-[38px] pl-9 pr-3 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-bold text-[#3D352E] placeholder:text-[#86756C]/70 focus:outline-none focus:ring-2 focus:ring-[#557A46]"
+              className="w-full min-h-[42px] sm:min-h-0 sm:h-[38px] pl-9 pr-3 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-bold text-[#3D352E] placeholder:text-[#86756C]/70 focus:outline-none focus:ring-2 focus:ring-[#557A46]"
             />
           </div>
 
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="h-[38px] px-3.5 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#557A46] cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] sm:min-h-0 sm:h-[38px] px-2.5 sm:px-3.5 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#557A46] cursor-pointer"
           >
             <option value="ALL">Tất cả vai trò</option>
             <option value="admin">Quản trị viên (Admin)</option>
@@ -135,7 +135,7 @@ export function AdminUsersTab({ profiles = [], onRefresh }) {
           <select
             value={tierFilter}
             onChange={(e) => setTierFilter(e.target.value)}
-            className="h-[38px] px-3.5 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#6B21A8] cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] sm:min-h-0 sm:h-[38px] px-2.5 sm:px-3.5 rounded-xl bg-white border-2 border-[#3D352E] text-xs font-black text-[#3D352E] focus:outline-none focus:ring-2 focus:ring-[#6B21A8] cursor-pointer"
           >
             <option value="ALL">Tất cả hạng</option>
             <option value="premium">PREMIUM 💎</option>
@@ -145,13 +145,116 @@ export function AdminUsersTab({ profiles = [], onRefresh }) {
           </select>
         </div>
 
-        <div className="text-xs font-bold text-[#6E5D53]">
+        <div className="text-xs font-bold text-[#6E5D53] self-end sm:self-auto">
           Tổng cộng: <span className="font-black text-[#3D352E] px-2 py-0.5 rounded-full bg-[#FAF5EB] border border-[#3D352E]/20">{filteredUsers.length}</span> tài khoản
         </div>
       </div>
 
-      {/* Users Table */}
-      <div className="bg-white rounded-2xl border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] overflow-hidden">
+      {/* Mobile Users Card List */}
+      <div className="md:hidden space-y-2.5">
+        {filteredUsers.length === 0 ? (
+          <div className="p-8 rounded-2xl bg-white border-2 border-[#3D352E] text-center text-xs font-bold text-[#86756C]">
+            Không tìm thấy tài khoản người dùng nào.
+          </div>
+        ) : (
+          filteredUsers.map((p) => {
+            const isAdmin = p.role === 'admin';
+            const initial = p.full_name?.charAt(0) || p.email?.charAt(0).toUpperCase() || 'U';
+            const effTier = resolveEffectiveTier(p);
+
+            return (
+              <div
+                key={p.id}
+                className="p-3.5 rounded-2xl bg-white border-2 border-[#3D352E] shadow-[2px_2.5px_0px_#3D352E] space-y-2.5"
+              >
+                <div className="flex items-start gap-2.5">
+                  <div
+                    className={`w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center shrink-0 border border-[#3D352E]/30 ${
+                      isAdmin ? 'bg-[#FEEFEA] text-[#DE5D53]' : 'bg-[#FAF5EB] text-[#86756C]'
+                    }`}
+                  >
+                    {initial}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-extrabold text-[#3D352E] truncate">
+                      {p.email || 'Chưa liên kết email'}
+                    </p>
+                    {p.full_name && <p className="text-[11px] font-semibold text-[#86756C] truncate">{p.full_name}</p>}
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      {isAdmin && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#FEEFEA] text-[#DE5D53] border border-[#DE5D53]">
+                          🛡️ ADMIN
+                        </span>
+                      )}
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                          effTier === 'lifetime'
+                            ? 'bg-[#F3E8FF] text-[#7E22CE] border-[#C084FC]'
+                            : effTier === 'premium'
+                            ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#A855F7]'
+                            : effTier === 'pro'
+                            ? 'bg-[#EAF3E7] text-[#557A46] border-[#8FB383]'
+                            : 'bg-[#FAF5EB] text-[#86756C] border-[#3D352E]/20'
+                        }`}
+                      >
+                        {effTier === 'lifetime'
+                          ? 'Trọn đời ✨'
+                          : effTier === 'premium'
+                          ? 'PREMIUM 💎'
+                          : effTier === 'pro'
+                          ? 'PRO 👑'
+                          : 'Miễn phí 🌱'}
+                      </span>
+                      <span className="text-[10.5px] font-mono font-bold text-[#86756C]">
+                        {formatDate(p.created_at)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-dashed border-[#DECDBB]">
+                  <button
+                    type="button"
+                    onClick={() => setDetailLearnerId(p.id)}
+                    className="min-h-[38px] px-2 rounded-xl text-[11px] font-black bg-[#EAF5E4] text-[#2F5225] border border-[#3D352E] inline-flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <span>📊</span>
+                    <span>Học tập</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setGrantTargetUser({
+                        id: p.id,
+                        email: p.email,
+                        expiresAt: p.subscription_expires_at,
+                        tier: p.tier || 'free',
+                      })
+                    }
+                    className="min-h-[38px] px-2 rounded-xl text-[11px] font-black bg-[#FFF8EE] text-[#8C5311] border border-[#3D352E] inline-flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <span>🎁</span>
+                    <span>Cấp gói</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleAdminRole(p)}
+                    disabled={processingId === p.id}
+                    className={`min-h-[38px] px-2 rounded-xl text-[11px] font-black border border-[#3D352E] inline-flex items-center justify-center gap-1 cursor-pointer ${
+                      isAdmin ? 'bg-white text-[#DE5D53]' : 'bg-[#4D6B53] text-white'
+                    }`}
+                  >
+                    <span>{isAdmin ? 'Gỡ Admin' : 'Cấp Admin'}</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Users Table */}
+      <div className="hidden md:block bg-white rounded-2xl border-2 border-[#3D352E] shadow-[2.5px_3px_0px_#3D352E] overflow-hidden">
         <div className="overflow-x-auto max-h-[640px]">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[#FAF5EB] border-b-2 border-[#3D352E] text-[#6E5D53] font-black uppercase tracking-wider text-[11px]">
