@@ -45,13 +45,44 @@
       </form>
 
       <section id="resultCard" class="result-card is-empty">
-        <div class="empty-state">
-          <img class="empty-mascot" src="mascot.webp" alt="Bé Hổ HiVocab">
-          <strong>Tra từ &amp; Dịch câu tức thì</strong>
-          <span>Từ điển 70k từ, phát âm chuẩn IPA &amp; dịch đoạn dài tới 1.200 ký tự.</span>
+        <div id="idleView" class="idle-view">
+          <div id="emptyMascotState" class="empty-state">
+            <img class="empty-mascot" src="mascot.webp" alt="Bé Hổ HiVocab">
+            <strong>Tra từ &amp; Dịch câu tức thì</strong>
+            <span>Từ điển 70k từ, phát âm chuẩn IPA &amp; dịch đoạn dài tới 1.200 ký tự.</span>
+          </div>
+
+          <div id="historyPanel" class="history-panel" style="display:none" aria-label="Lịch sử từ đã tra">
+            <div class="history-head">
+              <div class="history-title-wrap">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/>
+                  <polyline points="12 7 12 12 15.5 14"/>
+                </svg>
+                <span>Lịch sử tra từ</span>
+                <span id="historyCount" class="history-count">0</span>
+              </div>
+              <button id="clearHistoryBtn" class="history-clear-btn" type="button">Xóa hết</button>
+            </div>
+            <div id="historyFilters" class="history-filters" role="tablist" aria-label="Lọc lịch sử tra từ">
+              <button type="button" class="history-filter-btn is-active" data-filter="all" role="tab" aria-selected="true">Tất cả</button>
+              <button type="button" class="history-filter-btn" data-filter="selection" role="tab" aria-selected="false">Bôi đen</button>
+              <button type="button" class="history-filter-btn" data-filter="popup" role="tab" aria-selected="false">Popup</button>
+            </div>
+            <div id="historyList" class="history-list"></div>
+          </div>
         </div>
 
         <div class="result-body">
+          <div id="resultTopBar" class="result-top-bar" style="display:none">
+            <button id="backToHistoryBtn" class="result-back-btn" type="button">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              <span>Lịch sử tra từ</span>
+              <span id="backHistoryCount" class="result-back-count">0</span>
+            </button>
+          </div>
           <div class="word-row">
             <div class="word-info">
               <h1 id="wordText"></h1>

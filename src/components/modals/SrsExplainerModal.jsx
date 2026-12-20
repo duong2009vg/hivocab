@@ -103,18 +103,10 @@ export function SrsExplainerModal() {
             </CrayonButton>
           </div>
 
-          {/* 6 Memory Level Mapping */}
+          {/* 5 Memory Level Mapping */}
           <div className="flex flex-col gap-2 mt-1">
             <div className="text-xs font-black text-[#3D352E]">
-              Lịch ôn theo 6 cấp độ ở chế độ {activePreset.name}:
-            </div>
-
-            <div className="flex items-start gap-3 p-2.5 rounded-2xl bg-white border-2 border-[#3D352E]/15">
-              <span className="w-3.5 h-3.5 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: '#94a3b8' }}></span>
-              <div className="flex-1 flex items-center justify-between gap-2">
-                <span className="font-bold text-[#3D352E] text-xs">Lvl 0 · Chưa học</span>
-                <span className="text-[11px] font-semibold text-[#786F66]">Từ mới (S = 0)</span>
-              </div>
+              Lịch ôn theo 5 cấp độ ở chế độ {activePreset.name}:
             </div>
 
             <div className="flex items-start gap-3 p-2.5 rounded-2xl bg-white border-2 border-[#3D352E]/15">

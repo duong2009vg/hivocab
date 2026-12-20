@@ -771,7 +771,6 @@ export function PageDashboard() {
   const { memoryLevels = { lv0: 0, lv1: 0, lv2: 0, lv3: 0, lv4: 0, lv5: 0 } } = stats;
 
   const maxLevelCount = Math.max(
-    memoryLevels.lv0 || 0,
     memoryLevels.lv1 || 0,
     memoryLevels.lv2 || 0,
     memoryLevels.lv3 || 0,
@@ -1238,16 +1237,13 @@ export function PageDashboard() {
                   </div>
 
                   <div className="pt-3 pb-1.5 flex items-end justify-between px-1 text-center">
-                    {[0, 1, 2, 3, 4, 5].map((lvl) => {
+                    {[1, 2, 3, 4, 5].map((lvl) => {
                       const count = memoryLevels[`lv${lvl}`] || 0;
                       let bgClass = '',
                         borderClass = '',
                         dims = 'w-4',
                         opacity = 'opacity-75';
-                      if (lvl === 0) {
-                        bgClass = 'bg-[#96A0A8]';
-                        opacity = 'opacity-80';
-                      } else if (lvl === 1) {
+                      if (lvl === 1) {
                         bgClass = 'bg-[#F0783C]';
                         borderClass = 'border-2 border-[#382E2B]';
                         dims = 'w-5';
@@ -1801,11 +1797,11 @@ export function PageDashboard() {
                     </div>
                   </div>
 
-                  {/* 6 Classic Crayon Bars Grid (Synced with PageVocabulary) */}
-                  <div className="grid grid-cols-6 gap-3 items-end pt-1 text-center select-none">
-                    {[0, 1, 2, 3, 4, 5].map((lvl) => {
+                  {/* 5 Classic Crayon Bars Grid (Level 1 - Level 5, Synced with PageVocabulary) */}
+                  <div className="grid grid-cols-5 gap-3 items-end pt-1 text-center select-none">
+                    {[1, 2, 3, 4, 5].map((lvl) => {
                       const count = memoryLevels[`lv${lvl}`] || 0;
-                      const barFill = LEVEL_BAR_FILLS[lvl] || LEVEL_BAR_FILLS[0];
+                      const barFill = LEVEL_BAR_FILLS[lvl] || LEVEL_BAR_FILLS[1];
 
                       return (
                         <div

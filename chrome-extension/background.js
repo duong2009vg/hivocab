@@ -3,11 +3,13 @@ const API_BASE_URL      = 'https://hivocab.site/api';
 const SUPABASE_URL      = 'https://swehdtrqjyklmsefkjdf.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3ZWhkdHJxanlrbG1zZWZramRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzOTc4MDcsImV4cCI6MjA5Mzk3MzgwN30.dXRhEmvS8J21aJ3dwZ4jHaWuKbhNw2yys90YTIop2EU';
 
-const SESSION_KEY       = 'hivocab_session';
-const CACHE_STORAGE_KEY = 'hivocab_lookup_cache_v2';
-const CACHE_MAX_ITEMS   = 400;
-const CACHE_TTL_MS      = 7 * 24 * 60 * 60 * 1000; // 7 days
-const MAX_INPUT_LEN     = 1200;
+const SESSION_KEY         = 'hivocab_session';
+const CACHE_STORAGE_KEY   = 'hivocab_lookup_cache_v2';
+const HISTORY_STORAGE_KEY = 'hivocab_lookup_history_v1';
+const CACHE_MAX_ITEMS     = 400;
+const HISTORY_MAX_ITEMS   = 60;
+const CACHE_TTL_MS        = 7 * 24 * 60 * 60 * 1000; // 7 days
+const MAX_INPUT_LEN       = 1200;
 
 // ── Persistent Session storage (survives browser restart, migrates from session) ──
 
@@ -678,9 +680,110 @@ async function translateFallbackFree(text, from = 'en', to = 'vi', signal = null
     return null;
 }
 
+// ── Persistent Lookup History (Popup + Webpage Highlighting) ─────────────────
+
+function normalizeHistoryOrigin(rawOrigin) {
+    if (rawOrigin === 'selection') return 'selection';
+    if (rawOrigin === 'history') return 'history';
+    return 'popup';
+}
+
+function buildHistoryItem(data, origin = 'popup', existingItem = null) {
+    const word = String(data?.word || '').trim().replace(/\s+/g, ' ').slice(0, 240);
+    const meaning = String(data?.meaning || '').trim().replace(/\s+/g, ' ').slice(0, 240);
+    if (!word || !meaning) return null;
+    const mode = data?.mode === 'sentence' ? 'sentence' : 'word';
+    const id = `${mode}:${word.toLowerCase()}`;
+    const normalizedOrigin = normalizeHistoryOrigin(origin);
+    const resolvedOrigin = normalizedOrigin === 'history'
+        ? (existingItem?.origin === 'selection' ? 'selection' : 'popup')
+        : normalizedOrigin;
+
+    return {
+        id,
+        word,
+        meaning,
+        phonetic: String(data?.phonetic || existingItem?.phonetic || '').trim().slice(0, 80),
+        pos: String(data?.pos || existingItem?.pos || '').trim().slice(0, 40),
+        mode,
+        origin: resolvedOrigin,
+        source: String(data?.source || existingItem?.source || '').trim().slice(0, 40),
+        targetLang: data?.targetLang === 'en' ? 'en' : 'vi',
+        timestamp: Date.now(),
+    };
+}
+
+async function getLookupHistory() {
+    try {
+        const stored = await chrome.storage.local.get(HISTORY_STORAGE_KEY);
+        const list = stored?.[HISTORY_STORAGE_KEY];
+        if (!Array.isArray(list)) return [];
+        return list
+            .filter(item => item && typeof item.word === 'string' && item.word.trim() && typeof item.meaning === 'string' && item.meaning.trim())
+            .slice(0, HISTORY_MAX_ITEMS);
+    } catch (_) {
+        return [];
+    }
+}
+
+let _historyWriteQueue = Promise.resolve();
+
+function recordLookupHistory(data, origin = 'popup') {
+    if (!data?.word || !data?.meaning) return Promise.resolve();
+    const snapshot = {
+        word: data.word,
+        meaning: data.meaning,
+        phonetic: data.phonetic || '',
+        pos: data.pos || '',
+        mode: data.mode,
+        source: data.source || '',
+        targetLang: data.targetLang,
+    };
+    const task = async () => {
+        try {
+            const list = await getLookupHistory();
+            const mode = snapshot.mode === 'sentence' ? 'sentence' : 'word';
+            const wordKey = String(snapshot.word).trim().replace(/\s+/g, ' ').slice(0, 240).toLowerCase();
+            const targetId = `${mode}:${wordKey}`;
+            const existing = list.find(item => item.id === targetId || (item.mode === mode && item.word.toLowerCase() === wordKey)) || null;
+            const entry = buildHistoryItem(snapshot, origin, existing);
+            if (!entry) return;
+
+            const next = [
+                entry,
+                ...list.filter(item => item.id !== entry.id && !(item.mode === entry.mode && item.word.toLowerCase() === wordKey)),
+            ].slice(0, HISTORY_MAX_ITEMS);
+
+            await chrome.storage.local.set({ [HISTORY_STORAGE_KEY]: next });
+        } catch (_) {}
+    };
+    _historyWriteQueue = _historyWriteQueue.then(task, task);
+    return _historyWriteQueue;
+}
+
+async function removeLookupHistoryItem(id) {
+    const cleanId = String(id || '').trim();
+    if (!cleanId) return getLookupHistory();
+    try {
+        const list = await getLookupHistory();
+        const next = list.filter(item => item.id !== cleanId);
+        await chrome.storage.local.set({ [HISTORY_STORAGE_KEY]: next });
+        return next;
+    } catch (_) {
+        return [];
+    }
+}
+
+async function clearLookupHistory() {
+    try {
+        await chrome.storage.local.set({ [HISTORY_STORAGE_KEY]: [] });
+    } catch (_) {}
+    return [];
+}
+
 // ── Fast Parallel + Progressive Lookup Engine (Word & Sentence) ──────────────
 
-async function runSmartLookup(rawInput, { onUpdate = null, signal = null, forceAi = false } = {}) {
+async function runSmartLookup(rawInput, { onUpdate = null, signal = null, forceAi = false, origin = 'popup', recordHistory = true } = {}) {
     const info = classifyInput(rawInput);
     if (!info.text) {
         return { ok: false, error: 'Nội dung cần tra không hợp lệ.' };
@@ -691,6 +794,9 @@ async function runSmartLookup(rawInput, { onUpdate = null, signal = null, forceA
     if (!forceAi) {
         const cached = await getCachedLookup(cacheKey);
         if (cached) {
+            if (recordHistory && cached.meaning) {
+                await recordLookupHistory(cached, origin);
+            }
             return { ok: true, data: { ...cached, fromCache: true } };
         }
     }
@@ -758,6 +864,7 @@ async function runSmartLookup(rawInput, { onUpdate = null, signal = null, forceA
 
         if (result.meaning) {
             await setCachedLookup(cacheKey, result);
+            if (recordHistory) await recordLookupHistory(result, origin);
         }
         return { ok: Boolean(result.meaning), data: result };
     }
@@ -782,7 +889,12 @@ async function runSmartLookup(rawInput, { onUpdate = null, signal = null, forceA
         targetLang: 'vi',
     };
 
+    let partialHistorySaved = false;
     const emitPartial = () => {
+        if (recordHistory && state.meaning && !partialHistorySaved) {
+            partialHistorySaved = true;
+            recordLookupHistory(state, origin);
+        }
         if (typeof onUpdate === 'function' && !signal?.aborted) {
             try {
                 onUpdate({ ...state, senses: [...state.senses] });
@@ -798,6 +910,7 @@ async function runSmartLookup(rawInput, { onUpdate = null, signal = null, forceA
         const aiResult = await runAiDeepLookup(cleanTerm, state, signal);
         if (aiResult?.meaning) {
             await setCachedLookup(cacheKey, aiResult);
+            if (recordHistory) await recordLookupHistory(aiResult, origin);
             return { ok: true, data: aiResult };
         }
     }
@@ -891,6 +1004,7 @@ async function runSmartLookup(rawInput, { onUpdate = null, signal = null, forceA
 
     if (state.meaning) {
         await setCachedLookup(cacheKey, state);
+        if (recordHistory) await recordLookupHistory(state, origin);
     }
 
     return {
@@ -947,9 +1061,12 @@ chrome.runtime.onConnect.addListener((port) => {
         const ctrl = activeCtrl;
         const reqId = msg.requestId;
 
+        const lookupOrigin = msg.origin || (port.sender?.tab ? 'selection' : 'popup');
+
         runSmartLookup(msg.term, {
             signal: ctrl.signal,
             forceAi: Boolean(msg.forceAi),
+            origin: lookupOrigin,
             onUpdate: (partialData) => {
                 if (ctrl.signal.aborted) return;
                 try {
@@ -1097,9 +1214,49 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     // One-shot fast lookup (backward compatible)
     if (message?.type === 'lookup-word') {
-        runSmartLookup(message.payload?.term)
+        const lookupOrigin = message.payload?.origin || (sender?.tab ? 'selection' : 'popup');
+        runSmartLookup(message.payload?.term, { origin: lookupOrigin })
             .then(res => sendResponse(res))
             .catch(err => sendResponse({ ok: false, error: err?.message || 'Lỗi tra từ.' }));
+        return true;
+    }
+
+    // Lookup history management (persisted in chrome.storage.local)
+    if (message?.type === 'get-lookup-history') {
+        if (!isExtensionPageSender(sender)) {
+            return sendResponse({ ok: false, error: 'Unauthorized sender' });
+        }
+        getLookupHistory()
+            .then(items => sendResponse({ ok: true, items }))
+            .catch(() => sendResponse({ ok: true, items: [] }));
+        return true;
+    }
+
+    if (message?.type === 'record-lookup-history') {
+        const lookupOrigin = message.payload?.origin || (sender?.tab ? 'selection' : 'popup');
+        recordLookupHistory(message.payload?.data, lookupOrigin)
+            .then(() => sendResponse({ ok: true }))
+            .catch(() => sendResponse({ ok: false }));
+        return true;
+    }
+
+    if (message?.type === 'remove-lookup-history') {
+        if (!isExtensionPageSender(sender)) {
+            return sendResponse({ ok: false, error: 'Unauthorized sender' });
+        }
+        removeLookupHistoryItem(message.payload?.id)
+            .then(items => sendResponse({ ok: true, items }))
+            .catch(() => sendResponse({ ok: false, items: [] }));
+        return true;
+    }
+
+    if (message?.type === 'clear-lookup-history') {
+        if (!isExtensionPageSender(sender)) {
+            return sendResponse({ ok: false, error: 'Unauthorized sender' });
+        }
+        clearLookupHistory()
+            .then(items => sendResponse({ ok: true, items }))
+            .catch(() => sendResponse({ ok: false, items: [] }));
         return true;
     }
 

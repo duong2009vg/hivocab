@@ -357,7 +357,6 @@ export function PageVocabulary() {
   const hasActiveFilters = Boolean(search || levelFilter !== null || topicId);
 
   const maxLevelCount = Math.max(
-    memoryLevels.lv0 || 0,
     memoryLevels.lv1 || 0,
     memoryLevels.lv2 || 0,
     memoryLevels.lv3 || 0,
@@ -474,7 +473,7 @@ export function PageVocabulary() {
           </div>
 
           <div className="pt-2.5 pb-0.5 flex items-end justify-between px-1 text-center">
-            {[0, 1, 2, 3, 4, 5].map((lvl) => {
+            {[1, 2, 3, 4, 5].map((lvl) => {
               const count = memoryLevels[`lv${lvl}`] || 0;
               const isSelected = levelFilter === lvl;
               const theme = LEVEL_COLORS[lvl];
@@ -1002,9 +1001,9 @@ export function PageVocabulary() {
                     </div>
                   </div>
 
-                  {/* 6 Classic Crayon Bars Grid */}
-                  <div className="grid grid-cols-6 gap-3 items-end pt-1 text-center select-none">
-                    {[0, 1, 2, 3, 4, 5].map((lvl) => {
+                  {/* 5 Classic Crayon Bars Grid (Level 1 - Level 5) */}
+                  <div className="grid grid-cols-5 gap-3 items-end pt-1 text-center select-none">
+                    {[1, 2, 3, 4, 5].map((lvl) => {
                       const count = memoryLevels[`lv${lvl}`] || 0;
                       const isSelected = levelFilter === lvl;
                       const theme = LEVEL_COLORS[lvl];
@@ -1159,7 +1158,7 @@ export function PageVocabulary() {
                   {srsStats.due || 0}
                 </span>
               </button>
-              {[0, 1, 2, 3, 4, 5].map((lvl) => (
+              {[1, 2, 3, 4, 5].map((lvl) => (
                 <button
                   key={lvl}
                   type="button"

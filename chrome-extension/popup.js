@@ -8,9 +8,10 @@ let _loginPollTimer = null;
 let activePort      = null;
 let activeLookupSeq = 0;
 
-const MAX_INPUT_LEN = 1200;
-const FAB_PREF_KEY  = 'hivocab_fab_enabled';
-const VIETNAMESE_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+const MAX_INPUT_LEN       = 1200;
+const FAB_PREF_KEY        = 'hivocab_fab_enabled';
+const HISTORY_STORAGE_KEY = 'hivocab_lookup_history_v1';
+const VIETNAMESE_RE       = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
 
 const loginCard         = document.getElementById('loginCard');
 const mainContent       = document.getElementById('mainContent');
@@ -38,6 +39,15 @@ const openSaveModalBtn  = document.getElementById('openSaveModalBtn');
 const saveBtnLabel      = document.getElementById('saveBtnLabel');
 const statusText        = document.getElementById('statusText');
 const authStatus        = document.getElementById('authStatus');
+const emptyMascotState  = document.getElementById('emptyMascotState');
+const historyPanel      = document.getElementById('historyPanel');
+const historyCount      = document.getElementById('historyCount');
+const clearHistoryBtn   = document.getElementById('clearHistoryBtn');
+const historyFilters    = document.getElementById('historyFilters');
+const historyList       = document.getElementById('historyList');
+const resultTopBar      = document.getElementById('resultTopBar');
+const backToHistoryBtn  = document.getElementById('backToHistoryBtn');
+const backHistoryCount  = document.getElementById('backHistoryCount');
 
 const saveModal         = document.getElementById('saveModal');
 const modalBackBtn      = document.getElementById('modalBackBtn');
@@ -68,6 +78,8 @@ let _currentFolder   = null;
 let _currentTopic    = null;
 let _topicTestsCache = new Map();
 let _topicsLoadedAt  = 0;
+let _historyItems    = [];
+let _historyFilter   = 'all';
 
 const lookupCache = new Map();
 
@@ -638,6 +650,159 @@ function showPopupSuccessAnimation(word, topicName, onDone) {
   }, 1200);
 }
 
+// ── Lookup History UI ─────────────────────────────────────────────────────
+function formatRelativeTime(ts) {
+  const diffSec = Math.max(0, Math.floor((Date.now() - Number(ts || 0)) / 1000));
+  if (diffSec < 60) return 'Vừa xong';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}p`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}g`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 30) return `${diffDay}n`;
+  return new Date(ts).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+}
+
+function getFilteredHistory() {
+  if (_historyFilter === 'selection') {
+    return _historyItems.filter(item => item.origin === 'selection');
+  }
+  if (_historyFilter === 'popup') {
+    return _historyItems.filter(item => item.origin !== 'selection');
+  }
+  return _historyItems;
+}
+
+function renderHistoryList() {
+  if (!historyList || !historyCount) return;
+  const total = _historyItems.length;
+  historyCount.textContent = String(total);
+  if (backHistoryCount) backHistoryCount.textContent = String(total);
+  if (resultTopBar) {
+    resultTopBar.style.display = total > 0 ? 'flex' : 'none';
+  }
+  if (clearHistoryBtn) {
+    clearHistoryBtn.style.display = total > 0 ? 'inline-flex' : 'none';
+  }
+
+  // When idle (no active lookup), show history list if any exist, otherwise show mascot empty state
+  if (emptyMascotState && historyPanel) {
+    emptyMascotState.style.display = total > 0 ? 'none' : 'grid';
+    historyPanel.style.display = total > 0 ? 'grid' : 'none';
+  }
+
+  if (total === 0) {
+    historyList.innerHTML = '';
+    return;
+  }
+
+  const filtered = getFilteredHistory();
+  if (!filtered.length) {
+    const emptyMsg = _historyFilter === 'selection'
+      ? 'Chưa có từ nào được bôi đen tra trên web.'
+      : 'Chưa có từ nào được tra trực tiếp trong popup.';
+    historyList.innerHTML = `<div class="history-empty">${esc(emptyMsg)}</div>`;
+    return;
+  }
+
+  const activeWord = String(currentResult?.word || '').trim().toLowerCase();
+  const activeMode = currentResult?.mode === 'sentence' ? 'sentence' : 'word';
+
+  historyList.innerHTML = filtered.map(item => {
+    const isActive = Boolean(activeWord && item.word.toLowerCase() === activeWord && (item.mode || 'word') === activeMode);
+    const originClass = item.origin === 'selection' ? 'is-selection' : 'is-popup';
+    const originText = item.origin === 'selection' ? 'Bôi đen' : 'Popup';
+    const sentenceTag = item.mode === 'sentence' ? '<span class="history-origin-badge is-sentence">Câu</span>' : '';
+    const timeLabel = formatRelativeTime(item.timestamp);
+
+    return `
+      <div class="history-item${isActive ? ' is-active' : ''}" role="button" tabindex="0" data-history-id="${esc(item.id)}" data-history-word="${esc(item.word)}">
+        <div class="history-item-main">
+          <div class="history-item-top">
+            <span class="history-item-word">${esc(item.word)}</span>
+            <span class="history-origin-badge ${originClass}">${originText}</span>
+            ${sentenceTag}
+          </div>
+          <div class="history-item-meaning">${esc(item.meaning)}</div>
+        </div>
+        <div class="history-item-meta">
+          <span class="history-item-time">${esc(timeLabel)}</span>
+          <button type="button" class="history-remove-btn" data-remove-id="${esc(item.id)}" title="Xóa khỏi lịch sử" aria-label="Xóa ${esc(item.word)} khỏi lịch sử">×</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function showHistoryView() {
+  abortActiveLookup();
+  setBusy(false);
+  currentResult = null;
+  currentAudioEl = null;
+  currentAudioUrl = null;
+  resultCard.classList.add('is-empty');
+  resultCard.classList.remove('is-sentence');
+  setStatus('', '');
+  updateSaveState();
+  renderHistoryList();
+}
+
+function upsertHistoryLocally(data, origin = 'popup') {
+  const word = String(data?.word || '').trim().replace(/\s+/g, ' ').slice(0, 240);
+  const meaning = String(data?.meaning || '').trim().replace(/\s+/g, ' ').slice(0, 240);
+  if (!word || !meaning) return;
+  const mode = data?.mode === 'sentence' ? 'sentence' : 'word';
+  const wordKey = word.toLowerCase();
+  const id = `${mode}:${wordKey}`;
+  const existing = _historyItems.find(item => item.id === id || (item.mode === mode && item.word.toLowerCase() === wordKey)) || null;
+  const resolvedOrigin = origin === 'history'
+    ? (existing?.origin === 'selection' ? 'selection' : 'popup')
+    : (origin === 'selection' ? 'selection' : 'popup');
+
+  const entry = {
+    id,
+    word,
+    meaning,
+    phonetic: String(data?.phonetic || existing?.phonetic || '').trim().slice(0, 80),
+    pos: String(data?.pos || existing?.pos || '').trim().slice(0, 40),
+    mode,
+    origin: resolvedOrigin,
+    source: String(data?.source || existing?.source || '').trim().slice(0, 40),
+    targetLang: data?.targetLang === 'en' ? 'en' : 'vi',
+    timestamp: Date.now(),
+  };
+
+  _historyItems = [
+    entry,
+    ..._historyItems.filter(item => item.id !== id && !(item.mode === mode && item.word.toLowerCase() === wordKey)),
+  ].slice(0, 60);
+
+  renderHistoryList();
+  chrome.storage.local.set({ [HISTORY_STORAGE_KEY]: _historyItems }).catch(() => {});
+}
+
+async function loadLookupHistory() {
+  try {
+    const stored = await chrome.storage.local.get(HISTORY_STORAGE_KEY);
+    const list = stored?.[HISTORY_STORAGE_KEY];
+    if (Array.isArray(list)) {
+      _historyItems = list.filter(item => item && typeof item.word === 'string' && item.word.trim() && typeof item.meaning === 'string' && item.meaning.trim());
+      renderHistoryList();
+      return;
+    }
+  } catch (_) {}
+
+  try {
+    const res = await send('get-lookup-history');
+    if (res?.ok && Array.isArray(res.items)) {
+      _historyItems = res.items;
+    }
+  } catch (_) {
+    _historyItems = [];
+  }
+  renderHistoryList();
+}
+
 // ── Streaming Lookup in Popup ─────────────────────────────────────────────
 async function loadSelectedText() {
   try {
@@ -649,12 +814,12 @@ async function loadSelectedText() {
     });
     if (result && result.length <= MAX_INPUT_LEN) {
       termInput.value = result;
-      runLookup(result);
+      runLookup(result, { origin: 'selection' });
     }
   } catch (_) {}
 }
 
-function runLookup(term) {
+function runLookup(term, { origin = 'popup' } = {}) {
   const info = classifyQuick(term);
   if (!info.text) return;
   const cacheKey = `${info.mode}:${info.text.toLowerCase()}`;
@@ -664,7 +829,9 @@ function runLookup(term) {
   setStatus('', '');
 
   if (lookupCache.has(cacheKey)) {
-    renderResult({ ...lookupCache.get(cacheKey), fromCache: true }, true);
+    const cachedData = lookupCache.get(cacheKey);
+    renderResult({ ...cachedData, fromCache: true }, true);
+    upsertHistoryLocally(cachedData, origin);
     return;
   }
 
@@ -689,12 +856,15 @@ function runLookup(term) {
   try {
     port = chrome.runtime.connect({ name: 'lookup-stream' });
   } catch (_) {
-    send('lookup-word', { term: info.text }).then((res) => {
+    send('lookup-word', { term: info.text, origin }).then((res) => {
       if (mySeq !== activeLookupSeq) return;
       setBusy(false);
       if (res?.data) {
         const d = attachAudio(res.data);
-        if (d.meaning) lookupCache.set(cacheKey, d);
+        if (d.meaning) {
+          lookupCache.set(cacheKey, d);
+          upsertHistoryLocally(d, origin);
+        }
         renderResult(d, true);
       } else {
         setStatus(res?.error || 'Không tra được nội dung này.', 'error');
@@ -710,7 +880,9 @@ function runLookup(term) {
   port.onMessage.addListener((msg) => {
     if (mySeq !== activeLookupSeq || msg?.requestId !== reqId) return;
     if (msg.type === 'partial' && msg.data) {
-      renderResult(attachAudio({ ...currentResult, ...msg.data }), false);
+      const partialObj = attachAudio({ ...currentResult, ...msg.data });
+      renderResult(partialObj, false);
+      if (partialObj.meaning) upsertHistoryLocally(partialObj, origin);
     } else if (msg.type === 'done') {
       finished = true;
       setBusy(false);
@@ -718,7 +890,10 @@ function runLookup(term) {
       if (activePort === port) activePort = null;
       if (msg.data) {
         const finalObj = attachAudio({ ...currentResult, ...msg.data });
-        if (finalObj.meaning) lookupCache.set(cacheKey, finalObj);
+        if (finalObj.meaning) {
+          lookupCache.set(cacheKey, finalObj);
+          upsertHistoryLocally(finalObj, origin);
+        }
         renderResult(finalObj, true);
 
         if (finalObj.mode === 'word' && finalObj.meaning && !finalObj.hasRealExample && isLoggedIn) {
@@ -749,7 +924,7 @@ function runLookup(term) {
   });
 
   try {
-    port.postMessage({ type: 'start-lookup', requestId: reqId, term: info.text });
+    port.postMessage({ type: 'start-lookup', requestId: reqId, term: info.text, origin });
   } catch (_) {
     setBusy(false);
   }
@@ -895,9 +1070,80 @@ chrome.runtime.onMessage.addListener(message => {
   }
 });
 
+backToHistoryBtn?.addEventListener('click', () => {
+  termInput.value = '';
+  showHistoryView();
+  termInput.focus();
+});
+
+historyFilters?.addEventListener('click', (e) => {
+  const btn = e.target.closest('.history-filter-btn');
+  if (!btn) return;
+  const nextFilter = btn.dataset.filter || 'all';
+  if (nextFilter === _historyFilter) return;
+  _historyFilter = nextFilter;
+  historyFilters.querySelectorAll('.history-filter-btn').forEach(el => {
+    const active = el.dataset.filter === _historyFilter;
+    el.classList.toggle('is-active', active);
+    el.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  renderHistoryList();
+});
+
+historyList?.addEventListener('click', async (e) => {
+  const removeBtn = e.target.closest('.history-remove-btn');
+  if (removeBtn) {
+    e.stopPropagation();
+    const id = removeBtn.dataset.removeId;
+    if (!id) return;
+    const res = await send('remove-lookup-history', { id });
+    if (res?.ok && Array.isArray(res.items)) {
+      _historyItems = res.items;
+      renderHistoryList();
+    }
+    return;
+  }
+
+  const row = e.target.closest('.history-item');
+  if (!row) return;
+  const word = row.dataset.historyWord;
+  if (!word) return;
+  termInput.value = word;
+  runLookup(word, { origin: 'history' });
+  resultCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+
+historyList?.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const row = e.target.closest('.history-item');
+  if (!row || e.target.closest('.history-remove-btn')) return;
+  e.preventDefault();
+  const word = row.dataset.historyWord;
+  if (!word) return;
+  termInput.value = word;
+  runLookup(word, { origin: 'history' });
+});
+
+clearHistoryBtn?.addEventListener('click', async () => {
+  const res = await send('clear-lookup-history');
+  if (res?.ok) {
+    _historyItems = [];
+    renderHistoryList();
+  }
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes?.[HISTORY_STORAGE_KEY]) {
+    const next = changes[HISTORY_STORAGE_KEY].newValue;
+    _historyItems = Array.isArray(next) ? next : [];
+    renderHistoryList();
+  }
+});
+
 document.addEventListener('DOMContentLoaded', () => {
   window.speechSynthesis?.getVoices();
   checkAuthBackground();
+  loadLookupHistory();
   loadSelectedText();
   termInput.focus();
 });

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hi Vocabulary Clipper",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Tra từ & dịch câu siêu tốc (<0.5s), đồng bộ từ vựng vào Hi - Master Vocabulary.",
   "permissions": ["tabs", "scripting", "activeTab", "storage"],
   "host_permissions": [

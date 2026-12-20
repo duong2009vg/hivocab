@@ -292,7 +292,7 @@
       port = chrome.runtime.connect({ name: 'lookup-stream' });
     } catch (_) {
       // Fallback to one-shot message if port connect fails
-      send('lookup-word', { term }).then((res) => {
+      send('lookup-word', { term, origin: 'selection' }).then((res) => {
         if (seq !== activeLookupSeq) return;
         onDone(res?.data || null, res?.error);
       });
@@ -319,7 +319,7 @@
       if (activePort === port) activePort = null;
       if (!finished && seq === activeLookupSeq) {
         // One-shot fallback if SW restarted mid-stream
-        send('lookup-word', { term }).then((res) => {
+        send('lookup-word', { term, origin: 'selection' }).then((res) => {
           if (seq !== activeLookupSeq) return;
           onDone(res?.data || null, res?.error);
         });
@@ -327,7 +327,7 @@
     });
 
     try {
-      port.postMessage({ type: 'start-lookup', requestId: reqId, term });
+      port.postMessage({ type: 'start-lookup', requestId: reqId, term, origin: 'selection' });
     } catch (_) {
       try { port.disconnect(); } catch (__) {}
       activePort = null;
@@ -1064,7 +1064,9 @@
       // Local tab RAM cache hit -> 0ms instant!
       if (lookupCache.has(cacheKey)) {
         abortActiveLookup();
-        showPanel(rect, { ...lookupCache.get(cacheKey), fromCache: true }, false);
+        const cachedData = lookupCache.get(cacheKey);
+        showPanel(rect, { ...cachedData, fromCache: true }, false);
+        send('record-lookup-history', { data: cachedData, origin: 'selection' }).catch(() => {});
         return;
       }
 
