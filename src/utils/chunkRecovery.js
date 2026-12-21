@@ -34,13 +34,14 @@ export function isChunkLoadError(error) {
  * Clear session reload throttles so manual user reset always triggers immediately.
  */
 export function clearChunkRecoveryThrottles() {
-  if (typeof sessionStorage === 'undefined') return;
-  for (const key of RETRY_THROTTLE_KEYS) {
-    try {
+  if (typeof window === 'undefined') return;
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    for (const key of RETRY_THROTTLE_KEYS) {
       sessionStorage.removeItem(key);
-    } catch {
-      /* ignore */
     }
+  } catch {
+    /* ignore */
   }
 }
 

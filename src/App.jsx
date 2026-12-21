@@ -3,7 +3,7 @@
 import React, { Suspense } from 'react';
 import { lazyWithRetry as lazy } from './utils/lazyWithRetry.js';
 import { AuthProvider, useAuth } from './providers/AuthProvider.jsx';
-import { RouteProvider, useRoute } from './router/RouteContext.jsx';
+import { RouteProvider, useRoute, checkGuestEntered } from './router/RouteContext.jsx';
 import { ModalProvider, useModal } from './context/ModalContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { LandingLangProvider } from './context/LandingLangContext.jsx';
@@ -76,7 +76,7 @@ function AppRoutes() {
       }
     } else {
       // Guest user: if on an in-app route without having clicked "Bắt đầu ngay" in this session, redirect to landing
-      const guestEntered = typeof sessionStorage !== 'undefined' && sessionStorage.getItem('hivocab_guest_entered') === '1';
+      const guestEntered = checkGuestEntered();
       const isPublic = ['landing', 'features', 'reviews', 'faq', 'support', 'login', 'word-craft'].includes(currentRoute) ||
         currentRoute.startsWith('d=') || currentRoute.startsWith('deck=');
       // Admin has its own authentication gate and must remain reachable even

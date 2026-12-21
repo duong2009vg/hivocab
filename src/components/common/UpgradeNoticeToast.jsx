@@ -23,8 +23,9 @@ const EXCLUDED_ROUTES = new Set([
 ]);
 
 function hasSeenUpgradeNotice(version) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return true;
+  if (typeof window === 'undefined') return true;
   try {
+    if (typeof localStorage === 'undefined') return true;
     return localStorage.getItem(UPGRADE_NOTICE_STORAGE_KEY) === version;
   } catch {
     return false;
@@ -32,8 +33,9 @@ function hasSeenUpgradeNotice(version) {
 }
 
 function markUpgradeNoticeSeen(version) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  if (typeof window === 'undefined') return;
   try {
+    if (typeof localStorage === 'undefined') return;
     localStorage.setItem(UPGRADE_NOTICE_STORAGE_KEY, version);
   } catch {
     // Ignore storage quota / private-mode failures

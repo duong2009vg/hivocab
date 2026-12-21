@@ -54,8 +54,9 @@ export function checkHasValidAuthToken() {
 }
 
 export function checkGuestEntered() {
-  if (typeof window === 'undefined' || typeof sessionStorage === 'undefined') return false;
+  if (typeof window === 'undefined') return false;
   try {
+    if (typeof sessionStorage === 'undefined') return false;
     return sessionStorage.getItem('hivocab_guest_entered') === '1';
   } catch (_) {
     return false;

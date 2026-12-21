@@ -151,8 +151,9 @@ if (typeof window !== 'undefined' && typeof supabase?.auth?.onAuthStateChange ==
 }
 
 function getStoredAuthUid() {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null;
+  if (typeof window === 'undefined') return null;
   try {
+    if (typeof localStorage === 'undefined') return null;
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i);
       if (!key || !key.startsWith('sb-') || !key.endsWith('-auth-token')) continue;
@@ -1629,8 +1630,9 @@ export async function checkProAccess({ topicId, passageId, showModal = true } = 
 // ─── Vocabulary Notebook & FSRS-6 Spaced Repetition Engine ───────────────────
 
 export function getFSRSDesiredRetention() {
-  if (typeof localStorage === 'undefined') return FSRS_DEFAULT_RETENTION;
+  if (typeof window === 'undefined') return FSRS_DEFAULT_RETENTION;
   try {
+    if (typeof localStorage === 'undefined') return FSRS_DEFAULT_RETENTION;
     const raw = localStorage.getItem('hi_fsrs_desired_retention');
     if (raw) {
       const parsed = Number(raw);

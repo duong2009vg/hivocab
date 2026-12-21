@@ -144,8 +144,9 @@ function getStorageKey(prefix, userId, campaignId) {
 }
 
 export function getCompletedPromoTaskIds(userId, campaignId) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined' || !userId) return [];
+  if (typeof window === 'undefined' || !userId) return [];
   try {
+    if (typeof localStorage === 'undefined') return [];
     const raw = localStorage.getItem(getStorageKey('hivocab_promo_tasks', userId, campaignId));
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string') : [];
@@ -155,8 +156,9 @@ export function getCompletedPromoTaskIds(userId, campaignId) {
 }
 
 export function saveCompletedPromoTaskIds(userId, campaignId, taskIds) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined' || !userId) return;
+  if (typeof window === 'undefined' || !userId) return;
   try {
+    if (typeof localStorage === 'undefined') return;
     localStorage.setItem(
       getStorageKey('hivocab_promo_tasks', userId, campaignId),
       JSON.stringify([...new Set(taskIds)])
@@ -167,8 +169,9 @@ export function saveCompletedPromoTaskIds(userId, campaignId, taskIds) {
 }
 
 export function isPromoSkippedLocally(userId, campaignId) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined' || !userId) return false;
+  if (typeof window === 'undefined' || !userId) return false;
   try {
+    if (typeof localStorage === 'undefined') return false;
     return localStorage.getItem(getStorageKey('hivocab_promo_skip', userId, campaignId)) === '1';
   } catch {
     return false;
@@ -176,8 +179,9 @@ export function isPromoSkippedLocally(userId, campaignId) {
 }
 
 export function setPromoSkippedLocally(userId, campaignId, skipped = true) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined' || !userId) return;
+  if (typeof window === 'undefined' || !userId) return;
   try {
+    if (typeof localStorage === 'undefined') return;
     const key = getStorageKey('hivocab_promo_skip', userId, campaignId);
     if (skipped) localStorage.setItem(key, '1');
     else localStorage.removeItem(key);
@@ -187,8 +191,9 @@ export function setPromoSkippedLocally(userId, campaignId, skipped = true) {
 }
 
 export function isPromoClaimedLocally(userId, campaignId) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined' || !userId) return false;
+  if (typeof window === 'undefined' || !userId) return false;
   try {
+    if (typeof localStorage === 'undefined') return false;
     return localStorage.getItem(getStorageKey('hivocab_promo_claimed', userId, campaignId)) === '1';
   } catch {
     return false;
@@ -196,8 +201,9 @@ export function isPromoClaimedLocally(userId, campaignId) {
 }
 
 export function setPromoClaimedLocally(userId, campaignId) {
-  if (typeof window === 'undefined' || typeof localStorage === 'undefined' || !userId) return;
+  if (typeof window === 'undefined' || !userId) return;
   try {
+    if (typeof localStorage === 'undefined') return;
     localStorage.setItem(getStorageKey('hivocab_promo_claimed', userId, campaignId), '1');
   } catch {
     // ignore
