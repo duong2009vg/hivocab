@@ -876,8 +876,35 @@ export class BattleRoomDO extends DurableObject {
       return;
     }
 
+    if (msg?.type === 'post_match_chat') {
+      const hasOnlyHumans =
+        Array.isArray(room.players) &&
+        room.players.length === 2 &&
+        room.players.every((p) => !p.isBot);
+      if (room.status === 'finished' && hasOnlyHumans) {
+        const cleanText = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        const nowTs = Date.now();
+        if (!cleanText) return;
+        if (player.lastChatAt && nowTs - player.lastChatAt < 700) return;
+        player.lastChatAt = nowTs;
+        this.broadcast({
+          type: 'post_match_chat',
+          id: `${nowTs}-${Math.random().toString(36).slice(2, 6)}`,
+          fromUserId: userId,
+          authorName: player.displayName || 'Đối thủ',
+          text: cleanText,
+          ts: nowTs,
+        });
+      }
+      return;
+    }
+
     if (msg?.type === 'request_rematch') {
-      if (room.status === 'finished' && room.matchType === 'private' && room.players.length === 2) {
+      const hasOnlyHumans =
+        Array.isArray(room.players) &&
+        room.players.length === 2 &&
+        room.players.every((p) => !p.isBot);
+      if (room.status === 'finished' && hasOnlyHumans) {
         if (!room.rematchVotes || typeof room.rematchVotes !== 'object') {
           room.rematchVotes = {};
         }

@@ -74,6 +74,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
   const [pingMs, setPingMs] = useState(null);
   const [wsStatus, setWsStatus] = useState('idle'); // 'idle' | 'connected' | 'reconnecting'
   const [rematchVotes, setRematchVotes] = useState([]);
+  const [postMatchMessages, setPostMatchMessages] = useState([]);
 
   const wsRef = useRef(null);
   const pingSentAtRef = useRef(0);
@@ -544,8 +545,28 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
         return;
       }
 
+      if (msg.type === 'post_match_chat') {
+        const cleanText = String(msg.text || '').trim();
+        if (!cleanText) return;
+        setPostMatchMessages((prev) => {
+          if (msg.id && prev.some((m) => m.id === msg.id)) return prev;
+          return [
+            ...prev.slice(-29),
+            {
+              id: msg.id || `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              fromUserId: msg.fromUserId || '',
+              authorName: msg.authorName || 'Đối thủ',
+              text: cleanText,
+              ts: Number(msg.ts) || Date.now(),
+            },
+          ];
+        });
+        return;
+      }
+
       if (msg.type === 'match_finished') {
         setPhase('finished');
+        setPostMatchMessages([]);
         if (Array.isArray(msg.players)) setPlayers(msg.players);
         setWinnerUserId(msg.winnerUserId || null);
         setReviewWords(msg.reviewWords || []);
@@ -1422,6 +1443,20 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     }
   }, []);
 
+  const sendPostMatchChat = useCallback((rawText) => {
+    const clean = String(rawText || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!clean) return false;
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify({ type: 'post_match_chat', text: clean }));
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+    return false;
+  }, []);
+
   const leaveMatch = useCallback(() => {
     clearSoloTimers();
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -1434,6 +1469,8 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     setQuestion(null);
     setRoundFeedback(null);
     setPlayers([]);
+    setPostMatchMessages([]);
+    setRematchVotes([]);
     setRoomCode('');
     setRoomId('');
     setRoomStageId('');
@@ -1495,6 +1532,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     pingMs,
     wsStatus,
     rematchVotes,
+    postMatchMessages,
     myUserId,
     loadLobbyMeta,
     startQuickMatch,
@@ -1502,6 +1540,7 @@ export function useBattleArena({ user = null, initialRoomCode = '', selectedChar
     joinRoomByCode,
     requestBotNow,
     requestRematch,
+    sendPostMatchChat,
     startSoloPractice,
     submitAnswer,
     submitWordDuelLetter,

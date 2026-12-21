@@ -1,11 +1,14 @@
 // src/components/pages/PageArena.jsx
 // Full-screen Bleach vs Naruto (BVN) Learning Arena (#arena) with user-customizable Lobby BG & random Battle Stage.
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { MessageSquare } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
 import { useModal } from '../../context/ModalContext.jsx';
 import { useBattleArena } from '../../hooks/useBattleArena.js';
 import { useBattleFeel } from '../../hooks/useBattleFeel.js';
+import { useCommunityChat } from '../../hooks/useCommunityChat.js';
+import { getModeMeta, getRankTier } from '../../utils/battleEngine.js';
 import { getCharacterById, getOpponentCharacter, getStageById, pickRandomStage } from '../arena/CharacterRoster.js';
 import { loadBvnManifest, loadFighterPack } from '../../services/bvnAssetLoader.js';
 import { preloadBvnSfx, playBattleSfx, stopLobbyBgm } from '../../services/sound.js';
@@ -13,6 +16,7 @@ import { preloadStage3D } from '../arena3d/Stage3DBuilder.js';
 import ArenaStageCanvas from '../arena3d/ArenaStageCanvas.jsx';
 import ArenaLobbyView from '../arena/ArenaLobbyView.jsx';
 import { BattleWaitingView, BattleVsScreen, MapDiceRollerModal } from '../arena/BattleWaitingAndVsView.jsx';
+import CommunityChatWidget from '../library/CommunityChatWidget.jsx';
 
 const CharacterSelectView = lazy(() => import('../arena/CharacterSelectView.jsx'));
 const BattleMatchArena = lazy(() => import('../arena/BattleMatchArena.jsx'));
@@ -42,10 +46,45 @@ function parseInitialRoomCode() {
   const hash = window.location.hash || '';
   const qIndex = hash.indexOf('?');
   const searchStr = qIndex !== -1 ? hash.slice(qIndex) : window.location.search;
-  if (!searchStr) return '';
+  if (searchStr) {
+    try {
+      const params = new URLSearchParams(searchStr);
+      const fromUrl = String(params.get('room') || '').trim().toUpperCase();
+      if (fromUrl) return fromUrl;
+    } catch (_) {}
+  }
   try {
-    const params = new URLSearchParams(searchStr);
-    return String(params.get('room') || '').trim().toUpperCase();
+    const pending = String(sessionStorage.getItem('hi_arena_pending_room') || '').trim().toUpperCase();
+    if (pending) {
+      sessionStorage.removeItem('hi_arena_pending_room');
+      return pending;
+    }
+  } catch (_) {}
+  return '';
+}
+
+const TRUSTED_ARENA_AVATAR_SUFFIXES = [
+  '.googleusercontent.com',
+  '.supabase.co',
+  '.r2.dev',
+  '.r2.cloudflarestorage.com',
+  'avatars.githubusercontent.com',
+  'hivocab.site',
+  '.hivocab.site',
+];
+
+function getSafeArenaAvatarUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return '';
+    const host = parsed.hostname.toLowerCase();
+    const ok = TRUSTED_ARENA_AVATAR_SUFFIXES.some((s) =>
+      s.startsWith('.') ? host.endsWith(s) : host === s
+    );
+    return ok ? parsed.toString() : '';
   } catch {
     return '';
   }
@@ -70,9 +109,17 @@ export function PageArena({ onMatchStateChange } = {}) {
   // Active Battle Stage (rolled randomly for every match!)
   const [matchStageId, setMatchStageId] = useState(() => pickRandomStage().id);
   const [lobbyPreviewTrigger, setLobbyPreviewTrigger] = useState(null);
+  const [isArenaChatOpen, setIsArenaChatOpen] = useState(false);
+  const [creatingChatInvite, setCreatingChatInvite] = useState(false);
 
   const arena = useBattleArena({ user, initialRoomCode, selectedCharacterId });
   const feel = useBattleFeel();
+  const arenaChat = useCommunityChat({
+    currentUserId: user?.id || null,
+    enabled: true,
+    initialChannel: 'arena',
+    isOpen: isArenaChatOpen,
+  });
   const { triggerCombatEvent, resetCombatVisuals, sfxVolume, triggerHaptic } = feel;
   const { combatEvent, phase, soundMuted, setSoundMuted } = arena;
 
@@ -185,6 +232,9 @@ export function PageArena({ onMatchStateChange } = {}) {
     if (phase === 'waiting' || phase === 'vs_intro' || phase === 'map_roll') {
       import('../arena/BattleMatchArena.jsx').catch(() => {});
     }
+    if (phase === 'vs_intro' || phase === 'map_roll' || phase === 'playing') {
+      setIsArenaChatOpen(false);
+    }
   }, [phase, resetCombatVisuals]);
 
   useEffect(() => {
@@ -205,6 +255,85 @@ export function PageArena({ onMatchStateChange } = {}) {
   const handleExitToApp = () => {
     navigateTo('dashboard');
   };
+
+  const handleJoinRoomFromChat = useCallback(
+    async (roomCode) => {
+      const cleanCode = String(roomCode || '').trim().toUpperCase();
+      if (!cleanCode) return;
+      if (!user) {
+        setIsArenaChatOpen(false);
+        handleRequireLogin('Đăng nhập để vào phòng solo 1v1 cùng bạn bè!');
+        return;
+      }
+      setIsArenaChatOpen(false);
+      if (arena.phase === 'waiting' || arena.phase === 'finished') {
+        arena.leaveMatch();
+      }
+      const ok = await arena.joinRoomByCode(cleanCode);
+      if (!ok) {
+        window.showHiToast?.('Phòng này đã đóng hoặc đã đủ người chơi.', 'error');
+      }
+    },
+    [user, arena]
+  );
+
+  const handleCreateAndInviteFromChat = useCallback(async () => {
+    if (creatingChatInvite) return;
+    if (!user) {
+      setIsArenaChatOpen(false);
+      handleRequireLogin('Đăng nhập để mở phòng riêng và rủ bạn bè solo!');
+      return;
+    }
+    setCreatingChatInvite(true);
+    try {
+      let code = arena.phase === 'waiting' && arena.roomCode ? arena.roomCode : '';
+      let resolvedTopic = arena.topicName || 'Kho Từ Vựng Chung HiVocab';
+      if (!code) {
+        const res = await arena.startPrivateRoom();
+        if (!res?.roomCode) return;
+        code = res.roomCode;
+        resolvedTopic = res.topicName || resolvedTopic;
+      }
+      const modeMeta = getModeMeta(arena.selectedMode);
+      await arenaChat.sendBattleInvite({
+        roomCode: code,
+        mode: arena.selectedMode,
+        modeLabel: modeMeta.label,
+        topicName: resolvedTopic,
+        channelId: arenaChat.activeChannel === 'arena' ? 'arena' : 'arena',
+      });
+      arenaChat.setActiveChannel('arena');
+      window.showHiToast?.(`Đã mở phòng [${code}] và thả thẻ rủ vào #Đấu-trường!`, 'success');
+    } finally {
+      setCreatingChatInvite(false);
+    }
+  }, [creatingChatInvite, user, arena, arenaChat]);
+
+  const handleShareStreakToChat = useCallback(async () => {
+    if (!user) {
+      setIsArenaChatOpen(false);
+      handleRequireLogin('Đăng nhập để khoe hạng và chuỗi thắng trong chat!');
+      return;
+    }
+    const prof = arena.selfProfile || {};
+    const expVal = Math.max(0, Number(prof.xp) || 0);
+    const tier = getRankTier(expVal);
+    const ok = await arenaChat.sendStreakCard({
+      winStreak: Number(prof.winStreak ?? prof.win_streak ?? 0),
+      wins: Number(prof.wins ?? 0),
+      rankName: tier.name,
+      exp: expVal,
+      elo: Number(prof.elo ?? 1000),
+    });
+    if (ok) {
+      window.showHiToast?.('Đã chia sẻ thành tích Đấu trường vào phòng chat!', 'success');
+    }
+  }, [user, arena.selfProfile, arenaChat]);
+
+  const showFloatingArenaChat =
+    (arena.phase === 'lobby' && lobbyScreen === 'main') ||
+    arena.phase === 'waiting' ||
+    arena.phase === 'finished';
 
   const is3DMode = (feel?.graphicsMode || '3d') !== '2d';
   const showPersistent3D = is3DMode && !(arena.phase === 'lobby' && lobbyScreen === 'character');
@@ -279,6 +408,10 @@ export function PageArena({ onMatchStateChange } = {}) {
             user={user}
             selectedCharacter={selectedCharacter}
             selectedStage={matchStage}
+            onOpenArenaChat={() => {
+              arenaChat.setActiveChannel('arena');
+              setIsArenaChatOpen(true);
+            }}
           />
         </div>
       )}
@@ -317,12 +450,79 @@ export function PageArena({ onMatchStateChange } = {}) {
                     selectedCharacter={selectedCharacter}
                     lobbyBg={lobbyBg}
                     onRollRandomStage={handleRollRandomMatchStage}
+                    onShareWinToChat={
+                      user
+                        ? async () => {
+                            await handleShareStreakToChat();
+                            arenaChat.setActiveChannel('arena');
+                            setIsArenaChatOpen(true);
+                          }
+                        : undefined
+                    }
                   />
                 </Suspense>
               ) : null
             }
           />
         </Suspense>
+      )}
+      {/* Floating In-Arena Community & #Đấu-trường Chat Trigger (Lobby, Waiting Room & Result) */}
+      {showFloatingArenaChat && !isArenaChatOpen && (
+        <button
+          type="button"
+          onClick={() => setIsArenaChatOpen(true)}
+          aria-label="Mở Chat Đấu trường"
+          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-[55] inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#FFFDF7] hover:bg-[#FDF4DC] text-[#2D2824] border-2 border-[#3D352E] shadow-[0_4px_0_#3D352E,0_10px_24px_rgba(30,22,18,0.22)] active:translate-y-0.5 active:shadow-[0_2px_0_#3D352E] transition-all cursor-pointer font-['Quicksand',sans-serif]"
+        >
+          <span className="relative flex items-center justify-center">
+            <MessageSquare className="w-4 h-4 text-[#557A46]" />
+            <span
+              className={`absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white ${
+                arenaChat.isRealtimeConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'
+              }`}
+            />
+          </span>
+          <span className="text-xs font-black whitespace-nowrap">
+            Chat {arenaChat.onlineCount > 1 ? `(${arenaChat.onlineCount})` : '#Đấu-trường'}
+          </span>
+          {arenaChat.unreadCount > 0 && (
+            <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#DE5D53] text-white text-[10px] font-black border border-[#3D352E] inline-flex items-center justify-center tabular-nums">
+              {arenaChat.unreadCount}
+            </span>
+          )}
+        </button>
+      )}
+
+      {/* In-Arena Pop-up Chat Drawer (Keeps Waiting Room / Match State Alive!) */}
+      {isArenaChatOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Phòng chat Đấu trường"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsArenaChatOpen(false);
+          }}
+          className="fixed inset-0 z-[70] bg-[#2E2823]/45 backdrop-blur-[2px] flex items-end sm:items-end justify-center sm:justify-end p-0 sm:p-5"
+        >
+          <CommunityChatWidget
+            chat={arenaChat}
+            currentUserId={user?.id || null}
+            getSafeAvatarUrl={getSafeArenaAvatarUrl}
+            onJoinBattleRoom={handleJoinRoomFromChat}
+            onCreateAndInviteBattle={handleCreateAndInviteFromChat}
+            onShareArenaStreak={handleShareStreakToChat}
+            creatingInvite={creatingChatInvite}
+            onOpenTopicDetail={(topicId) => {
+              setIsArenaChatOpen(false);
+              if (typeof window !== 'undefined') {
+                window.location.hash = `#d=${encodeURIComponent(topicId)}`;
+              }
+              navigateTo('library', true);
+            }}
+            variant="drawer"
+            onCloseModal={() => setIsArenaChatOpen(false)}
+          />
+        </div>
       )}
     </main>
   );

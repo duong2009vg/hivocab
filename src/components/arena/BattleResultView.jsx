@@ -1,7 +1,7 @@
 // src/components/arena/BattleResultView.jsx
 // Compact Centered In-Game Victory/Defeat Pop-up floating directly over the live 3D Arena Map.
 // Built 100% with Official HiVocab Crayon One UI (frosted warm cream-yellow card + expandable Mistake Vault).
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   RotateCcw,
   ArrowLeft,
@@ -17,6 +17,9 @@ import {
   BookOpen,
   ChevronLeft,
   Sparkles,
+  MessageSquare,
+  Send,
+  Share2,
 } from 'lucide-react';
 import { useModal } from '../../context/ModalContext.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
@@ -32,10 +35,20 @@ const FROSTED_RESULT_CARD_STYLE = {
   WebkitBackdropFilter: 'blur(10px)',
 };
 
-export default function BattleResultView({ arena, selectedCharacter, onRollRandomStage }) {
+const POST_MATCH_QUICK_LINES = ['GG! 👏', 'Làm ván nữa! ⚔️', 'Đỉnh quá 🔥'];
+
+export default function BattleResultView({
+  arena,
+  selectedCharacter,
+  onRollRandomStage,
+  onShareWinToChat,
+}) {
   const { openModal } = useModal();
   const [showVault, setShowVault] = useState(false);
   const [savedWordsMap, setSavedWordsMap] = useState({}); // wordLower -> 'saving' | 'saved' | 'err'
+  const [chatInput, setChatInput] = useState('');
+  const [sharedWin, setSharedWin] = useState(false);
+  const miniChatScrollRef = useRef(null);
 
   const self = arena.selfPlayer;
   const opp = arena.oppPlayer;
@@ -184,13 +197,28 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
     ? getCharacterById(opp.characterId)
     : getOpponentCharacter(myChar.id, isBotOpp, opp?.userId || opp?.displayName);
 
-  const isPrivateRoom = arena.matchType === 'private' && !arena.isSolo && !isBotOpp;
+  const canDirectRematch = !arena.isSolo && !isBotOpp && Boolean(opp);
   const rematchVotes = Array.isArray(arena.rematchVotes) ? arena.rematchVotes : [];
   const iVotedRematch = rematchVotes.includes(arena.myUserId);
   const oppVotedRematch = Boolean(opp?.userId && rematchVotes.includes(opp.userId));
+  const postMatchMessages = Array.isArray(arena.postMatchMessages) ? arena.postMatchMessages : [];
+
+  useEffect(() => {
+    const el = miniChatScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [postMatchMessages.length]);
+
+  const handleSendPostChat = (overrideText) => {
+    const text = typeof overrideText === 'string' ? overrideText : chatInput;
+    if (!text.trim()) return;
+    const sent = arena.sendPostMatchChat?.(text);
+    if (sent && typeof overrideText !== 'string') {
+      setChatInput('');
+    }
+  };
 
   const handleRematch = () => {
-    if (isPrivateRoom) {
+    if (canDirectRematch) {
       if (!iVotedRematch) arena.requestRematch?.();
       return;
     }
@@ -397,20 +425,20 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
             {/* Compact Action Row */}
             <div className="grid grid-cols-2 gap-2 pt-0.5">
               <CrayonButton
-                variant="primary"
+                variant={oppVotedRematch && !iVotedRematch ? 'secondary' : 'primary'}
                 size="sm"
                 onClick={handleRematch}
-                disabled={isPrivateRoom && iVotedRematch}
+                disabled={canDirectRematch && iVotedRematch}
                 className="w-full"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>
-                  {isPrivateRoom
+                  {canDirectRematch
                     ? iVotedRematch
-                      ? 'Đợi bạn (1/2)...'
+                      ? 'Đợi đối thủ (1/2)...'
                       : oppVotedRematch
                         ? 'Nhận tái đấu!'
-                        : 'Tái đấu ngay'
+                        : 'Tái đấu (Rematch)'
                     : arena.isSolo
                       ? 'Đấu lại'
                       : 'Trận mới'}
@@ -422,6 +450,109 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
                 <span>Về Menu</span>
               </CrayonButton>
             </div>
+
+            {/* Post-Match 1v1 Mini-Chat between the two human opponents (over live BattleRoom WebSocket) */}
+            {canDirectRematch && (
+              <div className="rounded-2xl bg-white/95 border-2 border-[#3D352E] p-2.5 text-left space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-[#3D352E] truncate">
+                    <MessageSquare className="w-3.5 h-3.5 text-[#557A46] shrink-0" />
+                    <span className="truncate">Nhắn nhanh với {opp?.displayName || 'đối thủ'}</span>
+                  </span>
+                  {oppVotedRematch && !iVotedRematch && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#FFF0EE] text-[#DE5D53] border border-[#DE5D53]/40 text-[9.5px] font-black shrink-0 animate-pulse">
+                      Muốn tái đấu!
+                    </span>
+                  )}
+                </div>
+
+                {postMatchMessages.length > 0 && (
+                  <div
+                    ref={miniChatScrollRef}
+                    className="max-h-[86px] overflow-y-auto space-y-1 bg-[#FAF5EB] rounded-xl p-2 border border-[#E5D8CD]"
+                  >
+                    {postMatchMessages.map((m) => {
+                      const isMe = m.fromUserId === arena.myUserId;
+                      return (
+                        <div
+                          key={m.id}
+                          className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
+                        >
+                          <div
+                            className={`max-w-[85%] px-2 py-1 rounded-xl text-[11px] font-bold leading-snug break-words ${
+                              isMe
+                                ? 'bg-[#E7EFE3] text-[#1F2A1E] border border-[#557A46]/40'
+                                : 'bg-white text-[#2D2824] border border-[#3D352E]/20'
+                            }`}
+                          >
+                            {!isMe && (
+                              <span className="text-[9.5px] font-black text-[#DE5D53] mr-1">
+                                {m.authorName}:
+                              </span>
+                            )}
+                            <span>{m.text}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* 1-tap post-match quick banter pills */}
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                  {POST_MATCH_QUICK_LINES.map((line) => (
+                    <button
+                      key={line}
+                      type="button"
+                      onClick={() => handleSendPostChat(line)}
+                      className="px-2 py-0.5 rounded-full bg-[#FAF5EB] hover:bg-[#FDF4DC] border border-[#3D352E]/35 text-[10px] font-extrabold text-[#3D352E] whitespace-nowrap cursor-pointer shrink-0 transition-colors"
+                    >
+                      {line}
+                    </button>
+                  ))}
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSendPostChat();
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    maxLength={200}
+                    placeholder="Nhắn với đối thủ..."
+                    className="flex-1 min-w-0 bg-[#FAF5EB] rounded-xl px-2.5 py-1.5 text-[11.5px] font-bold text-[#3D352E] placeholder:text-[#8E8377] border-[1.5px] border-[#3D352E]/60 focus:outline-none focus:border-[#557A46]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!chatInput.trim()}
+                    aria-label="Gửi tin nhắn sau trận"
+                    className="w-8 h-8 rounded-xl bg-[#557A46] hover:bg-[#496A3B] text-white border-[1.5px] border-[#3D352E] flex items-center justify-center shrink-0 disabled:opacity-40 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              </div>
+            )}
+
+            {isWin && typeof onShareWinToChat === 'function' && (
+              <button
+                type="button"
+                disabled={sharedWin}
+                onClick={() => {
+                  setSharedWin(true);
+                  onShareWinToChat();
+                }}
+                className="w-full py-1.5 px-3 rounded-xl bg-[#FFF7DF] hover:bg-[#FDEBC1] border-[1.5px] border-[#3D352E]/60 text-[11px] font-black text-[#8C5311] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
+              >
+                <Share2 className="w-3.5 h-3.5 shrink-0" />
+                <span>{sharedWin ? 'Đã khoe thành tích vào #Đấu-trường ✓' : 'Khoe chiến thắng vào Chat #Đấu-trường'}</span>
+              </button>
+            )}
 
             {totalWords > 0 && (
               <button

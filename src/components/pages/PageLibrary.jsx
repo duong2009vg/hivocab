@@ -1049,6 +1049,15 @@ export function PageLibrary() {
               getSafeAvatarUrl={getSafeAvatarUrl}
               onOpenTopicDetail={(topicId) => lib.openDetail(topicId)}
               onOpenCreateTopic={handleOpenCreate}
+              onJoinBattleRoom={(code) => {
+                try {
+                  sessionStorage.setItem('hi_arena_pending_room', String(code || '').trim().toUpperCase());
+                } catch (_) {}
+                if (typeof window !== 'undefined') {
+                  window.location.hash = `#arena?room=${encodeURIComponent(code)}`;
+                }
+                navigateTo('arena', true);
+              }}
               onExpandChat={() => setIsChatModalOpen(true)}
               variant="card"
             />
@@ -1429,6 +1438,16 @@ export function PageLibrary() {
               lib.openDetail(topicId);
             }}
             onOpenCreateTopic={handleOpenCreate}
+            onJoinBattleRoom={(code) => {
+              setIsChatModalOpen(false);
+              try {
+                sessionStorage.setItem('hi_arena_pending_room', String(code || '').trim().toUpperCase());
+              } catch (_) {}
+              if (typeof window !== 'undefined') {
+                window.location.hash = `#arena?room=${encodeURIComponent(code)}`;
+              }
+              navigateTo('arena', true);
+            }}
             variant="modal"
             onCloseModal={() => setIsChatModalOpen(false)}
           />

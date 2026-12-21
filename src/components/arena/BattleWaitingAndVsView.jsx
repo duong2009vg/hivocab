@@ -1,9 +1,9 @@
 // src/components/arena/BattleWaitingAndVsView.jsx
 // HiVocab Crayon One UI Matchmaking Room, 1v1 VS Splash Screen & Truanayangi-style MapRouletteSpinner export.
 import React, { useEffect, useState } from 'react';
-import { Copy, Check, ArrowLeft, Share2, Swords } from 'lucide-react';
+import { Copy, Check, ArrowLeft, Share2, Swords, MessageSquare } from 'lucide-react';
 import { getModeMeta, getRankTier } from '../../utils/battleEngine.js';
-import { supabase } from '../../lib/supabaseClient.js';
+import { publishBattleInviteMessage } from '../../hooks/useCommunityChat.js';
 import { getCharacterById, getOpponentCharacter, getStageById } from './CharacterRoster.js';
 import { PixelModeIcon, PixelRankCrest } from './PixelSprites.jsx';
 import BvnFaceImg from './BvnFaceImg.jsx';
@@ -14,10 +14,11 @@ export function MapDiceRollerModal(props) {
   return <MapRouletteSpinner {...props} />;
 }
 
-export function BattleWaitingView({ arena, user, selectedCharacter, selectedStage }) {
+export function BattleWaitingView({ arena, user, selectedCharacter, selectedStage, onOpenArenaChat }) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [sharedToChat, setSharedToChat] = useState(false);
+  const [sharingToChat, setSharingToChat] = useState(false);
   const modeMeta = getModeMeta(arena.selectedMode);
   const myChar = getCharacterById(selectedCharacter?.id);
   const stage = getStageById(selectedStage?.id);
@@ -36,21 +37,23 @@ export function BattleWaitingView({ arena, user, selectedCharacter, selectedStag
   };
 
   const handleShareToCommunityChat = async () => {
-    if (!user || !arena.roomCode || sharedToChat) return;
+    if (!user || !arena.roomCode || sharedToChat || sharingToChat) return;
+    setSharingToChat(true);
     try {
-      const displayName =
-        arena.selfProfile?.displayName ||
-        user?.user_metadata?.full_name ||
-        user?.email?.split('@')[0] ||
-        'Học viên HiVocab';
-      await supabase.from('community_messages').insert({
-        channel_id: 'general',
-        user_id: user.id,
-        author_name: displayName,
-        content: `⚔️ Mình vừa mở phòng Đấu trường "${modeMeta.label}" (${arena.topicName})! Nhập mã [${arena.roomCode}] trong mục Đấu trường hoặc mở link: ${inviteUrl}`,
+      await publishBattleInviteMessage({
+        roomCode: arena.roomCode,
+        mode: arena.selectedMode,
+        modeLabel: modeMeta.label,
+        topicName: arena.topicName || 'Kho Từ Vựng Chung HiVocab',
+        channelId: 'arena',
       });
       setSharedToChat(true);
-    } catch (_) {}
+      window.showHiToast?.('Đã thả thẻ mời solo vào #Đấu-trường!', 'success');
+    } catch (err) {
+      window.showHiToast?.(err?.message || 'Không thể gửi thẻ mời lúc này.', 'error');
+    } finally {
+      setSharingToChat(false);
+    }
   };
 
   return (
@@ -142,9 +145,27 @@ export function BattleWaitingView({ arena, user, selectedCharacter, selectedStag
               </CrayonButton>
 
               {user && (
-                <CrayonButton variant="primary" size="sm" onClick={handleShareToCommunityChat} disabled={sharedToChat}>
+                <CrayonButton
+                  variant="primary"
+                  size="sm"
+                  onClick={handleShareToCommunityChat}
+                  disabled={sharedToChat || sharingToChat}
+                >
                   <Swords className="w-3.5 h-3.5" />
-                  <span>{sharedToChat ? 'Đã rủ vào #Chung ✓' : 'Rủ trên Chat #Chung'}</span>
+                  <span>
+                    {sharedToChat
+                      ? 'Đã gửi vào #Đấu-trường ✓'
+                      : sharingToChat
+                        ? 'Đang gửi...'
+                        : 'Rủ vào #Đấu-trường'}
+                  </span>
+                </CrayonButton>
+              )}
+
+              {typeof onOpenArenaChat === 'function' && (
+                <CrayonButton variant="outline" size="sm" onClick={onOpenArenaChat}>
+                  <MessageSquare className="w-3.5 h-3.5 text-[#557A46]" />
+                  <span>Mở Chat gọi kèo</span>
                 </CrayonButton>
               )}
             </div>
