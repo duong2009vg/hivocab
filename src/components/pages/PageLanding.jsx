@@ -273,16 +273,6 @@ export function PageLanding() {
             </button>
             <button
               type="button"
-              onClick={() => navigateTo('word-craft')}
-              className="crayon-nav-link text-sm font-extrabold text-[#4D6B53] hover:text-[#283C2C] cursor-pointer inline-flex items-center gap-1"
-            >
-              <span>{isEn ? 'Word Craft' : 'Ghép từ'}</span>
-              <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-[#FCECE6] text-[#D95D39] border border-[#D95D39]/35 leading-none">
-                {isEn ? 'Free' : 'Mới'}
-              </span>
-            </button>
-            <button
-              type="button"
               onClick={() => openModal('pricingModal')}
               className="crayon-nav-link text-sm font-extrabold text-[#D95D39] hover:text-[#B94624] cursor-pointer"
             >
@@ -430,22 +420,6 @@ export function PageLanding() {
               >
                 <span>{isEn ? 'Start Learning Free' : 'Bắt đầu học miễn phí'}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
-              </button>
-              <button
-                type="button"
-                onClick={() => openModal('pricingModal')}
-                className="crayon-heading min-h-[48px] px-6 py-3 rounded-full bg-[#FFFDF9] hover:bg-[#F5EFE3] text-[#382E2B] font-extrabold text-sm sm:text-base border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer inline-flex items-center justify-center gap-2"
-              >
-                <Crown className="w-4 h-4 text-[#D98A1C] shrink-0" />
-                <span>{isEn ? 'View Pricing' : 'Xem bảng giá'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateTo('word-craft')}
-                className="crayon-heading min-h-[48px] px-5 py-3 rounded-full bg-[#EAF1EC] hover:bg-[#DCE8E0] text-[#283C2C] font-extrabold text-sm sm:text-base border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] active:translate-y-0.5 transition-all cursor-pointer inline-flex items-center justify-center gap-2"
-              >
-                <Sparkles className="w-4 h-4 text-[#4D6B53] shrink-0" />
-                <span>{isEn ? 'Play Word Craft' : 'Chơi thử Ghép từ'}</span>
               </button>
             </div>
 
