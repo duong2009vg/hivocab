@@ -265,14 +265,10 @@ export function AuthProvider({ children }) {
       if (!force && now - lastLoadedAt < GATING_REFRESH_MS) return;
       lastLoadedAt = now;
       try {
-        const { data, error } = await supabase
-          .from('system_settings')
-          .select('value')
-          .eq('key', 'content_gating_mode')
-          .maybeSingle();
-
-        if (!error && data?.value && !cancelled) {
-          const mode = data.value === 'free' ? 'free' : 'pro';
+        const { getSystemSettingValue } = await import('../services/systemSettingsService.js');
+        const val = await getSystemSettingValue('content_gating_mode', { force });
+        if (val && !cancelled) {
+          const mode = val === 'free' ? 'free' : 'pro';
           setGlobalGatingMode(mode);
           try {
             sessionStorage.setItem('hivocab_gating_mode', mode);

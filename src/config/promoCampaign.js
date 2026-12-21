@@ -2,6 +2,7 @@
 // Canonical defaults, normalizers, localStorage task-progress helpers, and Supabase config loaders
 // for the Mascot Social Promo Campaign & System Notice Toast.
 import { supabase } from '../lib/supabaseClient.js';
+import { getSystemSettingValue } from '../services/systemSettingsService.js';
 
 export const PROMO_CAMPAIGN_SETTINGS_KEY = 'promo_campaign_config';
 export const APP_NOTICE_SETTINGS_KEY = 'app_notice_config';
@@ -212,13 +213,9 @@ export function setPromoClaimedLocally(userId, campaignId) {
 
 export async function fetchPromoCampaignConfig() {
   try {
-    const { data, error } = await supabase
-      .from('system_settings')
-      .select('value')
-      .eq('key', PROMO_CAMPAIGN_SETTINGS_KEY)
-      .maybeSingle();
-    if (!error && data?.value) {
-      return normalizePromoCampaign(data.value);
+    const val = await getSystemSettingValue(PROMO_CAMPAIGN_SETTINGS_KEY);
+    if (val) {
+      return normalizePromoCampaign(val);
     }
   } catch {
     // fallback cleanly
@@ -253,13 +250,9 @@ export async function fetchUserPromoStatus(userId) {
 
 export async function fetchAppNoticeConfig() {
   try {
-    const { data, error } = await supabase
-      .from('system_settings')
-      .select('value')
-      .eq('key', APP_NOTICE_SETTINGS_KEY)
-      .maybeSingle();
-    if (!error && data?.value) {
-      return normalizeAppNotice(data.value);
+    const val = await getSystemSettingValue(APP_NOTICE_SETTINGS_KEY);
+    if (val) {
+      return normalizeAppNotice(val);
     }
   } catch {
     // fallback cleanly

@@ -26,7 +26,6 @@ import {
 } from '../../utils/studioCore.js';
 import {
   MAX_USER_YOUTUBE_VIDEOS,
-  clampYoutubeVideoLimit,
   fetchStudioVideoCues,
   fetchYoutubeCaptionsPreview,
   loadUserYoutubeVideos,
@@ -196,23 +195,9 @@ export function ShadowingTab({
       syncUserVideos();
     });
 
-    const settingsChannel = supabase
-      .channel('studio_youtube_limit_settings')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'system_settings', filter: 'key=eq.user_youtube_video_limit' },
-        (payload) => {
-          if (payload?.new?.value != null && active) {
-            setVideoLimit(clampYoutubeVideoLimit(payload.new.value, MAX_USER_YOUTUBE_VIDEOS));
-          }
-        }
-      )
-      .subscribe();
-
     return () => {
       active = false;
       authListener?.subscription?.unsubscribe();
-      supabase.removeChannel(settingsChannel);
     };
   }, []);
 

@@ -285,7 +285,7 @@ export function DictationTab({ catalog, voice, onOpenSetup }) {
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#4D6B53] hover:bg-[#3f5844] text-white text-xs sm:text-sm font-black border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] active:translate-y-0.5 cursor-pointer"
               >
                 <Volume2 className="w-4 h-4" />
-                <span>Nghe câu ({currentLine.speaker})</span>
+                <span>{currentLine.speaker ? `Nghe câu (${currentLine.speaker})` : 'Nghe câu'}</span>
               </button>
 
               <button

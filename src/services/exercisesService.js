@@ -81,7 +81,20 @@ export async function getExercises() {
     }
   };
 
-  // 1. Truy vấn danh sách 29 chuyên đề THPT từ Supabase (dùng idx_exercises_category_id)
+  // 1. Ưu tiên nạp từ Cloudflare Edge API (/api/corpus — 0 Supabase egress, phản hồi tức thì)
+  try {
+    const headers = await getCorpusHeaders();
+    const res = await fetch('/api/corpus?name=chuyen-de-exercises', { headers });
+    if (res.ok) {
+      const edgeData = await res.json();
+      if (Array.isArray(edgeData) && edgeData.length > 0) {
+        persistListCache(edgeData);
+        return edgeData;
+      }
+    }
+  } catch (_) {}
+
+  // 2. Fallback sang Supabase nếu Edge API không khả dụng
   try {
     const { data, error } = await supabase
       .from('exercises')
@@ -92,19 +105,6 @@ export async function getExercises() {
     if (!error && Array.isArray(data) && data.length > 0) {
       persistListCache(data);
       return data;
-    }
-  } catch (_) {}
-
-  // 2. Fallback sang API /api/corpus (rate-limited, không phơi file tĩnh trên CDN)
-  try {
-    const headers = await getCorpusHeaders();
-    const res = await fetch('/api/corpus?name=chuyen-de-exercises', { headers });
-    if (res.ok) {
-      const fallbackData = await res.json();
-      if (Array.isArray(fallbackData) && fallbackData.length > 0) {
-        persistListCache(fallbackData);
-        return fallbackData;
-      }
     }
   } catch (_) {}
 
@@ -176,21 +176,7 @@ export async function getExerciseQuestions(exerciseId) {
     return EXERCISES_MEM.questions.get(exerciseId);
   }
 
-  // 1. Thử nạp từ Supabase với projection cụ thể (idx_exercise_questions_exercise_order)
-  try {
-    const { data, error } = await supabase
-      .from('exercise_questions')
-      .select('id, exercise_id, question_type, prompt, options, options_map, answer, hint, order_index, passage, is_arrangement, arrangement_sentences')
-      .eq('exercise_id', exerciseId)
-      .order('order_index');
-
-    if (!error && Array.isArray(data) && data.length > 0) {
-      EXERCISES_MEM.questions.set(exerciseId, data);
-      return data;
-    }
-  } catch (_) {}
-
-  // 2. Fallback sang API /api/corpus theo từng chuyên đề (chống cào hàng loạt)
+  // 1. Ưu tiên nạp từ Cloudflare Edge API (/api/corpus theo từng chuyên đề — 0 Supabase egress)
   try {
     const headers = await getCorpusHeaders();
     const res = await fetch(
@@ -200,9 +186,25 @@ export async function getExerciseQuestions(exerciseId) {
     if (res.ok) {
       const json = await res.json();
       const filtered = Array.isArray(json?.questions) ? json.questions : [];
-      filtered.sort((a, b) => (a.order_index || 0) - (b.order_index || 0));
-      EXERCISES_MEM.questions.set(exerciseId, filtered);
-      return filtered;
+      if (filtered.length > 0) {
+        filtered.sort((a, b) => (a.order_index || 0) - (b.order_index || 0));
+        EXERCISES_MEM.questions.set(exerciseId, filtered);
+        return filtered;
+      }
+    }
+  } catch (_) {}
+
+  // 2. Fallback sang Supabase nếu chuyên đề chưa có trên Edge corpus
+  try {
+    const { data, error } = await supabase
+      .from('exercise_questions')
+      .select('id, exercise_id, question_type, prompt, options, answer, hint, order_index, passage, is_arrangement, arrangement_sentences')
+      .eq('exercise_id', exerciseId)
+      .order('order_index');
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      EXERCISES_MEM.questions.set(exerciseId, data);
+      return data;
     }
   } catch (_) {}
 

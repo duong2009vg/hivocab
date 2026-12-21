@@ -7,6 +7,7 @@ import { HiAudio } from './audioService.js';
 import { convertBlobTo16kMonoWav } from '../utils/audioWavEncoder.js';
 import { supabase } from '../lib/supabaseClient.js';
 import { isPremiumOrHigher } from '../config/plans.js';
+import { getSystemSettingValue, invalidateSystemSettingsCache } from './systemSettingsService.js';
 
 const DEFAULT_STUDIO_API_URL = 'https://duong2009vg--hivocab-peakfour-studio-fastapi-app.modal.run';
 const STUDIO_URL_STORAGE_KEY = 'hivocab_studio_api_url';
@@ -970,13 +971,9 @@ export function clampYoutubeVideoLimit(raw, fallback = MAX_USER_YOUTUBE_VIDEOS) 
 
 export async function fetchUserYoutubeVideoLimit() {
   try {
-    const { data, error } = await supabase
-      .from('system_settings')
-      .select('value')
-      .eq('key', YOUTUBE_LIMIT_SETTING_KEY)
-      .maybeSingle();
-    if (!error && data?.value != null) {
-      return clampYoutubeVideoLimit(data.value, MAX_USER_YOUTUBE_VIDEOS);
+    const val = await getSystemSettingValue(YOUTUBE_LIMIT_SETTING_KEY);
+    if (val != null) {
+      return clampYoutubeVideoLimit(val, MAX_USER_YOUTUBE_VIDEOS);
     }
   } catch (_) {}
   return MAX_USER_YOUTUBE_VIDEOS;
@@ -994,6 +991,7 @@ export async function saveAdminYoutubeVideoLimit(nextLimit) {
     updated_at: new Date().toISOString(),
   });
   if (error) throw error;
+  invalidateSystemSettingsCache({ [YOUTUBE_LIMIT_SETTING_KEY]: String(validLimit) });
   return validLimit;
 }
 

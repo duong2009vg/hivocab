@@ -2088,10 +2088,7 @@ export async function getVocabularyPage(page = 1, pageSize = 20, search = '', le
     p_level_filter: Number.isNaN(safeLevel) ? null : safeLevel,
     p_topic_id: topicIdFilter ? String(topicIdFilter).trim() : null,
   };
-  let { data, error } = await supabase.rpc('get_vocabulary_page_v3', rpcParams);
-  if (error && isMissingRpcError(error)) {
-    ({ data, error } = await supabase.rpc('get_vocabulary_page_v2', rpcParams));
-  }
+  const { data, error } = await supabase.rpc('get_vocabulary_page_v3', rpcParams);
 
   if (!error) {
     const rows = Array.isArray(data) ? data : [];

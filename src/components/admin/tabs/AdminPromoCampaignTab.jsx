@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../../../lib/supabaseClient.js';
 import { useToast } from '../../../context/ToastContext.jsx';
 import { resolveEffectiveTier } from '../../../config/plans.js';
+import { invalidateSystemSettingsCache } from '../../../services/systemSettingsService.js';
 import { SocialPlatformIcon } from '../../common/SocialPlatformIcons.jsx';
 import {
   PROMO_CAMPAIGN_SETTINGS_KEY,
@@ -184,6 +185,7 @@ export function AdminPromoCampaignTab({ profiles = [], onRefresh }) {
       });
       if (error) throw error;
 
+      invalidateSystemSettingsCache({ [PROMO_CAMPAIGN_SETTINGS_KEY]: JSON.stringify(payloadObj) });
       setCampaign(payloadObj);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('hivocab:promo-config-changed'));
@@ -219,6 +221,7 @@ export function AdminPromoCampaignTab({ profiles = [], onRefresh }) {
       });
       if (error) throw error;
 
+      invalidateSystemSettingsCache({ [APP_NOTICE_SETTINGS_KEY]: JSON.stringify(payloadObj) });
       setNotice(payloadObj);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('hivocab:app-notice-changed'));

@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { supabase } from '../../../lib/supabaseClient.js';
 import { useToast } from '../../../context/ToastContext.jsx';
+import { invalidateSystemSettingsCache } from '../../../services/systemSettingsService.js';
 
 export function AdminContentGatingTab() {
   const { showToast } = useToast();
@@ -67,6 +68,7 @@ export function AdminContentGatingTab() {
 
       if (error) throw error;
 
+      invalidateSystemSettingsCache({ content_gating_mode: nextMode });
       setGlobalGatingMode(nextMode);
       if (typeof window !== 'undefined') {
         window._hivocabGlobalFree = nextMode === 'free';
