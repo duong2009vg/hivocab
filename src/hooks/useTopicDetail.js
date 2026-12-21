@@ -132,7 +132,7 @@ export function useTopicDetail() {
           if (owned && !bundle?.isCambridge) {
             const bundleLessonCount = Array.isArray(bundle?.lessons) ? bundle.lessons.length : 0;
             const { data: sampleWords } = await supabase
-              .from('words')
+              .from('topic_words')
               .select('lesson_order, lesson_name')
               .eq('topic_id', topicId)
               .limit(1);

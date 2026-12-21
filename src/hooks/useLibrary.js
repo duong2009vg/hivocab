@@ -560,8 +560,8 @@ export function useLibrary({ onOpenTopic } = {}) {
         let wordCount = target?.totalWords || target?.word_count || 0;
         if (wordCount <= 0) {
           const { count } = await supabase
-            .from('words')
-            .select('*', { count: 'exact', head: true })
+            .from('topic_words')
+            .select('id', { count: 'exact', head: true })
             .eq('topic_id', topicId);
           wordCount = count || 0;
         }

@@ -57,6 +57,7 @@ export function AdminWordsTab() {
     english_meaning: '',
     example_sentence: '',
   });
+  const [editScope, setEditScope] = useState('topic'); // 'topic' | 'global'
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // ──────────────────────────────────────────────
@@ -180,7 +181,7 @@ export function AdminWordsTab() {
           let offset = 0;
           while (true) {
             const { data: pageRows, error } = await supabase
-              .from('words')
+              .from('topic_words')
               .select('id, lesson_name, lesson_order')
               .eq('topic_id', selectedTopicId)
               .order('lesson_order', { ascending: true, nullsFirst: false })
@@ -313,7 +314,7 @@ export function AdminWordsTab() {
         if (selectedLessonIndex !== 'all') {
           const idx = Number(selectedLessonIndex);
           const { data: checkData } = await supabase
-            .from('words')
+            .from('topic_words')
             .select('id')
             .eq('topic_id', selectedTopicId)
             .eq('lesson_order', idx)
@@ -380,6 +381,7 @@ export function AdminWordsTab() {
 
   const handleOpenEdit = (w) => {
     setEditingWord(w);
+    setEditScope('topic');
     setWordForm({
       word: w.word || '',
       phonetic: w.phonetic || '',
@@ -404,49 +406,51 @@ export function AdminWordsTab() {
     setIsSubmitting(true);
     try {
       if (editingWord) {
-        const { error } = await supabase
-          .from('words')
-          .update({
-            word: wordForm.word.trim(),
-            phonetic: wordForm.phonetic.trim() || null,
-            pos: wordForm.pos.trim() || null,
-            meaning: wordForm.meaning.trim(),
-            english_meaning: wordForm.english_meaning.trim() || null,
-            example_sentence: wordForm.example_sentence.trim() || null,
-          })
-          .eq('id', editingWord.id);
+        const { error } = await supabase.rpc('admin_update_word', {
+          p_word_id: editingWord.id,
+          p_word: wordForm.word.trim(),
+          p_pos: wordForm.pos.trim() || null,
+          p_phonetic: wordForm.phonetic.trim() || null,
+          p_meaning: wordForm.meaning.trim(),
+          p_english_meaning: wordForm.english_meaning.trim() || null,
+          p_example_sentence: wordForm.example_sentence.trim() || null,
+          p_scope: editScope,
+        });
 
         if (error) throw error;
-        showToast(`Đã lưu từ "${wordForm.word}"! 🎉`, 'success');
+        showToast(
+          editScope === 'global'
+            ? `Đã đồng bộ từ "${wordForm.word}" toàn hệ thống (Lexicon)! 🎉`
+            : `Đã lưu từ "${wordForm.word}" cho chủ đề này! 🎉`,
+          'success'
+        );
         setWords((prev) =>
           prev.map((w) => (w.id === editingWord.id ? { ...w, ...wordForm } : w))
         );
         setEditingWord(null);
       } else {
-        const newPayload = {
-          topic_id: selectedTopicId,
-          word: wordForm.word.trim(),
-          phonetic: wordForm.phonetic.trim() || null,
-          pos: wordForm.pos.trim() || null,
-          meaning: wordForm.meaning.trim(),
-          english_meaning: wordForm.english_meaning.trim() || null,
-          example_sentence: wordForm.example_sentence.trim() || null,
-          passage_id: isCambridge ? selectedPassageId || null : null,
-          lesson_order: !isCambridge && selectedLessonIndex !== 'all' ? Number(selectedLessonIndex) : 0,
-          lesson_name:
+        const { data, error } = await supabase.rpc('upsert_topic_word', {
+          p_topic_id: selectedTopicId,
+          p_word: wordForm.word.trim(),
+          p_meaning: wordForm.meaning.trim(),
+          p_pos: wordForm.pos.trim() || null,
+          p_phonetic: wordForm.phonetic.trim() || null,
+          p_english_meaning: wordForm.english_meaning.trim() || null,
+          p_example_sentence: wordForm.example_sentence.trim() || null,
+          p_passage_id: isCambridge ? selectedPassageId || null : null,
+          p_lesson_order: !isCambridge && selectedLessonIndex !== 'all' ? Number(selectedLessonIndex) : 0,
+          p_lesson_name:
             !isCambridge && selectedLessonIndex !== 'all'
               ? lessons[Number(selectedLessonIndex)]?.name || null
               : null,
-          word_order: words.length + 1,
-          created_at: new Date().toISOString(),
-        };
-
-        const { data, error } = await supabase.from('words').insert(newPayload).select();
+          p_word_order: words.length + 1,
+        });
         if (error) throw error;
 
         showToast(`Đã thêm từ "${wordForm.word}" vào bài học! 🎉`, 'success');
-        if (data && data[0]) {
-          setWords((prev) => [...prev, data[0]]);
+        const createdRow = Array.isArray(data) ? data[0] : data;
+        if (createdRow) {
+          setWords((prev) => [...prev, createdRow]);
         }
         setIsAddOpen(false);
       }
@@ -461,7 +465,7 @@ export function AdminWordsTab() {
   const handleDeleteWord = async (w) => {
     if (!window.confirm(`Bạn có chắc muốn xóa từ "${w.word}"?`)) return;
     try {
-      const { error } = await supabase.from('words').delete().eq('id', w.id);
+      const { error } = await supabase.from('topic_words').delete().eq('id', w.id);
       if (error) throw error;
       showToast(`Đã xóa từ "${w.word}".`, 'success');
       setWords((prev) => prev.filter((item) => item.id !== w.id));
@@ -1000,6 +1004,38 @@ export function AdminWordsTab() {
                   className="w-full px-3.5 py-2 rounded-2xl bg-white border-2 border-[#3D352E] text-xs text-[#3D352E] leading-relaxed"
                 />
               </div>
+
+              {editingWord && (
+                <div className="p-3 rounded-2xl bg-white border-2 border-[#3D352E]/25 space-y-1.5">
+                  <div className="text-[11px] font-black font-quicksand uppercase text-[#6E5D53]">
+                    Phạm vi áp dụng
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditScope('topic')}
+                      className={`px-3 py-2 rounded-xl text-[11px] font-black border-2 transition cursor-pointer ${
+                        editScope === 'topic'
+                          ? 'bg-[#EAF5E4] border-[#557A46] text-[#2C4F20]'
+                          : 'bg-[#FAF5EB] border-[#3D352E]/20 text-[#6E5D53]'
+                      }`}
+                    >
+                      Chỉ chủ đề này
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditScope('global')}
+                      className={`px-3 py-2 rounded-xl text-[11px] font-black border-2 transition cursor-pointer ${
+                        editScope === 'global'
+                          ? 'bg-[#FFF0E6] border-[#DE5D53] text-[#A93630]'
+                          : 'bg-[#FAF5EB] border-[#3D352E]/20 text-[#6E5D53]'
+                      }`}
+                    >
+                      Toàn hệ thống (Lexicon)
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="pt-3 border-t-2 border-[#3D352E]/10 flex items-center justify-end gap-3">
                 <button

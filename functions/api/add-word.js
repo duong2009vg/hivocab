@@ -103,29 +103,25 @@ export async function onRequestPost(context) {
             });
         }
 
-        const insertPayload = {
-            topic_id:         cleanTopicId,
-            word:             cleanWord,
-            phonetic:         String(phonetic || '').trim().slice(0, 120),
-            meaning:          cleanMeaning,
-            example_sentence: isEnglishExample(exampleSentence) ? String(exampleSentence).trim().slice(0, 500) : '',
+        const rpcPayload = {
+            p_topic_id:         cleanTopicId,
+            p_word:             cleanWord,
+            p_meaning:          cleanMeaning,
+            p_pos:              String(body?.pos || '').trim().slice(0, 40) || null,
+            p_phonetic:         String(phonetic || '').trim().slice(0, 120) || null,
+            p_english_meaning:  cleanEnglishMeaning || null,
+            p_example_sentence: isEnglishExample(exampleSentence) ? String(exampleSentence).trim().slice(0, 500) : null,
+            p_passage_id:       cleanPassageId || null,
         };
-        if (cleanEnglishMeaning) {
-            insertPayload.english_meaning = cleanEnglishMeaning;
-        }
-        if (cleanPassageId) {
-            insertPayload.passage_id = cleanPassageId;
-        }
 
-        const insertRes = await fetch(`${supabaseUrl}/rest/v1/words`, {
+        const insertRes = await fetch(`${supabaseUrl}/rest/v1/rpc/upsert_topic_word`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${auth.token}`,
                 'apikey': supabaseAnonKey,
                 'Content-Type': 'application/json',
-                'Prefer': 'return=minimal',
             },
-            body: JSON.stringify(insertPayload),
+            body: JSON.stringify(rpcPayload),
         });
 
         if (!insertRes.ok) {

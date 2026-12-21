@@ -64,7 +64,7 @@ export function useDictionary() {
         list = rpcRes.data;
       } else if (rpcRes.error) {
         const { data, error } = await supabase
-          .from('words')
+          .from('lexicon')
           .select('word, meaning, pos')
           .ilike('word', `${cleanQ}%`)
           .order('word')

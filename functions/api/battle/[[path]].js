@@ -395,9 +395,9 @@ async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed', { 
   );
 
   if (pool.length < 20) {
-    // Strictly join public topics so private user vocabulary can NEVER leak into random matchmaking
+    // Strictly join public topics via topic_words + lexicon so private user vocabulary can NEVER leak
     const fallbackRes = await fetch(
-      `${supabaseUrl}/rest/v1/words?select=id,word,phonetic,meaning,example_sentence,topics!inner(is_public)&topics.is_public=eq.true&limit=150`,
+      `${supabaseUrl}/rest/v1/topic_words?select=id,custom_meaning,custom_example,lexicon!inner(word,phonetic,meaning,example_sentence),topics!inner(is_public)&topics.is_public=eq.true&limit=150`,
       {
         headers: {
           Authorization: `Bearer ${auth.token}`,
@@ -406,7 +406,15 @@ async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed', { 
       }
     );
     const fbRows = fallbackRes.ok ? await fallbackRes.json().catch(() => []) : [];
-    pool = (Array.isArray(fbRows) ? fbRows : []).filter((w) => w?.word && w?.meaning);
+    pool = (Array.isArray(fbRows) ? fbRows : [])
+      .map((row) => ({
+        id: row?.id,
+        word: row?.lexicon?.word || '',
+        phonetic: row?.lexicon?.phonetic || '',
+        meaning: row?.custom_meaning || row?.lexicon?.meaning || '',
+        example_sentence: row?.custom_example || row?.lexicon?.example_sentence || '',
+      }))
+      .filter((w) => w.word && w.meaning);
   }
 
   if (pool.length < 4) {

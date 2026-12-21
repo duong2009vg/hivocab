@@ -183,6 +183,9 @@ export async function fetchSoloWords(topicId = null, wordCount = 0, testId = nul
       if (Array.isArray(data) && data.length >= 4) return data;
     }
 
+    const { data: rpcPool } = await supabase.rpc('get_battle_general_word_pool', { p_limit: 80 });
+    if (Array.isArray(rpcPool) && rpcPool.length >= 4) return rpcPool;
+
     const { data } = await supabase
       .from('words')
       .select('id, word, phonetic, meaning, example_sentence')

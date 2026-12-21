@@ -134,7 +134,7 @@ export function AdminBulkImportTab({ onRefresh }) {
 
     try {
       const { data: existingRows } = await supabase
-        .from('words')
+        .from('topic_words')
         .select('lesson_order, lesson_name, word_order')
         .eq('topic_id', targetTopicId);
 
@@ -147,19 +147,14 @@ export function AdminBulkImportTab({ onRefresh }) {
         fallbackLessonName: selectedTopic?.name || '',
       });
 
-      // Insert in safe 300-row batches for large Admin decks
+      // Upsert into lexicon + topic_words in safe 300-row RPC batches
       for (let i = 0; i < wordsPayload.length; i += INSERT_BATCH_SIZE) {
         const chunk = wordsPayload.slice(i, i + INSERT_BATCH_SIZE);
-        const { error: insertErr } = await supabase.from('words').insert(chunk);
+        const { error: insertErr } = await supabase.rpc('bulk_upsert_topic_words', {
+          p_words: chunk,
+        });
         if (insertErr) throw insertErr;
       }
-
-      try {
-        await supabase.rpc('increment_topic_word_count', {
-          p_topic_id: targetTopicId,
-          p_count: wordsPayload.length,
-        });
-      } catch (_) {}
 
       clearTopicCache();
       clearTopicDetailCache(targetTopicId);

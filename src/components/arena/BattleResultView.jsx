@@ -100,12 +100,12 @@ export default function BattleResultView({ arena, selectedCharacter, onRollRando
         if (createErr || !created?.id) throw createErr || new Error('Không tạo được sổ từ');
         targetTopicId = created.id;
       }
-      const { error: insErr } = await supabase.from('words').insert({
-        topic_id: targetTopicId,
-        word: item.word,
-        phonetic: item.phonetic || '',
-        meaning: item.meaning || '',
-        example_sentence: item.example || '',
+      const { error: insErr } = await supabase.rpc('upsert_topic_word', {
+        p_topic_id: targetTopicId,
+        p_word: item.word,
+        p_meaning: item.meaning || '',
+        p_phonetic: item.phonetic || null,
+        p_example_sentence: item.example || null,
       });
       if (insErr && !String(insErr.message || '').toLowerCase().includes('duplicate')) {
         throw insErr;

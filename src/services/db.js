@@ -339,13 +339,13 @@ async function fetchTopicsFromSupabase() {
     try {
       const { data: userProgs } = await supabase
         .from('word_progress')
-        .select('word_id, words!inner(topic_id)')
+        .select('word_id, topic_words!inner(topic_id)')
         .eq('user_id', uid)
         .gt('level', 0)
         .limit(50000);
       if (userProgs) {
         userProgs.forEach((up) => {
-          const tid = up.words?.topic_id;
+          const tid = up.topic_words?.topic_id;
           if (tid) progressMap.set(tid, (progressMap.get(tid) || 0) + 1);
         });
       }
@@ -587,14 +587,14 @@ export async function deleteTopicCascade(topicId) {
     // Fallback when delete_topic_cascade RPC is absent in schema cache (PGRST202):
     // delete child records under strict user ownership before removing the topic.
     const { data: topicWords } = await supabase
-      .from('words')
+      .from('topic_words')
       .select('id')
       .eq('topic_id', topicId);
     const wordIds = (topicWords || []).map((w) => w.id).filter(Boolean);
     if (wordIds.length > 0) {
       await supabase.from('word_progress').delete().in('word_id', wordIds);
     }
-    const { error: wErr } = await supabase.from('words').delete().eq('topic_id', topicId);
+    const { error: wErr } = await supabase.from('topic_words').delete().eq('topic_id', topicId);
     if (wErr) throwRpcError(wErr, 'Không thể xoá từ vựng trong chủ đề');
     await supabase.from('passages').delete().eq('topic_id', topicId);
     await supabase.from('tests').delete().eq('topic_id', topicId);
@@ -795,14 +795,14 @@ async function getCamHierarchyLegacy(topicId) {
       Promise.all(
         passagesData.map(async (p) => {
           const { count } = await supabase
-            .from('words')
+            .from('topic_words')
             .select('*', { count: 'exact', head: true })
             .eq('passage_id', p.id);
           return [p.id, count || 0];
         })
       ),
       supabase
-        .from('words')
+        .from('topic_words')
         .select('*', { count: 'exact', head: true })
         .eq('topic_id', topicId),
       getCurrentUser().catch(() => null),
@@ -825,7 +825,7 @@ async function getCamHierarchyLegacy(topicId) {
         if (progData && progData.length > 0) {
           const learnedWordIds = progData.map((p) => p.word_id);
           const { data: learnedWordsData } = await supabase
-            .from('words')
+            .from('topic_words')
             .select('id, passage_id')
             .eq('topic_id', topicId)
             .in('id', learnedWordIds);
@@ -911,8 +911,8 @@ async function getLessonsInTopicLegacy(topicId) {
   try {
     const user = await getCurrentUser();
     const { data, error } = await supabase
-      .from('words')
-      .select('id, word, lesson_name, lesson_order, word_order, created_at')
+      .from('topic_words')
+      .select('id, lesson_name, lesson_order, word_order, created_at')
       .eq('topic_id', topicId)
       .order('lesson_order', { ascending: true, nullsFirst: false })
       .order('word_order', { ascending: true, nullsFirst: false })
@@ -1146,7 +1146,7 @@ export async function reorganizeTopicLessons(
     const rawMergedName = String(mergedLessonName || topicRow.name || 'Toàn bộ chủ đề').trim() || 'Toàn bộ chủ đề';
     const safeMergedName = /^Lesson\s+\d+$/i.test(rawMergedName) ? `${rawMergedName} (Gộp)` : rawMergedName;
     const { error: updateErr } = await supabase
-      .from('words')
+      .from('topic_words')
       .update({
         lesson_order: 0,
         lesson_name: safeMergedName,
@@ -1156,13 +1156,13 @@ export async function reorganizeTopicLessons(
     if (updateErr) throw updateErr;
   } else if (safePerLesson === 50) {
     const { error: updateErr } = await supabase
-      .from('words')
+      .from('topic_words')
       .update({ lesson_order: null, lesson_name: null })
       .eq('topic_id', topicId);
     if (updateErr) throw updateErr;
   } else {
     const { data: allWords, error: fetchErr } = await supabase
-      .from('words')
+      .from('topic_words')
       .select('id')
       .eq('topic_id', topicId)
       .order('lesson_order', { ascending: true, nullsFirst: false })
@@ -1177,7 +1177,7 @@ export async function reorganizeTopicLessons(
       const chunkIds = wordList.slice(i, i + safePerLesson).map((w) => w.id);
       const lessonIdx = Math.floor(i / safePerLesson);
       const { error: chunkErr } = await supabase
-        .from('words')
+        .from('topic_words')
         .update({
           lesson_order: lessonIdx,
           lesson_name: `Lesson ${lessonIdx + 1}`,
@@ -1240,7 +1240,7 @@ async function getWordsInLessonLegacy(topicId, safeIndex) {
 
     if (wordsList.length === 0) {
       const { data: namedCheck } = await supabase
-        .from('words')
+        .from('topic_words')
         .select('id')
         .eq('topic_id', topicId)
         .not('lesson_name', 'is', null)
@@ -1435,7 +1435,7 @@ export async function getUserSavedWordsCount() {
     if (!topicIds.length) return 0;
 
     const { count, error } = await supabase
-      .from('words')
+      .from('topic_words')
       .select('id', { count: 'exact', head: true })
       .in('topic_id', topicIds);
 
@@ -1480,24 +1480,20 @@ export async function addWord(topicIdOrObj, options = {}) {
     throw limitErr;
   }
 
-  const payload = {
-    topic_id: topicId,
-    word: String(opts.word || '').trim(),
-    phonetic: String(opts.phonetic || '').trim(),
-    pos: String(opts.pos || '').trim(),
-    meaning: String(opts.meaning || '').trim(),
-    example_sentence: String(opts.exampleSentence || opts.example_sentence || '').trim(),
-  };
   const enMeaning = String(opts.englishMeaning || opts.english_meaning || '').trim();
-  if (enMeaning) payload.english_meaning = enMeaning;
-  const passageId = opts.passageId || opts.passage_id;
-  if (passageId) payload.passage_id = passageId;
+  const passageId = opts.passageId || opts.passage_id || null;
 
-  const { data, error } = await supabase
-    .from('words')
-    .insert(payload)
-    .select()
-    .single();
+  const { data: rpcRows, error } = await supabase.rpc('upsert_topic_word', {
+    p_topic_id: topicId,
+    p_word: String(opts.word || '').trim(),
+    p_meaning: String(opts.meaning || '').trim(),
+    p_pos: String(opts.pos || '').trim() || null,
+    p_phonetic: String(opts.phonetic || '').trim() || null,
+    p_english_meaning: enMeaning || null,
+    p_example_sentence: String(opts.exampleSentence || opts.example_sentence || '').trim() || null,
+    p_passage_id: passageId,
+  });
+  const data = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
   if (error) {
     if (String(error.message || '').includes('FREE_WORD_LIMIT_REACHED')) {
       const limitErr = new Error(
@@ -1541,7 +1537,7 @@ export async function addWord(topicIdOrObj, options = {}) {
 
 export async function deleteWord(wordId) {
   const { error } = await supabase
-    .from('words')
+    .from('topic_words')
     .delete()
     .eq('id', wordId);
   if (error) throw error;
@@ -1984,6 +1980,26 @@ export async function reviewWordToLevel(wordId, targetLevel) {
   };
 }
 
+function flattenTopicWordRow(tw) {
+  if (!tw?.id) return null;
+  const l = tw.lexicon || {};
+  return {
+    id: tw.id,
+    topic_id: tw.topic_id,
+    word: l.word,
+    pos: l.pos,
+    phonetic: l.phonetic,
+    meaning: tw.custom_meaning || l.meaning,
+    english_meaning: l.english_meaning,
+    example_sentence: tw.custom_example || l.example_sentence,
+    image_url: tw.custom_image_url || l.image_url,
+    topics: tw.topics || null,
+  };
+}
+
+const TW_LEX_SEL =
+  'id,topic_id,custom_meaning,custom_example,custom_image_url,lexicon!inner(word,pos,phonetic,meaning,english_meaning,example_sentence,image_url)';
+
 async function getVocabularyPageLegacy(page = 1, pageSize = 20, search = '', levelFilter = null, topicIdFilter = null) {
   const user = await getCurrentUser();
   if (!user) return { words: [], total: 0, page: 1, pageSize };
@@ -1998,17 +2014,14 @@ async function getVocabularyPageLegacy(page = 1, pageSize = 20, search = '', lev
 
   let query = supabase
     .from('word_progress')
-    .select(`
-      level, next_review_at, last_reviewed_at, review_count, stability, difficulty, fsrs_state, lapses, user_id,
-      words!inner (
-        id, topic_id, word, pos, phonetic, meaning, english_meaning, example_sentence, image_url, created_at,
-        topics ( id, name )
-      )
-    `, { count: 'exact' })
+    .select(
+      `level,next_review_at,last_reviewed_at,review_count,stability,difficulty,fsrs_state,lapses,user_id,topic_words!inner(${TW_LEX_SEL},topics(id,name))`,
+      { count: 'exact' }
+    )
     .eq('user_id', user.id);
 
   if (safeTopicId) {
-    query = query.eq('words.topic_id', safeTopicId);
+    query = query.eq('topic_words.topic_id', safeTopicId);
   }
 
   if (safeLevel !== null && !isNaN(safeLevel)) {
@@ -2021,7 +2034,7 @@ async function getVocabularyPageLegacy(page = 1, pageSize = 20, search = '', lev
 
   if (safeSearch) {
     const escaped = safeSearch.replace(/[,%_()]/g, ' ').trim();
-    query = query.or(`word.ilike.%${escaped}%,meaning.ilike.%${escaped}%,english_meaning.ilike.%${escaped}%`, { foreignTable: 'words' });
+    query = query.or(`word.ilike.%${escaped}%,meaning.ilike.%${escaped}%,english_meaning.ilike.%${escaped}%`, { foreignTable: 'topic_words.lexicon' });
   }
 
   query = query
@@ -2035,7 +2048,7 @@ async function getVocabularyPageLegacy(page = 1, pageSize = 20, search = '', lev
   }
 
   const words = (data || []).map((row) => {
-    const w = row.words || {};
+    const w = flattenTopicWordRow(row.topic_words) || {};
     const wordObj = {
       id: w.id,
       wordId: w.id,
@@ -2043,7 +2056,7 @@ async function getVocabularyPageLegacy(page = 1, pageSize = 20, search = '', lev
       word: w.word,
       pos: w.pos || '',
       phonetic: w.phonetic,
-      meaning: w.meaning,
+      meaning: w.meaning || '',
       englishMeaning: w.english_meaning || '',
       english_meaning: w.english_meaning || '',
       exampleSentence: w.example_sentence || '',
@@ -2226,7 +2239,7 @@ export async function getUserWordCount() {
   if (topicsError || !topics?.length) return 0;
 
   const { count, error } = await supabase
-    .from('words')
+    .from('topic_words')
     .select('id', { count: 'exact', head: true })
     .in('topic_id', topics.map((topic) => topic.id));
 
@@ -2303,28 +2316,9 @@ export async function getWordsDueForReview(limit = 50) {
     const now = new Date().toISOString();
     const { data, error } = await supabase
       .from('word_progress')
-      .select(`
-        level,
-        next_review_at,
-        last_reviewed_at,
-        review_count,
-        stability,
-        difficulty,
-        fsrs_state,
-        lapses,
-        words!inner (
-          id,
-          topic_id,
-          word,
-          pos,
-          phonetic,
-          meaning,
-          english_meaning,
-          example_sentence,
-          image_url,
-          topics ( id, name, icon )
-        )
-      `)
+      .select(
+        `level,next_review_at,last_reviewed_at,review_count,stability,difficulty,fsrs_state,lapses,topic_words!inner(${TW_LEX_SEL},topics(id,name,icon))`
+      )
       .eq('user_id', user.id)
       .or(`next_review_at.is.null,next_review_at.lte.${now}`)
       .order('next_review_at', { ascending: true })
@@ -2334,7 +2328,10 @@ export async function getWordsDueForReview(limit = 50) {
       console.warn('[db.getWordsDueForReview] query error:', error);
       return [];
     }
-    dueWords = data;
+    dueWords = (data || []).map((row) => ({
+      ...row,
+      words: flattenTopicWordRow(row.topic_words),
+    }));
   }
 
   return (dueWords || [])

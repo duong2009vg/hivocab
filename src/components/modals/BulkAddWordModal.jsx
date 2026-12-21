@@ -133,7 +133,7 @@ export function BulkAddWordModal() {
       }
 
       const { data: existingRows } = await supabase
-        .from('words')
+        .from('topic_words')
         .select('lesson_order, lesson_name, word_order')
         .eq('topic_id', targetTopicId);
 
@@ -146,9 +146,9 @@ export function BulkAddWordModal() {
         fallbackLessonName: selectedTopic?.name || '',
       });
 
-      const { error: insertErr } = await supabase
-        .from('words')
-        .insert(wordsPayload);
+      const { error: insertErr } = await supabase.rpc('bulk_upsert_topic_words', {
+        p_words: wordsPayload,
+      });
 
       if (insertErr) {
         if (insertErr.message?.includes('FREE_WORD_LIMIT_REACHED')) {

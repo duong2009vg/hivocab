@@ -343,7 +343,7 @@ async function querySupabaseWordsOnce(candidate) {
   }
   if (rpcRes.error) {
     const tableRes = await supabase
-      .from('words')
+      .from('lexicon')
       .select('id, word, meaning, english_meaning, pos, phonetic, example_sentence')
       .ilike('word', candidate)
       .limit(6);
