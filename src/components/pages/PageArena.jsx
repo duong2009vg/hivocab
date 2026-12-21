@@ -502,7 +502,7 @@ export function PageArena({ onMatchStateChange } = {}) {
           onClick={(e) => {
             if (e.target === e.currentTarget) setIsArenaChatOpen(false);
           }}
-          className="fixed inset-0 z-[70] bg-[#2E2823]/45 backdrop-blur-[2px] flex items-end sm:items-end justify-center sm:justify-end p-0 sm:p-5"
+          className="fixed inset-0 z-[70] bg-[#2E2823]/25 flex items-end justify-end p-3 sm:p-4"
         >
           <CommunityChatWidget
             chat={arenaChat}

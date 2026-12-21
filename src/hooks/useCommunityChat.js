@@ -13,6 +13,13 @@ export const CHAT_CHANNELS = [
 
 export const CHAT_REACTION_EMOJIS = ['🔥', '👏', '❤️', '😂'];
 export const BATTLE_INVITE_TTL_MS = 3 * 60 * 1000;
+export const BATTLE_INVITE_PURGE_TTL_MS = 10 * 60 * 1000;
+
+export function isBattleInvitePurged(msg, nowMs = Date.now()) {
+  const invite = parseBattleInviteFromMessage(msg);
+  if (!invite) return false;
+  return nowMs > invite.createdAt + BATTLE_INVITE_PURGE_TTL_MS;
+}
 
 const TOPIC_ATTACHMENT_SELECT = 'id, name, icon, word_count, is_public';
 const MESSAGE_SELECT = `
@@ -170,7 +177,15 @@ export function useCommunityChat({
         .limit(45);
 
       if (error) throw error;
-      const chronological = (data || []).toReversed();
+      const nowMs = Date.now();
+      const rawRows = (data || []).toReversed();
+      const hasStaleInvites = rawRows.some((m) => isBattleInvitePurged(m, nowMs));
+      const chronological = hasStaleInvites
+        ? rawRows.filter((m) => !isBattleInvitePurged(m, nowMs))
+        : rawRows;
+      if (hasStaleInvites) {
+        supabase.rpc('cleanup_expired_battle_invites').catch(() => {});
+      }
       if (activeChannelRef.current === channelId) {
         setMessages(chronological);
       }

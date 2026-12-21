@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import {
   CHAT_REACTION_EMOJIS,
+  isBattleInvitePurged,
   parseBattleInviteFromMessage,
 } from '../../hooks/useCommunityChat.js';
 
@@ -91,19 +92,22 @@ export function CommunityChatWidget({
 
   const activeChannelMeta =
     chat.channels.find((c) => c.id === chat.activeChannel) || chat.channels[0];
+  const visibleMessages = (chat.messages || []).filter(
+    (msg) => !isBattleInvitePurged(msg, nowTick)
+  );
 
   return (
     <div
       className={
         variant === 'drawer'
-          ? 'bg-gradient-to-b from-[#E7EFE3] to-[#F1F7EE] border-[2.5px] border-[#2D2824] rounded-t-3xl sm:rounded-3xl p-3.5 sm:p-4 shadow-[0_6px_0_#2D2824,0_20px_50px_rgba(30,22,18,0.34)] w-full max-w-md h-[82dvh] sm:h-[580px] flex flex-col relative overflow-hidden font-["Quicksand",sans-serif]'
+          ? 'bg-gradient-to-b from-[#E7EFE3] to-[#F1F7EE] border-[2.5px] border-[#2D2824] rounded-3xl p-3 sm:p-3.5 shadow-[0_5px_0_#2D2824,0_16px_38px_rgba(30,22,18,0.28)] w-[calc(100vw-24px)] max-w-[356px] sm:max-w-[372px] h-[64dvh] max-h-[455px] sm:h-[455px] flex flex-col relative overflow-hidden font-["Quicksand",sans-serif]'
           : variant === 'modal'
             ? 'bg-gradient-to-b from-[#E7EFE3] to-[#F1F7EE] border-[2.5px] border-[#2D2824] rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl w-full max-w-2xl h-[86vh] sm:h-[640px] flex flex-col relative overflow-hidden'
             : 'bg-gradient-to-b from-[#E7EFE3] to-[#F1F7EE] border-[2.5px] border-[#2D2824] rounded-3xl p-4 xl:p-5 shadow-[3px_3px_0px_#2D2824] relative overflow-hidden flex flex-col h-[480px]'
       }
     >
       {/* Mobile drag-down pill handle inside modal sheet */}
-      {isModal && (
+      {variant === 'modal' && (
         <div
           aria-hidden="true"
           data-sheet-handle="true"
@@ -243,7 +247,7 @@ export function CommunityChatWidget({
               <span>Thử lại</span>
             </button>
           </div>
-        ) : chat.messages.length === 0 ? (
+        ) : visibleMessages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center px-3 gap-2">
             {chat.activeChannel === 'arena' ? (
               <Swords className="w-8 h-8 text-[#DE5D53]/50" />
@@ -259,7 +263,7 @@ export function CommunityChatWidget({
             </p>
           </div>
         ) : (
-          chat.messages.map((msg) => {
+          visibleMessages.map((msg) => {
             const isMine = Boolean(currentUserId && msg.user_id === currentUserId);
             const avatarUrl = getSafeAvatarUrl ? getSafeAvatarUrl(msg.author_avatar) : '';
             const topicCard = msg.attached_topic?.is_public ? msg.attached_topic : null;
