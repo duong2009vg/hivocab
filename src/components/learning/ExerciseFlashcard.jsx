@@ -1,30 +1,244 @@
 // src/components/learning/ExerciseFlashcard.jsx
-// 100% Cozy Crayon Handcrafted Flashcard - Centered & Responsive
+// 100% Cozy Crayon Handcrafted Flashcard — Ergonomic Dual-Face Image Layout & Smart Auto-Pronunciation
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Sparkles, PenTool, Star, RotateCcw, ThumbsUp, Volume2, Eye } from 'lucide-react';
+import {
+  PenTool,
+  Star,
+  RotateCcw,
+  ThumbsUp,
+  Volume2,
+  VolumeX,
+  Eye,
+  Turtle,
+} from 'lucide-react';
 import { triggerHaptic } from '../ui/crayon/index.jsx';
+import { evaluateVisualizability } from '../../utils/wordImageFilter.js';
 
-export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
+const AUTO_AUDIO_STORAGE_KEY = 'hivocab_fc_auto_audio';
+const SESSION_IMAGE_CACHE = new Map(); // wordKey -> imageUrl | null
+
+function readAutoAudioPref() {
+  if (typeof window === 'undefined') return true;
+  try {
+    const raw = window.localStorage.getItem(AUTO_AUDIO_STORAGE_KEY);
+    return raw === null ? true : raw === '1';
+  } catch {
+    return true;
+  }
+}
+
+function speakEnglishWord(word, rate = 0.9) {
+  const clean = String(word || '').trim();
+  if (!clean || typeof window === 'undefined') return;
+  if (window.HiAudio?.playWord) {
+    window.HiAudio.playWord(clean, rate);
+    return;
+  }
+  if ('speechSynthesis' in window) {
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+      setTimeout(() => {
+        const u = new SpeechSynthesisUtterance(clean);
+        u.lang = 'en-US';
+        u.rate = rate;
+        window._activeUtterance = u;
+        u.onend = () => {
+          if (window._activeUtterance === u) window._activeUtterance = null;
+        };
+        u.onerror = () => {
+          if (window._activeUtterance === u) window._activeUtterance = null;
+        };
+        window.speechSynthesis.speak(u);
+      }, 30);
+    } catch (_) {}
+  }
+}
+
+function FlashcardImageFrame({ imageUrl, loading, alt, onError }) {
+  if (!imageUrl && !loading) return null;
+
+  return (
+    <div className="relative w-full max-w-[248px] sm:max-w-none h-[120px] sm:h-[178px] rounded-2xl bg-[#FAF5EB] border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] overflow-hidden shrink-0 mx-auto">
+      {loading && !imageUrl && (
+        <div className="w-full h-full animate-pulse bg-gradient-to-br from-[#FAF5EB] via-[#F2E8D5] to-[#FAF5EB]" />
+      )}
+      {imageUrl && (
+        <img
+          src={imageUrl}
+          alt={alt}
+          loading="eager"
+          decoding="async"
+          onError={onError}
+          className="w-full h-full object-cover select-none transition-opacity duration-300"
+        />
+      )}
+    </div>
+  );
+}
+
+export default function ExerciseFlashcard({ item, onRate }) {
   const [flipped, setFlipped] = useState(false);
   const [isRatingPending, setIsRatingPending] = useState(false);
   const [dragX, setDragX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [autoAudio, setAutoAudio] = useState(() => readAutoAudioPref());
+  const [resolvedImageUrl, setResolvedImageUrl] = useState('');
+  const [imageLoading, setImageLoading] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+
   const pointerStartRef = useRef(null);
   const didSwipeRef = useRef(false);
+  const prevFlippedRef = useRef(false);
+  const autoAudioTimerRef = useRef(null);
+
   const d = item?.exerciseData || {};
+  const isEnVi = (d.mode || 'en_vi') === 'en_vi';
+  const englishWord = String(d.englishWord || (isEnVi ? d.frontWord : d.backWord) || '').trim();
+  const meaningText = String(d.meaning || (isEnVi ? d.backWord : d.frontWord) || '').trim();
+  const phoneticText = String(d.phonetic || '').replace(/^\/+|\/+$/g, '').trim();
+  const posText = String(d.pos || '').trim();
+  const exampleText = String(d.exampleSentence || d.hint || '').trim();
 
-  const currentNum = sessionInfo?.currentNum ?? 1;
-  const totalNum = sessionInfo?.totalNum ?? 10;
+  const isLongEnglish = englishWord.length > 22;
+  const isLongMeaning = meaningText.length > 46;
 
-  // Reset flip state, swipe offset, and rating pending when new card appears
+  // Reset per-card UI state when card changes
   useEffect(() => {
     setFlipped(false);
+    prevFlippedRef.current = false;
     setIsRatingPending(false);
     setDragX(0);
     setIsDragging(false);
+    setImageFailed(false);
     pointerStartRef.current = null;
     didSwipeRef.current = false;
+    if (autoAudioTimerRef.current) {
+      clearTimeout(autoAudioTimerRef.current);
+      autoAudioTimerRef.current = null;
+    }
   }, [item]);
+
+  // Resolve card illustration (DB image_url -> session cache -> /api/word-image for concrete words)
+  useEffect(() => {
+    let active = true;
+    const directUrl = String(d.imageUrl || '').trim();
+    if (directUrl) {
+      setResolvedImageUrl(directUrl);
+      setImageLoading(false);
+      setImageFailed(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    if (!englishWord) {
+      setResolvedImageUrl('');
+      setImageLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    const evalRes = evaluateVisualizability(englishWord, posText);
+    if (!evalRes.visualizable) {
+      setResolvedImageUrl('');
+      setImageLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    if (SESSION_IMAGE_CACHE.has(evalRes.key)) {
+      const cached = SESSION_IMAGE_CACHE.get(evalRes.key) || '';
+      setResolvedImageUrl(cached);
+      setImageLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setResolvedImageUrl('');
+    setImageLoading(true);
+    const controller = new AbortController();
+    const qs = new URLSearchParams({
+      word: englishWord,
+      ...(posText ? { pos: posText } : {}),
+    });
+
+    fetch(`/api/word-image?${qs.toString()}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        const url = data?.ok && data?.imageUrl ? String(data.imageUrl).trim() : '';
+        SESSION_IMAGE_CACHE.set(evalRes.key, url || null);
+        setResolvedImageUrl(url);
+        setImageLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setResolvedImageUrl('');
+        setImageLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [d.imageUrl, englishWord, posText]);
+
+  const toggleAutoAudio = useCallback((e) => {
+    if (e) e.stopPropagation();
+    setAutoAudio((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(AUTO_AUDIO_STORAGE_KEY, next ? '1' : '0');
+      } catch (_) {}
+      return next;
+    });
+  }, []);
+
+  const playAudio = useCallback(
+    (e, rate = 0.9) => {
+      if (e) e.stopPropagation();
+      if (!englishWord) return;
+      speakEnglishWord(englishWord, rate);
+    },
+    [englishWord]
+  );
+
+  // Auto-pronunciation for Anh - Việt (en_vi): auto-play whenever user moves to a new card
+  useEffect(() => {
+    if (!autoAudio || !isEnVi || !englishWord) return undefined;
+    if (autoAudioTimerRef.current) clearTimeout(autoAudioTimerRef.current);
+    autoAudioTimerRef.current = setTimeout(() => {
+      speakEnglishWord(englishWord, 0.9);
+    }, 180);
+    return () => {
+      if (autoAudioTimerRef.current) {
+        clearTimeout(autoAudioTimerRef.current);
+        autoAudioTimerRef.current = null;
+      }
+    };
+  }, [item, autoAudio, isEnVi, englishWord]);
+
+  // Auto-pronunciation for Việt - Anh (vi_en): auto-play right when flipping to the English back face
+  useEffect(() => {
+    const justFlippedToBack = flipped && !prevFlippedRef.current;
+    prevFlippedRef.current = flipped;
+    if (!justFlippedToBack || !autoAudio || isEnVi || !englishWord) return undefined;
+
+    if (autoAudioTimerRef.current) clearTimeout(autoAudioTimerRef.current);
+    autoAudioTimerRef.current = setTimeout(() => {
+      speakEnglishWord(englishWord, 0.9);
+    }, 150);
+    return () => {
+      if (autoAudioTimerRef.current) {
+        clearTimeout(autoAudioTimerRef.current);
+        autoAudioTimerRef.current = null;
+      }
+    };
+  }, [flipped, autoAudio, isEnVi, englishWord]);
 
   const flip = useCallback(() => {
     triggerHaptic(8);
@@ -88,7 +302,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
     }
   };
 
-  // Keyboard: Space/Enter/ArrowUp/ArrowDown = flip; 1 = Again (Quên); 2 = Hard (Khó); 3 = Good (Tốt); 4 = Easy (Dễ)
+  // Keyboard: Space/Enter/ArrowUp/ArrowDown = flip; 1 = Again; 2 = Hard; 3 = Good; 4 = Easy; R = replay audio
   useEffect(() => {
     function handleKey(e) {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -97,6 +311,12 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
       if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         flip();
+        return;
+      }
+
+      if ((e.key === 'r' || e.key === 'R') && (isEnVi || flipped)) {
+        e.preventDefault();
+        playAudio();
         return;
       }
 
@@ -118,46 +338,76 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
     }
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [flipped, isRatingPending, flip, handleRate]);
+  }, [flipped, isRatingPending, flip, handleRate, isEnVi, playAudio]);
 
-  const playAudio = useCallback(
-    (e) => {
-      if (e) e.stopPropagation();
-      const word = d.englishWord || (d.mode === 'en_vi' ? d.frontWord : d.backWord);
-      if (!word) return;
-      if (typeof window !== 'undefined' && window.HiAudio?.playWord) {
-        window.HiAudio.playWord(word, 0.9);
-      } else if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        try {
-          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-          if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
-          setTimeout(() => {
-            const u = new SpeechSynthesisUtterance(word);
-            u.lang = 'en-US';
-            u.rate = 0.9;
-            window._activeUtterance = u;
-            u.onend = () => {
-              if (window._activeUtterance === u) window._activeUtterance = null;
-            };
-            u.onerror = () => {
-              if (window._activeUtterance === u) window._activeUtterance = null;
-            };
-            window.speechSynthesis.speak(u);
-          }, 30);
-        } catch (_) {}
-      }
-    },
-    [d.englishWord, d.mode, d.frontWord, d.backWord]
+  const effectiveImageUrl = imageFailed ? '' : resolvedImageUrl;
+  const hasVisualSlot = Boolean(effectiveImageUrl || imageLoading);
+
+  const handleImageError = () => {
+    setImageFailed(true);
+    setImageLoading(false);
+  };
+
+  const renderCardTopBar = (sideLabel) => (
+    <div className="w-full flex items-center justify-between gap-2 pb-2 border-b border-[#EFE6D6] shrink-0">
+      <div className="flex items-center gap-1.5 min-w-0">
+        <span className="px-2.5 py-0.5 rounded-full bg-[#FAF5EB] border border-[#3D352E]/30 text-[10.5px] font-black text-[#554D42] tracking-wide uppercase whitespace-nowrap">
+          {sideLabel}
+        </span>
+        {posText && (
+          <span className="px-2.5 py-0.5 rounded-full bg-[#EEF5EC] border border-[#4D6B53]/35 text-[10.5px] font-extrabold text-[#2C4F20] truncate max-w-[140px]">
+            {posText}
+          </span>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={toggleAutoAudio}
+        title={autoAudio ? 'Tắt tự động phát âm' : 'Bật tự động phát âm'}
+        aria-label={autoAudio ? 'Tắt tự động phát âm' : 'Bật tự động phát âm'}
+        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border transition-colors cursor-pointer shrink-0 ${
+          autoAudio
+            ? 'bg-[#EEF5EC] text-[#2C4F20] border-[#4D6B53]/50'
+            : 'bg-[#FAF5EB] text-[#786F66] border-[#3D352E]/25'
+        }`}
+      >
+        {autoAudio ? <Volume2 className="w-3 h-3 shrink-0" /> : <VolumeX className="w-3 h-3 shrink-0" />}
+        <span>Tự đọc</span>
+      </button>
+    </div>
   );
 
-  const meaningText = String(d.meaning || d.backWord || '');
-  const isLongMeaning = meaningText.length > 48;
-  const frontText = String(d.frontWord || '');
-  const isLongFront = frontText.length > 48;
+  const renderAudioButtons = (compact = false) => (
+    <div className="inline-flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onClick={(e) => playAudio(e, 0.9)}
+        className={`${
+          compact ? 'w-9 h-9 min-w-[36px] min-h-[36px]' : 'w-11 h-11 min-w-[44px] min-h-[44px]'
+        } rounded-full bg-[#EBF2F7] hover:bg-[#D8E6F0] active:scale-95 border-2 border-[#3D352E] shadow-[1.5px_1.5px_0px_#3D352E] flex items-center justify-center transition-all cursor-pointer shrink-0`}
+        title="Nghe phát âm chuẩn (R)"
+        aria-label="Nghe phát âm chuẩn"
+      >
+        <Volume2 className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} text-[#264653]`} />
+      </button>
+      <button
+        type="button"
+        onClick={(e) => playAudio(e, 0.68)}
+        className={`${
+          compact ? 'w-8 h-8 min-w-[32px] min-h-[32px]' : 'w-9 h-9 min-w-[36px] min-h-[36px]'
+        } rounded-full bg-[#FAF5EB] hover:bg-[#F4E3B4] active:scale-95 border-[1.5px] border-[#3D352E]/70 flex items-center justify-center transition-all cursor-pointer shrink-0`}
+        title="Nghe chậm (0.68x)"
+        aria-label="Nghe chậm"
+      >
+        <Turtle className="w-3.5 h-3.5 text-[#554D42]" />
+      </button>
+    </div>
+  );
 
   return (
     <div className="w-full flex flex-col items-center justify-center select-none font-comfortaa my-auto px-1 sm:px-2">
-      {/* ── Single Center Flashcard (Full Mobile Fit, Zero Inner Scroll Trap) ── */}
+      {/* ── Single Center Flashcard (Ergonomic Full-Fit Crayon Card) ── */}
       <section className="flex flex-col items-center w-full max-w-xl sm:max-w-2xl shrink-0">
         {/* 3D Perspective Flip Container + Mobile Swipe Gesture */}
         <div
@@ -179,7 +429,10 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
           style={{
             perspective: '1200px',
             WebkitPerspective: '1200px',
-            transform: dragX !== 0 ? `translate3d(${dragX}px, 0, 0) rotate(${(dragX * 0.045).toFixed(2)}deg)` : undefined,
+            transform:
+              dragX !== 0
+                ? `translate3d(${dragX}px, 0, 0) rotate(${(dragX * 0.045).toFixed(2)}deg)`
+                : undefined,
             transition: isDragging ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         >
@@ -202,11 +455,10 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
               ← ÔN LẠI
             </div>
           )}
-          {/* Flipping 3D Grid Wrapper — Both faces occupy cell (1,1) so height expands naturally to fit all content + buttons */}
+
+          {/* Flipping 3D Grid Wrapper */}
           <div
-            className={`w-full relative preserve-3d grid grid-cols-1 ${
-              flipped ? 'flipped-3d' : ''
-            }`}
+            className={`w-full relative preserve-3d grid grid-cols-1 ${flipped ? 'flipped-3d' : ''}`}
             style={{
               transformStyle: 'preserve-3d',
               WebkitTransformStyle: 'preserve-3d',
@@ -216,7 +468,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
           >
             {/* ── FRONT FACE ── */}
             <div
-              className={`col-start-1 row-start-1 w-full min-h-[340px] sm:min-h-[420px] overflow-y-auto bg-white rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] p-4 sm:p-7 md:p-8 flex flex-col justify-between items-center text-center backface-hidden ${
+              className={`col-start-1 row-start-1 w-full min-h-[300px] sm:min-h-[360px] overflow-y-auto bg-[#FFFDF9] rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] p-4 sm:p-6 flex flex-col justify-between gap-3 backface-hidden ${
                 flipped ? 'pointer-events-none select-none' : 'pointer-events-auto'
               }`}
               style={{
@@ -227,108 +479,97 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                 willChange: 'transform',
               }}
             >
-              {/* Center Mascot / Word Art Illustration (Balanced for Mobile Full Fit) */}
-              {d.imageUrl ? (
-                <div className="my-1 sm:my-2.5 relative flex items-center justify-center w-32 h-32 sm:w-48 sm:h-48 md:w-52 md:h-52 max-w-full shrink-0">
-                  <div className="absolute inset-0 bg-[#FFF5EB] rounded-3xl border-2 border-dashed border-[#E76F51]/40 shadow-xs"></div>
-                  <img
-                    alt={d.frontWord}
-                    className="relative z-10 w-28 h-28 sm:w-44 sm:h-44 md:w-48 md:h-48 object-contain rounded-2xl select-none transition-transform hover:scale-105 duration-200"
-                    src={d.imageUrl}
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                  <Sparkles className="w-4 h-4 absolute -top-1.5 -right-1.5 text-[#D98A1C] shrink-0" />
-                </div>
-              ) : (
-                <div className="my-1 sm:my-2.5 relative flex items-center justify-center w-24 h-24 sm:w-32 sm:h-32 shrink-0">
-                  <div className="absolute inset-0 bg-[#FFF5EB] rounded-full border-2 border-dashed border-[#E76F51]/30"></div>
-                  <img
-                    alt="Bé hổ học tập"
-                    className="relative z-10 w-20 h-20 sm:w-28 sm:h-28 object-contain mix-blend-multiply select-none"
-                    src="/mascot/mascot_cozy.png"
-                  />
-                  <Sparkles className="w-3.5 h-3.5 absolute -top-1 -right-1 text-[#D98A1C] shrink-0" />
-                </div>
-              )}
+              {renderCardTopBar(isEnVi ? 'Anh → Việt' : 'Việt → Anh')}
 
-              {/* Word Prompt Content */}
-              <div className="space-y-2 sm:space-y-2.5 max-w-xl my-auto px-1 sm:px-2">
-                {d.mode === 'en_vi' ? (
-                  <>
-                    <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
-                      <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#2D2825] tracking-tight leading-snug break-words">
-                        {d.frontWord}
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={playAudio}
-                        className="w-11 h-11 sm:w-12 sm:h-12 min-w-[44px] min-h-[44px] rounded-full bg-[#EBF2F7] hover:bg-[#D8E6F0] active:scale-95 border-2 border-[#2D2825] shadow-[1.5px_1.5px_0px_#2D2825] flex items-center justify-center transition-all cursor-pointer shrink-0"
-                        title="Nghe phát âm chuẩn"
-                        aria-label="Nghe phát âm chuẩn"
+              {/* Ergonomic Body: 2-Column on Desktop when Image Exists, Centered 1-Column Otherwise */}
+              <div
+                className={`w-full my-auto ${
+                  hasVisualSlot
+                    ? 'grid grid-cols-1 sm:grid-cols-[210px_minmax(0,1fr)] gap-3.5 sm:gap-5 items-center text-center sm:text-left'
+                    : 'flex flex-col items-center text-center px-1 sm:px-4'
+                }`}
+              >
+                {hasVisualSlot && (
+                  <FlashcardImageFrame
+                    imageUrl={effectiveImageUrl}
+                    loading={imageLoading}
+                    alt={englishWord}
+                    onError={handleImageError}
+                  />
+                )}
+
+                <div className="space-y-2 min-w-0">
+                  {isEnVi ? (
+                    <>
+                      <div
+                        className={`flex items-center gap-2.5 flex-wrap ${
+                          hasVisualSlot ? 'justify-center sm:justify-start' : 'justify-center'
+                        }`}
                       >
-                        <svg className="w-5 h-5 sm:w-6 sm:h-6 text-[#264653]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                          <path d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
-                    </div>
-                    {(d.phonetic || d.pos) && (
-                      <div className="flex items-center justify-center gap-2 sm:gap-2.5 text-sm sm:text-base flex-wrap">
-                        {d.phonetic && (
-                          <span className="font-mono text-stone-600 font-semibold tracking-wider">
-                            /{d.phonetic}/
-                          </span>
-                        )}
-                        {d.pos && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-300 font-bold text-xs sm:text-sm">
-                            {d.pos}
-                          </span>
-                        )}
+                        <h2
+                          className={`font-black text-[#2D2825] tracking-tight leading-snug break-words ${
+                            isLongEnglish
+                              ? 'text-xl sm:text-3xl'
+                              : 'text-2xl sm:text-4xl'
+                          }`}
+                        >
+                          {englishWord}
+                        </h2>
+                        {renderAudioButtons(false)}
                       </div>
-                    )}
-                  </>
-                ) : (
-                  <h2
-                    className={`font-black text-[#2D2825] tracking-normal leading-snug break-words ${
-                      isLongFront ? 'text-xl sm:text-3xl' : 'text-2xl sm:text-3xl lg:text-4xl'
-                    }`}
-                  >
-                    {d.frontWord}
-                  </h2>
-                )}
-                {(d.exampleSentence || d.hint) && (
-                  <p className="font-serif italic text-xs sm:text-base text-stone-600 px-1 sm:px-2 leading-relaxed">
-                    "{d.exampleSentence || d.hint}"
-                  </p>
-                )}
+
+                      {phoneticText && (
+                        <div
+                          className={`flex items-center gap-2 flex-wrap ${
+                            hasVisualSlot ? 'justify-center sm:justify-start' : 'justify-center'
+                          }`}
+                        >
+                          <span className="px-2.5 py-0.5 rounded-xl bg-[#FAF5EB] border border-[#E3D7C5] font-mono text-xs sm:text-sm font-bold text-[#4D6B53] tracking-wide">
+                            /{phoneticText}/
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <h2
+                      className={`font-black text-[#2D2825] tracking-normal leading-snug break-words ${
+                        isLongMeaning ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'
+                      }`}
+                    >
+                      {meaningText}
+                    </h2>
+                  )}
+
+                  {exampleText && isEnVi && (
+                    <p className="font-serif italic text-xs sm:text-sm text-[#6E6259] leading-relaxed bg-[#FAF5EB]/70 border border-[#EFE6D6] rounded-xl px-3 py-2">
+                      &ldquo;{exampleText}&rdquo;
+                    </p>
+                  )}
+                </div>
               </div>
 
-              {/* Primary Action Button: Reveal Answer (Desktop inside card; Mobile uses fixed Thumb Dock below) */}
-              <div className="hidden sm:block w-full pt-4 shrink-0">
+              {/* Primary Action Button: Reveal Answer (Desktop inside card; Mobile uses Thumb Dock below) */}
+              <div className="hidden sm:block w-full pt-1 shrink-0">
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     flip();
                   }}
-                  className="w-4/5 mx-auto min-h-[48px] py-3.5 px-6 bg-[#557A46] hover:bg-[#496A3B] text-white font-bold text-lg rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className="w-4/5 mx-auto min-h-[46px] py-2.5 px-6 bg-[#557A46] hover:bg-[#496A3B] text-white font-extrabold text-base rounded-full border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
-                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <Eye className="w-4 h-4 shrink-0" />
                   <span>Nhấn xem đáp án</span>
                 </button>
               </div>
-              <p className="sm:hidden text-[12px] font-semibold text-[#6E6259] pt-2">
+              <p className="sm:hidden text-center text-[11.5px] font-semibold text-[#6E6259]">
                 Chạm vào thẻ hoặc bấm nút bên dưới để lật
               </p>
             </div>
 
             {/* ── BACK FACE ── */}
             <div
-              className={`col-start-1 row-start-1 w-full min-h-[340px] sm:min-h-[420px] overflow-y-auto bg-white rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] p-4 sm:p-7 md:p-8 flex flex-col justify-between items-center text-center backface-hidden rotate-y-180 ${
+              className={`col-start-1 row-start-1 w-full min-h-[300px] sm:min-h-[360px] overflow-y-auto bg-[#FFFDF9] rounded-3xl border-2 border-[#3D352E] shadow-[0_4px_0px_#3D352E] p-4 sm:p-6 flex flex-col justify-between gap-3 backface-hidden rotate-y-180 ${
                 !flipped ? 'pointer-events-none select-none' : 'pointer-events-auto'
               }`}
               style={{
@@ -339,90 +580,99 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                 willChange: 'transform',
               }}
             >
-              {/* Back content */}
-              <div className="space-y-2.5 sm:space-y-3.5 max-w-xl my-auto pt-1 px-1 sm:px-2 w-full">
-                {d.mode === 'en_vi' ? (
-                  <>
-                    <h2
-                      className={`font-black text-[#2D2825] tracking-tight leading-snug break-words ${
-                        isLongMeaning ? 'text-xl sm:text-3xl lg:text-4xl' : 'text-2xl sm:text-4xl lg:text-5xl'
-                      }`}
-                    >
-                      {d.meaning || d.backWord}
-                    </h2>
+              {renderCardTopBar(isEnVi ? 'Đáp án · Tiếng Việt' : 'Đáp án · Tiếng Anh')}
 
-                    {/* English reference banner */}
-                    <div className="inline-flex items-center justify-center gap-2 sm:gap-2.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl bg-[#F5EFE3] border-[1.5px] border-[#E3D7C5] flex-wrap max-w-full">
-                      <span className="font-extrabold text-sm sm:text-lg text-[#382E2B] break-words">
-                        {d.englishWord || d.frontWord}
-                      </span>
-                      {d.phonetic && (
-                        <span className="text-xs sm:text-base font-mono text-[#6E6259] font-semibold">/{d.phonetic}/</span>
-                      )}
-                      {d.pos && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#FFFDF9] text-[#6E6259] border border-[#E3D7C5] font-bold text-[11px] sm:text-xs">
-                          {d.pos}
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={playAudio}
-                        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[#FFFDF9] hover:bg-stone-100 active:scale-95 border-[1.5px] border-[#382E2B] flex items-center justify-center transition-all cursor-pointer shrink-0"
-                        title="Nghe phát âm chuẩn"
-                        aria-label="Nghe phát âm chuẩn"
-                      >
-                        <svg className="w-4 h-4 sm:w-5 sm:h-5 text-[#264653]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                          <path d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
-                      <h2 className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#2D2825] tracking-tight leading-snug break-words">
-                        {d.backWord || d.englishWord}
-                      </h2>
-                      <button
-                        type="button"
-                        onClick={playAudio}
-                        className="w-11 h-11 sm:w-12 sm:h-12 min-w-[44px] min-h-[44px] rounded-full bg-[#EBF2F7] hover:bg-[#D8E6F0] active:scale-95 border-2 border-[#2D2825] shadow-[1.5px_1.5px_0px_#2D2825] flex items-center justify-center transition-all cursor-pointer shrink-0"
-                        title="Nghe phát âm chuẩn"
-                        aria-label="Nghe phát âm chuẩn"
-                      >
-                        <svg className="w-5 h-5 sm:w-6 sm:h-6 text-[#264653]" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                          <path d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
-                    </div>
+              {/* Back Ergonomic Body (Image also shown on Back Face for visual memory reinforcement!) */}
+              <div
+                className={`w-full my-auto ${
+                  hasVisualSlot
+                    ? 'grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-3.5 sm:gap-5 items-center text-center sm:text-left'
+                    : 'flex flex-col items-center text-center px-1 sm:px-4'
+                }`}
+              >
+                {hasVisualSlot && (
+                  <FlashcardImageFrame
+                    imageUrl={effectiveImageUrl}
+                    loading={imageLoading}
+                    alt={englishWord}
+                    onError={handleImageError}
+                  />
+                )}
 
-                    {d.phonetic && (
-                      <p className="text-xs sm:text-base font-mono text-stone-600 font-semibold tracking-wider">
-                        /{d.phonetic}/
-                      </p>
-                    )}
-
-                    {d.meaning && (
-                      <div
-                        className={`bg-[#FAF5EB] border-[1.5px] border-[#E3D7C5] rounded-xl sm:rounded-2xl p-2.5 sm:p-4 font-extrabold text-[#382E2B] ${
-                          isLongMeaning ? 'text-sm sm:text-lg' : 'text-base sm:text-xl'
+                <div className="space-y-2 min-w-0">
+                  {isEnVi ? (
+                    <>
+                      <h2
+                        className={`font-black text-[#2D2825] tracking-tight leading-snug break-words ${
+                          isLongMeaning ? 'text-lg sm:text-2xl' : 'text-xl sm:text-3xl'
                         }`}
                       >
-                        {d.meaning}
-                      </div>
-                    )}
-                  </>
-                )}
+                        {meaningText}
+                      </h2>
 
-                {d.exampleSentence && (
-                  <p className="font-serif italic text-xs sm:text-base text-stone-600 px-1 sm:px-2 leading-snug sm:leading-relaxed">
-                    "{d.exampleSentence}"
-                  </p>
-                )}
+                      <div
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#FAF5EB] border border-[#E3D7C5] flex-wrap max-w-full ${
+                          hasVisualSlot ? 'justify-center sm:justify-start' : 'justify-center'
+                        }`}
+                      >
+                        <span className="font-black text-sm sm:text-base text-[#2D2825] break-words">
+                          {englishWord}
+                        </span>
+                        {phoneticText && (
+                          <span className="text-xs sm:text-sm font-mono font-bold text-[#4D6B53]">
+                            /{phoneticText}/
+                          </span>
+                        )}
+                        {renderAudioButtons(true)}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div
+                        className={`flex items-center gap-2.5 flex-wrap ${
+                          hasVisualSlot ? 'justify-center sm:justify-start' : 'justify-center'
+                        }`}
+                      >
+                        <h2
+                          className={`font-black text-[#2D2825] tracking-tight leading-snug break-words ${
+                            isLongEnglish ? 'text-xl sm:text-3xl' : 'text-2xl sm:text-4xl'
+                          }`}
+                        >
+                          {englishWord}
+                        </h2>
+                        {renderAudioButtons(false)}
+                      </div>
+
+                      {phoneticText && (
+                        <div
+                          className={`flex items-center gap-2 flex-wrap ${
+                            hasVisualSlot ? 'justify-center sm:justify-start' : 'justify-center'
+                          }`}
+                        >
+                          <span className="px-2.5 py-0.5 rounded-xl bg-[#FAF5EB] border border-[#E3D7C5] font-mono text-xs sm:text-sm font-bold text-[#4D6B53] tracking-wide">
+                            /{phoneticText}/
+                          </span>
+                        </div>
+                      )}
+
+                      {meaningText && (
+                        <div className="bg-[#FAF5EB] border border-[#E3D7C5] rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold text-[#382E2B] leading-snug">
+                          {meaningText}
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {exampleText && (
+                    <p className="font-serif italic text-xs sm:text-sm text-[#6E6259] leading-relaxed bg-[#FAF5EB]/70 border border-[#EFE6D6] rounded-xl px-3 py-2">
+                      &ldquo;{exampleText}&rdquo;
+                    </p>
+                  )}
+                </div>
               </div>
 
-              {/* FSRS 4-State Rating Action Buttons — Desktop inside card; Mobile uses fixed Thumb Dock below */}
-              <div className="hidden sm:grid w-full pt-3 grid-cols-4 gap-2.5 shrink-0">
+              {/* FSRS 4-State Rating Action Buttons — Desktop inside card */}
+              <div className="hidden sm:grid w-full pt-1 grid-cols-4 gap-2.5 shrink-0">
                 <button
                   type="button"
                   disabled={isRatingPending}
@@ -430,7 +680,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     e.stopPropagation();
                     handleRate('again');
                   }}
-                  className="min-h-[48px] py-2.5 px-2.5 bg-[#FDEAE2] hover:bg-[#F9D6C8] disabled:opacity-50 disabled:cursor-not-allowed text-[#DE5D53] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[46px] py-2 px-2.5 bg-[#FDEAE2] hover:bg-[#F9D6C8] disabled:opacity-50 disabled:cursor-not-allowed text-[#DE5D53] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4 shrink-0 inline" />
                   <span>Quên (1)</span>
@@ -443,7 +693,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     e.stopPropagation();
                     handleRate('hard');
                   }}
-                  className="min-h-[48px] py-2.5 px-2.5 bg-[#FAF5EB] hover:bg-[#F2ECE0] disabled:opacity-50 disabled:cursor-not-allowed text-[#C85A32] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[46px] py-2 px-2.5 bg-[#FAF5EB] hover:bg-[#F2ECE0] disabled:opacity-50 disabled:cursor-not-allowed text-[#C85A32] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <PenTool className="w-4 h-4 shrink-0 inline" />
                   <span>Khó (2)</span>
@@ -456,7 +706,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     e.stopPropagation();
                     handleRate('good');
                   }}
-                  className="min-h-[48px] py-2.5 px-2.5 bg-[#EDF5EA] hover:bg-[#DFEDD9] disabled:opacity-50 disabled:cursor-not-allowed text-[#3D6130] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[46px] py-2 px-2.5 bg-[#EDF5EA] hover:bg-[#DFEDD9] disabled:opacity-50 disabled:cursor-not-allowed text-[#3D6130] font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <ThumbsUp className="w-4 h-4 shrink-0 inline" />
                   <span>Tốt (3)</span>
@@ -469,7 +719,7 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
                     e.stopPropagation();
                     handleRate('easy');
                   }}
-                  className="min-h-[48px] py-2.5 px-2.5 bg-[#557A46] hover:bg-[#496A3B] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[46px] py-2 px-2.5 bg-[#557A46] hover:bg-[#496A3B] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm rounded-2xl border-2 border-[#3D352E] shadow-[0_3px_0px_#3D352E] active:translate-y-0.5 active:shadow-[0_1px_0px_#3D352E] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Star className="w-4 h-4 shrink-0 inline" />
                   <span>Dễ (4)</span>
@@ -480,17 +730,19 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
         </div>
 
         {/* Mobile Fixed Thumb-Zone Action Dock (Bottom 1/3 consistent muscle memory) */}
-        <div className="sm:hidden w-full mt-4 pb-[max(10px,env(safe-area-inset-bottom,0px))] space-y-2">
+        <div className="sm:hidden w-full mt-3.5 pb-[max(10px,env(safe-area-inset-bottom,0px))] space-y-2">
           {!flipped ? (
             <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={playAudio}
-                aria-label="Nghe phát âm"
-                className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] flex items-center justify-center text-[#2A7BA0] active:translate-y-0.5 transition-transform cursor-pointer shrink-0"
-              >
-                <Volume2 className="w-5 h-5" />
-              </button>
+              {isEnVi && (
+                <button
+                  type="button"
+                  onClick={(e) => playAudio(e, 0.9)}
+                  aria-label="Nghe phát âm"
+                  className="w-12 h-12 min-w-[48px] min-h-[48px] rounded-2xl bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[0_3px_0px_#382E2B] flex items-center justify-center text-[#2A7BA0] active:translate-y-0.5 transition-transform cursor-pointer shrink-0"
+                >
+                  <Volume2 className="w-5 h-5" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={flip}
@@ -549,12 +801,26 @@ export default function ExerciseFlashcard({ item, onRate, sessionInfo }) {
 
         {/* Quiet Keyboard Shortcuts Hint - Desktop Only */}
         <div className="mt-3 hidden sm:flex items-center justify-center gap-4 text-[12px] font-semibold text-[#6E6259]/85">
-          <span><kbd className="font-mono font-bold text-[#382E2B]">Space</kbd> Lật thẻ</span>
+          <span>
+            <kbd className="font-mono font-bold text-[#382E2B]">Space</kbd> Lật thẻ
+          </span>
           <span aria-hidden="true">·</span>
-          <span><kbd className="font-mono font-bold text-[#382E2B]">1</kbd> Quên</span>
-          <span><kbd className="font-mono font-bold text-[#382E2B]">2</kbd> Khó</span>
-          <span><kbd className="font-mono font-bold text-[#382E2B]">3</kbd> Tốt</span>
-          <span><kbd className="font-mono font-bold text-[#382E2B]">4</kbd> Dễ</span>
+          <span>
+            <kbd className="font-mono font-bold text-[#382E2B]">R</kbd> Nghe lại
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <kbd className="font-mono font-bold text-[#382E2B]">1</kbd> Quên
+          </span>
+          <span>
+            <kbd className="font-mono font-bold text-[#382E2B]">2</kbd> Khó
+          </span>
+          <span>
+            <kbd className="font-mono font-bold text-[#382E2B]">3</kbd> Tốt
+          </span>
+          <span>
+            <kbd className="font-mono font-bold text-[#382E2B]">4</kbd> Dễ
+          </span>
         </div>
       </section>
     </div>

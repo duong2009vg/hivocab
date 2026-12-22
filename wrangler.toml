@@ -12,3 +12,7 @@ service = "hivocab-rate-limiter"
 [[services]]
 binding = "HIVOCAB_BATTLE_SERVICE"
 service = "hivocab-battle-arena"
+
+[[r2_buckets]]
+binding = "WORD_IMAGES_R2"
+bucket_name = "hivocab-images"
