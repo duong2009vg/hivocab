@@ -184,7 +184,7 @@ export function useCommunityChat({
         ? rawRows.filter((m) => !isBattleInvitePurged(m, nowMs))
         : rawRows;
       if (hasStaleInvites) {
-        supabase.rpc('cleanup_expired_battle_invites').catch(() => {});
+        Promise.resolve(supabase.rpc('cleanup_expired_battle_invites')).catch(() => {});
       }
       if (activeChannelRef.current === channelId) {
         setMessages(chronological);
