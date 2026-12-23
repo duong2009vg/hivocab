@@ -391,10 +391,12 @@ export function PageVocabulary() {
 
   const formatExample = (sentence, targetWord) => {
     if (!sentence) return null;
-    if (!targetWord) return sentence;
-    const parts = sentence.split(new RegExp(`(${targetWord})`, 'gi'));
+    const rawTarget = String(targetWord || '').trim();
+    if (!rawTarget) return sentence;
+    const escaped = rawTarget.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const parts = String(sentence).split(new RegExp(`(${escaped})`, 'gi'));
     return parts.map((part, i) =>
-      part.toLowerCase() === targetWord.toLowerCase() ? (
+      part.toLowerCase() === rawTarget.toLowerCase() ? (
         <strong key={i} className="text-[#ea7349] font-black underline decoration-wavy decoration-[#ea7349] not-italic">
           {part}
         </strong>
