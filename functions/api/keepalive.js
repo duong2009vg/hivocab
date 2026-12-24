@@ -1,7 +1,7 @@
 // functions/api/keepalive.js
 // Cloudflare Pages Function — keepalive ping Supabase RPC
 import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
-import { timingSafeEqual } from '../_security.js';
+import { buildSupabaseHeaders, timingSafeEqual } from '../_security.js';
 
 async function handleKeepalive(context) {
     const { request, env } = context;
@@ -43,11 +43,9 @@ async function handleKeepalive(context) {
     try {
         const response = await fetch(`${supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/keepalive`, {
             method: 'POST',
-            headers: {
-                apikey: supabaseAnonKey,
-                Authorization: `Bearer ${supabaseAnonKey}`,
+            headers: buildSupabaseHeaders(supabaseAnonKey, '', {
                 'Content-Type': 'application/json',
-            },
+            }),
             body: '{}',
             signal: controller.signal,
         });

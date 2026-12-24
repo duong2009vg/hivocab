@@ -4,7 +4,7 @@
 //   POST /api/word-image (Service Role auth) -> Direct R2 upload & Supabase cache/lexicon sync for local Pixabay batch backfill
 
 import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
-import { getCorsHeaders, isAllowedOrigin, timingSafeEqual } from '../_security.js';
+import { buildSupabaseHeaders, getCorsHeaders, isAllowedOrigin, timingSafeEqual } from '../_security.js';
 import { evaluateVisualizability } from '../../src/utils/wordImageFilter.js';
 
 const R2_PUBLIC_BASE_DEFAULT = 'https://pub-d574cb0773d248b29827bfc428bb1f81.r2.dev';
@@ -38,11 +38,9 @@ async function readSupabaseImageCache(env, wordKey) {
     const res = await fetch(
       `${url}/rest/v1/word_image_cache?word_key=eq.${encodeURIComponent(wordKey)}&select=word_key,image_url,source,status&limit=1`,
       {
-        headers: {
-          apikey: key,
-          Authorization: `Bearer ${key}`,
+        headers: buildSupabaseHeaders(key, '', {
           Accept: 'application/json',
-        },
+        }),
       }
     );
     if (!res.ok) return null;
@@ -57,12 +55,10 @@ async function persistWordImageToSupabase(env, { wordKey, imageUrl, source, stat
   const { url, serviceKey } = getSupabaseCreds(env);
   if (!url || !serviceKey) return;
 
-  const headers = {
-    apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
+  const headers = buildSupabaseHeaders(serviceKey, '', {
     'Content-Type': 'application/json',
     Prefer: 'resolution=merge-duplicates,return=minimal',
-  };
+  });
 
   try {
     await fetch(`${url}/rest/v1/word_image_cache`, {
@@ -85,12 +81,10 @@ async function persistWordImageToSupabase(env, { wordKey, imageUrl, source, stat
         `${url}/rest/v1/lexicon?word=ilike.${encodeURIComponent(rawWord)}&image_url=is.null`,
         {
           method: 'PATCH',
-          headers: {
-            apikey: serviceKey,
-            Authorization: `Bearer ${serviceKey}`,
+          headers: buildSupabaseHeaders(serviceKey, '', {
             'Content-Type': 'application/json',
             Prefer: 'return=minimal',
-          },
+          }),
           body: JSON.stringify({ image_url: imageUrl }),
         }
       );

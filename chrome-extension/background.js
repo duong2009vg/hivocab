@@ -1,7 +1,7 @@
 const APP_URL           = 'https://hivocab.site';
 const API_BASE_URL      = 'https://hivocab.site/api';
 const SUPABASE_URL      = 'https://swehdtrqjyklmsefkjdf.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN3ZWhkdHJxanlrbG1zZWZramRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzOTc4MDcsImV4cCI6MjA5Mzk3MzgwN30.dXRhEmvS8J21aJ3dwZ4jHaWuKbhNw2yys90YTIop2EU';
+const SUPABASE_ANON_KEY = 'sb_publishable_UZ6IrBy3zwuvEw-ltaHbkw_VBho0aIx';
 
 const SESSION_KEY         = 'hivocab_session';
 const CACHE_STORAGE_KEY   = 'hivocab_lookup_cache_v2';
@@ -504,13 +504,16 @@ function pickValidIpa(rows) {
 // ── Fast Parallel Providers ──────────────────────────────────────────────────
 
 async function lookupFromSupabaseRpcOnce(term, token, signal) {
+    const headers = {
+        'apikey': SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+    };
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
     const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/lookup_dictionary_word`, {
         method: 'POST',
-        headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${token || SUPABASE_ANON_KEY}`,
-            'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({ p_word: term }),
     }, 2600, signal);
     if (!res || !res.ok) return null;

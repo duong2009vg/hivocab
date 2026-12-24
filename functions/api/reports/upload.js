@@ -3,7 +3,7 @@
 // Rate-limited, magic-byte-verified screenshot upload proxy for BugReportModal.
 // Prevents direct anon Storage spam by uploading strictly with server service_role behind Cloudflare Rate Limiter.
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
-import { getCorsHeaders, isAllowedOrigin } from '../../_security.js';
+import { buildSupabaseHeaders, getCorsHeaders, isAllowedOrigin } from '../../_security.js';
 
 const ATTACHMENT_BUCKET = 'bug-report-attachments';
 const MAX_UPLOAD_BYTES = 500 * 1024; // 500 KB hard ceiling
@@ -143,13 +143,11 @@ export async function onRequestPost(context) {
     `${supabaseUrl}/storage/v1/object/${ATTACHMENT_BUCKET}/${filePath}`,
     {
       method: 'POST',
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
+      headers: buildSupabaseHeaders(serviceKey, '', {
         'Content-Type': detected.mime,
         'x-upsert': 'false',
         'cache-control': '3600',
-      },
+      }),
       body: bytes,
     }
   );

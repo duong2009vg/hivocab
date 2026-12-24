@@ -2,7 +2,7 @@
 // Cloudflare Pages Function: GET /api/corpus?name=...
 // Protected, rate-limited, per-exercise paginated API replacing unauthenticated public/data/*.json dumps.
 import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
-import { getCorsHeaders, isAllowedOrigin, requireSupabaseUser, verifySupabaseUserIfPresent } from '../_security.js';
+import { buildSupabaseHeaders, getCorsHeaders, isAllowedOrigin, requireSupabaseUser, verifySupabaseUserIfPresent } from '../_security.js';
 import { isProOrHigher } from './_tier.js';
 import chuyenDeExercises from '../_data/hivocab_29_chuyen_de_exercises.js';
 import chuyenDeTheories from '../_data/hivocab_29_chuyen_de_ly_thuyet.js';
@@ -158,10 +158,7 @@ export async function onRequestGet(context) {
           const res = await fetch(
             `${supabaseUrl}/rest/v1/studio_videos?select=${selectCols}&is_published=eq.true&order=sort_order.asc,created_at.desc&limit=500`,
             {
-              headers: {
-                apikey: supabaseAnonKey,
-                Authorization: `Bearer ${supabaseAnonKey}`,
-              },
+              headers: buildSupabaseHeaders(supabaseAnonKey),
             }
           );
           if (res.ok) {
@@ -232,10 +229,7 @@ export async function onRequestGet(context) {
           const res = await fetch(
             `${supabaseUrl}/rest/v1/studio_videos?select=id,youtube_video_id,cues,cue_count,start_seconds,end_seconds,is_pro&id=eq.${encodeURIComponent(videoId)}&is_published=eq.true&limit=1`,
             {
-              headers: {
-                apikey: studioReadKey,
-                Authorization: `Bearer ${studioReadKey}`,
-              },
+              headers: buildSupabaseHeaders(studioReadKey),
             }
           );
           if (res.ok) {

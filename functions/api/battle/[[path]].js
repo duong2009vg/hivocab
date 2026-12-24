@@ -1,7 +1,7 @@
 // functions/api/battle/[[path]].js
 // Authenticated Cloudflare Pages gateway + WebSocket bridge for HiVocab Battle Arena Worker.
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
-import { getCorsHeaders, isAllowedOrigin, requireSupabaseUser, timingSafeEqual } from '../../_security.js';
+import { buildSupabaseHeaders, getCorsHeaders, isAllowedOrigin, requireSupabaseUser, timingSafeEqual } from '../../_security.js';
 import { isProOrHigher } from '../_tier.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -369,19 +369,16 @@ async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed', { 
     } catch (_) {}
   }
 
-  const authHeader = serviceRoleKey ? `Bearer ${serviceRoleKey}` : `Bearer ${auth.token}`;
-  const apiKeyHeader = serviceRoleKey || supabaseAnonKey;
-
   // Strictly pull only from curated system non-Pro topics via RPC (never expose private user or Pro words)
   const wordsRes = await fetch(
     `${supabaseUrl}/rest/v1/rpc/get_battle_general_word_pool`,
     {
       method: 'POST',
-      headers: {
-        Authorization: authHeader,
-        apikey: apiKeyHeader,
-        'Content-Type': 'application/json',
-      },
+      headers: buildSupabaseHeaders(
+        serviceRoleKey || supabaseAnonKey,
+        serviceRoleKey ? '' : auth.token,
+        { 'Content-Type': 'application/json' }
+      ),
       body: JSON.stringify({ p_limit: 200 }),
     }
   );

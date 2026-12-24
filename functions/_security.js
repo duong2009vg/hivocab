@@ -202,3 +202,32 @@ export async function verifySupabaseUserIfPresent(request, env) {
   const res = await requireSupabaseUser(request, env);
   return res.ok ? res.user : null;
 }
+
+/**
+ * Detect Supabase's new non-JWT API keys (`sb_publishable_...`, `sb_secret_...`).
+ * New keys MUST only be passed in the `apikey` header (never in `Authorization: Bearer`).
+ */
+export function isNewSupabaseApiKey(key) {
+  const k = String(key || '').trim();
+  return k.startsWith('sb_publishable_') || k.startsWith('sb_secret_');
+}
+
+/**
+ * Build Supabase REST/RPC/Storage headers compatible with BOTH legacy JWT keys (`eyJ...`)
+ * and new API keys (`sb_publishable_...`, `sb_secret_...`).
+ * - Always attaches `apikey` when `apiKey` is provided.
+ * - Attaches `Authorization: Bearer <userJwt>` when a user JWT is provided.
+ * - Falls back to `Authorization: Bearer <apiKey>` ONLY for legacy JWT keys.
+ */
+export function buildSupabaseHeaders(apiKey, userJwt = '', extraHeaders = {}) {
+  const key = String(apiKey || '').trim();
+  const token = String(userJwt || '').trim();
+  const headers = { ...extraHeaders };
+  if (key) headers.apikey = key;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  } else if (key && !isNewSupabaseApiKey(key)) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}

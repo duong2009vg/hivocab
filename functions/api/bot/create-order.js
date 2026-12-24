@@ -4,7 +4,7 @@
 // lưu vào bảng orders (PENDING) và trả về qrImageUrl + checkoutUrl để Botcake gửi cho khách trong Messenger.
 // Khi khách chuyển khoản xong, webhook PayOS sẵn có (/api/payment/webhook) sẽ tự động kích hoạt gói.
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
-import { timingSafeEqual } from '../../_security.js';
+import { buildSupabaseHeaders, timingSafeEqual } from '../../_security.js';
 import { getServerPlan } from '../payment/_plans.js';
 
 function getBotSecret(request) {
@@ -36,12 +36,10 @@ async function logBotFailure(env, context, { reason, email = '', planId = '', ps
   if (!SUPABASE_URL || !serviceKey) return;
   const task = fetch(`${SUPABASE_URL}/rest/v1/system_error_logs`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${serviceKey}`,
-      apikey: serviceKey,
+    headers: buildSupabaseHeaders(serviceKey, '', {
       'Content-Type': 'application/json',
       Prefer: 'return=minimal',
-    },
+    }),
     body: JSON.stringify({
       user_email: String(email || '').slice(0, 120) || null,
       error_message: `[botcake-create-order] ${reason} | planId=${String(planId).slice(0, 40)} | psid=${String(psid).slice(0, 40)}`,
@@ -126,11 +124,9 @@ export async function onRequestPost(context) {
     const profileRes = await fetch(
       `${SUPABASE_URL}/rest/v1/profiles?email=ilike.${encodeURIComponent(escapedIlikeEmail)}&select=id,email&limit=1`,
       {
-        headers: {
-          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-          apikey: SUPABASE_SERVICE_ROLE_KEY,
+        headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY, '', {
           'Cache-Control': 'no-store',
-        },
+        }),
       }
     );
 
@@ -217,12 +213,10 @@ export async function onRequestPost(context) {
 
     const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/orders`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-        apikey: SUPABASE_SERVICE_ROLE_KEY,
+      headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY, '', {
         'Content-Type': 'application/json',
         Prefer: 'return=minimal',
-      },
+      }),
       body: JSON.stringify(insertPayload),
     });
 

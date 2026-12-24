@@ -3,6 +3,7 @@
 // Nhận thông báo thanh toán thành công từ PayOS và kích hoạt PRO
 // Xác thực chữ ký số HMAC-SHA256 chuẩn PayOS bằng Web Crypto API
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
+import { buildSupabaseHeaders } from '../../_security.js';
 import { escapeHtml, notifyTelegramAdmins } from '../telegram/_client.js';
 
 const corsHeaders = {
@@ -195,10 +196,7 @@ export async function onRequestPost(context) {
     try {
         // 5. Tìm đơn hàng trong cơ sở dữ liệu Supabase
         const orderRes = await fetch(`${SUPABASE_URL}/rest/v1/orders?order_code=eq.${orderCode}&select=*`, {
-            headers: {
-                'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-                'apikey': SUPABASE_SERVICE_ROLE_KEY,
-            },
+            headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY),
         });
 
         if (!orderRes.ok) {
@@ -255,11 +253,9 @@ export async function onRequestPost(context) {
             : new Date().toISOString();
         const activateRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/activate_pro_order`, {
             method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-                'apikey': SUPABASE_SERVICE_ROLE_KEY,
+            headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY, '', {
                 'Content-Type': 'application/json',
-            },
+            }),
             body: JSON.stringify({
                 p_order_code: orderCode,
                 p_payment_time: paymentTime,
@@ -279,12 +275,10 @@ export async function onRequestPost(context) {
         // changed by activate_pro_order, which is the idempotency boundary.
         const updateOrderRes = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${order.id}&status=eq.PENDING`, {
             method: 'PATCH',
-            headers: {
-                'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-                'apikey': SUPABASE_SERVICE_ROLE_KEY,
+            headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY, '', {
                 'Content-Type': 'application/json',
                 'Prefer': 'return=minimal',
-            },
+            }),
             body: JSON.stringify({
                 status: 'PAID',
                 payment_time: paymentTime,

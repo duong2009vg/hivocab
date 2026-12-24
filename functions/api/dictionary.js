@@ -7,7 +7,7 @@
 // 4. Fallback AI duy nhất: CKEY.VN (https://api.xah.io/v1/chat/completions - deepseek-v4.1-flash)
 //    -> tự động backfill ngược lên Edge Cache + KV + Supabase dictionary_ai_cache
 import { checkRateLimit, checkGlobalSpendCircuit, rateLimitResponse } from '../_rateLimit.js';
-import { getCorsHeaders, requireSupabaseUser } from '../_security.js';
+import { buildSupabaseHeaders, getCorsHeaders, requireSupabaseUser } from '../_security.js';
 
 const CKEY_URL = 'https://api.xah.io/v1/chat/completions';
 const CKEY_DEFAULT_MODEL = 'deepseek-v4.1-flash';
@@ -233,11 +233,9 @@ async function readSupabaseWordsDb(env, word, userToken) {
     try {
         const res = await fetch(`${supabaseUrl}/rest/v1/rpc/lookup_dictionary_word_v2`, {
             method: 'POST',
-            headers: {
-                apikey: apiKey,
-                Authorization: `Bearer ${userToken || apiKey}`,
+            headers: buildSupabaseHeaders(apiKey, userToken, {
                 'Content-Type': 'application/json',
-            },
+            }),
             body: JSON.stringify({ p_word: word }),
             signal: controller.signal,
         });
@@ -294,11 +292,9 @@ async function readSupabaseAiCache(env, wordLower) {
         const res = await fetch(
             `${supabaseUrl}/rest/v1/dictionary_ai_cache?word_lower=eq.${encodeURIComponent(wordLower)}&select=word,phonetic,pos,cefr,meaning,english_meaning,example,example_vi,entries,senses,provider,updated_at&limit=1`,
             {
-                headers: {
-                    apikey: apiKey,
-                    Authorization: `Bearer ${apiKey}`,
+                headers: buildSupabaseHeaders(apiKey, '', {
                     'Cache-Control': 'no-store',
-                },
+                }),
                 signal: controller.signal,
             }
         );
@@ -321,12 +317,10 @@ async function writeSupabaseAiCache(env, wordLower, finalData, providerUsed) {
     try {
         await fetch(`${supabaseUrl}/rest/v1/dictionary_ai_cache?on_conflict=word_lower`, {
             method: 'POST',
-            headers: {
-                apikey: serviceKey,
-                Authorization: `Bearer ${serviceKey}`,
+            headers: buildSupabaseHeaders(serviceKey, '', {
                 'Content-Type': 'application/json',
                 Prefer: 'resolution=merge-duplicates,return=minimal',
-            },
+            }),
             body: JSON.stringify({
                 word_lower: wordLower,
                 word: finalData.word,

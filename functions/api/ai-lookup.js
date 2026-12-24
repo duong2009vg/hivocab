@@ -3,7 +3,7 @@
 // Tra cứu & autofill từ vựng qua cache đa tầng (Edge Cache -> KV -> Supabase dictionary_ai_cache)
 // và fallback AI duy nhất: CKEY.VN (deepseek-v4.1-flash)
 import { checkRateLimit, checkGlobalSpendCircuit, rateLimitResponse } from '../_rateLimit.js';
-import { getCorsHeaders, requireSupabaseUser } from '../_security.js';
+import { buildSupabaseHeaders, getCorsHeaders, requireSupabaseUser } from '../_security.js';
 
 const CKEY_URL = 'https://api.xah.io/v1/chat/completions';
 const CKEY_DEFAULT_MODEL = 'deepseek-v4.1-flash';
@@ -76,11 +76,9 @@ async function readSingleWordCache(env, wordLower) {
             const res = await fetch(
                 `${supabaseUrl}/rest/v1/dictionary_ai_cache?word_lower=eq.${encodeURIComponent(wordLower)}&select=word,phonetic,pos,meaning,english_meaning,example,example_vi&limit=1`,
                 {
-                    headers: {
-                        apikey: apiKey,
-                        Authorization: `Bearer ${apiKey}`,
+                    headers: buildSupabaseHeaders(apiKey, '', {
                         'Cache-Control': 'no-store',
-                    },
+                    }),
                     signal: controller.signal,
                 }
             );
@@ -161,12 +159,10 @@ async function persistSingleWordCache(env, wordLower, rawPayload) {
         tasks.push(
             fetch(`${supabaseUrl}/rest/v1/dictionary_ai_cache?on_conflict=word_lower`, {
                 method: 'POST',
-                headers: {
-                    apikey: serviceKey,
-                    Authorization: `Bearer ${serviceKey}`,
+                headers: buildSupabaseHeaders(serviceKey, '', {
                     'Content-Type': 'application/json',
                     Prefer: 'resolution=merge-duplicates,return=minimal',
-                },
+                }),
                 body: JSON.stringify({
                     word_lower: wordLower,
                     word: payload.word,

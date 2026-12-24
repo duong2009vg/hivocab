@@ -406,6 +406,42 @@ const wcResults = await runWordCraftTests();
 totalTests += wcResults.totalTests;
 passedTests += wcResults.passedTests;
 
+// 9.11 Supabase New API Keys (sb_publishable_ / sb_secret_) Dual-Compatibility Suite
+console.log('\n9.11 Running Supabase New API Keys Header Helper Tests:');
+const { isNewSupabaseApiKey, buildSupabaseHeaders } = await import('../functions/_security.js');
+assert(
+  isNewSupabaseApiKey('sb_publishable_UZ6IrBy3zwuvEw-ltaHbkw_VBho0aIx') === true &&
+  isNewSupabaseApiKey('sb_secret_test_1234567890') === true &&
+  isNewSupabaseApiKey('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.abc.def') === false &&
+  isNewSupabaseApiKey('') === false,
+  'isNewSupabaseApiKey accurately distinguishes sb_publishable_/sb_secret_ from legacy JWT keys'
+);
+const pubAnonHeaders = buildSupabaseHeaders('sb_publishable_abc123', '', { 'Content-Type': 'application/json' });
+assert(
+  pubAnonHeaders.apikey === 'sb_publishable_abc123' &&
+  pubAnonHeaders.Authorization === undefined &&
+  pubAnonHeaders['Content-Type'] === 'application/json',
+  'buildSupabaseHeaders omits Authorization Bearer for sb_publishable_ when no user JWT is provided'
+);
+const secretHeaders = buildSupabaseHeaders('sb_secret_xyz789');
+assert(
+  secretHeaders.apikey === 'sb_secret_xyz789' &&
+  secretHeaders.Authorization === undefined,
+  'buildSupabaseHeaders omits Authorization Bearer for sb_secret_ server key'
+);
+const pubWithUserJwt = buildSupabaseHeaders('sb_publishable_abc123', 'eyJuser.jwt.token');
+assert(
+  pubWithUserJwt.apikey === 'sb_publishable_abc123' &&
+  pubWithUserJwt.Authorization === 'Bearer eyJuser.jwt.token',
+  'buildSupabaseHeaders preserves user JWT Authorization Bearer alongside sb_publishable_ apikey'
+);
+const legacyHeaders = buildSupabaseHeaders('eyJhbGciOiJIUzI1NiJ9.legacy.sig');
+assert(
+  legacyHeaders.apikey === 'eyJhbGciOiJIUzI1NiJ9.legacy.sig' &&
+  legacyHeaders.Authorization === 'Bearer eyJhbGciOiJIUzI1NiJ9.legacy.sig',
+  'buildSupabaseHeaders keeps legacy Bearer fallback for backward compatibility with eyJ... keys'
+);
+
 // Summary
 console.log('\n=======================================================');
 console.log(`📊 INTEGRATION TEST RESULTS: ${passedTests}/${totalTests} PASSED`);

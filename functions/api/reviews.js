@@ -2,7 +2,7 @@
 // Cloudflare Pages Function: GET & POST /api/reviews
 // Cho phép đọc đánh giá thật của người dùng và gửi bảng khảo sát mới vào Supabase public.user_reviews.
 import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
-import { getCorsHeaders, verifySupabaseUserIfPresent } from '../_security.js';
+import { buildSupabaseHeaders, getCorsHeaders, verifySupabaseUserIfPresent } from '../_security.js';
 import { escapeHtml, notifyTelegramAdmins } from './telegram/_client.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -49,10 +49,7 @@ export async function onRequestGet(context) {
     const res = await fetch(
       `${supabaseUrl}/rest/v1/user_reviews?select=id,author_name,role_or_goal,favorite_feature,rating,comment,created_at&is_published=eq.true&order=created_at.desc&limit=50`,
       {
-        headers: {
-          apikey: supabaseAnonKey,
-          Authorization: `Bearer ${supabaseAnonKey}`,
-        },
+        headers: buildSupabaseHeaders(supabaseAnonKey),
       }
     );
     if (!res.ok) {
@@ -140,12 +137,10 @@ export async function onRequestPost(context) {
   try {
     const insertRes = await fetch(`${supabaseUrl}/rest/v1/user_reviews`, {
       method: 'POST',
-      headers: {
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${callerToken || supabaseAnonKey}`,
+      headers: buildSupabaseHeaders(supabaseAnonKey, callerToken, {
         'Content-Type': 'application/json',
         Prefer: 'return=representation',
-      },
+      }),
       body: JSON.stringify(row),
     });
 

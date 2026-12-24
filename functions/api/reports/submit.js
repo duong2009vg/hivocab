@@ -2,7 +2,7 @@
 // Cloudflare Pages Function: POST /api/reports/submit
 // Lưu báo lỗi / góp ý kèm Flight Recorder vào Supabase user_bug_reports và bắn thông báo Telegram chi tiết cho Admin.
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
-import { getCorsHeaders, verifySupabaseUserIfPresent } from '../../_security.js';
+import { buildSupabaseHeaders, getCorsHeaders, verifySupabaseUserIfPresent } from '../../_security.js';
 import { escapeHtml, notifyTelegramAdmins } from '../telegram/_client.js';
 
 const MAX_BODY_BYTES = 96 * 1024;
@@ -18,12 +18,10 @@ async function insertBugReportAsCaller(env, reportRow, callerToken = '') {
   }
   const res = await fetch(`${supabaseUrl}/rest/v1/user_bug_reports`, {
     method: 'POST',
-    headers: {
-      apikey: supabaseAnonKey,
-      Authorization: `Bearer ${callerToken || supabaseAnonKey}`,
+    headers: buildSupabaseHeaders(supabaseAnonKey, callerToken, {
       'Content-Type': 'application/json',
       Prefer: 'return=minimal',
-    },
+    }),
     body: JSON.stringify(reportRow),
   });
   if (!res.ok) {

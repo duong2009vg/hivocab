@@ -1,5 +1,6 @@
 // functions/api/telegram/_supabase.js
 // Server-side Supabase REST/RPC helpers (service_role) for Telegram Admin Bot.
+import { buildSupabaseHeaders } from '../../_security.js';
 import { getServerPlan } from '../payment/_plans.js';
 
 function getSupabaseConfig(env) {
@@ -24,13 +25,11 @@ export async function sbRequest(env, path, { method = 'GET', body, headers = {},
   try {
     const res = await fetch(`${url}${path}`, {
       method,
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
+      headers: buildSupabaseHeaders(key, '', {
         'Cache-Control': 'no-store',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...headers,
-      },
+      }),
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       signal: controller.signal,
     });

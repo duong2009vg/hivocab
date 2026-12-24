@@ -2,7 +2,7 @@
 // Cloudflare Pages Function: POST /api/payment/create-order
 // Tạo đơn hàng PayOS và trả về checkoutUrl cho Embedded Form
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
-import { getCorsHeaders, requireSupabaseUser } from '../../_security.js';
+import { buildSupabaseHeaders, getCorsHeaders, requireSupabaseUser } from '../../_security.js';
 import { getServerPlan } from './_plans.js';
 
 function getAllowedOrigin(request, env) {
@@ -188,12 +188,10 @@ export async function onRequestPost(context) {
 
         const dbRes = await fetch(`${SUPABASE_URL}/rest/v1/orders`, {
             method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-                'apikey': SUPABASE_SERVICE_ROLE_KEY,
+            headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY, '', {
                 'Content-Type': 'application/json',
                 'Prefer': 'return=representation',
-            },
+            }),
             body: JSON.stringify(insertOrderPayload),
         });
 

@@ -2,7 +2,7 @@
 // Cloudflare Pages Function: GET /api/payment/check-status?orderCode=123456
 // Kiểm tra trạng thái đơn hàng và gói cước của người dùng
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
-import { getCorsHeaders, requireSupabaseUser } from '../../_security.js';
+import { buildSupabaseHeaders, getCorsHeaders, requireSupabaseUser } from '../../_security.js';
 import { resolveEffectiveTier } from '../_tier.js';
 
 export async function onRequestOptions(context) {
@@ -51,10 +51,7 @@ export async function onRequestGet(context) {
 
     try {
         const orderRes = await fetch(`${SUPABASE_URL}/rest/v1/orders?order_code=eq.${orderCode}&select=*`, {
-            headers: {
-                'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-                'apikey': SUPABASE_SERVICE_ROLE_KEY,
-            },
+            headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY),
         });
 
         if (!orderRes.ok) {
@@ -86,10 +83,7 @@ export async function onRequestGet(context) {
             let isAdmin = false;
             try {
                 const adminCheckRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${authUser.id}&select=role`, {
-                    headers: {
-                        'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-                        'apikey': SUPABASE_SERVICE_ROLE_KEY,
-                    },
+                    headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY),
                 });
                 if (adminCheckRes.ok) {
                     const adminData = await adminCheckRes.json();
@@ -109,10 +103,7 @@ export async function onRequestGet(context) {
         let profile = null;
         try {
             const profRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${order.user_id}&select=*`, {
-                headers: {
-                    'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-                    'apikey': SUPABASE_SERVICE_ROLE_KEY,
-                },
+                headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY),
             });
             if (profRes.ok) {
                 const profiles = await profRes.json();
@@ -132,11 +123,9 @@ export async function onRequestGet(context) {
             try {
                 const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/activate_pro_order`, {
                     method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-                        'apikey': SUPABASE_SERVICE_ROLE_KEY,
+                    headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY, '', {
                         'Content-Type': 'application/json',
-                    },
+                    }),
                     body: JSON.stringify({
                         p_order_code: order.order_code,
                         p_payment_time: order.payment_time || new Date().toISOString(),
@@ -146,10 +135,7 @@ export async function onRequestGet(context) {
 
                 if (rpcRes.ok) {
                     const refreshedProfRes = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${order.user_id}&select=*`, {
-                        headers: {
-                            'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-                            'apikey': SUPABASE_SERVICE_ROLE_KEY,
-                        },
+                        headers: buildSupabaseHeaders(SUPABASE_SERVICE_ROLE_KEY),
                     });
                     if (refreshedProfRes.ok) {
                         const refreshedProfiles = await refreshedProfRes.json();
