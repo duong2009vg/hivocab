@@ -226,5 +226,39 @@ export async function runWordCraftTests() {
     );
   }
 
+  // 7. Strict active-clue enforcement: crafting a different target's word is rejected,
+  // while crafting the active clue or its intermediate chain step is accepted
+  const wrongTargetRes = evaluateCraft(
+    index,
+    { id: 'root:create', label: 'create', role: 'root' },
+    { id: 'suf:-ive', label: '-ive', role: 'suffix' },
+    {
+      mode: 'guided',
+      targetRuleIds: ['wf_create_ion', 'wf_create_ive'],
+      strictActiveTargetRuleId: 'wf_create_ion',
+      solvedRuleIds: [],
+    }
+  );
+  assert(
+    wrongTargetRes.status === 'wrong_target' && !wrongTargetRes.accepted,
+    'Strict active-clue mode rejects crafting another target word (creative when asking creation)'
+  );
+
+  const strictChainRes = evaluateCraft(
+    index,
+    { id: 'root:predict', label: 'predict', role: 'root' },
+    { id: 'suf:-able', label: '-able', role: 'suffix' },
+    {
+      mode: 'guided',
+      targetRuleIds: ['wf_unpredictable_ly'],
+      strictActiveTargetRuleId: 'wf_unpredictable_ly',
+      solvedRuleIds: [],
+    }
+  );
+  assert(
+    strictChainRes.status === 'chain_step' && strictChainRes.accepted,
+    'Strict active-clue mode still permits intermediate chain steps required by the active clue'
+  );
+
   return { totalTests, passedTests };
 }

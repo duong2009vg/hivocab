@@ -58,6 +58,30 @@ export function makeChainedTile(rule) {
   };
 }
 
+function isChainAncestorForTarget(index, candidateRule, targetRuleId, visited = new Set()) {
+  if (!candidateRule?.chainable || !candidateRule?.result?.word || !targetRuleId) return false;
+  if (visited.has(targetRuleId)) return false;
+  visited.add(targetRuleId);
+
+  const targetRule = index.byId.get(targetRuleId);
+  if (!targetRule || !Array.isArray(targetRule.inputs)) return false;
+
+  const candidateRootId = `root:${candidateRule.result.word.toLowerCase()}`;
+  if (targetRule.inputs.includes(candidateRootId)) return true;
+
+  for (const inp of targetRule.inputs) {
+    if (!inp.startsWith('root:')) continue;
+    for (const parent of index.byId.values()) {
+      if (parent.chainable && `root:${parent.result.word.toLowerCase()}` === inp) {
+        if (isChainAncestorForTarget(index, candidateRule, parent.id, visited)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Evaluates snapping two tiles together under strict whitelist validation.
  * Returns one of:
@@ -109,6 +133,49 @@ export function evaluateCraft(index, tileA, tileB, context = {}) {
 
     const targetIds = new Set(context.targetRuleIds || []);
     const solvedIds = new Set(context.solvedRuleIds || []);
+    const strictActiveId = context.strictActiveTargetRuleId || null;
+
+    // Strict active-question lock: learner MUST craft the exact word asked by the active clue
+    // (or a required intermediate chain step leading to it). Any other word is cleanly rejected!
+    if (strictActiveId) {
+      if (rule.id === strictActiveId) {
+        if (solvedIds.has(rule.id)) {
+          return {
+            status: 'already_solved',
+            accepted: true,
+            rule,
+            nextChainTile,
+            messageVi: nextChainTile
+              ? `Đã mở "${rule.result.word}" — bạn có thể gắn thêm tiền/hậu tố vào từ này!`
+              : `Bạn đã hoàn thành từ "${rule.result.word}" ở câu này rồi.`,
+          };
+        }
+        return {
+          status: 'target_hit',
+          accepted: true,
+          rule,
+          nextChainTile,
+          messageVi: `Chính xác! ${rule.result.word} — ${rule.result.vi}`,
+        };
+      }
+
+      if (!solvedIds.has(strictActiveId) && isChainAncestorForTarget(index, rule, strictActiveId)) {
+        return {
+          status: 'chain_step',
+          accepted: true,
+          rule,
+          nextChainTile,
+          messageVi: `Bước đệm chuẩn: "${rule.result.word}" (${rule.result.pos}) — ghép tiếp tiền/hậu tố vào mảnh này để tạo đáp án!`,
+        };
+      }
+
+      return {
+        status: 'wrong_target',
+        accepted: false,
+        rule,
+        messageVi: `"${rule.result.word}" (${rule.result.vi}) là từ đúng nhưng chưa phải đáp án của câu đang hỏi. Hãy ghép đúng từ câu hiện tại nhé!`,
+      };
+    }
 
     if (targetIds.has(rule.id)) {
       if (solvedIds.has(rule.id)) {
@@ -234,9 +301,20 @@ export function buildDailyPuzzle(packData, dateKey = getVietnamDateKey()) {
  * Tier 1: highlights the target's POS/role hint.
  * Tier 2: reveals the exact input tile IDs to snap next (including intermediate chain step if needed).
  */
-export function getLevelHint(index, level, solvedRuleIds = [], currentBoardRootIds = []) {
+export function getLevelHint(
+  index,
+  level,
+  solvedRuleIds = [],
+  currentBoardRootIds = [],
+  preferredTargetRuleId = null
+) {
   const solvedSet = new Set(solvedRuleIds);
-  const nextTarget = (level?.targets || []).find((t) => !solvedSet.has(t.ruleId));
+  const targets = level?.targets || [];
+  const preferredTarget =
+    preferredTargetRuleId && !solvedSet.has(preferredTargetRuleId)
+      ? targets.find((t) => t.ruleId === preferredTargetRuleId)
+      : null;
+  const nextTarget = preferredTarget || targets.find((t) => !solvedSet.has(t.ruleId));
   if (!nextTarget) return null;
 
   const targetRule = index.byId.get(nextTarget.ruleId);

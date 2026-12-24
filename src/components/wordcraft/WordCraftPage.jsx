@@ -327,11 +327,15 @@ export function WordCraftPage() {
   // Core pair evaluation invoked by TabletopBoard when 2 pieces snap together
   const handleEvaluatePair = useCallback(
     (tileA, tileB) => {
-      const targetIds = mode === 'sandbox' ? [] : (activeLevel?.targets || []).map((t) => t.ruleId);
+      const levelTargets = activeLevel?.targets || [];
+      const targetIds = mode === 'sandbox' ? [] : levelTargets.map((t) => t.ruleId);
+      const currentClue = levelTargets[activeClueIdx] || levelTargets[0] || null;
+      const strictActiveTargetRuleId = mode === 'sandbox' ? null : (currentClue?.ruleId || null);
 
       const outcome = evaluateCraft(ruleIndex, tileA, tileB, {
         mode: mode === 'sandbox' ? 'sandbox' : 'guided',
         targetRuleIds: targetIds,
+        strictActiveTargetRuleId,
         solvedRuleIds,
         discoveredIds: discoveredSet,
       });
@@ -446,6 +450,7 @@ export function WordCraftPage() {
     [
       mode,
       activeLevel,
+      activeClueIdx,
       ruleIndex,
       solvedRuleIds,
       discoveredSet,
@@ -463,11 +468,13 @@ export function WordCraftPage() {
     ]
   );
 
-  // Active Hint for Guided / Daily
+  // Active Hint for Guided / Daily (strictly follows the currently displayed clue)
   const currentHint = useMemo(() => {
     if (mode === 'sandbox' || !activeLevel) return null;
-    return getLevelHint(ruleIndex, activeLevel, solvedRuleIds, activeTileIdsOnBoard);
-  }, [mode, activeLevel, ruleIndex, solvedRuleIds, activeTileIdsOnBoard]);
+    const levelTargets = activeLevel?.targets || [];
+    const curClue = levelTargets[activeClueIdx] || levelTargets[0] || null;
+    return getLevelHint(ruleIndex, activeLevel, solvedRuleIds, activeTileIdsOnBoard, curClue?.ruleId || null);
+  }, [mode, activeLevel, activeClueIdx, ruleIndex, solvedRuleIds, activeTileIdsOnBoard]);
 
   const handleRequestHint = useCallback(() => {
     if (mode === 'sandbox') return;
@@ -1012,9 +1019,11 @@ export function WordCraftPage() {
                   <p className="text-xs sm:text-[13px] font-extrabold text-[#382E2B]">
                     {lastOutcome.status === 'trap'
                       ? 'Cẩn thận bẫy đề THPT!'
-                      : lastOutcome.status === 'socket_mismatch'
-                        ? 'Khớp nối chưa đúng loại'
-                        : 'Không tồn tại từ tiếng Anh này'}
+                      : lastOutcome.status === 'wrong_target'
+                        ? 'Chưa đúng từ của câu đang hỏi!'
+                        : lastOutcome.status === 'socket_mismatch'
+                          ? 'Khớp nối chưa đúng loại'
+                          : 'Không tồn tại từ tiếng Anh này'}
                   </p>
                   <p className="text-[11.5px] font-semibold text-[#5E5147] mt-0.5 leading-snug">
                     {lastOutcome.messageVi}

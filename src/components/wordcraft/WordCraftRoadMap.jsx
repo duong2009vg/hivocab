@@ -914,17 +914,6 @@ export function WordCraftRoadMap({
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Quick verified provenance ribbon */}
-            <div className="rounded-2xl bg-[#EAF1EC]/85 border border-[#4D6B53]/35 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#283C2C]">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#4D6B53] shrink-0" />
-                Ngữ liệu kiểm chứng chéo: Open English WordNet 2026 · MorphyNet · UniMorph · CEFR-J · IPA-Dict
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-[#FFFDF9] border border-[#4D6B53]/30">
-                0% AI bịa từ
-              </span>
-            </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {(drawerPack?.levels || []).map((lv) => {
                 const isDone = Boolean(completedMap[lv.id]);
