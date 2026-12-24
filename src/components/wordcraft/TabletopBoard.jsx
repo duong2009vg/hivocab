@@ -327,8 +327,13 @@ export function TabletopBoard({
         const mergedLabels = [sourcePiece.tile.label, targetPiece.tile.label];
         const bounds = getPlayBounds(viewport.width, viewport.height, hasBigClue);
 
-        if (!isChainable) {
-          // FINALIZED WORD -> send straight to the right-side CompletedTray column!
+        // Any solved level target (target_hit) ALWAYS drops straight into CompletedTray
+        // regardless of whether the word can theoretically chain further.
+        // Only active intermediate stepping stones (chain_step) or chainable sandbox tiles stay on the board.
+        const finalizeIntoTray = outcome.status === 'target_hit' || !isChainable;
+
+        if (finalizeIntoTray) {
+          // FINALIZED / SOLVED TARGET WORD -> send straight to the right-side CompletedTray column!
           onWordCompleted?.(rule, mergedLabels);
 
           setPieces((prev) => {
