@@ -378,6 +378,10 @@ export function WordCraftRoadMap({
   const [carPhase, setCarPhase] = useState('idle'); // 'idle' | 'revving' | 'driving' | 'braking'
   const [exhaustPuffs, setExhaustPuffs] = useState([]);
 
+  const [activeTab, setActiveTab] = useState('roadmap'); // 'roadmap' | 'wordform' | 'daily'
+  const [allStagePacks, setAllStagePacks] = useState({});
+  const [labsLoading, setLabsLoading] = useState(false);
+
   const [drivingStageId, setDrivingStageId] = useState(null);
   const [arrivedStageId, setArrivedStageId] = useState(null);
   const [drawerStageId, setDrawerStageId] = useState(null);
@@ -391,8 +395,43 @@ export function WordCraftRoadMap({
   const totalDiscovered = discoveredSet.size;
   const dailyStreak = progress?.dailyStreak || 0;
 
-  // Measure the active SVG road path whenever layout (mobile/desktop) or stages change
+  // Load all 6 CEFR packs when user opens the Săn Word Form tab (cached after 1st open!)
   useEffect(() => {
+    if (activeTab !== 'wordform' || stages.length === 0) return undefined;
+    const missing = stages.filter((st) => !allStagePacks[st.id]);
+    if (missing.length === 0) return undefined;
+
+    let alive = true;
+    setLabsLoading(true);
+    Promise.all(
+      missing.map(async (st) => {
+        const pack = await onLoadStage?.(st.id, st.hash);
+        return [st.id, pack];
+      })
+    )
+      .then((entries) => {
+        if (!alive) return;
+        setAllStagePacks((prev) => {
+          const next = { ...prev };
+          for (const [id, pack] of entries) {
+            if (pack) next[id] = pack;
+          }
+          return next;
+        });
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setLabsLoading(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [activeTab, stages, allStagePacks, onLoadStage]);
+
+  // Measure the active SVG road path whenever layout (mobile/desktop), tab, or stages change
+  useEffect(() => {
+    if (activeTab !== 'roadmap') return;
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     if (arriveTimerRef.current) clearTimeout(arriveTimerRef.current);
     setDrivingStageId(null);
@@ -424,7 +463,7 @@ export function WordCraftRoadMap({
       progressLen: 0,
       wheelAngle: 0,
     });
-  }, [stages, isMobile, stopTMap]);
+  }, [stages, isMobile, stopTMap, activeTab]);
 
   useEffect(() => {
     return () => {
@@ -644,30 +683,6 @@ export function WordCraftRoadMap({
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={onStartDaily}
-              disabled={dailyLoading}
-              data-testid="wc-daily-challenge-btn"
-              className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-[#FDF3DF] hover:bg-[#FCE7B8] text-[#7C4B08] border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] active:translate-y-[2px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer disabled:opacity-65"
-            >
-              {dailyLoading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <CalendarDays className="w-3.5 h-3.5" />
-              )}
-              <span>Thử thách hôm nay</span>
-              {dailyStreak > 0 ? (
-                <span className="px-1.5 py-0.2 rounded-full bg-[#D95D39] text-white text-[10px] font-black">
-                  🔥{dailyStreak}
-                </span>
-              ) : dailyDateLabel ? (
-                <span className="hidden sm:inline px-1.5 py-0.2 rounded-full bg-[#FFFDF9] border border-[#382E2B]/20 text-[10px] font-black text-[#7C4B08]">
-                  {dailyDateLabel}
-                </span>
-              ) : null}
-            </button>
-
-            <button
-              type="button"
               onClick={onOpenCodex}
               data-testid="wc-open-codex"
               className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-[#FFFDF9] hover:bg-[#F5EFE3] text-[#382E2B] border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] active:translate-y-[2px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center gap-1 text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer"
@@ -699,7 +714,62 @@ export function WordCraftRoadMap({
           </div>
         </header>
 
-        {/* ── SCENIC WINDING-ROAD MAP CANVAS (100% Fit on Mobile Portrait & Desktop Landscape!) ── */}
+        {/* ── 3-TAB DASHBOARD SWITCHER (Lộ trình A1–C2 | Săn Word Form | Thử thách hôm nay) ── */}
+        <nav
+          aria-label="Chế độ chơi Ghép từ"
+          className="grid grid-cols-3 gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-[#EFE6D5] border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B]"
+        >
+          {[
+            { id: 'roadmap', label: 'Lộ trình A1–C2', shortLabel: 'Lộ trình', icon: MapPin, accent: '#4D6B53' },
+            { id: 'wordform', label: 'Săn Word Form', shortLabel: 'Word Form', icon: FlaskConical, accent: '#D98A1C' },
+            {
+              id: 'daily',
+              label: 'Thử thách hôm nay',
+              shortLabel: 'Hôm nay',
+              icon: CalendarDays,
+              accent: '#D95D39',
+              badge: dailyStreak > 0 ? `🔥${dailyStreak}` : dailyDateLabel,
+            },
+          ].map((tabItem) => {
+            const TabIcon = tabItem.icon;
+            const isActive = activeTab === tabItem.id;
+            return (
+              <button
+                key={tabItem.id}
+                type="button"
+                data-testid={`wc-dash-tab-${tabItem.id}`}
+                onClick={() => setActiveTab(tabItem.id)}
+                className={`min-h-[40px] sm:min-h-[44px] px-2 sm:px-3 py-1.5 rounded-xl text-[11.5px] sm:text-sm font-black transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                  isActive
+                    ? 'bg-[#FFFDF9] text-[#382E2B] border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B]'
+                    : 'text-[#6E6259] hover:text-[#382E2B] hover:bg-[#FFFDF9]/50 border-2 border-transparent'
+                }`}
+              >
+                <TabIcon
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: isActive ? tabItem.accent : undefined }}
+                />
+                <span className="hidden sm:inline truncate">{tabItem.label}</span>
+                <span className="sm:hidden truncate">{tabItem.shortLabel}</span>
+                {tabItem.badge && (
+                  <span
+                    className={`hidden md:inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                      dailyStreak > 0
+                        ? 'bg-[#D95D39] text-white'
+                        : 'bg-[#FDF3DF] text-[#7C4B08] border border-[#382E2B]/20'
+                    }`}
+                  >
+                    {tabItem.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* ── TAB 1: SCENIC WINDING-ROAD MAP + 6 CEFR LEVEL CARDS ── */}
+        {activeTab === 'roadmap' && (
+        <>
         <section
           ref={mapSectionRef}
           aria-label="Bản đồ lộ trình ghép từ A1 đến C2"
@@ -1169,6 +1239,242 @@ export function WordCraftRoadMap({
             })}
           </div>
         </section>
+        </>
+        )}
+
+        {/* ── TAB 2: SĂN WORD FORM (12 High-Yield Word Family Alchemy Labs grouped A1 -> C2) ── */}
+        {activeTab === 'wordform' && (
+          <section
+            aria-label="Danh sách 12 xưởng Săn Word Form A1 đến C2"
+            data-testid="wc-tab-panel-wordform"
+            className="space-y-4 pb-4"
+          >
+            <div className="rounded-3xl bg-gradient-to-r from-[#FFF9EB] via-[#FFFDF7] to-[#F3F9F4] border-2 border-[#382E2B] shadow-[0_4px_0_#382E2B] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#7C4B08]">
+                  <FlaskConical className="w-4 h-4 text-[#D98A1C]" />
+                  Săn Word Form · Chế độ ghép tự do
+                </div>
+                <p className="text-xs sm:text-sm font-bold text-[#382E2B] mt-1">
+                  Chọn 1 xưởng bên dưới để tự do phối gốc từ &amp; tiền/hậu tố, săn trọn bộ Word Form chuẩn từ điển!
+                </p>
+              </div>
+              <span className="shrink-0 px-3 py-1 rounded-full bg-[#FFFDF9] border-2 border-[#382E2B] text-xs font-black text-[#382E2B]">
+                12 Xưởng · A1 → C2
+              </span>
+            </div>
+
+            {labsLoading && Object.keys(allStagePacks).length === 0 ? (
+              <div className="py-16 flex flex-col items-center justify-center gap-2 text-[#6E6259]">
+                <Loader2 className="w-8 h-8 animate-spin text-[#D98A1C]" />
+                <p className="text-sm font-bold">Đang mở 12 xưởng Săn Word Form...</p>
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                {stages.map((st) => {
+                  const style = STAGE_STYLES[st.id] || STAGE_STYLES.a1;
+                  const pack = allStagePacks[st.id];
+                  const labs = pack?.sandboxPacks || [];
+                  return (
+                    <div
+                      key={st.id}
+                      className="rounded-3xl bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[0_4px_0_#382E2B] p-3.5 sm:p-4 space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black border border-[#382E2B]/25 shrink-0"
+                            style={{ backgroundColor: style.pillBg, color: style.text }}
+                          >
+                            <span>{style.emoji}</span>
+                            <span>Level {st.cefr}</span>
+                          </span>
+                          <span className="text-xs sm:text-sm font-extrabold text-[#382E2B] truncate">
+                            {st.title.replace(/^Level [A-Z0-9]+ — /, '')}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-bold text-[#6E6259] shrink-0">
+                          {labs.length} xưởng
+                        </span>
+                      </div>
+
+                      {labs.length === 0 ? (
+                        <div className="py-3 flex items-center gap-2 text-xs font-semibold text-[#6E6259]">
+                          <Loader2 className="w-4 h-4 animate-spin text-[#D98A1C]" />
+                          Đang tải xưởng Level {st.cefr}...
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {labs.map((sb) => {
+                            const rIds = Array.isArray(sb.ruleIds) ? sb.ruleIds : [];
+                            const found = rIds.filter((id) => discoveredSet.has(id)).length;
+                            const pct = rIds.length ? Math.round((found / rIds.length) * 100) : 0;
+                            const allFound = rIds.length > 0 && found >= rIds.length;
+                            return (
+                              <button
+                                key={sb.id}
+                                type="button"
+                                data-testid={`wc-wf-lab-${sb.id}`}
+                                onClick={() => onStartSandbox?.(pack, sb.id)}
+                                style={{ background: allFound ? '#EAF1EC' : style.cardBg }}
+                                className="group text-left rounded-2xl border-2 border-[#382E2B] p-3 shadow-[0_3px_0_#382E2B] hover:-translate-y-0.5 hover:shadow-[0_5px_0_#382E2B] active:translate-y-[2px] active:shadow-[0_1px_0_#382E2B] transition-all cursor-pointer flex flex-col justify-between gap-2"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="text-xs sm:text-sm font-black text-[#382E2B] truncate">
+                                      {sb.title}
+                                    </p>
+                                    <p className="text-[11px] font-semibold text-[#5E534A] mt-0.5 line-clamp-1">
+                                      {sb.subtitle}
+                                    </p>
+                                  </div>
+                                  <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#FFFDF9] border border-[#382E2B]/25 text-[11px] font-black text-[#382E2B] tabular-nums">
+                                    {found}/{rIds.length} từ
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                  <div className="flex-1 h-2 rounded-full bg-white/80 border border-[#382E2B]/20 overflow-hidden">
+                                    <div
+                                      className="h-full rounded-full transition-all duration-300"
+                                      style={{
+                                        width: `${Math.max(pct, found > 0 ? 12 : 0)}%`,
+                                        backgroundColor: allFound ? '#4D6B53' : style.accent,
+                                      }}
+                                    />
+                                  </div>
+                                  <span
+                                    className="inline-flex items-center gap-0.5 text-[11px] font-black shrink-0"
+                                    style={{ color: style.text }}
+                                  >
+                                    {allFound ? 'Săn lại' : 'Vào săn'}
+                                    <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                                  </span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ── TAB 3: THỬ THÁCH HÔM NAY (4-Tier Escalating A1->C2 Daily Run) ── */}
+        {activeTab === 'daily' && (
+          <section
+            aria-label="Thử thách ghép từ hôm nay"
+            data-testid="wc-tab-panel-daily"
+            className="pb-4"
+          >
+            <div className="rounded-[28px] bg-gradient-to-br from-[#FFFBF0] via-[#FFFDF9] to-[#FCECE6] border-[2.5px] border-[#382E2B] shadow-[0_6px_0_#382E2B] p-5 sm:p-7 space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-2 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF3DF] border-2 border-[#382E2B] text-xs font-black text-[#7C4B08]">
+                      <CalendarDays className="w-3.5 h-3.5" />
+                      Thử thách hôm nay {dailyDateLabel ? `· ${dailyDateLabel}` : ''}
+                    </span>
+                    {dailyStreak > 0 && (
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#D95D39] border-2 border-[#382E2B] text-xs font-black text-white">
+                        🔥 Chuỗi {dailyStreak} ngày
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black text-[#382E2B] pt-1">
+                    4 Chặng Leo Thang A1 → C2
+                  </h2>
+                  <p className="text-xs sm:text-sm font-semibold text-[#5E534A] max-w-xl">
+                    Mỗi ngày vào 00:00 sẽ mở 1 bộ đề chung cho toàn bộ người học HiVocab. Vượt qua cả 4 chặng để giữ chuỗi 🔥 Streak và khoe bảng kết quả!
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onStartDaily}
+                  disabled={dailyLoading}
+                  data-testid="wc-daily-challenge-btn"
+                  className="h-12 px-5 sm:px-6 rounded-2xl bg-[#D95D39] hover:bg-[#C24D2B] text-white border-2 border-[#382E2B] shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center justify-center gap-2 text-sm sm:text-base font-black transition-all cursor-pointer disabled:opacity-65 w-full sm:w-auto"
+                >
+                  {dailyLoading ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      <span>Đang chuẩn bị 4 chặng...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-5 h-5 fill-current" />
+                      <span>Bắt đầu Thử thách hôm nay</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  {
+                    step: 'Chặng 1',
+                    level: 'Level A1 – A2',
+                    title: 'Khởi động',
+                    desc: 'Biến hình từ & từ ghép cơ bản làm nóng tay',
+                    style: STAGE_STYLES.a1,
+                  },
+                  {
+                    step: 'Chặng 2',
+                    level: 'Level B1',
+                    title: 'Tăng tốc',
+                    desc: 'Gia đình từ 4 từ loại & cụm động từ thông dụng',
+                    style: STAGE_STYLES.b1,
+                  },
+                  {
+                    step: 'Chặng 3',
+                    level: 'Level B2',
+                    title: 'Vượt đèo',
+                    desc: 'Đồng hóa âm im-/il-/ir- & Collocation bản xứ',
+                    style: STAGE_STYLES.b2,
+                  },
+                  {
+                    step: 'Chặng 4',
+                    level: 'Level C1 – C2',
+                    title: 'Chốt hạ',
+                    desc: 'Từ vựng học thuật nâng cao & thành ngữ',
+                    style: STAGE_STYLES.c2,
+                  },
+                ].map((tier, idx) => (
+                  <div
+                    key={tier.step}
+                    style={{ background: tier.style.cardBg }}
+                    className="rounded-2xl border-2 border-[#382E2B] p-3.5 shadow-[0_3px_0_#382E2B] flex flex-col justify-between gap-2"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-[#5E534A]">
+                        {tier.step}
+                      </span>
+                      <span
+                        className="px-2 py-0.5 rounded-full bg-[#FFFDF9] border border-[#382E2B]/20 text-[10.5px] font-black"
+                        style={{ color: tier.style.text }}
+                      >
+                        {tier.style.emoji} {tier.level}
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-sm font-black" style={{ color: tier.style.text }}>
+                        {idx + 1}. {tier.title}
+                      </p>
+                      <p className="text-xs font-semibold text-[#5E534A] mt-0.5 leading-snug">
+                        {tier.desc}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
       </div>
 
       {/* ── STAGE LESSON DRAWER MODAL (Opens smoothly right after the car parks at the station!) ── */}
