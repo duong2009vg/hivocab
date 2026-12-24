@@ -26,7 +26,8 @@ const CELL_W = 0.72; // Width of 1 horizontal wooden block unit at rail scale 1.
 const CELL_D = 0.88; // Depth of the 1-row horizontal wooden block
 const RAIL_SURF = 0.165;
 const MAT_SURF = 0.095;
-const MAT_SCALE = 0.70; // Compact scale while resting on the Left/Right wooden mats
+const MAT_SCALE_DESKTOP = 0.70;
+const MAT_SCALE_MOBILE = 0.78; // Larger, thumb-friendly toy scale on portrait phones!
 const BLOCK_H = 0.22;
 const BLOCK_BEVEL = 0.034;
 const LIFT_Y = 0.72;
@@ -393,10 +394,12 @@ function buildSideRunnerPlan(spotX, spotZ, fromSide, indexInGroup, seedOffset) {
 }
 
 /**
- * Computes the Horizontal Rail Tray + Left ("GỐC TỪ") & Right ("GHÉP THÊM") wooden mats layout!
+ * Computes the Horizontal Rail Tray + Wooden Mats layout:
+ * - Desktop (>=640px): Side-by-side Left ("GỐC TỪ") & Right ("GHÉP THÊM") wooden mats below the rail.
+ * - Portrait Mobile (<640px): Vertically stacked centered mats ("GỐC TỪ" above "GHÉP THÊM") so camera stays
+ *   tightly zoomed in and blocks render ~75% larger & thumb-friendly!
  */
 function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset = 0, lessonMaxRailCols = 0) {
-  // Always size horizontal tray by the complete target word needing the MOST blocks in this lesson!
   const modSpecs = modifierTiles.map((t) => getHorizontalBlockSpec(t, false));
   const maxPrefixBlocks = modSpecs.reduce(
     (mx, s) => (s.slotKind === 'prefix' ? Math.max(mx, s.blocks) : mx),
@@ -410,36 +413,74 @@ function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset =
   const trayCols =
     lessonMaxRailCols >= 3 ? Math.max(3, Math.min(8, lessonMaxRailCols)) : fallbackCols;
   const trayCenterZ = 0.0;
+  const matScale = isMobile ? MAT_SCALE_MOBILE : MAT_SCALE_DESKTOP;
 
-  // Dual wooden mats positioned cleanly below the horizontal assembly rail
   const rootCount = rootTiles.length;
   const modCount = modifierTiles.length;
+  const rootCellStepX = 3 * CELL_W * matScale + (isMobile ? 0.14 : 0.18);
+  const modCellStepX = 2 * CELL_W * matScale + (isMobile ? 0.16 : 0.20);
+  const rowStepZ = CELL_D * matScale + (isMobile ? 0.20 : 0.24);
 
-  const rootCols = rootCount <= 2 ? 1 : 2;
-  const rootRows = Math.max(1, Math.ceil(rootCount / rootCols));
-  const modCols = modCount <= 2 ? 1 : 2;
-  const modRows = Math.max(1, Math.ceil(modCount / modCols));
-  const maxMatRows = Math.max(rootRows, modRows);
+  let rootCols;
+  let rootRows;
+  let modCols;
+  let modRows;
+  let leftMat;
+  let rightMat;
+  let totalMatsW;
+  let matsBottomZ;
 
-  const rootCellStepX = 3 * CELL_W * MAT_SCALE + 0.18;
-  const modCellStepX = 2 * CELL_W * MAT_SCALE + 0.20;
-  const rowStepZ = CELL_D * MAT_SCALE + 0.24;
+  if (isMobile) {
+    // Portrait stacked wooden mats (compact horizontal width -> huge legible blocks on phones!)
+    rootCols = rootCount <= 2 ? Math.max(1, rootCount) : 2;
+    rootRows = Math.max(1, Math.ceil(rootCount / rootCols));
+    modCols = modCount <= 3 ? Math.max(1, modCount) : 3;
+    modRows = Math.max(1, Math.ceil(modCount / modCols));
 
-  const leftMatW = Math.max(2.35, rootCols * rootCellStepX + 0.36);
-  const rightMatW = Math.max(2.35, modCols * modCellStepX + 0.36);
-  const matD = Math.max(1.75, maxMatRows * rowStepZ + 0.72);
+    const sharedW = Math.max(
+      trayCols * CELL_W + 0.25,
+      rootCols * rootCellStepX + 0.34,
+      modCols * modCellStepX + 0.34,
+      3.8
+    );
+    const rootMatD = Math.max(1.38, rootRows * rowStepZ + 0.56);
+    const modMatD = Math.max(1.38, modRows * rowStepZ + 0.56);
 
-  const gapBetweenMats = isMobile ? 0.32 : 0.48;
-  const totalMatsW = leftMatW + gapBetweenMats + rightMatW;
-  const leftMatX = -totalMatsW / 2 + leftMatW / 2;
-  const rightMatX = totalMatsW / 2 - rightMatW / 2;
-  const matsCenterZ = trayCenterZ + CELL_D / 2 + 0.62 + matD / 2;
+    const rootMatZ = trayCenterZ + CELL_D / 2 + 0.54 + rootMatD / 2;
+    const modMatZ = rootMatZ + rootMatD / 2 + 0.30 + modMatD / 2;
+
+    leftMat = { x: 0, z: rootMatZ, w: sharedW, d: rootMatD };
+    rightMat = { x: 0, z: modMatZ, w: sharedW, d: modMatD };
+    totalMatsW = sharedW;
+    matsBottomZ = modMatZ + modMatD / 2;
+  } else {
+    // Desktop side-by-side wooden mats
+    rootCols = rootCount <= 2 ? 1 : 2;
+    rootRows = Math.max(1, Math.ceil(rootCount / rootCols));
+    modCols = modCount <= 2 ? 1 : 2;
+    modRows = Math.max(1, Math.ceil(modCount / modCols));
+    const maxMatRows = Math.max(rootRows, modRows);
+
+    const leftMatW = Math.max(2.35, rootCols * rootCellStepX + 0.36);
+    const rightMatW = Math.max(2.35, modCols * modCellStepX + 0.36);
+    const matD = Math.max(1.75, maxMatRows * rowStepZ + 0.72);
+
+    const gapBetweenMats = 0.48;
+    totalMatsW = leftMatW + gapBetweenMats + rightMatW;
+    const leftMatX = -totalMatsW / 2 + leftMatW / 2;
+    const rightMatX = totalMatsW / 2 - rightMatW / 2;
+    const matsCenterZ = trayCenterZ + CELL_D / 2 + 0.62 + matD / 2;
+
+    leftMat = { x: leftMatX, z: matsCenterZ, w: leftMatW, d: matD };
+    rightMat = { x: rightMatX, z: matsCenterZ, w: rightMatW, d: matD };
+    matsBottomZ = matsCenterZ + matD / 2;
+  }
 
   const pieces = [];
   const now = performance.now();
   let seq = 1;
 
-  // 1. Root blocks on the LEFT wooden mat (running in from the LEFT edge!)
+  // 1. Root blocks on the "GỐC TỪ" wooden mat (running in from the LEFT edge!)
   rootTiles.forEach((tile, i) => {
     const spec = getHorizontalBlockSpec(tile, false);
     const row = Math.floor(i / rootCols);
@@ -448,8 +489,8 @@ function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset =
     const rowW = (itemsInRow - 1) * rootCellStepX;
     const r1 = seededRand(i * 17 + 3 + seedOffset) - 0.5;
 
-    const spotX = leftMatX - rowW / 2 + col * rootCellStepX + r1 * 0.04;
-    const spotZ = matsCenterZ - matD / 2 + 0.64 + row * rowStepZ;
+    const spotX = leftMat.x - rowW / 2 + col * rootCellStepX + r1 * 0.04;
+    const spotZ = leftMat.z - leftMat.d / 2 + (isMobile ? 0.54 : 0.64) + row * rowStepZ;
     const run = buildSideRunnerPlan(spotX, spotZ, 'left', i, seedOffset);
 
     pieces.push({
@@ -481,7 +522,7 @@ function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset =
     });
   });
 
-  // 2. Affix / Modifier blocks on the RIGHT wooden mat (running in from the RIGHT edge!)
+  // 2. Affix / Modifier blocks on the "GHÉP THÊM" wooden mat (running in from the RIGHT edge!)
   modifierTiles.forEach((tile, i) => {
     const spec = modSpecs[i];
     const row = Math.floor(i / modCols);
@@ -490,8 +531,8 @@ function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset =
     const rowW = (itemsInRow - 1) * modCellStepX;
     const r1 = seededRand(i * 23 + 101 + seedOffset) - 0.5;
 
-    const spotX = rightMatX - rowW / 2 + col * modCellStepX + r1 * 0.05;
-    const spotZ = matsCenterZ - matD / 2 + 0.64 + row * rowStepZ;
+    const spotX = rightMat.x - rowW / 2 + col * modCellStepX + r1 * 0.04;
+    const spotZ = rightMat.z - rightMat.d / 2 + (isMobile ? 0.54 : 0.64) + row * rowStepZ;
     const run = buildSideRunnerPlan(spotX, spotZ, 'right', i, seedOffset);
 
     pieces.push({
@@ -527,10 +568,12 @@ function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset =
     pieces,
     trayCols,
     trayCenterZ,
-    leftMat: { x: leftMatX, z: matsCenterZ, w: leftMatW, d: matD },
-    rightMat: { x: rightMatX, z: matsCenterZ, w: rightMatW, d: matD },
+    leftMat,
+    rightMat,
     totalMatsW,
-    matsBottomZ: matsCenterZ + matD / 2,
+    matsBottomZ,
+    matScale,
+    isMobileLayout: isMobile,
   };
 }
 
@@ -561,6 +604,8 @@ export function ToyWoodBoard3D({
     rightMat: { x: 2.1, z: 2.0, w: 3.4, d: 2.0 },
     totalMatsW: 7.2,
     matsBottomZ: 3.0,
+    matScale: MAT_SCALE_DESKTOP,
+    isMobileLayout: false,
     selectedUid: null,
     draggingUid: null,
     hoverRailPieceUid: null,
@@ -589,6 +634,9 @@ export function ToyWoodBoard3D({
 
   const threeRef = useRef(null);
   const [sceneNonce, setSceneNonce] = useState(0);
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => (typeof window !== 'undefined' ? window.innerWidth < 640 : false)
+  );
   const clueBottomYRef = useRef(clueBottomY);
   clueBottomYRef.current = clueBottomY;
 
@@ -1218,7 +1266,7 @@ export function ToyWoodBoard3D({
       const initPt = piece.state === 'run' && piece.run ? piece.run.curve.getPoint(0) : null;
       const initX = initPt ? initPt.x : piece.x;
       const initZ = initPt ? initPt.z : piece.z;
-      const initScale = piece.onBoard ? 1.0 : MAT_SCALE;
+      const initScale = piece.onBoard ? 1.0 : st.matScale;
       const initY = piece.onBoard ? RAIL_SURF : MAT_SURF;
 
       const group = new THREE.Group();
@@ -1438,9 +1486,10 @@ export function ToyWoodBoard3D({
     };
 
     /**
-     * Exact screen-projected camera framing:
-     * Projects the top rim of the horizontal oak rail through `camera` and shifts `lookZ` so the rail
-     * ALWAYS sits cleanly >= 48px BELOW the floating ClueCard — never touching or overlapping the header!
+     * Dual-bound screen-projected camera framing:
+     * Projects BOTH the top rim of the horizontal oak rail (>= clueBottomY + margin) AND the bottom
+     * edge of the wooden mats (<= h - 76px on mobile to clear the floating Khay button), dynamically
+     * tuning `dist` and `lookZ` so the entire workbench fits cleanly & boldly on every phone & desktop!
      */
     const updateCameraLayout = () => {
       const w = container.clientWidth || window.innerWidth;
@@ -1449,44 +1498,62 @@ export function ToyWoodBoard3D({
       const isMobile = w < 640;
       const hasRightTray = w >= 768;
 
+      setIsMobileViewport((prev) => (prev === isMobile ? prev : isMobile));
+
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
       renderer.setSize(w, h);
       camera.aspect = aspect;
 
       const st = stateRef.current;
-      const measuredClueY = clueBottomYRef.current || (isMobile ? 225 : 155);
-      const minRailTopPx = measuredClueY + (isMobile ? 42 : 52);
+      const measuredClueY = clueBottomYRef.current || (isMobile ? 210 : 155);
+      const minRailTopPx = measuredClueY + (isMobile ? 26 : 50);
+      const maxBottomPx = h - (isMobile ? 76 : 24);
 
-      // Center horizontally in the playable viewport (accounting for right-side CompletedTray on desktop)
       const lookX = hasRightTray ? 1.05 : 0;
 
-      // Compute camera distance so both Left & Right wooden mats fit comfortably with generous side margins
-      const neededSpanW = Math.max(st.totalMatsW + 1.1, st.trayCols * CELL_W + 1.4);
+      const neededSpanW = Math.max(st.totalMatsW + (isMobile ? 0.55 : 1.1), st.trayCols * CELL_W + (isMobile ? 0.75 : 1.4));
       camera.fov = isMobile ? 35 : 30;
       const vFovRad = (camera.fov * Math.PI) / 180;
-      const hFovHalfTan = Math.tan(vFovRad / 2) * aspect * (hasRightTray ? 0.78 : 0.92);
-      const distByWidth = neededSpanW / 2 / Math.max(0.22, hFovHalfTan);
-      const dist = Math.max(isMobile ? 14.5 : 15.2, Math.min(24, distByWidth));
-      const elev = ((isMobile ? 54 : 50) * Math.PI) / 180;
+      const hFovHalfTan = Math.tan(vFovRad / 2) * aspect * (hasRightTray ? 0.78 : 0.94);
+      const distByWidth = neededSpanW / 2 / Math.max(0.2, hFovHalfTan);
+      let dist = Math.max(isMobile ? 12.6 : 15.0, Math.min(25, distByWidth));
+      const elev = ((isMobile ? 55 : 50) * Math.PI) / 180;
 
-      // Start with midpoint between rail and wooden mats, then iteratively push rail down below ClueCard!
-      let lookZ = (st.trayCenterZ + st.matsBottomZ) * 0.45 - 0.6;
+      let lookZ = (st.trayCenterZ + st.matsBottomZ) * 0.48 - 0.45;
       const railTopProbe = new THREE.Vector3(0, RAIL_SURF + 0.2, st.trayCenterZ - CELL_D / 2 - 0.3);
+      const bottomProbe = new THREE.Vector3(0, MAT_SURF, st.matsBottomZ + 0.12);
 
-      for (let iter = 0; iter < 5; iter++) {
+      for (let iter = 0; iter < 7; iter++) {
         camera.position.set(lookX, Math.sin(elev) * dist, lookZ + Math.cos(elev) * dist);
         camera.lookAt(lookX, 0.08, lookZ);
         camera.updateMatrixWorld();
         camera.updateProjectionMatrix();
 
-        const projected = railTopProbe.clone().project(camera);
-        const railTopPx = (1 - projected.y) * 0.5 * h;
-        if (railTopPx >= minRailTopPx - 2) break;
+        const topPx = (1 - railTopProbe.clone().project(camera).y) * 0.5 * h;
+        const botPx = (1 - bottomProbe.clone().project(camera).y) * 0.5 * h;
 
-        // Shift lookZ backward (-Z) to push the horizontal rail cleanly DOWN on screen
-        const deficitPx = minRailTopPx - railTopPx;
-        const worldShift = (deficitPx / h) * dist * Math.tan(vFovRad / 2) * 2.15;
-        lookZ -= worldShift;
+        const topTooHigh = topPx < minRailTopPx - 2;
+        const botTooLow = botPx > maxBottomPx + 2;
+        if (!topTooHigh && !botTooLow) break;
+
+        if (topTooHigh && botTooLow) {
+          // Both ends tight -> pull camera back slightly so vertical span fits comfortably!
+          dist = Math.min(26, dist * 1.08);
+        } else if (topTooHigh) {
+          const deficitPx = minRailTopPx - topPx;
+          const worldShift = (deficitPx / h) * dist * Math.tan(vFovRad / 2) * 2.05;
+          lookZ -= worldShift;
+        } else if (botTooLow) {
+          const overflowPx = botPx - maxBottomPx;
+          // If there's room at the top, shift slightly up; otherwise pull camera back
+          const topSparePx = Math.max(0, topPx - minRailTopPx);
+          if (topSparePx > 8) {
+            const shiftPx = Math.min(overflowPx, topSparePx * 0.85);
+            lookZ += (shiftPx / h) * dist * Math.tan(vFovRad / 2) * 2.05;
+          } else {
+            dist = Math.min(26, dist * 1.07);
+          }
+        }
       }
     };
 
@@ -1502,6 +1569,7 @@ export function ToyWoodBoard3D({
       startClientY: 0,
       offsetX: 0,
       offsetZ: 0,
+      isTouch: false,
       moved: false,
     };
 
@@ -1509,6 +1577,32 @@ export function ToyWoodBoard3D({
       const rect = renderer.domElement.getBoundingClientRect();
       pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    };
+
+    // Forgiving screen-space proximity pick for small 1-block affixes on touchscreens
+    const pickPieceAtClient = (clientX, clientY, isTouch) => {
+      const hitTargets = [];
+      for (const entry of meshMap.values()) hitTargets.push(...entry.hitMeshes);
+      const hits = raycaster.intersectObjects(hitTargets, false);
+      if (hits.length > 0) {
+        return hits[0].object.userData.pieceUid;
+      }
+      if (!isTouch) return null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      let bestUid = null;
+      let bestDistPx = 44; // 44px Apple HIG thumb hit slop!
+      const tmp = new THREE.Vector3();
+      for (const [uid, entry] of meshMap.entries()) {
+        tmp.set(entry.curX, entry.curY + BLOCK_H * 0.5, entry.curZ).project(camera);
+        const sx = rect.left + (tmp.x + 1) * 0.5 * rect.width;
+        const sy = rect.top + (1 - tmp.y) * 0.5 * rect.height;
+        const d = Math.hypot(sx - clientX, sy - clientY);
+        if (d < bestDistPx) {
+          bestDistPx = d;
+          bestUid = uid;
+        }
+      }
+      return bestUid;
     };
 
     const isOverHorizontalRail = (wx, wz) => {
@@ -1557,15 +1651,12 @@ export function ToyWoodBoard3D({
     const onPointerDown = (e) => {
       if (e.button !== undefined && e.button !== 0) return;
       if (stateRef.current.resolvingPair) return;
+      const isTouch = e.pointerType === 'touch';
       setPointerFromEvent(e);
       raycaster.setFromCamera(pointerNdc, camera);
 
-      const hitTargets = [];
-      for (const entry of meshMap.values()) {
-        hitTargets.push(...entry.hitMeshes);
-      }
-      const hits = raycaster.intersectObjects(hitTargets, false);
-      if (hits.length === 0) {
+      const uid = pickPieceAtClient(e.clientX, e.clientY, isTouch);
+      if (!uid) {
         if (stateRef.current.selectedUid) {
           const prevSel = stateRef.current.selectedUid;
           stateRef.current.selectedUid = null;
@@ -1574,7 +1665,7 @@ export function ToyWoodBoard3D({
         return;
       }
 
-      const uid = hits[0].object.userData.pieceUid;
+      if (isTouch) e.preventDefault();
       const piece = stateRef.current.pieces.find((p) => p.uid === uid);
       if (!piece) return;
 
@@ -1592,6 +1683,7 @@ export function ToyWoodBoard3D({
       dragMeta.uid = uid;
       dragMeta.startClientX = e.clientX;
       dragMeta.startClientY = e.clientY;
+      dragMeta.isTouch = isTouch;
       dragMeta.offsetX = piece.x - dragIntersect.x;
       dragMeta.offsetZ = piece.z - dragIntersect.z;
       dragMeta.moved = false;
@@ -1631,8 +1723,10 @@ export function ToyWoodBoard3D({
         if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
           const piece = st.pieces.find((p) => p.uid === dragMeta.uid);
           if (piece) {
+            // Lift block slightly ahead of the user's thumb on touchscreens so text & face are never covered!
+            const thumbLiftZ = dragMeta.isTouch ? -0.58 : 0;
             piece.x = Math.max(-6.8, Math.min(6.8, dragIntersect.x + dragMeta.offsetX));
-            piece.z = Math.max(-3.2, Math.min(5.6, dragIntersect.z + dragMeta.offsetZ));
+            piece.z = Math.max(-3.2, Math.min(6.2, dragIntersect.z + dragMeta.offsetZ + thumbLiftZ));
 
             if (piece.spec.tossDirectlyOnRoot) {
               // Verb/Comparison modifier -> highlight target Root block directly!
@@ -1877,9 +1971,9 @@ export function ToyWoodBoard3D({
           entry.curX = rx;
           entry.curY = groundY + hopY;
           entry.curZ = rz;
-          entry.curScale = MAT_SCALE;
+          entry.curScale = st.matScale;
           entry.group.position.set(rx, entry.curY, rz);
-          entry.group.scale.setScalar(MAT_SCALE);
+          entry.group.scale.setScalar(st.matScale);
           entry.group.rotation.set(isSkidding ? 0.10 : -0.06, entry.curRotY, isSkidding ? 0 : stride * 0.10);
 
           entry.leftArmPivot.rotation.z = isSkidding ? 0.35 : stride * 0.55;
@@ -1907,8 +2001,8 @@ export function ToyWoodBoard3D({
 
           entry.shadowMesh.position.set(rx + 0.04, groundY + 0.004, rz + 0.06);
           entry.shadowMesh.scale.set(
-            entry.baseShW * MAT_SCALE * (1 + hopY * 0.35),
-            entry.baseShD * MAT_SCALE * (1 + hopY * 0.35),
+            entry.baseShW * st.matScale * (1 + hopY * 0.35),
+            entry.baseShD * st.matScale * (1 + hopY * 0.35),
             1
           );
           entry.shadowMat.opacity = Math.max(0.14, 0.34 - hopY * 0.35);
@@ -1942,7 +2036,7 @@ export function ToyWoodBoard3D({
           }
         }
 
-        const targetScale = p.onBoard || isOverRail ? 1.0 : isDragging ? 0.80 : MAT_SCALE;
+        const targetScale = p.onBoard || isOverRail ? 1.0 : isDragging ? Math.max(0.84, st.matScale + 0.08) : st.matScale;
         const baseSurfY = p.onBoard ? RAIL_SURF : MAT_SURF;
         const targetY = isDragging ? LIFT_Y : isMagnetRoot ? baseSurfY + 0.14 : baseSurfY;
         const lerpSpeed = isDragging ? 22 : 14;
@@ -2103,11 +2197,10 @@ export function ToyWoodBoard3D({
       clearTimeout(resolveTimerRef.current);
       resolveTimerRef.current = null;
     }
-    const isMobile = typeof window !== 'undefined' ? window.innerWidth < 640 : false;
     const layout = computeWorkbenchLayout(
       rootTiles,
       modifierTiles,
-      isMobile,
+      isMobileViewport,
       scatterSeed,
       lessonMaxRailCols
     );
@@ -2120,6 +2213,8 @@ export function ToyWoodBoard3D({
     st.rightMat = layout.rightMat;
     st.totalMatsW = layout.totalMatsW;
     st.matsBottomZ = layout.matsBottomZ;
+    st.matScale = layout.matScale;
+    st.isMobileLayout = layout.isMobileLayout;
     st.selectedUid = null;
     st.draggingUid = null;
     st.hoverRailPieceUid = null;
@@ -2136,7 +2231,7 @@ export function ToyWoodBoard3D({
     threeRef.current.syncMeshes();
     threeRef.current.updateCameraLayout();
     callbacksRef.current.onActiveTileIdsChange?.(st.pieces.map((p) => p.tile.id));
-  }, [sceneNonce, boardKey, scatterSeed, lessonMaxRailCols]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sceneNonce, boardKey, scatterSeed, lessonMaxRailCols, isMobileViewport]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (sceneNonce > 0 && threeRef.current) {

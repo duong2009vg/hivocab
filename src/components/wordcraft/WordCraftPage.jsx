@@ -896,7 +896,7 @@ export function WordCraftPage() {
       />
 
       {/* ── TOP-LEFT HUD: RETURN TO ROADMAP + CIRCULAR POP-UP MENU ── */}
-      <div className="fixed top-3 left-3 sm:top-4 sm:left-4 z-50 flex items-center gap-2">
+      <div className="fixed top-2.5 left-2.5 sm:top-4 sm:left-4 z-50 flex items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => {
@@ -906,7 +906,7 @@ export function WordCraftPage() {
           data-testid="wc-back-map-btn"
           aria-label="Quay lại bản đồ lộ trình"
           title="Về bản đồ lộ trình"
-          className="h-11 px-3 sm:px-3.5 rounded-full bg-[#FFFDF9] hover:bg-[#F5EFE3] text-[#382E2B] border-2 border-[#382E2B] shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-all cursor-pointer"
+          className="h-10 sm:h-11 px-2.5 sm:px-3.5 rounded-full bg-[#FFFDF9] hover:bg-[#F5EFE3] text-[#382E2B] border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] sm:shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-all cursor-pointer"
         >
           <MapIcon className="w-4 h-4 shrink-0 text-[#4D6B53]" />
           <span className="hidden sm:inline">Bản đồ</span>
@@ -919,14 +919,14 @@ export function WordCraftPage() {
           data-testid="wc-hub-btn"
           aria-label="Mở bảng chế độ và thông tin game"
           title="Chế độ chơi, màn chơi & Sổ Giả Kim"
-          className="w-11 h-11 rounded-full bg-[#D95D39] hover:bg-[#C24D2B] text-white border-2 border-[#382E2B] shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] flex items-center justify-center transition-all cursor-pointer"
+          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#D95D39] hover:bg-[#C24D2B] text-white border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] sm:shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] flex items-center justify-center transition-all cursor-pointer"
         >
-          <LayoutGrid className="w-5 h-5" />
+          <LayoutGrid className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
       </div>
 
-      {/* ── TOP-RIGHT COMPACT UTILITIES (HINT + RE-SCATTER) ── */}
-      <div className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50 flex items-center gap-2">
+      {/* ── TOP-RIGHT COMPACT UTILITIES (HINT + 3D/2D + RE-SCATTER) ── */}
+      <div className="fixed top-2.5 right-2.5 sm:top-4 sm:right-4 z-50 flex items-center gap-1.5 sm:gap-2">
         {combo >= 2 && (
           <span className="hidden sm:inline-flex items-center px-2.5 h-9 rounded-full bg-[#FDF3DF] border-2 border-[#D98A1C] text-[#7C4B08] text-xs font-extrabold tabular-nums shadow-[0_3px_0_#A6660F]">
             ×{combo}
@@ -939,7 +939,7 @@ export function WordCraftPage() {
             data-testid="wc-hint-btn"
             aria-label="Gợi ý (Phím H)"
             title="Gợi ý (Phím H)"
-            className="w-11 h-11 rounded-full bg-[#FDF3DF] hover:bg-[#FBE7BF] text-[#7C4B08] border-2 border-[#382E2B] shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] flex items-center justify-center transition-all cursor-pointer"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FDF3DF] hover:bg-[#FBE7BF] text-[#7C4B08] border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] sm:shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] flex items-center justify-center transition-all cursor-pointer"
           >
             <Lightbulb className="w-4 h-4" />
           </button>
@@ -950,7 +950,7 @@ export function WordCraftPage() {
           data-testid="wc-toggle-3d-btn"
           aria-label={use3DBoard ? 'Chuyển sang giao diện 2D nhẹ' : 'Bật giao diện gỗ 3D'}
           title={use3DBoard ? 'Đang bật 3D Gỗ · Bấm để chuyển 2D' : 'Đang bật 2D · Bấm để bật 3D Gỗ'}
-          className={`h-11 px-2.5 rounded-full border-2 border-[#382E2B] shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center gap-1 text-xs font-extrabold transition-all cursor-pointer ${
+          className={`h-10 sm:h-11 px-2 sm:px-2.5 rounded-full border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] sm:shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center gap-1 text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer ${
             use3DBoard
               ? 'bg-[#EAF7F1] hover:bg-[#D7F0E5] text-[#175B4B]'
               : 'bg-[#FFFDF9] hover:bg-[#F5EFE3] text-[#382E2B]'
@@ -965,7 +965,7 @@ export function WordCraftPage() {
           data-testid="wc-scatter-btn"
           aria-label="Rải lại các mảnh ghép (Phím R)"
           title="Rải lại bàn (Phím R)"
-          className="w-11 h-11 rounded-full bg-[#FFFDF9] hover:bg-[#F5EFE3] text-[#382E2B] border-2 border-[#382E2B] shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] flex items-center justify-center transition-all cursor-pointer"
+          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#FFFDF9] hover:bg-[#F5EFE3] text-[#382E2B] border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] sm:shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] flex items-center justify-center transition-all cursor-pointer"
         >
           <Shuffle className="w-4 h-4" />
         </button>
