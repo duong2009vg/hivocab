@@ -1190,10 +1190,10 @@ export function WordCraftRoadMap({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#7C4B08]">
                   <FlaskConical className="w-3.5 h-3.5 text-[#D98A1C]" />
-                  Săn Gia Đình Từ · Level {activeDrawerMeta?.cefr}
+                  Săn Word Form · Level {activeDrawerMeta?.cefr}
                 </span>
                 <span className="text-[10.5px] font-semibold text-[#6E6259]">
-                  Ghép tự do khám phá toàn bộ họ từ
+                  Ghép tự do khám phá trọn bộ Word Form
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

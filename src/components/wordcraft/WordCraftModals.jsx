@@ -136,7 +136,7 @@ export function GameHubModal({
         <div className="grid grid-cols-3 gap-1.5 bg-[#F5EFE3] p-1.5 rounded-2xl border border-[#E3D7C5]">
           {[
             { id: 'guided', label: 'Ghép từ', icon: Compass },
-            { id: 'sandbox', label: 'Săn Gia Đình Từ', icon: FlaskConical },
+            { id: 'sandbox', label: 'Săn Word Form', icon: FlaskConical },
             { id: 'daily', label: `Hôm nay (${dailyPuzzle.dateLabelVi || `#${dailyPuzzle.puzzleNumber}`})`, icon: CalendarDays },
           ].map((item) => {
             const Icon = item.icon;
@@ -270,52 +270,59 @@ export function GameHubModal({
           </div>
         )}
 
-        {/* MODE 2: SANDBOX — Sequential 1 -> 6 Workbenches */}
+        {/* MODE 2: SĂN WORD FORM — High-yield Word Family Alchemy Labs */}
         {tab === 'sandbox' && (
           <div className="space-y-2">
             <p className="text-xs font-semibold text-[#6E6259]">
-              Kéo thả ghép tự do mọi mảnh ghép trên bàn — 100% từ ghép ra đều chuẩn từ điển tiếng Anh.
+              Kéo thả ghép tự do các gốc từ &amp; phụ tố trên bàn — 100% từ ghép ra đều chuẩn từ điển tiếng Anh.
             </p>
-            {packData.sandboxPacks.map((sb, idx) => {
-              const found = sb.ruleIds.filter((id) => discoveredSet.has(id)).length;
-              const isActive = mode === 'sandbox' && sandboxId === sb.id;
-              return (
-                <button
-                  key={sb.id}
-                  type="button"
-                  data-testid={`wc-select-sandbox-${sb.id}`}
-                  onClick={() => {
-                    onSelectSandboxPack?.(sb.id);
-                    onClose?.();
-                  }}
-                  className={`w-full text-left rounded-2xl border-2 px-3.5 py-3 transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                    isActive
-                      ? 'bg-[#382E2B] text-white border-[#382E2B]'
-                      : 'bg-[#FAF5EB] text-[#382E2B] border-[#E3D7C5] hover:border-[#382E2B]/55'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-extrabold truncate">
-                      {idx + 1}. {sb.title}
-                    </p>
-                    <p
-                      className={`text-xs font-semibold mt-0.5 truncate ${
-                        isActive ? 'text-white/75' : 'text-[#6E6259]'
-                      }`}
-                    >
-                      {sb.subtitle}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-extrabold tabular-nums ${
-                      isActive ? 'bg-white/20 text-white' : 'bg-[#FFFDF9] text-[#4D6B53] border border-[#E3D7C5]'
+            {(packData?.sandboxPacks || []).length === 0 ? (
+              <div className="rounded-2xl bg-[#FAF5EB] border border-[#E3D7C5] p-4 text-center text-xs font-semibold text-[#6E6259]">
+                Hãy quay lại Bản đồ và chọn một Level (A1 → C2) để mở xưởng Săn Word Form của trình độ đó.
+              </div>
+            ) : (
+              (packData?.sandboxPacks || []).map((sb, idx) => {
+                const sbRuleIds = Array.isArray(sb?.ruleIds) ? sb.ruleIds : [];
+                const found = sbRuleIds.filter((id) => discoveredSet.has(id)).length;
+                const isActive = mode === 'sandbox' && sandboxId === sb.id;
+                return (
+                  <button
+                    key={sb.id}
+                    type="button"
+                    data-testid={`wc-select-sandbox-${sb.id}`}
+                    onClick={() => {
+                      onSelectSandboxPack?.(sb.id);
+                      onClose?.();
+                    }}
+                    className={`w-full text-left rounded-2xl border-2 px-3.5 py-3 transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                      isActive
+                        ? 'bg-[#382E2B] text-white border-[#382E2B]'
+                        : 'bg-[#FAF5EB] text-[#382E2B] border-[#E3D7C5] hover:border-[#382E2B]/55'
                     }`}
                   >
-                    {found}/{sb.ruleIds.length}
-                  </span>
-                </button>
-              );
-            })}
+                    <div className="min-w-0">
+                      <p className="text-sm font-extrabold truncate">
+                        {idx + 1}. {sb.title}
+                      </p>
+                      <p
+                        className={`text-xs font-semibold mt-0.5 truncate ${
+                          isActive ? 'text-white/75' : 'text-[#6E6259]'
+                        }`}
+                      >
+                        {sb.subtitle}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-extrabold tabular-nums ${
+                        isActive ? 'bg-white/20 text-white' : 'bg-[#FFFDF9] text-[#4D6B53] border border-[#E3D7C5]'
+                      }`}
+                    >
+                      {found}/{sbRuleIds.length}
+                    </span>
+                  </button>
+                );
+              })
+            )}
           </div>
         )}
 
@@ -415,7 +422,7 @@ export function ClueListModal({
     <ResponsiveModal
       open={open}
       onClose={onClose}
-      title={mode === 'sandbox' ? sandbox?.title || 'Xưởng Tự Do' : level?.title || 'Nhiệm vụ màn chơi'}
+      title={mode === 'sandbox' ? sandbox?.title || 'Săn Word Form' : level?.title || 'Nhiệm vụ màn chơi'}
       subtitle={mode === 'sandbox' ? sandbox?.subtitle : level?.subtitle}
       icon={<Puzzle className="w-5 h-5 text-[#4D6B53]" />}
       size="md"

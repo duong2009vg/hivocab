@@ -884,7 +884,7 @@ export function WordCraftPage() {
                 <div className="min-w-0 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#D98A1C] shrink-0" />
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C4B08] truncate">
-                    Săn Gia Đình Từ · {activeSandbox?.title}
+                    Săn Word Form · {activeSandbox?.title}
                   </span>
                 </div>
                 <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#EAF1EC] border border-[#4D6B53]/40 text-[11px] font-black text-[#283C2C] tabular-nums">
@@ -905,8 +905,8 @@ export function WordCraftPage() {
               </div>
               <p className="text-[11.5px] font-bold text-[#5E5147] truncate">
                 {sandboxFoundCount >= (activeSandbox?.ruleIds?.length || 1)
-                  ? '🎉 Đã săn trọn bộ họ từ trong xưởng này! Bấm để xem lại danh sách.'
-                  : 'Ghép tự do các gốc từ & phụ tố để khám phá toàn bộ gia đình từ chuẩn từ điển.'}
+                  ? '🎉 Đã săn trọn bộ Word Form trong xưởng này! Bấm để xem lại danh sách.'
+                  : 'Ghép tự do các gốc từ & phụ tố để khám phá toàn bộ Word Form chuẩn từ điển.'}
               </p>
             </button>
           ) : (

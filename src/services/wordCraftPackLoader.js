@@ -11,7 +11,8 @@ export async function loadWordCraftManifest() {
   if (manifestCache) return manifestCache;
   if (manifestPromise) return manifestPromise;
 
-  manifestPromise = fetch('/data/wordcraft/manifest.json', { cache: 'force-cache' })
+  // Always revalidate manifest.json (ETag/304) so updated stage hashes take effect immediately after deploy
+  manifestPromise = fetch('/data/wordcraft/manifest.json', { cache: 'no-cache' })
     .then(async (res) => {
       if (!res.ok) throw new Error(`Không tải được manifest Word Craft (HTTP ${res.status})`);
       const data = await res.json();
