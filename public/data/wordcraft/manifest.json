@@ -2,8 +2,8 @@
   "version": "3.0.0",
   "verifiedZeroAI": true,
   "totalStages": 6,
-  "totalLevels": 87,
-  "totalVerifiedRules": 531,
+  "totalLevels": 89,
+  "totalVerifiedRules": 578,
   "totalPoolVerifiedRules": 4060,
   "sources": [
     {
@@ -42,6 +42,13 @@
       "role": "Phiên âm IPA chuẩn Anh–Anh & Anh–Mỹ"
     },
     {
+      "id": "coxhead-awl",
+      "name": "Coxhead Academic Word List (570 Word Families)",
+      "license": "CC0 1.0 (Public Domain)",
+      "url": "https://github.com/lpmi-13/machine_readable_wordlists",
+      "role": "570 gia đình từ học thuật chuẩn IELTS/ĐH (Sublist 1–10) cho lộ trình Leo Thang Họ Từ"
+    },
+    {
       "id": "hivocab-curated",
       "name": "HiVocab Curated Lexicon",
       "license": "HiVocab Proprietary",
@@ -61,11 +68,11 @@
       "tone": "sage",
       "landmark": "Cổng Làng Chữ",
       "packUrl": "/data/wordcraft/stage-a1.json",
-      "hash": "cbaa8c2c",
-      "sizeBytes": 87690,
+      "hash": "db8123f4",
+      "sizeBytes": 95815,
       "levelCount": 12,
-      "ruleCount": 77,
-      "targetCount": 48,
+      "ruleCount": 85,
+      "targetCount": 50,
       "levelPreview": [
         {
           "id": "lv_a1_1",
@@ -98,36 +105,36 @@
         {
           "id": "lv_a1_5",
           "order": 5,
-          "chapter": 1,
-          "title": "Biến hình từ A1 · Bài 5",
-          "targetCount": 4
+          "chapter": 2,
+          "title": "Leo thang CARE × CONVERSE (2 tầng)",
+          "targetCount": 5
         },
         {
           "id": "lv_a1_6",
           "order": 6,
           "chapter": 2,
-          "title": "Hậu tố -er (A1)",
-          "targetCount": 4
+          "title": "Leo thang PHYSICS × SUCCESS (2 tầng · AWL)",
+          "targetCount": 5
         },
         {
           "id": "lv_a1_7",
           "order": 7,
           "chapter": 2,
-          "title": "Hậu tố -y (A1)",
+          "title": "Hậu tố -er (A1)",
           "targetCount": 4
         },
         {
           "id": "lv_a1_8",
           "order": 8,
           "chapter": 2,
-          "title": "Hậu tố -ion (A1)",
+          "title": "Hậu tố -y (A1)",
           "targetCount": 4
         },
         {
           "id": "lv_a1_9",
           "order": 9,
           "chapter": 2,
-          "title": "Hậu tố -ful (A1)",
+          "title": "Hậu tố -ion (A1)",
           "targetCount": 4
         },
         {
@@ -164,11 +171,11 @@
       "tone": "amber",
       "landmark": "Đồi Gió Nhẹ",
       "packUrl": "/data/wordcraft/stage-a2.json",
-      "hash": "be5e9c02",
-      "sizeBytes": 111101,
+      "hash": "544343c9",
+      "sizeBytes": 117282,
       "levelCount": 15,
-      "ruleCount": 98,
-      "targetCount": 60,
+      "ruleCount": 105,
+      "targetCount": 62,
       "levelPreview": [
         {
           "id": "lv_a2_1",
@@ -194,85 +201,85 @@
         {
           "id": "lv_a2_4",
           "order": 4,
-          "chapter": 1,
-          "title": "Biến hình từ A2 · Bài 4",
+          "chapter": 2,
+          "title": "Leo thang COMFORT (2 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_a2_5",
           "order": 5,
           "chapter": 2,
-          "title": "Hậu tố -ly (A2)",
+          "title": "Leo thang IMPORT (2 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_a2_6",
           "order": 6,
           "chapter": 2,
-          "title": "Hậu tố -er (A2)",
-          "targetCount": 4
+          "title": "Leo thang INFORM × FORTUNATE (2 tầng)",
+          "targetCount": 5
         },
         {
           "id": "lv_a2_7",
           "order": 7,
           "chapter": 2,
-          "title": "Tiền tố re- (A2)",
-          "targetCount": 4
+          "title": "Leo thang WONDER × FAME (2 tầng)",
+          "targetCount": 5
         },
         {
           "id": "lv_a2_8",
           "order": 8,
           "chapter": 2,
-          "title": "Hậu tố -y (A2)",
+          "title": "Hậu tố -ly (A2)",
           "targetCount": 4
         },
         {
           "id": "lv_a2_9",
           "order": 9,
           "chapter": 2,
-          "title": "Hậu tố -able (A2)",
+          "title": "Hậu tố -er (A2)",
           "targetCount": 4
         },
         {
           "id": "lv_a2_10",
           "order": 10,
-          "chapter": 3,
-          "title": "Phrasal Verbs A2 · Bài 1",
+          "chapter": 2,
+          "title": "Tiền tố re- (A2)",
           "targetCount": 4
         },
         {
           "id": "lv_a2_11",
           "order": 11,
           "chapter": 3,
-          "title": "Phrasal Verbs A2 · Bài 2",
+          "title": "Phrasal Verbs A2 · Bài 1",
           "targetCount": 4
         },
         {
           "id": "lv_a2_12",
           "order": 12,
           "chapter": 3,
-          "title": "Phrasal Verbs A2 · Bài 3",
+          "title": "Phrasal Verbs A2 · Bài 2",
           "targetCount": 4
         },
         {
           "id": "lv_a2_13",
           "order": 13,
-          "chapter": 4,
-          "title": "Từ ghép A2 · Bài 1",
+          "chapter": 3,
+          "title": "Phrasal Verbs A2 · Bài 3",
           "targetCount": 4
         },
         {
           "id": "lv_a2_14",
           "order": 14,
           "chapter": 4,
-          "title": "Từ ghép A2 · Bài 2",
+          "title": "Từ ghép A2 · Bài 1",
           "targetCount": 4
         },
         {
           "id": "lv_a2_15",
           "order": 15,
           "chapter": 4,
-          "title": "Từ ghép A2 · Bài 3",
+          "title": "Từ ghép A2 · Bài 2",
           "targetCount": 4
         }
       ]
@@ -288,11 +295,11 @@
       "tone": "terracotta",
       "landmark": "Cầu Chữ Vàng",
       "packUrl": "/data/wordcraft/stage-b1.json",
-      "hash": "7223912a",
-      "sizeBytes": 114950,
-      "levelCount": 17,
-      "ruleCount": 101,
-      "targetCount": 68,
+      "hash": "c270de75",
+      "sizeBytes": 128385,
+      "levelCount": 18,
+      "ruleCount": 112,
+      "targetCount": 75,
       "levelPreview": [
         {
           "id": "lv_b1_1",
@@ -312,105 +319,112 @@
           "id": "lv_b1_3",
           "order": 3,
           "chapter": 2,
-          "title": "Hậu tố -ly (B1)",
+          "title": "Leo thang RESPONSE (2 tầng · AWL)",
           "targetCount": 4
         },
         {
           "id": "lv_b1_4",
           "order": 4,
           "chapter": 2,
-          "title": "Hậu tố -er (B1)",
+          "title": "Leo thang MEDIATE (2 tầng · AWL)",
           "targetCount": 4
         },
         {
           "id": "lv_b1_5",
           "order": 5,
           "chapter": 2,
-          "title": "Hậu tố -ion (B1)",
+          "title": "Leo thang NORM (2 tầng · AWL)",
           "targetCount": 4
         },
         {
           "id": "lv_b1_6",
           "order": 6,
           "chapter": 2,
-          "title": "Hậu tố -al (B1)",
-          "targetCount": 4
+          "title": "Leo thang LEGAL × PROFESSION (2 tầng · AWL)",
+          "targetCount": 5
         },
         {
           "id": "lv_b1_7",
           "order": 7,
           "chapter": 2,
-          "title": "Hậu tố -ation (B1)",
-          "targetCount": 4
+          "title": "Leo thang CLASS × CONSEQUENT (2 tầng · AWL)",
+          "targetCount": 5
         },
         {
           "id": "lv_b1_8",
           "order": 8,
           "chapter": 2,
-          "title": "Tiền tố un- (B1)",
-          "targetCount": 4
+          "title": "Leo thang GENERATE × SEARCH (2 tầng · AWL)",
+          "targetCount": 5
         },
         {
           "id": "lv_b1_9",
           "order": 9,
-          "chapter": 3,
-          "title": "Phrasal Verbs B1 · Bài 1",
+          "chapter": 2,
+          "title": "Hậu tố -ly (B1)",
           "targetCount": 4
         },
         {
           "id": "lv_b1_10",
           "order": 10,
-          "chapter": 3,
-          "title": "Phrasal Verbs B1 · Bài 2",
+          "chapter": 2,
+          "title": "Hậu tố -er (B1)",
           "targetCount": 4
         },
         {
           "id": "lv_b1_11",
           "order": 11,
-          "chapter": 3,
-          "title": "Phrasal Verbs B1 · Bài 3",
+          "chapter": 2,
+          "title": "Hậu tố -ion (B1)",
           "targetCount": 4
         },
         {
           "id": "lv_b1_12",
           "order": 12,
           "chapter": 3,
-          "title": "Phrasal Verbs B1 · Bài 4",
+          "title": "Phrasal Verbs B1 · Bài 1",
           "targetCount": 4
         },
         {
           "id": "lv_b1_13",
           "order": 13,
           "chapter": 3,
-          "title": "Collocation B1 · Bài 1",
+          "title": "Phrasal Verbs B1 · Bài 2",
           "targetCount": 4
         },
         {
           "id": "lv_b1_14",
           "order": 14,
           "chapter": 3,
-          "title": "Collocation B1 · Bài 2",
+          "title": "Phrasal Verbs B1 · Bài 3",
           "targetCount": 4
         },
         {
           "id": "lv_b1_15",
           "order": 15,
-          "chapter": 4,
-          "title": "Từ ghép B1 · Bài 1",
+          "chapter": 3,
+          "title": "Collocation B1 · Bài 1",
           "targetCount": 4
         },
         {
           "id": "lv_b1_16",
           "order": 16,
-          "chapter": 4,
-          "title": "Từ ghép B1 · Bài 2",
+          "chapter": 3,
+          "title": "Collocation B1 · Bài 2",
           "targetCount": 4
         },
         {
           "id": "lv_b1_17",
           "order": 17,
           "chapter": 4,
-          "title": "Từ ghép B1 · Bài 3",
+          "title": "Từ ghép B1 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_18",
+          "order": 18,
+          "chapter": 4,
+          "title": "Từ ghép B1 · Bài 2",
           "targetCount": 4
         }
       ]
@@ -426,11 +440,11 @@
       "tone": "cerulean",
       "landmark": "Thung Lũng B2",
       "packUrl": "/data/wordcraft/stage-b2.json",
-      "hash": "068cc948",
-      "sizeBytes": 121753,
+      "hash": "8596c18f",
+      "sizeBytes": 129158,
       "levelCount": 17,
-      "ruleCount": 107,
-      "targetCount": 67,
+      "ruleCount": 112,
+      "targetCount": 68,
       "levelPreview": [
         {
           "id": "lv_b2_1",
@@ -442,113 +456,113 @@
         {
           "id": "lv_b2_2",
           "order": 2,
-          "chapter": 1,
-          "title": "Biến hình từ B2 · Bài 2",
+          "chapter": 2,
+          "title": "Leo thang PREDICT (3 tầng · AWL)",
           "targetCount": 4
         },
         {
           "id": "lv_b2_3",
           "order": 3,
           "chapter": 2,
-          "title": "Hậu tố -ly (B2)",
-          "targetCount": 4
+          "title": "Leo thang ENVIRON × HAP (3 tầng · AWL)",
+          "targetCount": 5
         },
         {
           "id": "lv_b2_4",
           "order": 4,
           "chapter": 2,
-          "title": "Hậu tố -ion (B2)",
+          "title": "Leo thang FORTUNE (3 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_b2_5",
           "order": 5,
           "chapter": 2,
-          "title": "Hậu tố -er (B2)",
+          "title": "Leo thang NATION (3 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_b2_6",
           "order": 6,
           "chapter": 2,
-          "title": "Hậu tố -ity (B2)",
+          "title": "Leo thang DEPEND (3 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_b2_7",
           "order": 7,
           "chapter": 2,
-          "title": "Hậu tố -al (B2)",
+          "title": "Leo thang HISTORY (3 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_b2_8",
           "order": 8,
           "chapter": 2,
-          "title": "Tiền tố un- (B2)",
+          "title": "Leo thang OPERA (3 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_b2_9",
           "order": 9,
           "chapter": 2,
-          "title": "Hậu tố -ation (B2)",
+          "title": "Hậu tố -ly (B2)",
           "targetCount": 4
         },
         {
           "id": "lv_b2_10",
           "order": 10,
-          "chapter": 3,
-          "title": "Phrasal Verbs B2 · Bài 1",
+          "chapter": 2,
+          "title": "Hậu tố -ion (B2)",
           "targetCount": 4
         },
         {
           "id": "lv_b2_11",
           "order": 11,
           "chapter": 3,
-          "title": "Phrasal Verbs B2 · Bài 2",
+          "title": "Phrasal Verbs B2 · Bài 1",
           "targetCount": 4
         },
         {
           "id": "lv_b2_12",
           "order": 12,
           "chapter": 3,
-          "title": "Phrasal Verbs B2 · Bài 3",
+          "title": "Phrasal Verbs B2 · Bài 2",
           "targetCount": 4
         },
         {
           "id": "lv_b2_13",
           "order": 13,
           "chapter": 3,
-          "title": "Collocation B2 · Bài 1",
+          "title": "Phrasal Verbs B2 · Bài 3",
           "targetCount": 4
         },
         {
           "id": "lv_b2_14",
           "order": 14,
           "chapter": 3,
-          "title": "Collocation B2 · Bài 2",
-          "targetCount": 3
+          "title": "Collocation B2 · Bài 1",
+          "targetCount": 4
         },
         {
           "id": "lv_b2_15",
           "order": 15,
-          "chapter": 4,
-          "title": "Từ ghép B2 · Bài 1",
-          "targetCount": 4
+          "chapter": 3,
+          "title": "Collocation B2 · Bài 2",
+          "targetCount": 3
         },
         {
           "id": "lv_b2_16",
           "order": 16,
           "chapter": 4,
-          "title": "Từ ghép B2 · Bài 2",
+          "title": "Từ ghép B2 · Bài 1",
           "targetCount": 4
         },
         {
           "id": "lv_b2_17",
           "order": 17,
           "chapter": 4,
-          "title": "Từ ghép B2 · Bài 3",
+          "title": "Từ ghép B2 · Bài 2",
           "targetCount": 4
         }
       ]
@@ -564,11 +578,11 @@
       "tone": "plum",
       "landmark": "Đỉnh Học Thuật",
       "packUrl": "/data/wordcraft/stage-c1.json",
-      "hash": "f956a09d",
-      "sizeBytes": 95080,
-      "levelCount": 13,
-      "ruleCount": 77,
-      "targetCount": 50,
+      "hash": "0c9bfdf5",
+      "sizeBytes": 114682,
+      "levelCount": 14,
+      "ruleCount": 99,
+      "targetCount": 55,
       "levelPreview": [
         {
           "id": "lv_c1_1",
@@ -581,82 +595,89 @@
           "id": "lv_c1_2",
           "order": 2,
           "chapter": 2,
-          "title": "Hậu tố -ly (C1)",
+          "title": "Leo thang EDIT (3 tầng · AWL)",
           "targetCount": 4
         },
         {
           "id": "lv_c1_3",
           "order": 3,
           "chapter": 2,
-          "title": "Hậu tố -ion (C1)",
+          "title": "Leo thang ACT (3 tầng · AWL)",
           "targetCount": 4
         },
         {
           "id": "lv_c1_4",
           "order": 4,
           "chapter": 2,
-          "title": "Hậu tố -ity (C1)",
+          "title": "Leo thang AVAIL (3 tầng · AWL)",
           "targetCount": 4
         },
         {
           "id": "lv_c1_5",
           "order": 5,
           "chapter": 2,
-          "title": "Hậu tố -al (C1)",
-          "targetCount": 4
+          "title": "Leo thang CONVENE × DIFFER (3 tầng · AWL)",
+          "targetCount": 5
         },
         {
           "id": "lv_c1_6",
           "order": 6,
           "chapter": 2,
-          "title": "Hậu tố -er (C1)",
+          "title": "Leo thang PART (3 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_c1_7",
           "order": 7,
           "chapter": 2,
-          "title": "Hậu tố -ation (C1)",
+          "title": "Leo thang OFFICE (3 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_c1_8",
           "order": 8,
           "chapter": 2,
-          "title": "Tiền tố un- (C1)",
+          "title": "Leo thang EFFECT (3 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_c1_9",
           "order": 9,
           "chapter": 2,
-          "title": "Hậu tố -ic (C1)",
+          "title": "Hậu tố -ly (C1)",
           "targetCount": 4
         },
         {
           "id": "lv_c1_10",
           "order": 10,
-          "chapter": 3,
-          "title": "Phrasal Verbs C1 · Bài 1",
+          "chapter": 2,
+          "title": "Hậu tố -ion (C1)",
           "targetCount": 4
         },
         {
           "id": "lv_c1_11",
           "order": 11,
           "chapter": 3,
-          "title": "Collocation C1 · Bài 1",
+          "title": "Phrasal Verbs C1 · Bài 1",
           "targetCount": 4
         },
         {
           "id": "lv_c1_12",
           "order": 12,
           "chapter": 3,
-          "title": "Collocation C1 · Bài 2",
-          "targetCount": 2
+          "title": "Collocation C1 · Bài 1",
+          "targetCount": 4
         },
         {
           "id": "lv_c1_13",
           "order": 13,
+          "chapter": 3,
+          "title": "Collocation C1 · Bài 2",
+          "targetCount": 2
+        },
+        {
+          "id": "lv_c1_14",
+          "order": 14,
           "chapter": 4,
           "title": "Từ ghép C1 · Bài 1",
           "targetCount": 4
@@ -674,11 +695,11 @@
       "tone": "rose",
       "landmark": "Lâu Đài Từ Vựng",
       "packUrl": "/data/wordcraft/stage-c2.json",
-      "hash": "543f9773",
-      "sizeBytes": 90783,
+      "hash": "2621e06c",
+      "sizeBytes": 87095,
       "levelCount": 13,
-      "ruleCount": 71,
-      "targetCount": 47,
+      "ruleCount": 65,
+      "targetCount": 50,
       "levelPreview": [
         {
           "id": "lv_c2_1",
@@ -691,84 +712,84 @@
           "id": "lv_c2_2",
           "order": 2,
           "chapter": 2,
-          "title": "Hậu tố -ion (C2)",
+          "title": "Leo thang PRESS (4 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_c2_3",
           "order": 3,
           "chapter": 2,
-          "title": "Hậu tố -ly (C2)",
+          "title": "Leo thang IMPRESS (3 tầng)",
           "targetCount": 4
         },
         {
           "id": "lv_c2_4",
           "order": 4,
           "chapter": 2,
-          "title": "Hậu tố -ity (C2)",
+          "title": "Leo thang CONCEPT (2 tầng · AWL)",
           "targetCount": 4
         },
         {
           "id": "lv_c2_5",
           "order": 5,
           "chapter": 2,
-          "title": "Hậu tố -al (C2)",
+          "title": "Leo thang STABLE (2 tầng · AWL)",
           "targetCount": 4
         },
         {
           "id": "lv_c2_6",
           "order": 6,
           "chapter": 2,
-          "title": "Hậu tố -ation (C2)",
-          "targetCount": 4
+          "title": "Leo thang REGULATE × VOLUNTARY (2 tầng · AWL)",
+          "targetCount": 5
         },
         {
           "id": "lv_c2_7",
           "order": 7,
           "chapter": 2,
-          "title": "Hậu tố -ic (C2)",
-          "targetCount": 4
+          "title": "Leo thang SECURE × PROPORTION (2 tầng · AWL)",
+          "targetCount": 5
         },
         {
           "id": "lv_c2_8",
           "order": 8,
           "chapter": 2,
-          "title": "Hậu tố -ical (C2)",
+          "title": "Leo thang QUALITY × METHOD (2 tầng · AWL)",
           "targetCount": 4
         },
         {
           "id": "lv_c2_9",
           "order": 9,
           "chapter": 2,
-          "title": "Hậu tố -ous (C2)",
+          "title": "Hậu tố -ion (C2)",
           "targetCount": 4
         },
         {
           "id": "lv_c2_10",
           "order": 10,
+          "chapter": 2,
+          "title": "Hậu tố -ly (C2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c2_11",
+          "order": 11,
           "chapter": 3,
           "title": "Phrasal Verbs C2 · Bài 1",
           "targetCount": 2
         },
         {
-          "id": "lv_c2_11",
-          "order": 11,
-          "chapter": 4,
-          "title": "Thành ngữ C2 · Bài 1",
-          "targetCount": 3
-        },
-        {
           "id": "lv_c2_12",
           "order": 12,
           "chapter": 4,
-          "title": "Thành ngữ C2 · Bài 2",
+          "title": "Thành ngữ C2 · Bài 1",
           "targetCount": 3
         },
         {
           "id": "lv_c2_13",
           "order": 13,
           "chapter": 4,
-          "title": "Thành ngữ C2 · Bài 3",
+          "title": "Thành ngữ C2 · Bài 2",
           "targetCount": 3
         }
       ]

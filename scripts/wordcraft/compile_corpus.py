@@ -376,6 +376,13 @@ ATTRIBUTION_SOURCES = [
         "role": "Phiên âm IPA chuẩn Anh–Anh & Anh–Mỹ",
     },
     {
+        "id": "coxhead-awl",
+        "name": "Coxhead Academic Word List (570 Word Families)",
+        "license": "CC0 1.0 (Public Domain)",
+        "url": "https://github.com/lpmi-13/machine_readable_wordlists",
+        "role": "570 gia đình từ học thuật chuẩn IELTS/ĐH (Sublist 1–10) cho lộ trình Leo Thang Họ Từ",
+    },
+    {
         "id": "hivocab-curated",
         "name": "HiVocab Curated Lexicon",
         "license": "HiVocab Proprietary",
@@ -395,6 +402,30 @@ def clean_vi(text: str) -> str:
         parts = re.split(r"[;.]", s)
         s = parts[0].strip() if parts[0].strip() else s[:117] + "..."
     return s
+
+
+def load_awl() -> dict[str, int]:
+    """Load Coxhead's 570 Academic Word List families (CC0-1.0) mapping word -> sublist (1..10)."""
+    awl_map: dict[str, int] = {}
+    p = RAW_DIR / "awl.json"
+    if not p.exists():
+        return awl_map
+    data = json.loads(p.read_text(encoding="utf-8"))
+    for sublist_key, families in data.items():
+        m = re.search(r"(\d+)", str(sublist_key))
+        sub_num = int(m.group(1)) if m else 5
+        if not isinstance(families, dict):
+            continue
+        for headword, info in families.items():
+            hw = str(headword).strip().lower()
+            if hw and hw not in awl_map:
+                awl_map[hw] = sub_num
+            subwords = (info.get("subwords") or []) if isinstance(info, dict) else []
+            for sw in subwords:
+                s = str(sw).strip().lower()
+                if s and s not in awl_map:
+                    awl_map[s] = sub_num
+    return awl_map
 
 
 def load_ipa() -> dict[str, str]:
@@ -564,12 +595,13 @@ def build_sentence_gap(example_en: str, target_word: str) -> str:
 def compile_all() -> None:
     ipa_map = load_ipa()
     cefr_map = load_cefr()
+    awl_map = load_awl()
     oewn_entries, oewn_synsets, oewn_syn_lemmas = load_oewn()
     vi_lex = json.loads((RAW_DIR / "hivocab_vi_lexicon.json").read_text(encoding="utf-8"))
     legacy = json.loads(LEGACY_PACK.read_text(encoding="utf-8"))
 
     print(
-        f"[loaded] IPA={len(ipa_map):,} | CEFR={len(cefr_map):,} | "
+        f"[loaded] IPA={len(ipa_map):,} | CEFR={len(cefr_map):,} | AWL={len(awl_map):,} | "
         f"OEWN={len(oewn_entries):,} | HiVocabVI={len(vi_lex):,}"
     )
 
@@ -921,6 +953,10 @@ def compile_all() -> None:
         vi_entry = vi_lex[derived_l]
         example_en = vi_entry.get("exampleEn") or oewn_der["example"]
         bn_level = BAUER_NATION_LEVEL.get(affix_l, 4)
+        awl_sub = awl_map.get(derived_l) or awl_map.get(base_l)
+        prov_sources = ["morphynet-en", "oewn-2026", "ipa-dict", "cefrj-octanove", "hivocab-curated"]
+        if awl_sub:
+            prov_sources.insert(2, "coxhead-awl")
 
         rule = {
             "id": make_rule_id("mn", f"{base_l}_{kind_ps[:3]}_{affix_l}_{derived_l}"),
@@ -941,10 +977,11 @@ def compile_all() -> None:
                 "exampleVi": "",
             },
             "provenance": {
-                "sources": ["morphynet-en", "oewn-2026", "ipa-dict", "cefrj-octanove", "hivocab-curated"],
+                "sources": prov_sources,
                 "cefr": cefr,
                 "oewnSynset": oewn_der["synset"],
                 "bauerNationLevel": bn_level,
+                **({"awlSublist": awl_sub} if awl_sub else {}),
                 "viSource": "hivocab-curated",
             },
         }
@@ -1181,10 +1218,11 @@ def compile_all() -> None:
     def rule_quality_score(r: dict) -> tuple:
         has_gap = 1 if build_sentence_gap(r["result"].get("exampleEn", ""), r["result"]["word"]) else 0
         has_ex = 1 if r["result"].get("exampleEn") else 0
+        is_awl = 1 if r.get("provenance", {}).get("awlSublist") else 0
         is_legacy = 1 if "hivocab-curated" in r["provenance"]["sources"] and not r["id"].startswith(("mn_", "um_", "pv_", "cmp_")) else 0
         short_vi = 1 if 3 <= len(r["result"].get("vi", "")) <= 60 else 0
         chain = 1 if r.get("chainable") else 0
-        return (is_legacy, has_gap, has_ex, short_vi, chain, -len(r["result"]["word"]))
+        return (is_legacy, is_awl, has_gap, has_ex, short_vi, chain, -len(r["result"]["word"]))
 
     def build_level_obj(
         stage_id: str,
@@ -1195,14 +1233,27 @@ def compile_all() -> None:
         subtitle: str,
         group_rules: list[dict],
         kind: str = "word_family",
+        depth_labels: dict[str, str] | None = None,
     ) -> dict:
         roots, prefixes, suffixes, modifiers, left_tiles, right_tiles = {}, {}, {}, {}, {}, {}
+
+        # Any root:<word> that is PRODUCED by an earlier rule inside this lesson must be earned
+        # progressively by chaining — NEVER pre-spawned as a starting root!
+        produced_root_ids: set[str] = set()
+        for r in group_rules:
+            out_root = f"root:{r['result']['word'].lower()}"
+            for other in group_rules:
+                if other["id"] != r["id"] and out_root in other["inputs"]:
+                    produced_root_ids.add(out_root)
+                    r["chainable"] = True
+
         for r in group_rules:
             for tid in r["inputs"]:
+                if tid in produced_root_ids:
+                    continue
                 t = tile_from_id(tid)
                 role = t["role"]
                 if role == "root":
-                    # Derive exact grammatical POS tag from the rule itself (never a wrong homograph POS!)
                     if r["type"] == "inflection":
                         mod_tag = next((x for x in r["inputs"] if x.startswith("mod:")), "")
                         if mod_tag in ("mod:past", "mod:v3"):
@@ -1228,9 +1279,11 @@ def compile_all() -> None:
             w = r["result"]["word"]
             ex_en = r["result"].get("exampleEn", "")
             gap_en = build_sentence_gap(ex_en, w)
+            custom_slot = (depth_labels or {}).get(r["id"])
+            slot_label = custom_slot if custom_slot else f"Mục tiêu {idx} · {r['result']['pos']}"
             targets.append({
                 "ruleId": r["id"],
-                "slotLabel": f"Mục tiêu {idx} · {r['result']['pos']}",
+                "slotLabel": slot_label,
                 "hintVi": r["result"]["vi"],
                 "sentenceEn": gap_en,
                 "sentenceVi": r["result"].get("exampleVi", "") or (f"Nghĩa: {r['result']['vi']}" if gap_en else ""),
@@ -1255,15 +1308,105 @@ def compile_all() -> None:
             "targets": targets,
         }
 
-    # Build curated balanced lessons for each CEFR stage (12-18 lessons per stage -> ~90+ lessons total)
+    # Build curated balanced lessons for each CEFR stage (including multi-step Word-Family Ladders!)
     STAGE_LESSON_QUOTAS = {
-        "A1": {"inflection": 5, "affix": 4, "compound": 3, "phrasal_verb": 0, "collocation": 0, "idiom": 0},
-        "A2": {"inflection": 4, "affix": 5, "phrasal_verb": 3, "compound": 3, "collocation": 0, "idiom": 0},
-        "B1": {"inflection": 2, "affix": 6, "phrasal_verb": 4, "compound": 3, "collocation": 3, "idiom": 0},
-        "B2": {"inflection": 2, "affix": 7, "phrasal_verb": 3, "compound": 3, "collocation": 2, "idiom": 1},
-        "C1": {"inflection": 1, "affix": 8, "phrasal_verb": 2, "compound": 1, "collocation": 3, "idiom": 1},
-        "C2": {"inflection": 1, "affix": 8, "phrasal_verb": 1, "compound": 0, "collocation": 1, "idiom": 3},
+        "A1": {"inflection": 4, "ladder": 2, "affix": 3, "compound": 3, "phrasal_verb": 0, "collocation": 0, "idiom": 0},
+        "A2": {"inflection": 3, "ladder": 4, "affix": 3, "phrasal_verb": 3, "compound": 2, "collocation": 0, "idiom": 0},
+        "B1": {"inflection": 2, "ladder": 6, "affix": 3, "phrasal_verb": 3, "compound": 2, "collocation": 2, "idiom": 0},
+        "B2": {"inflection": 1, "ladder": 7, "affix": 2, "phrasal_verb": 3, "compound": 2, "collocation": 2, "idiom": 1},
+        "C1": {"inflection": 1, "ladder": 7, "affix": 2, "phrasal_verb": 2, "compound": 1, "collocation": 2, "idiom": 1},
+        "C2": {"inflection": 1, "ladder": 7, "affix": 2, "phrasal_verb": 1, "compound": 0, "collocation": 1, "idiom": 2},
     }
+
+    # Pre-index directed MorphyNet affix graph across ALL verified rules so we can mine deep
+    # 2-step, 3-step & 4-step Word-Family Ladders (root -> step1 -> step2 -> step3 + sibling branches!)
+    affix_children: dict[str, list[dict]] = defaultdict(list)
+    for r in all_rules.values():
+        if r["type"] == "affix":
+            rt = next((x for x in r["inputs"] if x.startswith("root:")), None)
+            if rt:
+                affix_children[rt[5:]].append(r)
+    for children in affix_children.values():
+        children.sort(key=rule_quality_score, reverse=True)
+
+    all_ladder_trees: list[dict] = []
+    for seed_word, step1_list in affix_children.items():
+        if len(seed_word) < 3 or len(seed_word) > 11:
+            continue
+        best_chain: list[dict] | None = None
+        for r1 in step1_list[:6]:
+            w1 = r1["result"]["word"].lower()
+            step2_list = [r for r in affix_children.get(w1, []) if r["result"]["word"].lower() != seed_word]
+            for r2 in step2_list[:5]:
+                w2 = r2["result"]["word"].lower()
+                step3_list = [
+                    r for r in affix_children.get(w2, [])
+                    if r["result"]["word"].lower() not in (seed_word, w1)
+                ]
+                if step3_list:
+                    r3 = step3_list[0]
+                    w3 = r3["result"]["word"].lower()
+                    step4_list = [
+                        r for r in affix_children.get(w3, [])
+                        if r["result"]["word"].lower() not in (seed_word, w1, w2)
+                    ]
+                    cand = [r1, r2, r3, step4_list[0]] if step4_list else [r1, r2, r3]
+                else:
+                    cand = [r1, r2]
+                if best_chain is None or len(cand) > len(best_chain):
+                    best_chain = cand
+        if not best_chain or len(best_chain) < 2:
+            continue
+
+        chain_words = {seed_word} | {r["result"]["word"].lower() for r in best_chain}
+        chain_ids = {r["id"] for r in best_chain}
+        branches: list[dict] = []
+        w1_word = best_chain[0]["result"]["word"].lower()
+        for src_w in (seed_word, w1_word):
+            for br in affix_children.get(src_w, []):
+                bw = br["result"]["word"].lower()
+                if br["id"] not in chain_ids and bw not in chain_words:
+                    branches.append(br)
+                    chain_words.add(bw)
+                    chain_ids.add(br["id"])
+                if len(branches) >= 2:
+                    break
+            if len(branches) >= 2:
+                break
+
+        ranks = [CEFR_RANK.get(r["cefr"], 2) for r in best_chain]
+        max_rank = max(ranks)
+        if len(best_chain) >= 3 and max_rank < CEFR_RANK["B2"]:
+            max_rank = CEFR_RANK["B2"]
+        tree_cefr = CEFR_ORDER[min(len(CEFR_ORDER) - 1, max_rank)]
+        is_awl = any(r.get("provenance", {}).get("awlSublist") for r in best_chain) or (seed_word in awl_map)
+        awl_sub = awl_map.get(seed_word) or min(
+            (r.get("provenance", {}).get("awlSublist") or 99 for r in best_chain), default=99
+        )
+        all_ladder_trees.append({
+            "seed": seed_word,
+            "chain": best_chain,
+            "branches": branches,
+            "depth": len(best_chain),
+            "cefr": tree_cefr,
+            "is_awl": is_awl,
+            "awl_sub": awl_sub if awl_sub < 99 else 99,
+            "score": (
+                1 if is_awl else 0,
+                len(best_chain),
+                len(branches),
+                sum(1 for r in best_chain if build_sentence_gap(r["result"].get("exampleEn", ""), r["result"]["word"])),
+                -awl_sub,
+            ),
+        })
+
+    all_ladder_trees.sort(key=lambda t: t["score"], reverse=True)
+    used_ladder_seeds: set[str] = set()
+    print(
+        f"[ladders] mined {len(all_ladder_trees):,} multi-step Word-Family Ladders "
+        f"(depth>=3: {sum(1 for t in all_ladder_trees if t['depth'] >= 3):,}, "
+        f"AWL: {sum(1 for t in all_ladder_trees if t['is_awl']):,})"
+    )
 
     manifest_stages = []
     total_compiled_rules = 0
@@ -1317,6 +1460,98 @@ def compile_all() -> None:
             stage_levels.append(lv)
             used_rule_ids.update(r["id"] for r in chunk)
             order_counter += 1
+
+        # 1b) Multi-Step "Leo Thang Họ Từ" (Word-Family Ladder) lessons — climb 2-4 progressive steps!
+        ladder_limit = quotas.get("ladder", 0)
+        stage_rank = CEFR_RANK[cefr]
+        stage_trees = [
+            t for t in all_ladder_trees
+            if t["seed"] not in used_ladder_seeds
+            and (
+                t["cefr"] == cefr
+                or (stage_rank >= CEFR_RANK["C1"] and t["depth"] >= 3 and CEFR_RANK[t["cefr"]] >= CEFR_RANK["B2"])
+                or (stage_rank <= CEFR_RANK["A2"] and t["depth"] == 2 and abs(CEFR_RANK[t["cefr"]] - stage_rank) <= 1)
+            )
+        ]
+        stage_trees.sort(
+            key=lambda t: (
+                1 if t["cefr"] == cefr else 0,
+                1 if (stage_rank >= CEFR_RANK["B2"] and t["depth"] >= 3) else 0,
+                1 if t["is_awl"] else 0,
+                len(t["branches"]),
+                t["score"],
+            ),
+            reverse=True,
+        )
+
+        ladders_built = 0
+        tree_ptr = 0
+        while ladders_built < ladder_limit and tree_ptr < len(stage_trees):
+            t1 = stage_trees[tree_ptr]
+            tree_ptr += 1
+            if t1["seed"] in used_ladder_seeds:
+                continue
+
+            lesson_rules: list[dict] = []
+            depth_labels: dict[str, str] = {}
+            lesson_seeds: list[str] = [t1["seed"]]
+
+            for step_i, r in enumerate(t1["chain"], start=1):
+                lesson_rules.append(r)
+                pos_txt = r["result"]["pos"]
+                if step_i == 1:
+                    depth_labels[r["id"]] = f"Tầng 1 · {pos_txt}"
+                elif step_i == 2:
+                    depth_labels[r["id"]] = f"Tầng 2 (Ghép tiếp) · {pos_txt}"
+                else:
+                    depth_labels[r["id"]] = f"Tầng {step_i} (Đa tầng) · {pos_txt}"
+
+            for br in t1["branches"]:
+                if len(lesson_rules) >= 4:
+                    break
+                lesson_rules.append(br)
+                depth_labels[br["id"]] = f"Word Form · {br['result']['pos']}"
+
+            if len(lesson_rules) < 4:
+                for cand_idx in range(tree_ptr, len(stage_trees)):
+                    t2 = stage_trees[cand_idx]
+                    if t2["seed"] in used_ladder_seeds or t2["seed"] in lesson_seeds:
+                        continue
+                    t2_words = {r["result"]["word"].lower() for r in t2["chain"]}
+                    cur_words = {r["result"]["word"].lower() for r in lesson_rules}
+                    if t2_words & cur_words:
+                        continue
+                    lesson_seeds.append(t2["seed"])
+                    used_ladder_seeds.add(t2["seed"])
+                    for step_i, r in enumerate(t2["chain"][:2], start=1):
+                        lesson_rules.append(r)
+                        depth_labels[r["id"]] = (
+                            f"Chuỗi 2 · Tầng {step_i} ({r['result']['pos']})"
+                        )
+                    break
+
+            if len(lesson_rules) < 3:
+                continue
+
+            used_ladder_seeds.add(t1["seed"])
+            seed_title = " × ".join(s.upper() for s in lesson_seeds)
+            max_depth_in_lv = t1["depth"]
+            awl_tag = " · AWL" if t1["is_awl"] else ""
+            lv = build_level_obj(
+                stage_id,
+                cefr,
+                order_counter,
+                2,
+                f"Leo thang {seed_title} ({max_depth_in_lv} tầng{awl_tag})",
+                f"Ghép liên hoàn từ gốc {seed_title} đi lên {len(lesson_rules)} dạng Word Form chuẩn từ điển",
+                lesson_rules,
+                kind="word_family",
+                depth_labels=depth_labels,
+            )
+            stage_levels.append(lv)
+            used_rule_ids.update(r["id"] for r in lesson_rules)
+            order_counter += 1
+            ladders_built += 1
 
         # 2) Affix / Word Family lessons (grouped by root family or shared affix for high cohesion!)
         aff_rules = by_type.get("affix", [])
@@ -1477,6 +1712,10 @@ def compile_all() -> None:
             for field in ("roots", "prefixes", "suffixes", "modifiers", "leftTiles", "rightTiles"):
                 for t in lv.get(field, []):
                     stage_tile_ids.add(t["id"])
+        for rid in used_rule_ids:
+            r = all_rules[rid]
+            if r.get("chainable"):
+                stage_tile_ids.add(f"root:{r['result']['word'].lower()}")
 
         stage_rules_dict: dict[str, dict] = {}
         for rid in used_rule_ids:

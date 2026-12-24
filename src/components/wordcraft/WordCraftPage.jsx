@@ -4,7 +4,7 @@
 // - Top-Left: strictly 2 tactile buttons (Exit + Circular GameHub Menu containing all 3 modes sequentially)
 // - Top-Center: compact 3D Jigsaw-shaped Clue Card showing active THPT prompt (tap to view all clues)
 // - Center + Lower Tabletop: 3D scattered jigsaw pieces that physically MERGE into 1 draggable 3D word block on valid craft
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import {
   ArrowLeft,
   LayoutGrid,
@@ -20,6 +20,7 @@ import {
   Sparkles,
   Map as MapIcon,
   Loader2,
+  Box,
 } from 'lucide-react';
 import {
   buildRuleIndex,
@@ -49,6 +50,8 @@ import { useRoute, checkGuestEntered } from '../../router/RouteContext.jsx';
 import TabletopBoard from './TabletopBoard.jsx';
 import CompletedTray from './CompletedTray.jsx';
 import WordCraftRoadMap from './WordCraftRoadMap.jsx';
+
+const ToyWoodBoard3D = lazy(() => import('./ToyWoodBoard3D.jsx'));
 import {
   GameHubModal,
   ClueListModal,
@@ -101,6 +104,8 @@ export function WordCraftPage() {
 
   // Manifest + lazy-loaded CEFR stage pack state
   const [view, setView] = useState('map'); // 'map' | 'play'
+  const [use3DBoard, setUse3DBoard] = useState(true);
+  const handleWebGLUnsupported = useCallback(() => setUse3DBoard(false), []);
   const [manifest, setManifest] = useState(null);
   const [manifestError, setManifestError] = useState('');
   const [activePackRaw, setActivePackRaw] = useState(null);
@@ -330,6 +335,18 @@ export function WordCraftPage() {
       return neededInputs.has(tileId);
     },
     [mode, solvedRuleIds, activeLevel, ruleIndex]
+  );
+
+  // Determine whether a just-crafted target word (e.g. "predictable" at Step 1 of a Ladder)
+  // MUST remain on the board as a glowing golden root because a later target (e.g. "unpredictable") needs it!
+  const shouldKeepChainedResult = useCallback(
+    (rule) => {
+      if (!rule?.result?.word) return false;
+      const producedRootId = `root:${String(rule.result.word).trim().toLowerCase()}`;
+      if (mode === 'sandbox') return Boolean(rule.chainable);
+      return shouldRespawnTile(producedRootId, rule.id);
+    },
+    [mode, shouldRespawnTile]
   );
 
   // Core pair evaluation invoked by TabletopBoard when 2 pieces snap together
@@ -611,6 +628,75 @@ export function WordCraftPage() {
   const activeClueRule = activeClue ? ruleIndex.byId.get(activeClue.ruleId) : null;
   const isSentenceFill = mode !== 'sandbox' && Boolean(activeClue?.sentenceEn);
 
+  // Compute exact horizontal rail width from the complete target word needing the MOST blocks in this lesson
+  // (pure JS helper so Three.js remains 100% lazy-loaded inside ToyWoodBoard3D)
+  const lessonMaxRailCols = useMemo(() => {
+    const isRootTileRole = (role) =>
+      role === 'root' ||
+      role === 'bound_root' ||
+      role === 'col_left' ||
+      role === 'idiom_left' ||
+      role === 'pv_verb' ||
+      role === 'comp_left';
+    const affixBlocksOf = (tile) => {
+      if (!tile || isRootTileRole(tile.role) || tile.role === 'modifier') return 0;
+      const clean = String(tile.label || '').trim().replace(/^-+|-+$/g, '').trim();
+      return clean.length >= 4 || clean.includes(' ') ? 2 : 1;
+    };
+
+    const tileById = new Map();
+    for (const t of boardRoots) tileById.set(t.id, t);
+    for (const t of boardModifiers) tileById.set(t.id, t);
+
+    const ruleIdsToCheck =
+      mode === 'sandbox'
+        ? activeSandbox?.ruleIds || []
+        : targets.map((t) => t.ruleId);
+
+    let maxCols = 0;
+
+    for (const ruleId of ruleIdsToCheck) {
+      const visited = new Set();
+      let extraAffixBlocks = 0;
+
+      const walkRule = (rid) => {
+        if (visited.has(rid)) return;
+        visited.add(rid);
+        const r = ruleIndex.byId.get(rid);
+        if (!r || !Array.isArray(r.inputs)) return;
+        for (const inp of r.inputs) {
+          const tile = tileById.get(inp);
+          if (tile) {
+            extraAffixBlocks += affixBlocksOf(tile);
+          } else if (inp.startsWith('root:')) {
+            for (const candidate of ruleIndex.byId.values()) {
+              if (candidate.chainable && `root:${candidate.result.word.toLowerCase()}` === inp) {
+                walkRule(candidate.id);
+                break;
+              }
+            }
+          }
+        }
+      };
+
+      walkRule(ruleId);
+      maxCols = Math.max(maxCols, 3 + extraAffixBlocks);
+    }
+
+    if (maxCols <= 0) {
+      let maxP = 0;
+      let maxS = 0;
+      for (const t of boardModifiers) {
+        const b = affixBlocksOf(t);
+        if (t.role === 'prefix') maxP = Math.max(maxP, b);
+        else if (b > 0) maxS = Math.max(maxS, b);
+      }
+      maxCols = 3 + maxP + maxS;
+    }
+
+    return Math.max(3, Math.min(8, maxCols));
+  }, [boardRoots, boardModifiers, targets, mode, activeSandbox, ruleIndex]);
+
   // Measure actual bottom edge of the floating Clue Card so tabletop tiles NEVER sit underneath it
   useEffect(() => {
     if (view !== 'play') return undefined;
@@ -759,23 +845,48 @@ export function WordCraftPage() {
     );
   }
 
+  const boardFallback = (
+    <TabletopBoard
+      boardKey={boardKey}
+      rootTiles={boardRoots}
+      modifierTiles={boardModifiers}
+      scatterSeed={scatterSeed}
+      hasBigClue={isSentenceFill}
+      clueBottomY={clueBottomY}
+      onEvaluatePair={handleEvaluatePair}
+      onWordCompleted={handleWordCompleted}
+      shouldRespawnTile={shouldRespawnTile}
+      shouldKeepChainedResult={shouldKeepChainedResult}
+      hintIds={hintLevel >= 2 ? currentHint?.recommendedInputs || [] : []}
+      onInspectRule={(rule) => setInspectRule(rule)}
+      onActiveTileIdsChange={setActiveTileIdsOnBoard}
+    />
+  );
+
   return (
     <div id="page-word-craft" className="page active fixed inset-0 w-screen h-[100dvh] overflow-hidden">
-      {/* ── FULL-SCREEN INTERACTIVE 3D TABLETOP BOARD ── */}
-      <TabletopBoard
-        boardKey={boardKey}
-        rootTiles={boardRoots}
-        modifierTiles={boardModifiers}
-        scatterSeed={scatterSeed}
-        hasBigClue={isSentenceFill}
-        clueBottomY={clueBottomY}
-        onEvaluatePair={handleEvaluatePair}
-        onWordCompleted={handleWordCompleted}
-        shouldRespawnTile={shouldRespawnTile}
-        hintIds={hintLevel >= 2 ? currentHint?.recommendedInputs || [] : []}
-        onInspectRule={(rule) => setInspectRule(rule)}
-        onActiveTileIdsChange={setActiveTileIdsOnBoard}
-      />
+      {/* ── FULL-SCREEN INTERACTIVE 3D TOY-WOOD BOARD (with instant 2D fallback) ── */}
+      {use3DBoard ? (
+        <Suspense fallback={boardFallback}>
+          <ToyWoodBoard3D
+            boardKey={boardKey}
+            rootTiles={boardRoots}
+            modifierTiles={boardModifiers}
+            scatterSeed={scatterSeed}
+            clueBottomY={clueBottomY}
+            lessonMaxRailCols={lessonMaxRailCols}
+            onEvaluatePair={handleEvaluatePair}
+            onWordCompleted={handleWordCompleted}
+            shouldRespawnTile={shouldRespawnTile}
+            shouldKeepChainedResult={shouldKeepChainedResult}
+            hintIds={hintLevel >= 2 ? currentHint?.recommendedInputs || [] : []}
+            onActiveTileIdsChange={setActiveTileIdsOnBoard}
+            onWebGLUnsupported={handleWebGLUnsupported}
+          />
+        </Suspense>
+      ) : (
+        boardFallback
+      )}
 
       {/* ── RIGHT-HAND COMPLETED TRAY (PC vertical column | Mobile bottom-right pill + modal) ── */}
       <CompletedTray
@@ -833,6 +944,21 @@ export function WordCraftPage() {
             <Lightbulb className="w-4 h-4" />
           </button>
         )}
+        <button
+          type="button"
+          onClick={() => setUse3DBoard((v) => !v)}
+          data-testid="wc-toggle-3d-btn"
+          aria-label={use3DBoard ? 'Chuyển sang giao diện 2D nhẹ' : 'Bật giao diện gỗ 3D'}
+          title={use3DBoard ? 'Đang bật 3D Gỗ · Bấm để chuyển 2D' : 'Đang bật 2D · Bấm để bật 3D Gỗ'}
+          className={`h-11 px-2.5 rounded-full border-2 border-[#382E2B] shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center gap-1 text-xs font-extrabold transition-all cursor-pointer ${
+            use3DBoard
+              ? 'bg-[#EAF7F1] hover:bg-[#D7F0E5] text-[#175B4B]'
+              : 'bg-[#FFFDF9] hover:bg-[#F5EFE3] text-[#382E2B]'
+          }`}
+        >
+          <Box className="w-3.5 h-3.5 shrink-0" />
+          <span>{use3DBoard ? '3D' : '2D'}</span>
+        </button>
         <button
           type="button"
           onClick={() => setScatterSeed((s) => s + 1)}

@@ -219,6 +219,7 @@ export function TabletopBoard({
   onEvaluatePair,
   onWordCompleted,
   shouldRespawnTile,
+  shouldKeepChainedResult,
   hintIds = [],
   onInspectRule,
   onActiveTileIdsChange,
@@ -368,11 +369,14 @@ export function TabletopBoard({
         }
 
         const finalizeIntoTray = outcome.status === 'target_hit' || !isChainable;
+        const keepChainedGolden = Boolean(shouldKeepChainedResult?.(rule));
 
         if (finalizeIntoTray) {
-          // FINALIZED / SOLVED TARGET WORD -> send straight to the right-side CompletedTray column!
           onWordCompleted?.(rule, mergedLabels);
+        }
 
+        if (finalizeIntoTray && !keepChainedGolden) {
+          // FINALIZED / SOLVED TARGET WORD (no later step needs it) -> clear consumed pieces!
           setPieces((prev) => {
             // Remove consumed pieces; respawn any original root/modifier still needed for remaining targets/sandbox
             const remaining = prev.filter(
@@ -573,6 +577,7 @@ export function TabletopBoard({
       onEvaluatePair,
       onWordCompleted,
       shouldRespawnTile,
+      shouldKeepChainedResult,
       viewport.width,
       viewport.height,
       hasBigClue,

@@ -77,9 +77,9 @@ for (const stage of manifest.stages || []) {
   }
 
   for (const lv of pack.levels || []) {
-    const boardIds = new Set();
+    const availableIds = new Set();
     for (const k of ['roots', 'prefixes', 'suffixes', 'modifiers', 'leftTiles', 'rightTiles']) {
-      for (const t of lv[k] || []) boardIds.add(t.id);
+      for (const t of lv[k] || []) availableIds.add(t.id);
     }
     for (const target of lv.targets || []) {
       const rule = ruleMap.get(target.ruleId);
@@ -88,9 +88,13 @@ for (const stage of manifest.stages || []) {
         continue;
       }
       for (const inp of rule.inputs) {
-        if (!boardIds.has(inp)) {
+        if (!availableIds.has(inp)) {
           errors.push(`[${stage.id}] level ${lv.id} missing input tile ${inp} for ${rule.id}`);
         }
+      }
+      // Once this target is crafted, its resulting word becomes an earned golden root for later Ladder steps!
+      if (rule.result?.word) {
+        availableIds.add(`root:${String(rule.result.word).trim().toLowerCase()}`);
       }
     }
   }
