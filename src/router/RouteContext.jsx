@@ -1,6 +1,7 @@
 // src/router/RouteContext.jsx
 // Centralized React Route Manager with SPA History, Deep Links & Legacy Compatibility
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { pushBreadcrumb, registerReportContext } from '../utils/browserLogger.js';
 
 const RouteContext = createContext({
   currentRoute: 'landing',
@@ -216,6 +217,7 @@ export function RouteProvider({ children }) {
     }
 
     activeRouteRef.current = target;
+    pushBreadcrumb('route', `navigate → ${target}`);
     setCurrentRoute(target);
     triggerLegacyPageLifecycle(target);
 
@@ -246,6 +248,12 @@ export function RouteProvider({ children }) {
       window.scrollTo(0, 0);
     }
   }, [triggerLegacyPageLifecycle]);
+
+  useEffect(() => {
+    return registerReportContext('router', () => ({
+      route: activeRouteRef.current,
+    }));
+  }, []);
 
   // Sync with browser back/forward buttons
   useEffect(() => {

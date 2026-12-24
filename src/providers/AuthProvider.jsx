@@ -3,7 +3,16 @@
 // Synchronizes Auth state, Profile, PRO Subscription & Admin Role
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabaseClient.js';
-import { clearTopicCache, clearProCache } from '../services/db.js';
+import { registerReportContext } from '../utils/browserLogger.js';
+
+function clearDbCachesLazy({ topics = false, pro = false } = {}) {
+  return import('../services/db.js')
+    .then((mod) => {
+      if (pro) mod.clearProCache?.();
+      if (topics) mod.clearTopicCache?.();
+    })
+    .catch(() => {});
+}
 import {
   resolveEffectiveTier,
   isProOrHigher,
@@ -49,7 +58,7 @@ export function AuthProvider({ children }) {
   const [error, setError] = useState(null);
 
   const fetchProfile = useCallback(async (userId) => {
-    clearProCache();
+    void clearDbCachesLazy({ pro: true });
     if (!userId) {
       setProfile(null);
       return null;
@@ -224,10 +233,10 @@ export function AuthProvider({ children }) {
         sessionStorage.removeItem('hivocab_guest_entered');
       }
       // Clear the current user's scoped cache while the auth UID is still available.
-      clearTopicCache();
+      await clearDbCachesLazy({ topics: true, pro: true });
       await supabase.auth.signOut();
     } finally {
-      clearTopicCache();
+      void clearDbCachesLazy({ topics: true, pro: true });
       setUser(null);
       setSession(null);
       setProfile(null);
@@ -313,6 +322,16 @@ export function AuthProvider({ children }) {
       window._systemGatingMode = globalGatingMode;
     }
   }, [tier, isPro, isPremium, isGlobalFree, globalGatingMode]);
+
+  useEffect(() => {
+    return registerReportContext('auth', () => ({
+      loggedIn: Boolean(user?.id),
+      tier: tier || 'free',
+      isPro: Boolean(isPro),
+      isPremium: Boolean(isPremium),
+      gatingMode: globalGatingMode || null,
+    }));
+  }, [user?.id, tier, isPro, isPremium, globalGatingMode]);
 
   const value = {
     user,

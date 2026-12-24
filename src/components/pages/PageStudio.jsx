@@ -10,6 +10,7 @@ import {
   stopStudioAudio,
 } from '../../services/studioService.js';
 import { supabase } from '../../lib/supabaseClient.js';
+import { registerReportContext } from '../../utils/browserLogger.js';
 import ShadowingTab from '../studio/ShadowingTab.jsx';
 import DictationTab from '../studio/DictationTab.jsx';
 import IpaLabTab from '../studio/IpaLabTab.jsx';
@@ -86,6 +87,16 @@ export function PageStudio({ onWorkspaceModeChange } = {}) {
   }, []);
 
   const isExpandedView = activeTab === 'shadowing' && shadowingVideoOpen;
+
+  useEffect(() => {
+    return registerReportContext('studio', () => ({
+      activeTab,
+      shadowingVideoOpen: Boolean(shadowingVideoOpen),
+      selectedVoice: selectedVoice || null,
+      loading: Boolean(loading),
+      loadError: loadError || null,
+    }));
+  }, [activeTab, shadowingVideoOpen, selectedVoice, loading, loadError]);
 
   useEffect(() => {
     if (typeof onWorkspaceModeChange === 'function') {

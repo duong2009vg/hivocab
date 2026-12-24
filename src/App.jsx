@@ -9,11 +9,12 @@ import { ToastProvider } from './context/ToastContext.jsx';
 import { LandingLangProvider } from './context/LandingLangContext.jsx';
 import MainSidebar from './components/layout/MainSidebar.jsx';
 import MobileBottomNav from './components/layout/MobileBottomNav.jsx';
-import DesktopCommandPalette from './components/layout/DesktopCommandPalette.jsx';
 import RouteLoadingFallback from './components/common/RouteLoadingFallback.jsx';
 import ProtectedRoute from './components/common/ProtectedRoute.jsx';
-import AdminProtectedRoute from './components/common/AdminProtectedRoute.jsx';
 import ErrorBoundary from './components/common/ErrorBoundary.jsx';
+
+const DesktopCommandPalette = lazy(() => import('./components/layout/DesktopCommandPalette.jsx'));
+const AdminProtectedRoute = lazy(() => import('./components/common/AdminProtectedRoute.jsx'));
 
 // 100% Pure React Modals
 const BugReportModal = lazy(() => import('./components/modals/BugReportModal.jsx'));
@@ -209,7 +210,11 @@ function AppRoutes() {
       <div id="app-shell" inert={hasCustomOpenModal || undefined}>
         {/* Conditionally render Layout components only when needed */}
         {shouldShowSidebar && <MainSidebar />}
-        {shouldShowSidebar && <DesktopCommandPalette />}
+        {shouldShowSidebar && (
+          <Suspense fallback={null}>
+            <DesktopCommandPalette />
+          </Suspense>
+        )}
         {shouldShowBottomNav && <MobileBottomNav />}
 
         {/* Render active page inside ErrorBoundary and Suspense to prevent blank screen */}

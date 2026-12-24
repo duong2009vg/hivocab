@@ -8,6 +8,7 @@ import { useModal } from '../../context/ModalContext.jsx';
 import { useBattleArena } from '../../hooks/useBattleArena.js';
 import { useBattleFeel } from '../../hooks/useBattleFeel.js';
 import { useCommunityChat } from '../../hooks/useCommunityChat.js';
+import { registerReportContext } from '../../utils/browserLogger.js';
 import { getModeMeta, getRankTier } from '../../utils/battleEngine.js';
 import { getCharacterById, getOpponentCharacter, getStageById, pickRandomStage } from '../arena/CharacterRoster.js';
 import { loadBvnManifest, loadFighterPack } from '../../services/bvnAssetLoader.js';
@@ -114,6 +115,18 @@ export function PageArena({ onMatchStateChange } = {}) {
 
   const arena = useBattleArena({ user, initialRoomCode, selectedCharacterId });
   const feel = useBattleFeel();
+
+  useEffect(() => {
+    return registerReportContext('arena', () => ({
+      phase: arena?.phase || lobbyScreen || 'lobby',
+      roomCode: arena?.room?.code || arena?.roomCode || null,
+      mode: arena?.room?.mode || arena?.selectedMode || null,
+      character: selectedCharacterId,
+      stage: matchStageId,
+      roundIndex: arena?.currentRound?.index ?? null,
+      wsConnected: arena?.wsConnected ?? null,
+    }));
+  }, [arena?.phase, arena?.room?.code, arena?.roomCode, arena?.room?.mode, arena?.selectedMode, arena?.currentRound?.index, arena?.wsConnected, lobbyScreen, selectedCharacterId, matchStageId]);
   const arenaChat = useCommunityChat({
     currentUserId: user?.id || null,
     enabled: true,

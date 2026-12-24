@@ -11,6 +11,7 @@ import {
   buildLessonSessionKey,
   selectLessonWordsToStudy,
 } from '../../utils/lessonProgress.js';
+import { registerReportContext } from '../../utils/browserLogger.js';
 import { Compass, Home, Sparkles, AlertTriangle, MoreHorizontal, Volume2, VolumeX, ArrowLeftRight, Flag, X } from 'lucide-react';
 import { CrayonDialog, CrayonSheet } from '../ui/crayon/index.jsx';
 import ExerciseFlashcard  from '../learning/ExerciseFlashcard.jsx';
@@ -71,6 +72,19 @@ export function PageLearning() {
     }
   });
   const initialized = useRef(false);
+
+  useEffect(() => {
+    return registerReportContext('learning', () => ({
+      exerciseType: currentItem?.type || null,
+      word: currentItem?.word?.word || currentItem?.exerciseData?.answer || null,
+      wordId: currentItem?.word?.id || currentItem?.word?.wordId || null,
+      topicId: session?.topicId || currentItem?.word?.topic_id || null,
+      progress: progress ? `${progress.current || 0}/${progress.total || 0}` : null,
+      flashcardMode,
+      isComplete: Boolean(isComplete),
+      isLoadingWords: Boolean(isLoadingWords),
+    }));
+  }, [currentItem, session?.topicId, progress, flashcardMode, isComplete, isLoadingWords]);
 
   const handleHangmanStreakResult = useCallback((won) => {
     if (won) {

@@ -768,10 +768,16 @@ export async function runLessonStudyFlowsTests() {
       'T1.9.3: Per-letter underline typing canvas validates each character, shakes on wrong letter, and auto-completes without manual check'
     );
 
+    const typingImeUtilsContent = fs.readFileSync(
+      path.join(rootDir, 'src/components/learning/typingImeUtils.js'),
+      'utf8'
+    );
     assert(
       exerciseFillContent.includes('cleanTypedChar') &&
-      wordSlotsGridContent.includes("replace(/đ/g, 'd')") &&
-      wordSlotsGridContent.includes("normalize('NFD')"),
+      wordSlotsGridContent.includes('cleanTypedChar') &&
+      typingImeUtilsContent.includes("replace(/đ/g, 'd')") &&
+      typingImeUtilsContent.includes("normalize('NFD')") &&
+      typingImeUtilsContent.includes('resolveImeBackspaceBurst'),
       'T1.9.4: Shared cleanTypedChar in WordSlotsGrid.jsx strips Vietnamese Telex accents and maps đ to d'
     );
 

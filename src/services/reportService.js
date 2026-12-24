@@ -1,7 +1,79 @@
 // src/services/reportService.js
 // Submit user bug reports & feedback through /api/reports/submit (saves to Supabase + alerts Telegram Admins),
-// with a safe direct-Supabase fallback when /api/* is unavailable in plain Vite local dev.
+// plus compressed screenshot upload & admin cleanup on Supabase Storage bucket `bug-report-attachments`.
 import { supabase } from '../lib/supabaseClient.js';
+import { compressReportImage } from '../utils/browserLogger.js';
+
+export const REPORT_ATTACHMENT_BUCKET = 'bug-report-attachments';
+
+function generateUploadToken() {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // ignore
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export async function uploadBugReportAttachment(fileOrPrepared) {
+  const prepared = fileOrPrepared?.blob
+    ? fileOrPrepared
+    : await compressReportImage(fileOrPrepared);
+
+  const ym = new Date().toISOString().slice(0, 7); // YYYY-MM
+  const filePath = `reports/${ym}/${generateUploadToken()}.${prepared.ext || 'webp'}`;
+
+  const { error } = await supabase.storage
+    .from(REPORT_ATTACHMENT_BUCKET)
+    .upload(filePath, prepared.blob, {
+      contentType: prepared.mime || 'image/webp',
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+  if (error) {
+    throw new Error(`Không thể tải ảnh đính kèm: ${error.message || 'Lỗi Storage'}`);
+  }
+
+  const { data: pub } = supabase.storage
+    .from(REPORT_ATTACHMENT_BUCKET)
+    .getPublicUrl(filePath);
+
+  return {
+    url: pub?.publicUrl || '',
+    path: filePath,
+    width: prepared.width || null,
+    height: prepared.height || null,
+    sizeBytes: prepared.sizeBytes || prepared.blob?.size || 0,
+  };
+}
+
+export function extractReportAttachmentPath(pathOrUrl) {
+  const raw = String(pathOrUrl || '').trim();
+  if (!raw) return null;
+  if (raw.startsWith('reports/')) return raw;
+  const marker = `/object/public/${REPORT_ATTACHMENT_BUCKET}/`;
+  const idx = raw.indexOf(marker);
+  if (idx !== -1) {
+    return decodeURIComponent(raw.slice(idx + marker.length).split('?')[0]);
+  }
+  return null;
+}
+
+export async function deleteBugReportAttachment(pathOrUrl) {
+  const path = extractReportAttachmentPath(pathOrUrl);
+  if (!path) return false;
+  try {
+    const { error } = await supabase.storage
+      .from(REPORT_ATTACHMENT_BUCKET)
+      .remove([path]);
+    return !error;
+  } catch {
+    return false;
+  }
+}
 
 export async function submitUserReport(payload) {
   let accessToken = '';

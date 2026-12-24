@@ -1,8 +1,36 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
-
+import { execSync } from 'child_process';
 import fs from 'fs';
+
+function resolveBuildInfo() {
+  let commit = (process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || '').slice(0, 7);
+  if (!commit) {
+    try {
+      commit = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+        .toString()
+        .trim()
+        .slice(0, 7);
+    } catch {
+      commit = 'dev';
+    }
+  }
+  let version = '0.2.0';
+  try {
+    const pkg = JSON.parse(fs.readFileSync(resolve(__dirname, 'package.json'), 'utf8'));
+    if (pkg?.version) version = pkg.version;
+  } catch {
+    // ignore
+  }
+  return {
+    version,
+    commit: commit || 'dev',
+    builtAt: new Date().toISOString(),
+  };
+}
+
+const BUILD_INFO = resolveBuildInfo();
 
 function copyStaticAssetsPlugin() {
   return {
@@ -125,6 +153,9 @@ function spaRoutesPlugin() {
 }
 
 export default defineConfig({
+  define: {
+    __HIVOCAB_BUILD__: JSON.stringify(BUILD_INFO),
+  },
   plugins: [react(), spaRoutesPlugin(), ttsDevPlugin(), corpusDevPlugin(), copyStaticAssetsPlugin()],
   resolve: {
     alias: {

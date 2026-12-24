@@ -5,6 +5,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../../../lib/supabaseClient.js';
 import { useToast } from '../../../context/ToastContext.jsx';
+import { deleteBugReportAttachment } from '../../../services/reportService.js';
+import { ReportDiagnosticInspector, buildAiDebugPrompt } from './ReportDiagnosticInspector.jsx';
 
 export function AdminReportsTab() {
   const { showToast } = useToast();
@@ -148,8 +150,17 @@ export function AdminReportsTab() {
 
     setIsDeleting(true);
     try {
+      const attachmentToRemove =
+        tableName === 'user_bug_reports'
+          ? bugReports.find((item) => item.id === id)?.context_data?.attachment
+          : null;
+
       const { error } = await supabase.from(tableName).delete().eq('id', id);
       if (error) throw error;
+
+      if (attachmentToRemove?.path || attachmentToRemove?.url) {
+        await deleteBugReportAttachment(attachmentToRemove.path || attachmentToRemove.url);
+      }
 
       showToast(`Đã giải quyết và xóa ${itemLabel} khỏi database! 🎉`, 'success');
 
@@ -202,8 +213,20 @@ export function AdminReportsTab() {
     setIsDeleting(true);
     try {
       const idsArray = Array.from(selectedIds);
+      const attachmentsToRemove =
+        tableName === 'user_bug_reports'
+          ? bugReports
+              .filter((item) => selectedIds.has(item.id))
+              .map((item) => item.context_data?.attachment?.path || item.context_data?.attachment?.url)
+              .filter(Boolean)
+          : [];
+
       const { error } = await supabase.from(tableName).delete().in('id', idsArray);
       if (error) throw error;
+
+      if (attachmentsToRemove.length > 0) {
+        await Promise.allSettled(attachmentsToRemove.map((p) => deleteBugReportAttachment(p)));
+      }
 
       showToast(`Đã giải quyết và dọn dẹp ${count} ${tabLabel} thành công! 🎉`, 'success');
 
@@ -736,21 +759,41 @@ export function AdminReportsTab() {
                             </p>
 
                             {/* Diagnostic badges */}
-                            {dev && (
+                            {(dev || report.context_data?.attachment?.url || report.context_data?.pickedElement) && (
                               <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-[#6E5D53]">
-                                {dev.browser && (
-                                  <span className="px-2 py-0.5 bg-[#FAF5EB] rounded-lg border border-[#D9CEBA]">
-                                    🌐 {dev.browser} ({dev.os || 'OS'})
+                                {dev?.appBuild?.commit && (
+                                  <span className="px-2 py-0.5 bg-[#FAF5EB] rounded-lg border border-[#D9CEBA] font-bold text-[#3D352E]">
+                                    #{dev.appBuild.commit}
                                   </span>
                                 )}
-                                {dev.viewport && (
+                                {dev?.browser && (
+                                  <span className="px-2 py-0.5 bg-[#FAF5EB] rounded-lg border border-[#D9CEBA]">
+                                    🌐 {dev.browser} ({dev.os || 'OS'}){dev.webView ? ` · ${dev.webView}` : ''}
+                                  </span>
+                                )}
+                                {dev?.viewport && (
                                   <span className="px-2 py-0.5 bg-[#FAF5EB] rounded-lg border border-[#D9CEBA]">
                                     📐 {dev.viewport}
                                   </span>
                                 )}
-                                {dev.recentErrors && dev.recentErrors.length > 0 && (
+                                {dev?.recentErrors && dev.recentErrors.length > 0 && (
                                   <span className="px-2 py-0.5 bg-red-50 text-red-700 rounded-lg border border-red-200 font-bold">
-                                    ⚠️ {dev.recentErrors.length} lỗi JS runtime
+                                    ⚠️ {dev.recentErrors.length} JS
+                                  </span>
+                                )}
+                                {dev?.networkIssues && dev.networkIssues.length > 0 && (
+                                  <span className="px-2 py-0.5 bg-amber-50 text-amber-800 rounded-lg border border-amber-200 font-bold">
+                                    🔌 {dev.networkIssues.length} API
+                                  </span>
+                                )}
+                                {report.context_data?.attachment?.url && (
+                                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200 font-bold">
+                                    🖼 Ảnh
+                                  </span>
+                                )}
+                                {report.context_data?.pickedElement && (
+                                  <span className="px-2 py-0.5 bg-rose-50 text-rose-700 rounded-lg border border-rose-200 font-bold">
+                                    🎯 DOM
                                   </span>
                                 )}
                               </div>
@@ -760,20 +803,31 @@ export function AdminReportsTab() {
 
                         {/* Action Buttons */}
                         <div className="flex items-center gap-2 self-end sm:self-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-0 border-[#FAF5EB] w-full sm:w-auto justify-end">
-                          {dev && (
-                            <button
-                              type="button"
-                              onClick={() => toggleStack(report.id)}
-                              className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FAF5EB] hover:bg-[#F2ECE0] border-2 border-[#3D352E] text-xs font-bold text-[#3D352E] transition-all flex items-center gap-1 cursor-pointer"
-                              title="Xem chi tiết log trình duyệt ẩn và môi trường máy khách"
-                            >
-                              <span className="material-symbols-outlined text-[15px]">
-                                {isExpanded ? 'expand_less' : 'terminal'}
-                              </span>
-                              <span className="hidden sm:inline">
-                                {isExpanded ? 'Thu gọn' : 'Log ẩn'}
-                              </span>
-                            </button>
+                          {(dev || report.context_data?.attachment?.url || report.context_data?.pickedElement) && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyStack(buildAiDebugPrompt(report))}
+                                className="min-h-[40px] sm:min-h-[36px] px-2.5 py-1.5 rounded-xl bg-[#FDF4DC] hover:bg-[#F7E8BE] border-2 border-[#3D352E] text-xs font-bold text-[#3D352E] transition-all flex items-center gap-1 cursor-pointer"
+                                title="Copy gói chẩn đoán Markdown để dán cho AI sửa lỗi ngay"
+                              >
+                                <span className="material-symbols-outlined text-[15px]">auto_fix_high</span>
+                                <span className="hidden sm:inline">Copy AI</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleStack(report.id)}
+                                className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#FAF5EB] hover:bg-[#F2ECE0] border-2 border-[#3D352E] text-xs font-bold text-[#3D352E] transition-all flex items-center gap-1 cursor-pointer"
+                                title="Mở Trình kiểm tra Chẩn đoán (Timeline, Lỗi JS/API, Ảnh, DOM)"
+                              >
+                                <span className="material-symbols-outlined text-[15px]">
+                                  {isExpanded ? 'expand_less' : 'terminal'}
+                                </span>
+                                <span className="hidden sm:inline">
+                                  {isExpanded ? 'Thu gọn' : 'Chẩn đoán'}
+                                </span>
+                              </button>
+                            </>
                           )}
 
                           <button
@@ -787,7 +841,7 @@ export function AdminReportsTab() {
                             }
                             disabled={isDeleting}
                             className="min-h-[40px] sm:min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#557A46] hover:bg-[#466638] text-white text-xs font-black flex items-center gap-1.5 border-2 border-[#3D352E] shadow-[2px_2px_0px_#3D352E] active:translate-y-0.5 transition-all cursor-pointer disabled:opacity-50"
-                            title="Xác nhận đã xử lý và xóa khỏi database để tiết kiệm dung lượng"
+                            title="Xác nhận đã xử lý và xóa khỏi database + ảnh đính kèm để tiết kiệm dung lượng"
                           >
                             <span className="material-symbols-outlined text-[16px]">check_circle</span>
                             <span>Đã giải quyết</span>
@@ -796,23 +850,8 @@ export function AdminReportsTab() {
                       </div>
 
                       {/* Diagnostic Log Detail Viewer */}
-                      {isExpanded && dev && (
-                        <div className="mt-3.5 p-3.5 rounded-2xl bg-[#2D2620] text-[#FAF5EB] text-[11px] font-mono leading-relaxed overflow-x-auto relative animate-fade-in border-2 border-[#3D352E]">
-                          <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
-                            <span className="text-[#8FB383] font-bold">
-                              🖥️ Log chẩn đoán trình duyệt ẩn &amp; Môi trường học viên:
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleCopyStack(JSON.stringify(dev, null, 2))}
-                              className="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold flex items-center gap-1 cursor-pointer"
-                            >
-                              <span className="material-symbols-outlined text-[12px]">content_copy</span>
-                              <span>Copy Log</span>
-                            </button>
-                          </div>
-                          <pre className="whitespace-pre-wrap">{JSON.stringify(dev, null, 2)}</pre>
-                        </div>
+                      {isExpanded && (dev || report.context_data?.attachment?.url || report.context_data?.pickedElement) && (
+                        <ReportDiagnosticInspector report={report} onCopy={handleCopyStack} />
                       )}
                     </div>
                   );

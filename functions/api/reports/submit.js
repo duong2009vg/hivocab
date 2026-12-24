@@ -1,12 +1,14 @@
 // functions/api/reports/submit.js
 // Cloudflare Pages Function: POST /api/reports/submit
-// Lưu báo lỗi / góp ý vào Supabase user_bug_reports và bắn thông báo Telegram ngay cho Admin.
+// Lưu báo lỗi / góp ý kèm Flight Recorder vào Supabase user_bug_reports và bắn thông báo Telegram chi tiết cho Admin.
 import { checkRateLimit, rateLimitResponse } from '../../_rateLimit.js';
 import { getCorsHeaders, verifySupabaseUserIfPresent } from '../../_security.js';
 import { escapeHtml, notifyTelegramAdmins } from '../telegram/_client.js';
 
-const MAX_BODY_BYTES = 64 * 1024;
-const MAX_JSON_FIELD_BYTES = 20 * 1024;
+const MAX_BODY_BYTES = 96 * 1024;
+const MAX_CONTEXT_BYTES = 20 * 1024;
+const MAX_DEVICE_INFO_BYTES = 36 * 1024;
+const ATTACHMENT_BUCKET = 'bug-report-attachments';
 
 async function insertBugReportAsCaller(env, reportRow, callerToken = '') {
   const supabaseUrl = String(env?.SUPABASE_URL || '').trim().replace(/\/+$/, '');
@@ -51,15 +53,82 @@ function clampString(value, maxLen, fallback = '') {
   return s.slice(0, maxLen);
 }
 
-function sanitizeJsonField(value, maxBytes = MAX_JSON_FIELD_BYTES, fallback = null) {
+function sanitizeJsonField(value, maxBytes, fallback = null) {
   if (value === undefined || value === null || typeof value !== 'object') return fallback;
   try {
     const serialized = JSON.stringify(value);
     if (serialized.length <= maxBytes) return value;
-    return { truncated: true, preview: serialized.slice(0, 1000) };
+    return { truncated: true, preview: serialized.slice(0, 1200) };
   } catch {
     return fallback;
   }
+}
+
+function sanitizeDeviceInfo(raw, maxBytes = MAX_DEVICE_INFO_BYTES) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  try {
+    if (JSON.stringify(raw).length <= maxBytes) return raw;
+    // Smart progressive trimming: keep core metadata, appBuild, appContext, capabilities intact
+    const copy = { ...raw };
+    const trimSteps = [
+      () => { if (Array.isArray(copy.recentWarnings)) copy.recentWarnings = copy.recentWarnings.slice(0, 5); },
+      () => { if (Array.isArray(copy.breadcrumbs)) copy.breadcrumbs = copy.breadcrumbs.slice(0, 15); },
+      () => { if (Array.isArray(copy.networkIssues)) copy.networkIssues = copy.networkIssues.slice(0, 8); },
+      () => { if (Array.isArray(copy.recentErrors)) copy.recentErrors = copy.recentErrors.slice(0, 8); },
+      () => { if (Array.isArray(copy.breadcrumbs)) copy.breadcrumbs = copy.breadcrumbs.slice(0, 6); },
+      () => { copy.recentWarnings = []; },
+    ];
+    for (const step of trimSteps) {
+      step();
+      if (JSON.stringify(copy).length <= maxBytes) {
+        copy._trimmed = true;
+        return copy;
+      }
+    }
+    return sanitizeJsonField(copy, maxBytes, null);
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeAttachment(rawAttachment, supabaseUrl) {
+  if (!rawAttachment || typeof rawAttachment !== 'object') return null;
+  const rawUrl = clampString(rawAttachment.url, 400);
+  const rawPath = clampString(rawAttachment.path, 220);
+  if (!rawUrl || !supabaseUrl) return null;
+  const expectedPrefix = `${supabaseUrl}/storage/v1/object/public/${ATTACHMENT_BUCKET}/reports/`;
+  if (!rawUrl.startsWith(expectedPrefix)) return null;
+  return {
+    url: rawUrl,
+    path: rawPath.startsWith('reports/') ? rawPath : null,
+    width: Number.isFinite(Number(rawAttachment.width)) ? Number(rawAttachment.width) : null,
+    height: Number.isFinite(Number(rawAttachment.height)) ? Number(rawAttachment.height) : null,
+    sizeBytes: Number.isFinite(Number(rawAttachment.sizeBytes)) ? Number(rawAttachment.sizeBytes) : null,
+  };
+}
+
+function summarizeAppContext(appContext) {
+  if (!appContext || typeof appContext !== 'object') return '';
+  const parts = [];
+  if (appContext.learning) {
+    const l = appContext.learning;
+    const pieces = [l.exerciseType, l.word ? `word="${l.word}"` : null, l.progress].filter(Boolean);
+    if (pieces.length) parts.push(`Learning(${pieces.join(' · ')})`);
+  }
+  if (appContext.arena) {
+    const a = appContext.arena;
+    const pieces = [a.phase, a.mode, a.roomCode ? `room=${a.roomCode}` : null].filter(Boolean);
+    if (pieces.length) parts.push(`Arena(${pieces.join(' · ')})`);
+  }
+  if (appContext.studio) {
+    const s = appContext.studio;
+    const pieces = [s.activeTab, s.shadowingVideoOpen ? 'videoOpen' : null].filter(Boolean);
+    if (pieces.length) parts.push(`Studio(${pieces.join(' · ')})`);
+  }
+  if (appContext.auth?.tier) {
+    parts.push(`Tier=${appContext.auth.tier}`);
+  }
+  return parts.join(' | ').slice(0, 220);
 }
 
 export async function onRequestOptions(context) {
@@ -76,7 +145,9 @@ export async function onRequestPost(context) {
   const rateLimit = await checkRateLimit({ request, env, ruleName: 'report' });
   if (!rateLimit.allowed) return rateLimitResponse(rateLimit, corsHeaders);
 
-  if (!String(env?.SUPABASE_URL || '').trim() || !String(env?.SUPABASE_ANON_KEY || '').trim()) {
+  const supabaseUrl = String(env?.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const supabaseAnonKey = String(env?.SUPABASE_ANON_KEY || '').trim();
+  if (!supabaseUrl || !supabaseAnonKey) {
     return jsonResponse({ ok: false, error: 'Máy chủ chưa cấu hình kết nối cơ sở dữ liệu.' }, 500, corsHeaders);
   }
 
@@ -88,7 +159,7 @@ export async function onRequestPost(context) {
   }
 
   if (rawText.length > MAX_BODY_BYTES) {
-    return jsonResponse({ ok: false, error: 'Nội dung báo cáo quá lớn (tối đa 64KB).' }, 413, corsHeaders);
+    return jsonResponse({ ok: false, error: 'Nội dung báo cáo quá lớn (tối đa 96KB).' }, 413, corsHeaders);
   }
 
   let body = null;
@@ -114,8 +185,13 @@ export async function onRequestPost(context) {
   const rawGuestEmail = clampString(body?.user_email, 160);
   const validGuestEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawGuestEmail) ? rawGuestEmail : null;
   const userEmail = authUser ? (clampString(authUser.email, 160) || null) : validGuestEmail;
-  const contextData = sanitizeJsonField(body?.context_data, 16 * 1024, {});
-  const deviceInfo = sanitizeJsonField(body?.device_info, MAX_JSON_FIELD_BYTES, null);
+
+  const rawContext = body?.context_data && typeof body.context_data === 'object' ? { ...body.context_data } : {};
+  if (rawContext.attachment !== undefined) {
+    rawContext.attachment = sanitizeAttachment(rawContext.attachment, supabaseUrl);
+  }
+  const contextData = sanitizeJsonField(rawContext, MAX_CONTEXT_BYTES, {});
+  const deviceInfo = sanitizeDeviceInfo(body?.device_info, MAX_DEVICE_INFO_BYTES);
 
   const reportRow = {
     user_id: authUser?.id || null,
@@ -143,17 +219,54 @@ export async function onRequestPost(context) {
   }
 
   const isFeedback = reportType === 'Góp ý';
-  const pageUrl = clampString(contextData?.targetUrl || contextData?.url, 200);
+  const routeStr = clampString(
+    `${deviceInfo?.pathname || ''}${deviceInfo?.hash || ''}` || contextData?.targetUrl,
+    200
+  );
   const targetWord = clampString(contextData?.targetWord, 120);
+  const buildCommit = clampString(deviceInfo?.appBuild?.commit, 20);
+  const envLine = [
+    deviceInfo?.os,
+    deviceInfo?.browser,
+    deviceInfo?.webView ? `[${deviceInfo.webView}]` : null,
+    deviceInfo?.viewport,
+    buildCommit ? `build:${buildCommit}` : null,
+  ].filter(Boolean).join(' · ');
+  const ctxSummary = summarizeAppContext(deviceInfo?.appContext);
+  const errCount = Array.isArray(deviceInfo?.recentErrors) ? deviceInfo.recentErrors.length : 0;
+  const netCount = Array.isArray(deviceInfo?.networkIssues) ? deviceInfo.networkIssues.length : 0;
+  const firstErrMsg = errCount > 0 ? clampString(deviceInfo.recentErrors[0]?.message, 180) : '';
+  const firstNet = netCount > 0 ? deviceInfo.networkIssues[0] : null;
+  const pickedEl = contextData?.pickedElement;
+  const attachmentUrl = contextData?.attachment?.url || '';
+
   const alertLines = [
     isFeedback ? '💡 <b>GÓP Ý / CSKH MỚI TỪ USER!</b>' : '🐛 <b>BÁO LỖI MỚI TỪ NGƯỜI DÙNG!</b>',
     '',
     `• Mục: <b>${escapeHtml(featureContext)}</b>`,
     `• Người gửi: <code>${escapeHtml(userEmail || 'Khách (chưa đăng nhập)')}</code>`,
   ];
+  if (envLine) alertLines.push(`• Môi trường: <code>${escapeHtml(envLine)}</code>`);
+  if (routeStr) alertLines.push(`• Route: <code>${escapeHtml(routeStr)}</code>`);
+  if (ctxSummary) alertLines.push(`• Trạng thái: <code>${escapeHtml(ctxSummary)}</code>`);
   if (targetWord) alertLines.push(`• Từ/Mục: <code>${escapeHtml(targetWord)}</code>`);
-  if (pageUrl) alertLines.push(`• Trang: <code>${escapeHtml(pageUrl)}</code>`);
-  alertLines.push('', escapeHtml(description.slice(0, 1200)));
+  if (pickedEl?.selector) {
+    const pickedLabel = `${pickedEl.tag}${pickedEl.text ? ` "${pickedEl.text.slice(0, 40)}"` : ''} (${pickedEl.selector})`;
+    alertLines.push(`• 🎯 Vùng chấm lỗi: <code>${escapeHtml(pickedLabel)}</code>`);
+  }
+  if (errCount > 0 || netCount > 0) {
+    alertLines.push(`• Telemetry: <b>${errCount} lỗi JS/Console · ${netCount} lỗi API/mạng</b>`);
+    if (firstErrMsg) alertLines.push(`  ↳ JS: <code>${escapeHtml(firstErrMsg)}</code>`);
+    if (firstNet) {
+      alertLines.push(
+        `  ↳ API: <code>${escapeHtml(`${firstNet.method || 'GET'} ${firstNet.status ?? 0} ${firstNet.url || ''} (${firstNet.durationMs || 0}ms)`)}</code>`
+      );
+    }
+  }
+  if (attachmentUrl) {
+    alertLines.push(`• 🖼 <a href="${escapeHtml(attachmentUrl)}">Xem ảnh chụp màn hình</a>`);
+  }
+  alertLines.push('', escapeHtml(description.slice(0, 1100)));
 
   const extra = created?.id
     ? {
