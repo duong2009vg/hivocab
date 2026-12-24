@@ -6,7 +6,7 @@
 // 3. App Database (Supabase public.words -> public.dictionary_ai_cache)
 // 4. Fallback AI duy nhất: CKEY.VN (https://api.xah.io/v1/chat/completions - deepseek-v4.1-flash)
 //    -> tự động backfill ngược lên Edge Cache + KV + Supabase dictionary_ai_cache
-import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
+import { checkRateLimit, checkGlobalSpendCircuit, rateLimitResponse } from '../_rateLimit.js';
 import { getCorsHeaders, requireSupabaseUser } from '../_security.js';
 
 const CKEY_URL = 'https://api.xah.io/v1/chat/completions';
@@ -552,6 +552,23 @@ async function handleDictionaryLookup(context, rawWord) {
         }), {
             status: 500,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+    }
+
+    // Global daily spend circuit breaker (Cache/DB hits above remain 100% available)
+    const spendGuard = await checkGlobalSpendCircuit({
+        request,
+        env,
+        ruleName: 'aiDailyGlobalCap',
+        label: 'Dictionary AI',
+    });
+    if (!spendGuard.allowed) {
+        return new Response(JSON.stringify({
+            ok: false,
+            error: 'Hệ thống AI tra từ mới tạm bảo vệ hạn mức trong ngày (từ điển 80k từ có sẵn vẫn hoạt động bình thường).',
+        }), {
+            status: 503,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': String(spendGuard.retryAfter || 3600) },
         });
     }
 

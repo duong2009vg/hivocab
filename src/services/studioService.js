@@ -9,7 +9,9 @@ import { supabase } from '../lib/supabaseClient.js';
 import { isPremiumOrHigher } from '../config/plans.js';
 import { getSystemSettingValue, invalidateSystemSettingsCache } from './systemSettingsService.js';
 
-const DEFAULT_STUDIO_API_URL = 'https://duong2009vg--hivocab-peakfour-studio-fastapi-app.modal.run';
+// Same-origin Cloudflare proxy (/api/studio-ai) hides the Modal.com origin from client bundles
+// and enforces JWT auth, Pro/Premium tier checks, rate limiting, and daily spend caps at the edge.
+const DEFAULT_STUDIO_API_URL = '/api/studio-ai';
 const STUDIO_URL_STORAGE_KEY = 'hivocab_studio_api_url';
 const STUDIO_VOICE_STORAGE_KEY = 'hivocab_studio_voice';
 const STUDIO_CREDIT_SAVER_KEY = 'hivocab_studio_credit_saver';
@@ -219,6 +221,16 @@ export function isPronunciationScoreCached({ blob, expectedText, lang = 'en' } =
  * when they open a Studio lesson or start recording so Modal has 0 cold-start delay.
  * Free learners intentionally do NOT prewarm to protect Modal Starter credits.
  */
+async function getStudioAuthHeaders() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token || '';
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
 export function prewarmStudioBackend({ allowed = false } = {}) {
   if (!allowed || typeof window === 'undefined') return false;
   const baseUrl = getStudioApiUrl();
@@ -242,10 +254,10 @@ function normalizeBaseUrl(raw) {
 
 function isAllowedStudioUrl(raw) {
   if (!raw) return false;
+  if (raw === '/api/studio-ai') return true;
   try {
     const parsed = new URL(raw);
     const host = parsed.hostname.toLowerCase();
-    if (parsed.protocol === 'https:' && host.endsWith('.modal.run')) return true;
     if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && (host === 'localhost' || host === '127.0.0.1')) return true;
     return false;
   } catch {
@@ -522,7 +534,8 @@ export async function playStudioTts({ text, voice = 'af_heart', speed = 1.0, for
           body.append('text', cleanText.slice(0, 950));
           body.append('lang', 'en');
           body.append('voice', voice || 'af_heart');
-          const res = await fetchWithTimeout(`${baseUrl}/tts`, { method: 'POST', body }, 45000);
+          const authHeaders = await getStudioAuthHeaders();
+          const res = await fetchWithTimeout(`${baseUrl}/tts`, { method: 'POST', headers: authHeaders, body }, 45000);
           if (!res.ok) {
             throw new Error(`Kokoro HTTP ${res.status}`);
           }
@@ -637,7 +650,8 @@ export async function scorePronunciation({
   body.append('lang', lang);
 
   if (typeof onStage === 'function') onStage('analyze');
-  const res = await fetchWithTimeout(`${baseUrl}/pronunciation`, { method: 'POST', body }, 60000);
+  const authHeaders = await getStudioAuthHeaders();
+  const res = await fetchWithTimeout(`${baseUrl}/pronunciation`, { method: 'POST', headers: authHeaders, body }, 60000);
   if (!res.ok) {
     let detail = '';
     try {

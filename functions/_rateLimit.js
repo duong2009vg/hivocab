@@ -2,6 +2,7 @@
 // Production must provide the configured RateLimit bindings from wrangler.toml
 // or the Cloudflare Pages dashboard. The in-memory fallback is local-only.
 import { timingSafeEqual } from './_security.js';
+import { escapeHtml, notifyTelegramAdmins } from './api/telegram/_client.js';
 
 const localCounters = new Map();
 
@@ -18,7 +19,14 @@ export const RATE_LIMIT_RULES = Object.freeze({
   paymentStatus: { binding: 'HIVOCAB_PAYMENT_STATUS_RATE_LIMITER', limit: 60, period: 60 },
   webhook: { binding: 'HIVOCAB_WEBHOOK_RATE_LIMITER', limit: 120, period: 60 },
   report: { binding: 'HIVOCAB_PUBLIC_RATE_LIMITER', limit: 6, period: 60 },
+  reportUploadGlobal: { binding: 'HIVOCAB_PUBLIC_RATE_LIMITER', limit: 60, period: 3600 },
   promo: { binding: 'HIVOCAB_PUBLIC_RATE_LIMITER', limit: 15, period: 60 },
+  promoSubnetCap: { binding: 'HIVOCAB_PUBLIC_RATE_LIMITER', limit: 3, period: 86400 },
+  aiDailyGlobalCap: { binding: 'HIVOCAB_AI_RATE_LIMITER', limit: 900, period: 86400 },
+  studioAiDailyCap: { binding: 'HIVOCAB_AI_RATE_LIMITER', limit: 1500, period: 86400 },
+  translateDailyGlobalCap: { binding: 'HIVOCAB_TRANSLATE_RATE_LIMITER', limit: 2000, period: 86400 },
+  attackSpikeWindow: { binding: 'HIVOCAB_PUBLIC_RATE_LIMITER', limit: 80, period: 300 },
+  attackAlertCooldown: { binding: 'HIVOCAB_PUBLIC_RATE_LIMITER', limit: 1, period: 300 },
   keepalive: { binding: 'HIVOCAB_KEEPALIVE_RATE_LIMITER', limit: 10, period: 60 },
 });
 
@@ -178,6 +186,92 @@ export async function checkRateLimit({ request, env, ruleName, subject }) {
   }
 
   return localRateLimit(key, rule);
+}
+
+export function getClientSubnetKey(request, env) {
+  const ip = getClientIp(request, env);
+  if (!ip || ip === 'unknown-ip') return 'unknown-subnet';
+  if (ip.includes(':')) return ip; // already normalized to /64
+  const parts = ip.split('.');
+  if (parts.length === 4) {
+    return `${parts[0]}.${parts[1]}.${parts[2]}.0/24`;
+  }
+  return ip;
+}
+
+/**
+ * Check Global Daily Circuit Breaker for paid AI/Translation upstream spend.
+ * When tripped, fires a throttled Telegram alert once per 5 min so an AI bot swarm
+ * cannot silently drain API credits overnight while Cache/DB reads keep serving users.
+ */
+export async function checkGlobalSpendCircuit({ request, env, ruleName = 'aiDailyGlobalCap', label = 'AI Upstream' }) {
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const res = await checkRateLimit({
+    request,
+    env,
+    ruleName,
+    subject: `global:${ruleName}:${todayKey}`,
+  }).catch(() => ({ allowed: true, retryAfter: 3600 }));
+
+  if (!res.allowed && !res.unavailable) {
+    void notifySecurityAnomaly({
+      request,
+      env,
+      kind: `circuit_breaker_${ruleName}`,
+      headline: `🛑 CẦU DAO TỔNG ${label} ĐÃ KÍCH HOẠT!`,
+      detail: `Đã chạm ngưỡng an toàn hằng ngày (${RATE_LIMIT_RULES[ruleName]?.limit || '?'} lượt/ngày). Hệ thống đã tự hạ về chế độ Cache/DB-only để khóa ví AI.`,
+    });
+  }
+  return res;
+}
+
+/**
+ * Record blocked/suspicious edge hits (429 / 403 / scanner probes) and alert Telegram Admin
+ * at most once per 5 minutes when an active flood/bot wave crosses 80 hits / 5 min.
+ */
+export async function recordSecurityBlock({ request, env, reason = 'rate_limit', path = '' }) {
+  try {
+    const spike = await checkRateLimit({
+      request,
+      env,
+      ruleName: 'attackSpikeWindow',
+      subject: `global:spike:${reason}`,
+    });
+    if (!spike.allowed && !spike.unavailable) {
+      const ip = getClientIp(request, env);
+      const safePath = String(path || new URL(request.url).pathname || '').slice(0, 120);
+      await notifySecurityAnomaly({
+        request,
+        env,
+        kind: `spike_${reason}`,
+        headline: '🚨 CẢNH BÁO TẤN CÔNG / BOT FLOOD TRÊN HIVOCAB!',
+        detail: `Vượt ngưỡng >80 request bị chặn trong 5 phút (loại: ${reason}, mẫu path: ${safePath}, IP gần nhất: ${ip}).`,
+      });
+    }
+  } catch {
+    // Telemetry must never break request handling
+  }
+}
+
+async function notifySecurityAnomaly({ request, env, kind, headline, detail }) {
+  try {
+    const cooldown = await checkRateLimit({
+      request,
+      env,
+      ruleName: 'attackAlertCooldown',
+      subject: `global:tg-sec-alert:${kind}`,
+    });
+    if (!cooldown.allowed || cooldown.unavailable) return;
+    const msg = [
+      `<b>${escapeHtml(headline)}</b>`,
+      '',
+      escapeHtml(detail),
+      `• Thời điểm: <code>${escapeHtml(new Date().toISOString())}</code>`,
+    ].join('\n');
+    await notifyTelegramAdmins(env, msg);
+  } catch {
+    // Ignore alert failures
+  }
 }
 
 export function rateLimitResponse(result, corsHeaders = {}) {

@@ -4,7 +4,7 @@
 //   POST /api/word-image (Service Role auth) -> Direct R2 upload & Supabase cache/lexicon sync for local Pixabay batch backfill
 
 import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
-import { getCorsHeaders, timingSafeEqual } from '../_security.js';
+import { getCorsHeaders, isAllowedOrigin, timingSafeEqual } from '../_security.js';
 import { evaluateVisualizability } from '../../src/utils/wordImageFilter.js';
 
 const R2_PUBLIC_BASE_DEFAULT = 'https://pub-d574cb0773d248b29827bfc428bb1f81.r2.dev';
@@ -328,6 +328,16 @@ export async function onRequestPost(context) {
 export async function onRequestGet(context) {
   const { request, env } = context;
   const corsHeaders = getCorsHeaders(request, 'GET, POST, OPTIONS');
+
+  const secFetchSite = String(request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+  const origin = request.headers.get('Origin') || '';
+  if (
+    secFetchSite === 'cross-site' &&
+    !isAllowedOrigin(origin) &&
+    !/^chrome-extension:\/\/[a-p]{32}$/i.test(origin)
+  ) {
+    return jsonResponse({ ok: false, error: 'Forbidden hotlink' }, 403, corsHeaders);
+  }
 
   const rateLimit = await checkRateLimit({
     request,

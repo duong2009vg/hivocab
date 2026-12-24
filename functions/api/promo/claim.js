@@ -2,8 +2,25 @@
 // Cloudflare Pages Function: POST /api/promo/claim
 // Validates authenticated user, verifies campaign config & completed tasks,
 // atomically records 1-time promo claim in promo_claims, and grants Pro/Premium duration via service_role.
-import { checkRateLimit, getRateLimitSubject, rateLimitResponse } from '../../_rateLimit.js';
+import { checkRateLimit, getClientSubnetKey, getRateLimitSubject, rateLimitResponse } from '../../_rateLimit.js';
 import { getCorsHeaders, requireSupabaseUser, timingSafeEqual } from '../../_security.js';
+
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  '10minutemail.com', '10minutemail.net', 'guerrillamail.com', 'guerrillamail.org',
+  'guerrillamail.net', 'guerrillamailblock.com', 'sharklasers.com', 'grr.la',
+  'mailinator.com', 'yopmail.com', 'yopmail.fr', 'yopmail.net', 'tempmail.com',
+  'temp-mail.org', 'temp-mail.io', 'tempail.com', 'trashmail.com', 'trashmail.de',
+  'getnada.com', 'nada.email', 'mohmal.com', 'dispostable.com', 'maildrop.cc',
+  'fakeinbox.com', 'throwawaymail.com', 'burnermail.io', 'mintemail.com',
+  'emailondeck.com', 'tempr.email', 'discard.email', 'mailnesia.com',
+]);
+
+function isDisposableEmail(email) {
+  const domain = String(email || '').trim().toLowerCase().split('@')[1] || '';
+  if (!domain) return false;
+  if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) return true;
+  return /(^|\.)(tempmail|10minutemail|guerrillamail|mailinator|yopmail|trashmail)\./i.test(domain);
+}
 import { resolveEffectiveTier } from '../_tier.js';
 import {
   findProfile,
@@ -200,6 +217,30 @@ export async function onRequestPost(context) {
     return jsonResponse(
       { ok: false, error: 'Vui lòng xác thực email tài khoản trước khi nhận quà ưu đãi.' },
       403,
+      corsHeaders
+    );
+  }
+
+  // Block disposable/burner email domains commonly used by AI account-farming bots
+  if (isDisposableEmail(user.email)) {
+    return jsonResponse(
+      { ok: false, error: 'Email tạm thời (disposable) không áp dụng cho chương trình tặng quà.' },
+      403,
+      corsHeaders
+    );
+  }
+
+  // Enforce per-IP-subnet daily claim ceiling (max 3 accounts / /24 IPv4 or /64 IPv6 / campaign)
+  const subnetCap = await checkRateLimit({
+    request,
+    env,
+    ruleName: 'promoSubnetCap',
+    subject: `promo:${campaign.campaignId}:${getClientSubnetKey(request, env)}`,
+  });
+  if (!subnetCap.allowed && !subnetCap.unavailable) {
+    return jsonResponse(
+      { ok: false, error: 'Mạng/IP này đã đạt giới hạn số lượt nhận ưu đãi trong chiến dịch.' },
+      429,
       corsHeaders
     );
   }

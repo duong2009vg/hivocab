@@ -2,7 +2,7 @@
 // Cloudflare Pages Function: POST /api/ai-lookup
 // Tra cứu & autofill từ vựng qua cache đa tầng (Edge Cache -> KV -> Supabase dictionary_ai_cache)
 // và fallback AI duy nhất: CKEY.VN (deepseek-v4.1-flash)
-import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
+import { checkRateLimit, checkGlobalSpendCircuit, rateLimitResponse } from '../_rateLimit.js';
 import { getCorsHeaders, requireSupabaseUser } from '../_security.js';
 
 const CKEY_URL = 'https://api.xah.io/v1/chat/completions';
@@ -268,6 +268,22 @@ export async function onRequestPost(context) {
             return new Response(JSON.stringify({ ok: false, error: 'Dịch vụ AI chưa được cấu hình CKEY_API_KEY trên máy chủ.' }), {
                 status: 500,
                 headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+        }
+
+        const spendGuard = await checkGlobalSpendCircuit({
+            request,
+            env,
+            ruleName: 'aiDailyGlobalCap',
+            label: 'AI Lookup',
+        });
+        if (!spendGuard.allowed) {
+            return new Response(JSON.stringify({
+                ok: false,
+                error: 'Hệ thống AI tra cứu mới tạm giới hạn hạn mức an toàn trong ngày. Các từ có sẵn trong kho vẫn tra bình thường.',
+            }), {
+                status: 503,
+                headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': String(spendGuard.retryAfter || 3600) },
             });
         }
 

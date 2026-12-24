@@ -1,6 +1,6 @@
 // functions/api/translate.js
 // Cloudflare Pages Function — DeepL translation proxy
-import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
+import { checkRateLimit, checkGlobalSpendCircuit, rateLimitResponse } from '../_rateLimit.js';
 import { getCorsHeaders, requireSupabaseUser } from '../_security.js';
 
 const MAX_ITEMS = 24;
@@ -86,7 +86,16 @@ export async function onRequestPost(context) {
         }));
     }
 
-    if (!apiKey) {
+    const spendGuard = apiKey
+        ? await checkGlobalSpendCircuit({
+            request,
+            env,
+            ruleName: 'translateDailyGlobalCap',
+            label: 'DeepL Translate',
+        })
+        : { allowed: false };
+
+    if (!apiKey || !spendGuard.allowed) {
         const fallbackResults = await fallbackTranslate(texts, targetLang.toLowerCase());
         return new Response(JSON.stringify({
             ok: true,

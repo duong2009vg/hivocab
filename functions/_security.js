@@ -11,9 +11,9 @@ export const SECURITY_CSP = [
   "style-src-elem 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
   "style-src-attr 'unsafe-inline'",
   "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:",
-  "img-src 'self' data: blob: https: https://img.vietqr.io https://*.r2.cloudflarestorage.com https://pub-d574cb0773d248b29827bfc428bb1f81.r2.dev https://pub-cacd93fa272d490a875125df96a7ffdb.r2.dev https://*.supabase.co https://*.payos.vn",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://pub-cacd93fa272d490a875125df96a7ffdb.r2.dev https://api.dictionaryapi.dev https://payos.vn https://*.payos.vn https://fonts.googleapis.com https://fonts.gstatic.com https://static.cloudflareinsights.com https://challenges.cloudflare.com https://*.modal.run",
-  "media-src 'self' data: blob: https:",
+  "img-src 'self' data: blob: https://img.vietqr.io https://api.qrserver.com https://*.r2.cloudflarestorage.com https://pub-d574cb0773d248b29827bfc428bb1f81.r2.dev https://pub-cacd93fa272d490a875125df96a7ffdb.r2.dev https://*.supabase.co https://*.payos.vn https://*.googleusercontent.com https://avatars.githubusercontent.com https://i.ytimg.com https://*.ytimg.com https://cdn.pixabay.com https://pixabay.com https://upload.wikimedia.org",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://pub-cacd93fa272d490a875125df96a7ffdb.r2.dev https://api.dictionaryapi.dev https://payos.vn https://*.payos.vn https://fonts.googleapis.com https://fonts.gstatic.com https://static.cloudflareinsights.com https://challenges.cloudflare.com",
+  "media-src 'self' data: blob: https://*.supabase.co https://*.r2.dev https://*.r2.cloudflarestorage.com https://api.dictionaryapi.dev https://ssl.gstatic.com https://translate.google.com https://*.oxforddictionaries.com https://*.cambridge.org",
   "frame-src 'self' https://accounts.google.com https://payos.vn https://*.payos.vn https://cdn.payos.vn https://challenges.cloudflare.com https://www.youtube.com https://www.youtube-nocookie.com",
 ].join('; ') + ';';
 
@@ -47,6 +47,7 @@ export function applyHtmlSecurityHeaders(headers, { noStore = false } = {}) {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('X-Permitted-Cross-Domain-Policies', 'none');
   headers.set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   headers.set('Content-Security-Policy', SECURITY_CSP);

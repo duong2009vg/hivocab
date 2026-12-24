@@ -4,8 +4,8 @@
 // Object, so concurrent requests cannot race a shared in-memory counter.
 
 const MAX_KEY_LENGTH = 240;
-const MAX_LIMIT = 10000;
-const ALLOWED_PERIODS = new Set([10, 60]);
+const MAX_LIMIT = 100000;
+const ALLOWED_PERIODS = new Set([10, 60, 300, 3600, 86400]);
 
 export class RateLimiter {
   constructor(state) {

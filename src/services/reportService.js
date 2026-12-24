@@ -6,48 +6,36 @@ import { compressReportImage } from '../utils/browserLogger.js';
 
 export const REPORT_ATTACHMENT_BUCKET = 'bug-report-attachments';
 
-function generateUploadToken() {
-  try {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return crypto.randomUUID();
-    }
-  } catch {
-    // ignore
-  }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 export async function uploadBugReportAttachment(fileOrPrepared) {
   const prepared = fileOrPrepared?.blob
     ? fileOrPrepared
     : await compressReportImage(fileOrPrepared);
 
-  const ym = new Date().toISOString().slice(0, 7); // YYYY-MM
-  const filePath = `reports/${ym}/${generateUploadToken()}.${prepared.ext || 'webp'}`;
-
-  const { error } = await supabase.storage
-    .from(REPORT_ATTACHMENT_BUCKET)
-    .upload(filePath, prepared.blob, {
-      contentType: prepared.mime || 'image/webp',
-      cacheControl: '3600',
-      upsert: false,
-    });
-
-  if (error) {
-    throw new Error(`Không thể tải ảnh đính kèm: ${error.message || 'Lỗi Storage'}`);
+  let accessToken = '';
+  try {
+    const { data } = await supabase.auth.getSession();
+    accessToken = data?.session?.access_token || '';
+  } catch {
+    accessToken = '';
   }
 
-  const { data: pub } = supabase.storage
-    .from(REPORT_ATTACHMENT_BUCKET)
-    .getPublicUrl(filePath);
+  const res = await fetch('/api/reports/upload', {
+    method: 'POST',
+    headers: {
+      'Content-Type': prepared.mime || 'image/webp',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...(prepared.width ? { 'X-Image-Width': String(prepared.width) } : {}),
+      ...(prepared.height ? { 'X-Image-Height': String(prepared.height) } : {}),
+    },
+    body: prepared.blob,
+  });
 
-  return {
-    url: pub?.publicUrl || '',
-    path: filePath,
-    width: prepared.width || null,
-    height: prepared.height || null,
-    sizeBytes: prepared.sizeBytes || prepared.blob?.size || 0,
-  };
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok || !data?.attachment?.url) {
+    throw new Error(data?.error || `Không thể tải ảnh đính kèm (HTTP ${res.status}).`);
+  }
+
+  return data.attachment;
 }
 
 export function extractReportAttachmentPath(pathOrUrl) {

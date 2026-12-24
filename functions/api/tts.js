@@ -2,7 +2,7 @@
 // Cloudflare Pages Function — High-performance Google TTS Proxy for English Collocations & Words
 // Supports Collocations, Phrasal Verbs, and Special Delimiters with Global Edge Caching
 import { checkRateLimit, rateLimitResponse } from '../_rateLimit.js';
-import { getCorsHeaders } from '../_security.js';
+import { getCorsHeaders, isAllowedOrigin } from '../_security.js';
 
 export async function onRequestOptions(context) {
     return new Response(null, { status: 204, headers: getCorsHeaders(context.request, 'GET, HEAD, OPTIONS', 'Content-Type, Range') });
@@ -15,6 +15,15 @@ export async function onRequestHead(context) {
 export async function onRequestGet(context) {
     const { request } = context;
     const corsHeaders = getCorsHeaders(request, 'GET, HEAD, OPTIONS', 'Content-Type, Range');
+    const secFetchSite = String(request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+    const origin = request.headers.get('Origin') || '';
+    if (
+        secFetchSite === 'cross-site' &&
+        !isAllowedOrigin(origin) &&
+        !/^chrome-extension:\/\/[a-p]{32}$/i.test(origin)
+    ) {
+        return new Response('Forbidden hotlink', { status: 403, headers: corsHeaders });
+    }
     const rateLimit = await checkRateLimit({ request, env: context.env, ruleName: 'tts' });
     if (!rateLimit.allowed) return rateLimitResponse(rateLimit, corsHeaders);
     const url = new URL(request.url);
