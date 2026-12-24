@@ -3,8 +3,8 @@
   "verifiedZeroAI": true,
   "totalStages": 6,
   "totalLevels": 87,
-  "totalVerifiedRules": 543,
-  "totalPoolVerifiedRules": 4840,
+  "totalVerifiedRules": 531,
+  "totalPoolVerifiedRules": 4060,
   "sources": [
     {
       "id": "oewn-2026",
@@ -61,10 +61,10 @@
       "tone": "sage",
       "landmark": "Cổng Làng Chữ",
       "packUrl": "/data/wordcraft/stage-a1.json",
-      "hash": "80f089db",
-      "sizeBytes": 93358,
+      "hash": "cbaa8c2c",
+      "sizeBytes": 87690,
       "levelCount": 12,
-      "ruleCount": 83,
+      "ruleCount": 77,
       "targetCount": 48,
       "levelPreview": [
         {
@@ -164,10 +164,10 @@
       "tone": "amber",
       "landmark": "Đồi Gió Nhẹ",
       "packUrl": "/data/wordcraft/stage-a2.json",
-      "hash": "a848bb2e",
-      "sizeBytes": 110028,
+      "hash": "be5e9c02",
+      "sizeBytes": 111101,
       "levelCount": 15,
-      "ruleCount": 97,
+      "ruleCount": 98,
       "targetCount": 60,
       "levelPreview": [
         {
@@ -288,10 +288,10 @@
       "tone": "terracotta",
       "landmark": "Cầu Chữ Vàng",
       "packUrl": "/data/wordcraft/stage-b1.json",
-      "hash": "8110b975",
-      "sizeBytes": 118155,
+      "hash": "7223912a",
+      "sizeBytes": 114950,
       "levelCount": 17,
-      "ruleCount": 106,
+      "ruleCount": 101,
       "targetCount": 68,
       "levelPreview": [
         {
@@ -426,10 +426,10 @@
       "tone": "cerulean",
       "landmark": "Thung Lũng B2",
       "packUrl": "/data/wordcraft/stage-b2.json",
-      "hash": "19fb80c0",
-      "sizeBytes": 123519,
+      "hash": "068cc948",
+      "sizeBytes": 121753,
       "levelCount": 17,
-      "ruleCount": 109,
+      "ruleCount": 107,
       "targetCount": 67,
       "levelPreview": [
         {
@@ -564,10 +564,10 @@
       "tone": "plum",
       "landmark": "Đỉnh Học Thuật",
       "packUrl": "/data/wordcraft/stage-c1.json",
-      "hash": "9901de48",
-      "sizeBytes": 93529,
+      "hash": "f956a09d",
+      "sizeBytes": 95080,
       "levelCount": 13,
-      "ruleCount": 75,
+      "ruleCount": 77,
       "targetCount": 50,
       "levelPreview": [
         {
@@ -674,10 +674,10 @@
       "tone": "rose",
       "landmark": "Lâu Đài Từ Vựng",
       "packUrl": "/data/wordcraft/stage-c2.json",
-      "hash": "a1d49254",
-      "sizeBytes": 92702,
+      "hash": "543f9773",
+      "sizeBytes": 90783,
       "levelCount": 13,
-      "ruleCount": 73,
+      "ruleCount": 71,
       "targetCount": 47,
       "levelPreview": [
         {

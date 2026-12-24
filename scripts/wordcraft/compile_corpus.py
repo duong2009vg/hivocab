@@ -80,6 +80,196 @@ PHRASAL_PARTICLES = {
     "by", "for", "forward", "together",
 }
 
+# ── 100% STRICT ACADEMIC GRAMMAR WHITELISTS (Zero noisy UniMorph scrapes!) ──
+
+# Canonical irregular English verbs: lemma -> (V2 past, V3 past participle)
+CANONICAL_IRREGULAR_VERBS: dict[str, tuple[str, str]] = {
+    "arise": ("arose", "arisen"),
+    "awake": ("awoke", "awoken"),
+    "bear": ("bore", "borne"),
+    "beat": ("beat", "beaten"),
+    "become": ("became", "become"),
+    "begin": ("began", "begun"),
+    "bend": ("bent", "bent"),
+    "bind": ("bound", "bound"),
+    "bite": ("bit", "bitten"),
+    "bleed": ("bled", "bled"),
+    "blow": ("blew", "blown"),
+    "break": ("broke", "broken"),
+    "breed": ("bred", "bred"),
+    "bring": ("brought", "brought"),
+    "build": ("built", "built"),
+    "buy": ("bought", "bought"),
+    "catch": ("caught", "caught"),
+    "choose": ("chose", "chosen"),
+    "cling": ("clung", "clung"),
+    "come": ("came", "come"),
+    "creep": ("crept", "crept"),
+    "deal": ("dealt", "dealt"),
+    "dig": ("dug", "dug"),
+    "do": ("did", "done"),
+    "draw": ("drew", "drawn"),
+    "drink": ("drank", "drunk"),
+    "drive": ("drove", "driven"),
+    "eat": ("ate", "eaten"),
+    "fall": ("fell", "fallen"),
+    "feed": ("fed", "fed"),
+    "feel": ("felt", "felt"),
+    "fight": ("fought", "fought"),
+    "find": ("found", "found"),
+    "flee": ("fled", "fled"),
+    "fling": ("flung", "flung"),
+    "fly": ("flew", "flown"),
+    "forbid": ("forbade", "forbidden"),
+    "forget": ("forgot", "forgotten"),
+    "forgive": ("forgave", "forgiven"),
+    "freeze": ("froze", "frozen"),
+    "get": ("got", "gotten"),
+    "give": ("gave", "given"),
+    "go": ("went", "gone"),
+    "grind": ("ground", "ground"),
+    "grow": ("grew", "grown"),
+    "hang": ("hung", "hung"),
+    "have": ("had", "had"),
+    "hear": ("heard", "heard"),
+    "hide": ("hid", "hidden"),
+    "hold": ("held", "held"),
+    "keep": ("kept", "kept"),
+    "kneel": ("knelt", "knelt"),
+    "know": ("knew", "known"),
+    "lay": ("laid", "laid"),
+    "lead": ("led", "led"),
+    "leave": ("left", "left"),
+    "lend": ("lent", "lent"),
+    "lie": ("lay", "lain"),
+    "light": ("lit", "lit"),
+    "lose": ("lost", "lost"),
+    "make": ("made", "made"),
+    "mean": ("meant", "meant"),
+    "meet": ("met", "met"),
+    "overcome": ("overcame", "overcome"),
+    "overtake": ("overtook", "overtaken"),
+    "pay": ("paid", "paid"),
+    "ride": ("rode", "ridden"),
+    "ring": ("rang", "rung"),
+    "rise": ("rose", "risen"),
+    "run": ("ran", "run"),
+    "say": ("said", "said"),
+    "see": ("saw", "seen"),
+    "seek": ("sought", "sought"),
+    "sell": ("sold", "sold"),
+    "send": ("sent", "sent"),
+    "shake": ("shook", "shaken"),
+    "shine": ("shone", "shone"),
+    "shoot": ("shot", "shot"),
+    "show": ("showed", "shown"),
+    "shrink": ("shrank", "shrunk"),
+    "sing": ("sang", "sung"),
+    "sink": ("sank", "sunk"),
+    "sit": ("sat", "sat"),
+    "sleep": ("slept", "slept"),
+    "slide": ("slid", "slid"),
+    "speak": ("spoke", "spoken"),
+    "speed": ("sped", "sped"),
+    "spend": ("spent", "spent"),
+    "spin": ("spun", "spun"),
+    "spit": ("spat", "spat"),
+    "spring": ("sprang", "sprung"),
+    "stand": ("stood", "stood"),
+    "steal": ("stole", "stolen"),
+    "stick": ("stuck", "stuck"),
+    "sting": ("stung", "stung"),
+    "stink": ("stank", "stunk"),
+    "stride": ("strode", "stridden"),
+    "strike": ("struck", "struck"),
+    "strive": ("strove", "striven"),
+    "swear": ("swore", "sworn"),
+    "sweep": ("swept", "swept"),
+    "swim": ("swam", "swum"),
+    "swing": ("swung", "swung"),
+    "take": ("took", "taken"),
+    "teach": ("taught", "taught"),
+    "tear": ("tore", "torn"),
+    "tell": ("told", "told"),
+    "think": ("thought", "thought"),
+    "throw": ("threw", "thrown"),
+    "understand": ("understood", "understood"),
+    "undertake": ("undertook", "undertaken"),
+    "undo": ("undid", "undone"),
+    "wake": ("woke", "woken"),
+    "wear": ("wore", "worn"),
+    "weave": ("wove", "woven"),
+    "weep": ("wept", "wept"),
+    "win": ("won", "won"),
+    "wind": ("wound", "wound"),
+    "withdraw": ("withdrew", "withdrawn"),
+    "withhold": ("withheld", "withheld"),
+    "withstand": ("withstood", "withstood"),
+    "wring": ("wrung", "wrung"),
+    "write": ("wrote", "written"),
+}
+
+# Strictly verified gradable adjectives that take irregular or spelling-change -er/-est
+CANONICAL_IRREGULAR_COMP_SUPER: dict[str, tuple[str, str, str, str]] = {
+    # lemma: (comp, super, comp_vi, super_vi)
+    "good": ("better", "best", "tốt hơn (so sánh hơn)", "tốt nhất (so sánh nhất)"),
+    "bad": ("worse", "worst", "tệ hơn (so sánh hơn)", "tệ nhất (so sánh nhất)"),
+    "far": ("farther", "farthest", "xa hơn (so sánh hơn)", "xa nhất (so sánh nhất)"),
+    "little": ("less", "least", "ít hơn (so sánh hơn)", "ít nhất (so sánh nhất)"),
+}
+
+GRADABLE_SPELLCHANGE_ADJECTIVES = {
+    # 1-syllable CVC doubling gradable adjectives
+    "big", "hot", "sad", "thin", "fat", "wet", "flat", "fit", "slim", "dim",
+    # 2-syllable -y -> -ier/-iest gradable adjectives (strictly excludes non-gradable daily/primary/etc.)
+    "happy", "easy", "busy", "heavy", "early", "angry", "hungry", "pretty",
+    "funny", "lucky", "dirty", "noisy", "cloudy", "healthy", "wealthy",
+    "friendly", "lonely", "lovely", "tidy", "lazy", "crazy", "silly", "tiny",
+    "shiny", "spicy", "windy", "sunny", "rainy", "foggy", "salty", "tasty",
+    "crispy", "sticky", "tricky", "risky", "guilty", "clumsy", "sleepy",
+    "greedy", "gloomy", "stingy", "mighty", "worthy", "ready", "fancy",
+    "wary", "weary", "dry", "shy",
+}
+
+CANONICAL_IRREGULAR_PLURALS: dict[str, str] = {
+    "child": "children", "man": "men", "woman": "women", "person": "people",
+    "foot": "feet", "tooth": "teeth", "goose": "geese", "mouse": "mice", "ox": "oxen",
+    # -f/-fe -> -ves
+    "leaf": "leaves", "knife": "knives", "wife": "wives", "life": "lives",
+    "wolf": "wolves", "thief": "thieves", "shelf": "shelves", "half": "halves",
+    "loaf": "loaves", "calf": "calves", "scarf": "scarves",
+    # Academic Greek/Latin plurals
+    "analysis": "analyses", "basis": "bases", "crisis": "crises",
+    "diagnosis": "diagnoses", "hypothesis": "hypotheses", "oasis": "oases",
+    "parenthesis": "parentheses", "synthesis": "syntheses", "thesis": "theses", "axis": "axes",
+    "criterion": "criteria", "phenomenon": "phenomena", "bacterium": "bacteria",
+    "curriculum": "curricula", "medium": "media", "memorandum": "memoranda", "stratum": "strata",
+    "alumnus": "alumni", "cactus": "cacti", "fungus": "fungi", "nucleus": "nuclei",
+    "radius": "radii", "stimulus": "stimuli", "syllabus": "syllabi",
+    "appendix": "appendices", "matrix": "matrices",
+}
+
+UNCOUNTABLE_OR_NON_PLURAL_NOUNS = {
+    "advice", "information", "furniture", "luggage", "baggage", "equipment",
+    "news", "money", "research", "traffic", "weather", "homework", "knowledge",
+    "evidence", "progress", "software", "hardware", "staff", "music", "bread",
+    "rice", "sugar", "water", "air", "milk", "butter", "cheese", "meat",
+    "blood", "hair", "paper", "wood", "gold", "silver", "sand", "dust",
+    "smoke", "rain", "snow", "ice", "heat", "cold", "darkness", "happiness",
+    "anger", "love", "hate", "peace", "luck", "fun", "energy", "electricity",
+    "pollution", "poverty", "wealth", "health", "education", "courage",
+    "patience", "honesty", "freedom", "justice", "beauty", "truth", "wisdom",
+    "chaos", "scenery", "machinery", "jewelry", "poetry", "clothing", "trash",
+    "garbage", "rubbish", "junk", "stuff", "cash", "accommodation", "transport",
+    "travel", "leisure", "entertainment", "steady", "build", "catch", "pay",
+    "sense", "tax", "fly", "play", "stay", "try", "cry",
+}
+
+UNIMORPH_GARBAGE_FORMS = {
+    "countable", "uncountable", "plural", "singular", "invariable",
+    "comparative", "superlative", "not", "comparable",
+}
+
 STAGE_META = [
     {
         "id": "a1",
@@ -435,6 +625,8 @@ def compile_all() -> None:
             if s not in seen_s:
                 seen_s.append(s)
         cloned = json.loads(json.dumps(r))
+        # Normalize legacy mod:sup -> mod:super so all superlative chips share one canonical ID
+        cloned["inputs"] = ["mod:super" if x == "mod:sup" else x for x in cloned["inputs"]]
         cloned["cefr"] = cefr
         cloned["provenance"] = {
             "sources": seen_s,
@@ -446,9 +638,9 @@ def compile_all() -> None:
             cloned["result"]["ipa"] = ipa_map[w]
         register_rule(cloned)
 
-    # ── 2. Compile UniMorph + OEWN + IPA Inflections (Irregular & Spelling-Change) ──
-    # Extract irregular verbs (V;PST, V;V.PTCP;PST), irregular/academic plurals (N;PL),
-    # irregular comparatives/superlatives (ADJ;CMPR, ADJ;SPRL)
+    # ── 2. Compile Strictly Verified UniMorph + OEWN + IPA Inflections ──
+    # Zero tolerance for noisy Wiktionary/UniMorph scrapes (e.g. "countable", "fly->flying", "known->best").
+    # Every single inflection MUST satisfy strict English grammatical rules & canonical tables!
     unimorph_candidates = 0
     unimorph_added = 0
     seen_infl_keys = set()
@@ -461,7 +653,7 @@ def compile_all() -> None:
             lemma, form, feats = parts[0].strip().lower(), parts[1].strip().lower(), parts[2].strip()
             if not ALPHA_WORD_RE.match(lemma) or not ALPHA_WORD_RE.match(form):
                 continue
-            if lemma == form:
+            if lemma == form or form in UNIMORPH_GARBAGE_FORMS:
                 continue
             if lemma not in cefr_map or form not in ipa_map:
                 continue
@@ -469,59 +661,120 @@ def compile_all() -> None:
             mod_id = None
             pos = None
             vi_prefix = ""
+            vi_override = ""
             note = ""
             kind = "irregular"
 
             if feats == "V;PST":
-                # Keep irregular past tense or notable spelling changes (double consonant / y->ied)
-                is_reg_simple = form == lemma + "ed" or (lemma.endswith("e") and form == lemma + "d")
-                is_spell_change = (
-                    (lemma.endswith("y") and form == lemma[:-1] + "ied")
-                    or (len(lemma) >= 3 and form == lemma + lemma[-1] + "ed")
-                )
-                if is_reg_simple:
-                    continue
-                if is_spell_change:
-                    kind = "double_consonant" if form.endswith(lemma[-1] * 2 + "ed") else "y_to_i"
-                    note = f"Biến đổi chính tả quá khứ đơn (V2): {lemma} → {form}"
-                else:
+                # Strict check: either exact canonical irregular V2 OR verified spelling-change regular verb (-y->-ied / CVC doubling)
+                if lemma in CANONICAL_IRREGULAR_VERBS:
+                    expected_v2 = CANONICAL_IRREGULAR_VERBS[lemma][0]
+                    if form != expected_v2:
+                        continue
                     note = f"Động từ bất quy tắc (V2): {lemma} → {form}"
+                else:
+                    is_y_ied = len(lemma) >= 4 and lemma.endswith("y") and lemma[-2] not in "aeiou" and form == lemma[:-1] + "ied"
+                    is_cvc_dbl = (
+                        len(lemma) >= 4
+                        and lemma[-1] not in "aeiouwxy"
+                        and lemma[-2] in "aeiou"
+                        and lemma[-3] not in "aeiou"
+                        and form == lemma + lemma[-1] + "ed"
+                    )
+                    if not (is_y_ied or is_cvc_dbl):
+                        continue
+                    # Ensure primary entry in HiVocab lexicon is actually a verb (avoid noun glosses like cop="cảnh sát")
+                    vi_b = vi_lex.get(lemma) or {}
+                    if vi_b.get("pos") and not vi_b["pos"].startswith("v"):
+                        continue
+                    if lemma in {"cop", "steady", "fancy", "dry", "shy", "wary"}:
+                        continue
+                    kind = "y_to_i" if is_y_ied else "double_consonant"
+                    note = f"Biến đổi chính tả quá khứ đơn (V2): {lemma} → {form}"
                 mod_id = "mod:past"
                 pos = "verb"
                 vi_prefix = "quá khứ (V2)"
+
             elif feats == "V;V.PTCP;PST":
-                is_reg = form == lemma + "ed" or (lemma.endswith("e") and form == lemma + "d")
-                if is_reg or form.endswith("ed"):
+                # Strict check: ONLY exact canonical irregular V3!
+                if lemma not in CANONICAL_IRREGULAR_VERBS:
+                    continue
+                expected_v3 = CANONICAL_IRREGULAR_VERBS[lemma][1]
+                if form != expected_v3:
                     continue
                 mod_id = "mod:v3"
                 pos = "verb"
                 vi_prefix = "phân từ 2 (V3)"
                 note = f"Động từ bất quy tắc (V3): {lemma} → {form}"
+
             elif feats == "N;PL":
-                if form == lemma + "s" or form == lemma + "es":
+                # Strict check: countable noun ONLY (ban verbs/adjectives/uncountables/garbage)
+                if lemma in UNCOUNTABLE_OR_NON_PLURAL_NOUNS:
                     continue
-                if lemma.endswith("y") and form == lemma[:-1] + "ies":
+                if lemma in CANONICAL_IRREGULAR_PLURALS:
+                    if form != CANONICAL_IRREGULAR_PLURALS[lemma]:
+                        continue
+                    note = f"Danh từ số nhiều bất quy tắc / học thuật: {lemma} → {form}"
+                elif (
+                    len(lemma) >= 4
+                    and lemma.endswith("y")
+                    and lemma[-2] not in "aeiou"
+                    and form == lemma[:-1] + "ies"
+                ):
+                    # Ensure primary entry in HiVocab lexicon is a noun (not a verb/adj)
+                    vi_b = vi_lex.get(lemma) or {}
+                    if vi_b.get("pos") and not vi_b["pos"].startswith("n"):
+                        continue
                     kind = "y_to_i"
                     note = f"Số nhiều đổi -y thành -ies: {lemma} → {form}"
                 else:
-                    note = f"Danh từ số nhiều bất quy tắc / học thuật: {lemma} → {form}"
+                    continue
                 mod_id = "mod:plural"
                 pos = "noun"
                 vi_prefix = "số nhiều"
+
             elif feats == "ADJ;CMPR":
-                if form == lemma + "er" or (lemma.endswith("e") and form == lemma + "r"):
+                # Strict check: ONLY canonical irregulars OR verified gradable spelling-change adjectives ending in -er!
+                if lemma in CANONICAL_IRREGULAR_COMP_SUPER:
+                    exp_comp, _, comp_vi, _ = CANONICAL_IRREGULAR_COMP_SUPER[lemma]
+                    if form != exp_comp:
+                        continue
+                    vi_override = comp_vi
+                    note = f"So sánh hơn bất quy tắc: {lemma} → {form}"
+                elif lemma in GRADABLE_SPELLCHANGE_ADJECTIVES:
+                    is_y_ier = lemma.endswith("y") and form == lemma[:-1] + "ier"
+                    is_cvc_dbl = form == lemma + lemma[-1] + "er"
+                    if not (is_y_ier or is_cvc_dbl):
+                        continue
+                    kind = "y_to_i" if is_y_ier else "double_consonant"
+                    note = f"So sánh hơn đổi chính tả: {lemma} → {form}"
+                else:
                     continue
                 mod_id = "mod:comp"
                 pos = "adjective"
                 vi_prefix = "so sánh hơn"
-                note = f"So sánh hơn bất quy tắc / đổi chính tả: {lemma} → {form}"
+
             elif feats == "ADJ;SPRL":
-                if form == lemma + "est" or (lemma.endswith("e") and form == lemma + "st"):
+                # Strict check: ONLY canonical irregulars OR verified gradable spelling-change adjectives ending in -est!
+                if lemma in CANONICAL_IRREGULAR_COMP_SUPER:
+                    _, exp_sup, _, sup_vi = CANONICAL_IRREGULAR_COMP_SUPER[lemma]
+                    if form != exp_sup:
+                        continue
+                    vi_override = sup_vi
+                    note = f"So sánh nhất bất quy tắc: {lemma} → {form}"
+                elif lemma in GRADABLE_SPELLCHANGE_ADJECTIVES:
+                    is_y_iest = lemma.endswith("y") and form == lemma[:-1] + "iest"
+                    is_cvc_dbl = form == lemma + lemma[-1] + "est"
+                    if not (is_y_iest or is_cvc_dbl):
+                        continue
+                    kind = "y_to_i" if is_y_iest else "double_consonant"
+                    note = f"So sánh nhất đổi chính tả: {lemma} → {form}"
+                else:
                     continue
                 mod_id = "mod:super"
                 pos = "adjective"
                 vi_prefix = "so sánh nhất"
-                note = f"So sánh nhất bất quy tắc / đổi chính tả: {lemma} → {form}"
+
             else:
                 continue
 
@@ -532,7 +785,7 @@ def compile_all() -> None:
                 continue
             vi_base = vi_lex.get(lemma)
             vi_form = vi_lex.get(form)
-            if not vi_base and not vi_form:
+            if not vi_override and not vi_base and not vi_form:
                 continue
 
             unimorph_candidates += 1
@@ -544,11 +797,19 @@ def compile_all() -> None:
                     cefr = "B2"
 
             base_vi_txt = clean_vi(vi_base["vi"]) if vi_base else ""
-            vi_txt = (
-                clean_vi(vi_form["vi"])
-                if vi_form and mod_id == "mod:plural"
-                else (f"{vi_prefix} của '{lemma}' ({base_vi_txt})" if base_vi_txt else clean_vi(vi_form["vi"]))
-            )
+            # Override homograph/auxiliary glosses where lexicon stored a noun or long grammar note
+            if pos == "verb" and lemma == "shoot":
+                base_vi_txt = "bắn, quay phim"
+            elif pos == "verb" and lemma == "do":
+                base_vi_txt = "làm, thực hiện"
+            if vi_override:
+                vi_txt = vi_override
+            elif vi_form and mod_id == "mod:plural":
+                vi_txt = clean_vi(vi_form["vi"])
+            elif base_vi_txt:
+                vi_txt = f"{vi_prefix} của '{lemma}' ({base_vi_txt})"
+            else:
+                vi_txt = clean_vi(vi_form["vi"])
             example_en = (vi_form or {}).get("exampleEn") or (vi_base or {}).get("exampleEn") or oewn_hit["example"]
 
             rule = {
@@ -941,6 +1202,15 @@ def compile_all() -> None:
                 t = tile_from_id(tid)
                 role = t["role"]
                 if role == "root":
+                    # Derive exact grammatical POS tag from the rule itself (never a wrong homograph POS!)
+                    if r["type"] == "inflection":
+                        mod_tag = next((x for x in r["inputs"] if x.startswith("mod:")), "")
+                        if mod_tag in ("mod:past", "mod:v3"):
+                            t["sublabel"] = "v"
+                        elif mod_tag == "mod:plural":
+                            t["sublabel"] = "n"
+                        elif mod_tag in ("mod:comp", "mod:super"):
+                            t["sublabel"] = "adj"
                     roots[tid] = t
                 elif role == "prefix":
                     prefixes[tid] = t

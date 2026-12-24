@@ -49,6 +49,31 @@ for (const stage of manifest.stages || []) {
     if (!Array.isArray(r.inputs) || r.inputs.length !== 2) {
       errors.push(`[${stage.id}] rule ${r.id} must have exactly 2 inputs`);
     }
+
+    // Strict academic grammar invariants on inflections (0 tolerance for UniMorph/scrape noise!)
+    if (r.type === 'inflection') {
+      const w = String(r.result?.word || '').toLowerCase();
+      const mod = r.inputs.find((x) => x.startsWith('mod:')) || '';
+      const base = (r.inputs.find((x) => x.startsWith('root:')) || '').replace(/^root:/, '').toLowerCase();
+      if (['countable', 'uncountable', 'plural', 'singular', 'invariable', 'comparative', 'superlative'].includes(w)) {
+        errors.push(`[${stage.id}] rule ${r.id} has garbage UniMorph token "${w}"`);
+      }
+      if (mod === 'mod:sup') {
+        errors.push(`[${stage.id}] rule ${r.id} uses legacy mod:sup instead of canonical mod:super`);
+      }
+      if (mod === 'mod:comp') {
+        const validComp = w.endsWith('er') || ['better', 'worse', 'less', 'more'].includes(w);
+        if (!validComp || ['fly', 'grey', 'well', 'known'].includes(base)) {
+          errors.push(`[${stage.id}] invalid comparative: ${base} + mod:comp => ${w}`);
+        }
+      }
+      if (mod === 'mod:super') {
+        const validSup = w.endsWith('est') || ['best', 'worst', 'least', 'most'].includes(w);
+        if (!validSup || ['fly', 'grey', 'well', 'known'].includes(base)) {
+          errors.push(`[${stage.id}] invalid superlative: ${base} + mod:super => ${w}`);
+        }
+      }
+    }
   }
 
   for (const lv of pack.levels || []) {
