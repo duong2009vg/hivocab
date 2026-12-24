@@ -4,16 +4,14 @@
 // and require typing a replacement letter before advancing to the next letter or next word.
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { HiSound } from '../../services/audioService.js';
+import {
+  cleanTypedChar,
+  normalizeStandaloneTypedText,
+  resolveImeBackspaceBurst,
+  extractComposingDelta,
+} from './typingImeUtils.js';
 
-export function cleanTypedChar(raw) {
-  if (!raw) return '';
-  return String(raw)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .replace(/[^A-Za-z0-9\-']/g, '');
-}
+export { cleanTypedChar };
 
 function getSlotScale(maxPartLen, totalChars, wordCount = 1) {
   // Single or short 1–2 word items: large bold underlines cleanly centered on 1 row
@@ -65,9 +63,44 @@ export default function WordSlotsGrid({
   const rowSpringAnimRef = useRef(null);
   const rowShakeTimerRef = useRef(null);
 
+  // Live synchronous mirrors so rapid multi-event bursts (fast typing / UniKey / IME)
+  // never read stale closure values before React finishes re-rendering.
+  const liveValuesRef = useRef(values);
+  liveValuesRef.current = values;
+  const liveWrongSlotRef = useRef(wrongSlot);
+  liveWrongSlotRef.current = wrongSlot;
+
+  // UniKey / EVKey synthetic Backspace + replacement burst detection refs
+  const pendingBsCountRef = useRef(0);
+  const pendingBsTimerRef = useRef(null);
+  const imeBurstTextRef = useRef('');
+  const imeBurstTimerRef = useRef(null);
+
+  // OS / Mobile IME composition tracking refs
+  const isComposingRef = useRef(false);
+  const composingTextRef = useRef('');
+  const physicalImeKeyHandledRef = useRef(false);
+
   useEffect(() => {
     HiSound.preloadTypingSounds?.();
+    return () => {
+      if (pendingBsTimerRef.current) clearTimeout(pendingBsTimerRef.current);
+      if (imeBurstTimerRef.current) clearTimeout(imeBurstTimerRef.current);
+    };
   }, []);
+
+  // Reset transient IME buffers whenever the target word changes or answer submits
+  useEffect(() => {
+    if (pendingBsTimerRef.current) clearTimeout(pendingBsTimerRef.current);
+    if (imeBurstTimerRef.current) clearTimeout(imeBurstTimerRef.current);
+    pendingBsTimerRef.current = null;
+    imeBurstTimerRef.current = null;
+    pendingBsCountRef.current = 0;
+    imeBurstTextRef.current = '';
+    isComposingRef.current = false;
+    composingTextRef.current = '';
+    physicalImeKeyHandledRef.current = false;
+  }, [answerParts, submitted]);
 
   // Elastic spring bounce left-and-right on the whole answer row (WAAPI + CSS fallback)
   useEffect(() => {
@@ -140,6 +173,16 @@ export default function WordSlotsGrid({
   );
   const scale = getSlotScale(maxPartLen, totalBoxes, answerParts.length);
 
+  const computeActiveIdx = (vals) => {
+    for (let i = 0; i < totalBoxes; i += 1) {
+      const expected = cleanTypedChar(answerChars[i]).toLowerCase();
+      const current = cleanTypedChar(vals[i]).toLowerCase();
+      if (!expected) continue;
+      if (current !== expected) return i;
+    }
+    return totalBoxes;
+  };
+
   // First unfinished slot index enforces completing each letter & word in order
   const firstPendingIdx = useMemo(() => {
     for (let i = 0; i < totalBoxes; i += 1) {
@@ -162,11 +205,13 @@ export default function WordSlotsGrid({
   };
 
   const applyTypedText = (rawText) => {
-    if (submitted || !rawText || activeIdx >= totalBoxes) return;
+    const currentVals = liveValuesRef.current;
+    let cursor = computeActiveIdx(currentVals);
+    if (submitted || !rawText || cursor >= totalBoxes) return;
 
     // Ignore natural space pressed right at the start of the next word
     if (rawText === ' ') {
-      const atNextWordBoundary = partMeta.some((m) => m.pi > 0 && activeIdx === m.start);
+      const atNextWordBoundary = partMeta.some((m) => m.pi > 0 && cursor === m.start);
       if (atNextWordBoundary) {
         HiSound.playKeyType('space');
       }
@@ -177,8 +222,7 @@ export default function WordSlotsGrid({
     if (!cleaned) return;
 
     const chars = cleaned.split('');
-    const nextVals = [...values];
-    let cursor = activeIdx;
+    const nextVals = [...currentVals];
     let changed = false;
 
     for (let i = 0; i < chars.length; i += 1) {
@@ -192,6 +236,7 @@ export default function WordSlotsGrid({
       if (expectedNorm && typedNorm === expectedNorm) {
         nextVals[cursor] = expectedRaw;
         changed = true;
+        liveWrongSlotRef.current = null;
         onClearWrongSlot?.();
 
         const completedWord = partMeta.some(
@@ -210,14 +255,17 @@ export default function WordSlotsGrid({
         // Wrong letter: play mechanical keystroke, display in red, spring-bounce row, and wait for replacement
         HiSound.playKeyType('char');
         if (changed) {
+          liveValuesRef.current = nextVals;
           onSetValues(nextVals);
         }
+        liveWrongSlotRef.current = { idx: cursor, char: typedChar };
         onWrongChar?.(cursor, typedChar);
         return;
       }
     }
 
     if (changed) {
+      liveValuesRef.current = nextVals;
       onSetValues(nextVals);
 
       if (cursor >= totalBoxes) {
@@ -226,44 +274,148 @@ export default function WordSlotsGrid({
     }
   };
 
-  const handleBackspace = () => {
+  const executeBackspace = (count = 1) => {
     if (submitted) return;
+    for (let step = 0; step < count; step += 1) {
+      const currentVals = liveValuesRef.current;
+      const cursor = computeActiveIdx(currentVals);
+      const currentWrong = liveWrongSlotRef.current;
 
-    // If a wrong red letter is currently shown at the active slot, clear it first
-    if (wrongSlot && wrongSlot.idx === activeIdx) {
-      HiSound.playKeyType('backspace');
-      onClearWrongSlot?.();
+      // If a wrong red letter is currently shown at the active slot, clear it first
+      if (currentWrong && currentWrong.idx === cursor) {
+        HiSound.playKeyType('backspace');
+        liveWrongSlotRef.current = null;
+        onClearWrongSlot?.();
+        continue;
+      }
+
+      // Otherwise step back one letter inside the current word (prevent undoing previous completed words)
+      const currentWord =
+        partMeta.find((m) => cursor >= m.start && cursor <= m.end) ||
+        partMeta[partMeta.length - 1];
+      if (cursor > 0 && currentWord && cursor > currentWord.start) {
+        const prevIdx = cursor - 1;
+        const nextVals = [...currentVals];
+        nextVals[prevIdx] = '';
+        HiSound.playKeyType('backspace');
+        liveWrongSlotRef.current = null;
+        onClearWrongSlot?.();
+        liveValuesRef.current = nextVals;
+        onSetValues(nextVals);
+      }
+    }
+  };
+
+  const getContextForIme = () => {
+    const vals = liveValuesRef.current;
+    const cursor = computeActiveIdx(vals);
+    const currentWord =
+      partMeta.find((m) => cursor >= m.start && cursor <= m.end) ||
+      partMeta[partMeta.length - 1];
+    const wordStart = currentWord ? currentWord.start : 0;
+    const wordPrefix = vals.slice(wordStart, cursor).join('');
+    const prevChar = cursor > wordStart ? vals[cursor - 1] || '' : '';
+    const expectedChar = answerChars[cursor] || '';
+    return { expectedChar, prevChar, wordPrefix };
+  };
+
+  const flushImeBurst = () => {
+    if (imeBurstTimerRef.current) {
+      clearTimeout(imeBurstTimerRef.current);
+      imeBurstTimerRef.current = null;
+    }
+    const burst = imeBurstTextRef.current;
+    const bsCount = pendingBsCountRef.current;
+    imeBurstTextRef.current = '';
+    pendingBsCountRef.current = 0;
+
+    if (!burst) {
+      if (bsCount > 0) executeBackspace(bsCount);
       return;
     }
 
-    // Otherwise step back one letter inside the current word (prevent undoing previous completed words)
-    const currentWord =
-      partMeta.find((m) => activeIdx >= m.start && activeIdx <= m.end) ||
-      partMeta[partMeta.length - 1];
-    if (activeIdx > 0 && currentWord && activeIdx > currentWord.start) {
-      const prevIdx = activeIdx - 1;
-      const nextVals = [...values];
-      nextVals[prevIdx] = '';
-      HiSound.playKeyType('backspace');
-      onClearWrongSlot?.();
-      onSetValues(nextVals);
+    const ctx = getContextForIme();
+    const resolved = resolveImeBackspaceBurst(burst, bsCount, ctx);
+    if (resolved.action === 'backspace_then_type') {
+      executeBackspace(bsCount);
     }
+    if (resolved.text) {
+      applyTypedText(resolved.text);
+    }
+  };
+
+  const queueDeferredBackspace = () => {
+    pendingBsCountRef.current += 1;
+    if (pendingBsTimerRef.current) clearTimeout(pendingBsTimerRef.current);
+    // Defer 28ms: imperceptible to humans, but catches UniKey/EVKey synthetic Backspace+char bursts (0-15ms)
+    pendingBsTimerRef.current = setTimeout(() => {
+      pendingBsTimerRef.current = null;
+      if (imeBurstTextRef.current) {
+        flushImeBurst();
+      } else {
+        const count = pendingBsCountRef.current;
+        pendingBsCountRef.current = 0;
+        if (count > 0) executeBackspace(count);
+      }
+    }, 28);
   };
 
   const SENTINEL = '\u200B';
 
+  const resetNativeInput = (inputEl) => {
+    if (!inputEl) return;
+    inputEl.value = SENTINEL;
+    try {
+      inputEl.setSelectionRange?.(1, 1);
+    } catch {
+      // ignore selectionRange errors on unsupported inputs
+    }
+  };
+
   const handleKeyDown = (e) => {
     if (submitted) return;
 
-    if (e.key === 'Backspace') {
+    const isImeKeyEvent = Boolean(e.isComposing || e.key === 'Process' || e.keyCode === 229);
+
+    if (e.key === 'Backspace' || e.code === 'Backspace') {
       e.preventDefault();
-      handleBackspace();
+      if (isComposingRef.current && physicalImeKeyHandledRef.current) {
+        executeBackspace(1);
+        return;
+      }
+      // If an IME burst was already being buffered and another BS arrives, keep batching
+      if (imeBurstTimerRef.current) {
+        clearTimeout(imeBurstTimerRef.current);
+        imeBurstTimerRef.current = null;
+      }
+      queueDeferredBackspace();
       return;
+    }
+
+    // Desktop native OS IME (e.g. Windows built-in Vietnamese Telex): intercept physical letter keys
+    // directly via e.code so English letters never get swallowed or rewritten into accented vowels.
+    if (
+      isImeKeyEvent &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      typeof e.code === 'string' &&
+      /^Key([A-Z])$/.test(e.code)
+    ) {
+      const physicalLetter = e.code.slice(3).toLowerCase();
+      physicalImeKeyHandledRef.current = true;
+      applyTypedText(physicalLetter);
+      return;
+    }
+
+    if (!isImeKeyEvent) {
+      physicalImeKeyHandledRef.current = false;
     }
 
     if ((e.key === ' ' || e.code === 'Space') && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      const atNextWordBoundary = partMeta.some((m) => m.pi > 0 && activeIdx === m.start);
+      const cursor = computeActiveIdx(liveValuesRef.current);
+      const atNextWordBoundary = partMeta.some((m) => m.pi > 0 && cursor === m.start);
       if (atNextWordBoundary) {
         HiSound.playKeyType('space');
       }
@@ -275,24 +427,87 @@ export default function WordSlotsGrid({
     }
   };
 
+  const handleCompositionStart = () => {
+    isComposingRef.current = true;
+    composingTextRef.current = '';
+  };
+
+  const handleCompositionUpdate = (e) => {
+    if (submitted) return;
+    // If desktop physical key already applied the raw ASCII letter in keydown, skip duplicate IME echo
+    if (physicalImeKeyHandledRef.current) return;
+
+    const nextText = String(e.data || '').replace(/\u200B/g, '');
+    const ctx = getContextForIme();
+    const delta = extractComposingDelta(composingTextRef.current, nextText, ctx);
+    composingTextRef.current = nextText;
+    if (delta) {
+      applyTypedText(delta);
+    }
+  };
+
+  const handleCompositionEnd = (e) => {
+    const wasPhysical = physicalImeKeyHandledRef.current;
+    const prevComposed = composingTextRef.current;
+    isComposingRef.current = false;
+    composingTextRef.current = '';
+    physicalImeKeyHandledRef.current = false;
+
+    const finalText = String(e.data || '').replace(/\u200B/g, '');
+    resetNativeInput(e.target);
+
+    if (submitted || wasPhysical) return;
+    if (finalText && finalText !== prevComposed) {
+      const ctx = getContextForIme();
+      const delta = extractComposingDelta(prevComposed, finalText, ctx);
+      if (delta) applyTypedText(delta);
+    }
+  };
+
   const handleChange = (e) => {
     const raw = e.target.value;
-    e.target.value = SENTINEL;
-    try {
-      e.target.setSelectionRange?.(1, 1);
-    } catch {
-      // ignore selectionRange errors on unsupported inputs
+
+    // While OS/mobile IME is actively composing, DO NOT mutate e.target.value mid-composition
+    // (mutating breaks OS IME buffers and causes previous letters to replay on the next keystroke).
+    if (isComposingRef.current || e.nativeEvent?.isComposing) {
+      return;
     }
+
+    // If desktop physical IME key already processed this keystroke in keydown, consume quietly
+    if (physicalImeKeyHandledRef.current) {
+      physicalImeKeyHandledRef.current = false;
+      resetNativeInput(e.target);
+      return;
+    }
+
+    resetNativeInput(e.target);
 
     // Android/iOS soft-keyboard Backspace deletes the sentinel
     if (raw === '') {
-      handleBackspace();
+      executeBackspace(1);
       return;
     }
 
     const stripped = raw.replace(/\u200B/g, '');
     if (!stripped) return;
-    applyTypedText(stripped);
+
+    // If a Backspace fired within the last 28ms, this is likely a UniKey/EVKey rewrite burst
+    // (e.g. BS + 'á', or BS + BS + 'ẻ' + 'a', or BS + 'as' for Telex undo). Buffer briefly to decode whole burst!
+    if (pendingBsCountRef.current > 0) {
+      if (pendingBsTimerRef.current) {
+        clearTimeout(pendingBsTimerRef.current);
+        pendingBsTimerRef.current = null;
+      }
+      imeBurstTextRef.current += stripped;
+      if (imeBurstTimerRef.current) clearTimeout(imeBurstTimerRef.current);
+      imeBurstTimerRef.current = setTimeout(flushImeBurst, 18);
+      return;
+    }
+
+    const ctx = getContextForIme();
+    const normalized = normalizeStandaloneTypedText(stripped, ctx);
+    if (!normalized) return;
+    applyTypedText(normalized);
   };
 
   const handlePaste = (e) => {
@@ -335,6 +550,9 @@ export default function WordSlotsGrid({
           }
         }}
         onBlur={() => setIsFocused(false)}
+        onCompositionStart={handleCompositionStart}
+        onCompositionUpdate={handleCompositionUpdate}
+        onCompositionEnd={handleCompositionEnd}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
