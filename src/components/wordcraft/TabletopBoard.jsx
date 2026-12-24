@@ -30,7 +30,7 @@ function isPrimaryRole(role) {
   );
 }
 
-function getPlayBounds(width, height, hasBigClue = false) {
+function getPlayBounds(width, height, hasBigClue = false, clueBottomY = 0) {
   const isDesktopWithTray = width >= 768;
   const isMobile = width < 640;
   const rightSafe = isDesktopWithTray ? 276 : 16;
@@ -38,13 +38,18 @@ function getPlayBounds(width, height, hasBigClue = false) {
   const playWidth = Math.max(280, width - leftSafe - rightSafe);
   const centerX = leftSafe + playWidth / 2;
 
-  const topSafe = isMobile
+  const fallbackTopSafe = isMobile
     ? hasBigClue
-      ? 184
-      : 146
+      ? 236
+      : 168
     : hasBigClue
-      ? 168
-      : 128;
+      ? 176
+      : 132;
+
+  const topSafe =
+    clueBottomY > 0
+      ? Math.max(isMobile ? 128 : 108, Math.ceil(clueBottomY) + (isMobile ? 16 : 14))
+      : fallbackTopSafe;
 
   return {
     isDesktopWithTray,
@@ -62,37 +67,46 @@ function getPlayBounds(width, height, hasBigClue = false) {
 /**
  * Computes tight, scannable center root layout + compact organic scattered lower modifiers.
  */
-function computeScatteredPieces(rootTiles, modifierTiles, width, height, seedOffset = 0, hasBigClue = false) {
-  const bounds = getPlayBounds(width, height, hasBigClue);
+function computeScatteredPieces(
+  rootTiles,
+  modifierTiles,
+  width,
+  height,
+  seedOffset = 0,
+  hasBigClue = false,
+  clueBottomY = 0
+) {
+  const bounds = getPlayBounds(width, height, hasBigClue, clueBottomY);
   const { isMobile, centerX, playWidth, topSafe, minX, maxX } = bounds;
 
-  // Root band sits comfortably centered below the clue card
+  // 1. Compute root grid metrics FIRST so top row NEVER slips under the floating Clue Card
+  const rootCount = rootTiles.length;
+  const rootCols = isMobile ? Math.min(rootCount, 2) : Math.min(rootCount, 4);
+  const rootRows = Math.max(1, Math.ceil(rootCount / Math.max(1, rootCols)));
+  const rootStepX = isMobile ? Math.min(148, (playWidth - 40) / Math.max(1, rootCols)) : 168;
+  const rootStepY = isMobile ? 64 : 72;
+
+  const halfRootSpanY = ((rootRows - 1) / 2) * rootStepY;
+  const minRootBandY = topSafe + (isMobile ? 42 : 46) + halfRootSpanY;
   const rootBandY = clamp(
-    topSafe + (isMobile ? 64 : Math.max(82, (height - topSafe) * 0.24)),
-    topSafe + 48,
-    height * 0.48
+    minRootBandY + (isMobile ? 6 : 16),
+    minRootBandY,
+    Math.max(minRootBandY, height * 0.56)
   );
 
-  // Lower scattered modifier zone directly beneath roots, leaving clean bottom breathing room for the slide-up feedback pop-up
-  const botBandTop = clamp(
-    rootBandY + (isMobile ? 96 : 112),
-    rootBandY + 84,
-    height - (isMobile ? 250 : 246)
-  );
-  const botBandBottom = height - (isMobile ? 148 : 132);
-  const botBandHeight = Math.max(82, botBandBottom - botBandTop);
+  const lowestRootY = rootBandY + halfRootSpanY;
+  const highestRootY = rootBandY - halfRootSpanY;
+
+  // Divider label sits cleanly below the lowest root tile; modifier band starts well below the divider label
+  const botLabelY = lowestRootY + (isMobile ? 48 : 54);
+  const botBandTop = botLabelY + (isMobile ? 42 : 44);
+  const botBandBottom = Math.max(botBandTop + 68, height - (isMobile ? 116 : 120));
+  const botBandHeight = Math.max(68, botBandBottom - botBandTop);
 
   const pieces = [];
   let seq = 1;
 
-  // 1. Root / Primary tiles — clustered TIGHTLY together near centerX (like user's reference!)
-  const rootCount = rootTiles.length;
-  const rootCols = isMobile ? Math.min(rootCount, 2) : Math.min(rootCount, 4);
-  const rootRows = Math.max(1, Math.ceil(rootCount / Math.max(1, rootCols)));
-  // Tight spacing so 2 roots (e.g. happy & care) sit right next to each other, not flung across the screen!
-  const rootStepX = isMobile ? Math.min(148, (playWidth - 40) / Math.max(1, rootCols)) : 168;
-  const rootStepY = isMobile ? 64 : 72;
-
+  // 1. Root / Primary tiles — clustered TIGHTLY together near centerX
   rootTiles.forEach((tile, i) => {
     const row = Math.floor(i / rootCols);
     const col = i % rootCols;
@@ -107,7 +121,7 @@ function computeScatteredPieces(rootTiles, modifierTiles, width, height, seedOff
     const r3 = seededRand(i * 43 + 11 + seedOffset) - 0.5;
 
     const x = clamp(baseX + r1 * 8, minX, maxX);
-    const y = clamp(baseY + r2 * 8, topSafe + 34, botBandTop - 42);
+    const y = clamp(baseY + r2 * 6, topSafe + 38, Math.max(topSafe + 38, botLabelY - 36));
     const rotation = Number((r3 * 3.5).toFixed(1)); // crisp slight desk tilt -1.7° .. +1.7°
 
     pieces.push({
@@ -186,15 +200,12 @@ function computeScatteredPieces(rootTiles, modifierTiles, width, height, seedOff
     });
   });
 
-  const lowestRootY = rootBandY + ((rootRows - 1) / 2) * rootStepY;
-  const highestRootY = rootBandY - ((rootRows - 1) / 2) * rootStepY;
-
   return {
     pieces,
     centerX,
     rootBandY,
     midLabelY: highestRootY - (isMobile ? 42 : 48),
-    botLabelY: Math.max(lowestRootY + 46, botBandTop - (isMobile ? 28 : 30)),
+    botLabelY,
   };
 }
 
@@ -204,6 +215,7 @@ export function TabletopBoard({
   modifierTiles = [],
   scatterSeed = 0,
   hasBigClue = false,
+  clueBottomY = 0,
   onEvaluatePair,
   onWordCompleted,
   shouldRespawnTile,
@@ -248,27 +260,48 @@ export function TabletopBoard({
       const nextW = window.innerWidth;
       const nextH = window.innerHeight;
       setViewport({ width: nextW, height: nextH });
-      const b = getPlayBounds(nextW, nextH, hasBigClue);
+      const b = getPlayBounds(nextW, nextH, hasBigClue, clueBottomY);
       setPieces((prev) =>
         prev.map((p) => ({
           ...p,
           x: clamp(p.x, b.minX, b.maxX),
-          y: clamp(p.y, b.topSafe + 24, nextH - 42),
+          y: clamp(p.y, b.topSafe + 36, nextH - 42),
           homeX: clamp(p.homeX, b.minX, b.maxX),
-          homeY: clamp(p.homeY, b.topSafe + 24, nextH - 42),
+          homeY: clamp(p.homeY, b.topSafe + 36, nextH - 42),
         }))
       );
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [hasBigClue]);
+  }, [hasBigClue, clueBottomY]);
 
-  // Re-initialize scattered pieces whenever level/pack or scatterSeed changes
+  // Re-initialize scattered pieces whenever level/pack, scatterSeed, or measured clue card height changes
   useEffect(() => {
     const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
     const h = typeof window !== 'undefined' ? window.innerHeight : 720;
-    const layout = computeScatteredPieces(rootTiles, modifierTiles, w, h, scatterSeed, hasBigClue);
-    setPieces(layout.pieces);
+    const layout = computeScatteredPieces(
+      rootTiles,
+      modifierTiles,
+      w,
+      h,
+      scatterSeed,
+      hasBigClue,
+      clueBottomY
+    );
+    // If pieces already exist with active chain merges on the same board, preserve merged state and only shift safely below clueBottomY
+    setPieces((prev) => {
+      const hasActiveMerges = prev.some((p) => p.isMerged);
+      if (hasActiveMerges && prev.length > 0 && prev[0]._boardKey === boardKey && prev[0]._seed === scatterSeed) {
+        const b = getPlayBounds(w, h, hasBigClue, clueBottomY);
+        const minY = b.topSafe + 38;
+        return prev.map((p) => ({
+          ...p,
+          y: Math.max(p.y, minY),
+          homeY: Math.max(p.homeY, minY),
+        }));
+      }
+      return layout.pieces.map((p) => ({ ...p, _boardKey: boardKey, _seed: scatterSeed }));
+    });
     setZoneMetrics({
       centerX: layout.centerX,
       rootBandY: layout.rootBandY,
@@ -278,7 +311,7 @@ export function TabletopBoard({
     setSelectedUid(null);
     setDraggingUid(null);
     setMagnetTargetUid(null);
-  }, [boardKey, scatterSeed, hasBigClue]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [boardKey, scatterSeed, hasBigClue, clueBottomY]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const findNearestTarget = useCallback(
     (draggedPiece, curX, curY) => {
@@ -325,7 +358,7 @@ export function TabletopBoard({
         const isChainable = Boolean(rule.chainable);
         const fusedWord = rule.result.word;
         const mergedLabels = [sourcePiece.tile.label, targetPiece.tile.label];
-        const bounds = getPlayBounds(viewport.width, viewport.height, hasBigClue);
+        const bounds = getPlayBounds(viewport.width, viewport.height, hasBigClue, clueBottomY);
 
         // Any solved level target (target_hit) ALWAYS drops straight into CompletedTray
         // regardless of whether the word can theoretically chain further.
@@ -539,6 +572,7 @@ export function TabletopBoard({
       viewport.width,
       viewport.height,
       hasBigClue,
+      clueBottomY,
       zoneMetrics.rootBandY,
       zoneMetrics.botLabelY,
     ]

@@ -189,6 +189,8 @@ export function WordCraftPage() {
 
   const toastTimerRef = useRef(null);
   const clueAdvanceTimerRef = useRef(null);
+  const clueCardRef = useRef(null);
+  const [clueBottomY, setClueBottomY] = useState(0);
 
   const activeLevel = useMemo(() => {
     if (mode === 'daily') {
@@ -588,6 +590,35 @@ export function WordCraftPage() {
   const activeClueRule = activeClue ? ruleIndex.byId.get(activeClue.ruleId) : null;
   const isSentenceFill = mode !== 'sandbox' && Boolean(activeClue?.sentenceEn);
 
+  // Measure actual bottom edge of the floating Clue Card so tabletop tiles NEVER sit underneath it
+  useEffect(() => {
+    if (view !== 'play') return undefined;
+    const el = clueCardRef.current;
+    if (!el || typeof window === 'undefined') return undefined;
+
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect && rect.bottom > 0) {
+        const quantized = Math.ceil(rect.bottom / 4) * 4;
+        setClueBottomY((prev) => (prev === quantized ? prev : quantized));
+      }
+    };
+
+    measure();
+    const rafId = requestAnimationFrame(measure);
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measure);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [view, activeClue?.ruleId, activeClueSolved, isSentenceFill, mode]);
+
   const renderFillSentence = () => {
     if (!activeClue?.sentenceEn) return null;
     const parts = activeClue.sentenceEn.split('_____');
@@ -715,6 +746,7 @@ export function WordCraftPage() {
         modifierTiles={boardModifiers}
         scatterSeed={scatterSeed}
         hasBigClue={isSentenceFill}
+        clueBottomY={clueBottomY}
         onEvaluatePair={handleEvaluatePair}
         onWordCompleted={handleWordCompleted}
         shouldRespawnTile={shouldRespawnTile}
@@ -793,6 +825,7 @@ export function WordCraftPage() {
 
       {/* ── FLOATING COZY CRAYON JIGSAW CLUE PIECE (Compact & balanced; clear highlight for fill-in-the-blank) ── */}
       <div
+        ref={clueCardRef}
         className={`fixed top-[66px] md:top-4 left-1/2 -translate-x-1/2 md:left-[calc((100vw-270px)/2)] z-40 pointer-events-none flex flex-col items-center gap-2 ${
           isSentenceFill ? 'w-[min(92vw,490px)]' : 'w-[min(90vw,400px)]'
         }`}
