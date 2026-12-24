@@ -326,7 +326,8 @@ function CuteTree({ x, y, scale = 1, crown = '#8AC47E', crown2 = '#A4D698' }) {
 export function WordCraftRoadMap({
   manifest,
   progress,
-  dailyPuzzleNumber = 1,
+  dailyDateLabel = '',
+  dailyLoading = false,
   onPrefetchStage,
   onLoadStage,
   onStartLesson,
@@ -386,7 +387,9 @@ export function WordCraftRoadMap({
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
   const completedMap = progress?.completedLevels || {};
-  const totalDiscovered = progress?.discoveredRuleIds?.length || 0;
+  const discoveredSet = useMemo(() => new Set(progress?.discoveredRuleIds || []), [progress?.discoveredRuleIds]);
+  const totalDiscovered = discoveredSet.size;
+  const dailyStreak = progress?.dailyStreak || 0;
 
   // Measure the active SVG road path whenever layout (mobile/desktop) or stages change
   useEffect(() => {
@@ -642,10 +645,25 @@ export function WordCraftRoadMap({
             <button
               type="button"
               onClick={onStartDaily}
-              className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-[#FDF3DF] hover:bg-[#FCE7B8] text-[#7C4B08] border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] active:translate-y-[2px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center gap-1 text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer"
+              disabled={dailyLoading}
+              data-testid="wc-daily-challenge-btn"
+              className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-[#FDF3DF] hover:bg-[#FCE7B8] text-[#7C4B08] border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] active:translate-y-[2px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer disabled:opacity-65"
             >
-              <CalendarDays className="w-3.5 h-3.5" />
-              <span>Ngày #{dailyPuzzleNumber}</span>
+              {dailyLoading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <CalendarDays className="w-3.5 h-3.5" />
+              )}
+              <span>Thử thách hôm nay</span>
+              {dailyStreak > 0 ? (
+                <span className="px-1.5 py-0.2 rounded-full bg-[#D95D39] text-white text-[10px] font-black">
+                  🔥{dailyStreak}
+                </span>
+              ) : dailyDateLabel ? (
+                <span className="hidden sm:inline px-1.5 py-0.2 rounded-full bg-[#FFFDF9] border border-[#382E2B]/20 text-[10px] font-black text-[#7C4B08]">
+                  {dailyDateLabel}
+                </span>
+              ) : null}
             </button>
 
             <button
@@ -1168,22 +1186,47 @@ export function WordCraftRoadMap({
         testId="wc-stage-drawer"
         footer={
           drawerPack?.sandboxPacks?.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#6E6259]">
-                Muốn tự do thử ghép từ cấp độ {activeDrawerMeta?.cefr}?
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const sb = drawerPack.sandboxPacks[0];
-                  setDrawerStageId(null);
-                  onStartSandbox?.(drawerPack, sb.id);
-                }}
-                className="h-9 px-3.5 rounded-xl bg-[#FDF3DF] hover:bg-[#FCE7B8] text-[#7C4B08] border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] active:translate-y-[2px] inline-flex items-center gap-1.5 text-xs font-extrabold cursor-pointer"
-              >
-                <FlaskConical className="w-3.5 h-3.5" />
-                Mở Xưởng Tự Do {activeDrawerMeta?.cefr}
-              </button>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#7C4B08]">
+                  <FlaskConical className="w-3.5 h-3.5 text-[#D98A1C]" />
+                  Săn Gia Đình Từ · Level {activeDrawerMeta?.cefr}
+                </span>
+                <span className="text-[10.5px] font-semibold text-[#6E6259]">
+                  Ghép tự do khám phá toàn bộ họ từ
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {drawerPack.sandboxPacks.map((sb) => {
+                  const totalIds = sb.ruleIds || [];
+                  const found = totalIds.filter((id) => discoveredSet.has(id)).length;
+                  const allFound = totalIds.length > 0 && found >= totalIds.length;
+                  return (
+                    <button
+                      key={sb.id}
+                      type="button"
+                      data-testid={`wc-stage-lab-${sb.id}`}
+                      onClick={() => {
+                        setDrawerStageId(null);
+                        onStartSandbox?.(drawerPack, sb.id);
+                      }}
+                      className={`text-left px-3 py-2 rounded-xl border-2 border-[#382E2B] shadow-[0_3px_0_#382E2B] active:translate-y-[2px] active:shadow-[0_1px_0_#382E2B] flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                        allFound
+                          ? 'bg-[#EAF1EC] hover:bg-[#DFECE2] text-[#283C2C]'
+                          : 'bg-[#FDF3DF] hover:bg-[#FCE7B8] text-[#693F06]'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold truncate">{sb.title}</p>
+                        <p className="text-[10.5px] font-semibold opacity-80 truncate">{sb.subtitle}</p>
+                      </div>
+                      <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#FFFDF9] border border-[#382E2B]/25 text-[10.5px] font-black tabular-nums">
+                        {found}/{totalIds.length} từ
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ) : null
         }

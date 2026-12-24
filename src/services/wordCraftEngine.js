@@ -265,6 +265,12 @@ export function getDailyPuzzleNumber(dateKey) {
   return Math.max(1, Math.floor((cur - epoch) / 86400000) + 1);
 }
 
+export function formatVietnamShortDate(dateKey = getVietnamDateKey()) {
+  const parts = String(dateKey || '').split('-');
+  if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
+  return dateKey;
+}
+
 function hashSeed(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -291,8 +297,77 @@ export function buildDailyPuzzle(packData, dateKey = getVietnamDateKey()) {
 
   return {
     dateKey,
+    dateLabelVi: formatVietnamShortDate(dateKey),
     puzzleNumber: getDailyPuzzleNumber(dateKey),
     stages: pickedLevels,
+  };
+}
+
+/**
+ * Builds the deterministic 4-tier escalating Daily Challenge across CEFR levels:
+ * Stage 1: A1/A2 (Khởi động) -> Stage 2: B1 (Tăng tốc) -> Stage 3: B2 (Vượt đèo) -> Stage 4: C1/C2 (Chốt hạ).
+ * Every user on the same VN date receives the exact same 4-stage run.
+ */
+export function buildCrossStageDailyPuzzle(stagePacksById = {}, dateKey = getVietnamDateKey()) {
+  const seed = hashSeed(`hivocab-wordcraft-daily-cefr-${dateKey}`);
+  const tiers = [
+    { ids: ['a1', 'a2'], badge: 'Chặng 1 · Khởi động (A1–A2)', chapter: 1 },
+    { ids: ['b1'], badge: 'Chặng 2 · Tăng tốc (B1)', chapter: 2 },
+    { ids: ['b2'], badge: 'Chặng 3 · Vượt đèo (B2)', chapter: 3 },
+    { ids: ['c1', 'c2'], badge: 'Chặng 4 · Chốt hạ (C1–C2)', chapter: 4 },
+  ];
+
+  const pickedStages = [];
+  const mergedRulesMap = new Map();
+  const mergedTrapsMap = new Map();
+  const mergedLevels = [];
+
+  tiers.forEach((tier, idx) => {
+    const pool = [];
+    for (const sid of tier.ids) {
+      const pack = stagePacksById[sid];
+      if (!pack) continue;
+      for (const r of pack.rules || []) {
+        if (!mergedRulesMap.has(r.id)) mergedRulesMap.set(r.id, r);
+      }
+      for (const tr of pack.traps || []) {
+        const k = Array.isArray(tr.inputs) ? makePairKey(tr.inputs[0], tr.inputs[1]) : '';
+        if (k && !mergedTrapsMap.has(k)) mergedTrapsMap.set(k, tr);
+      }
+      for (const lv of pack.levels || []) {
+        pool.push({ ...lv, dailyTierBadge: tier.badge, dailyChapter: tier.chapter });
+      }
+    }
+    if (pool.length > 0) {
+      const pick = pool[(seed + (idx + 1) * 31) % pool.length];
+      pickedStages.push(pick);
+      mergedLevels.push(pick);
+    }
+  });
+
+  const mergedPack = {
+    stageId: 'daily',
+    cefr: 'A1→C2',
+    title: `Thử thách hôm nay (${formatVietnamShortDate(dateKey)})`,
+    subtitle: '4 chặng leo thang từ A1 đến C2 · Đổi đề mỗi 00:00',
+    chapters: [
+      { id: 1, slug: 'a1-a2', title: 'Chặng 1: A1–A2', shortTitle: 'A1–A2', tone: 'amber' },
+      { id: 2, slug: 'b1', title: 'Chặng 2: B1', shortTitle: 'B1', tone: 'terracotta' },
+      { id: 3, slug: 'b2', title: 'Chặng 3: B2', shortTitle: 'B2', tone: 'sage' },
+      { id: 4, slug: 'c1-c2', title: 'Chặng 4: C1–C2', shortTitle: 'C1–C2', tone: 'plum' },
+    ],
+    levels: mergedLevels,
+    rules: Array.from(mergedRulesMap.values()),
+    traps: Array.from(mergedTrapsMap.values()),
+    sandboxPacks: [],
+  };
+
+  return {
+    dateKey,
+    dateLabelVi: formatVietnamShortDate(dateKey),
+    puzzleNumber: getDailyPuzzleNumber(dateKey),
+    stages: pickedStages,
+    mergedPack,
   };
 }
 

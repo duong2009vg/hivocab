@@ -362,7 +362,11 @@ export function TabletopBoard({
 
         // Any solved level target (target_hit) ALWAYS drops straight into CompletedTray
         // regardless of whether the word can theoretically chain further.
-        // Only active intermediate stepping stones (chain_step) or chainable sandbox tiles stay on the board.
+        // In Sandbox ("Săn Gia Đình Từ"), every discovered word also registers in CompletedTray!
+        if (outcome.status === 'sandbox_discovery') {
+          onWordCompleted?.(rule, mergedLabels);
+        }
+
         const finalizeIntoTray = outcome.status === 'target_hit' || !isChainable;
 
         if (finalizeIntoTray) {

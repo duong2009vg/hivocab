@@ -8,6 +8,7 @@ import {
   buildRuleIndex,
   evaluateCraft,
   buildDailyPuzzle,
+  buildCrossStageDailyPuzzle,
   getLevelHint,
   formatDailyShareText,
 } from '../src/services/wordCraftEngine.js';
@@ -258,6 +259,29 @@ export async function runWordCraftTests() {
   assert(
     strictChainRes.status === 'chain_step' && strictChainRes.accepted,
     'Strict active-clue mode still permits intermediate chain steps required by the active clue'
+  );
+
+  // 8. 4-tier escalating Cross-Stage Daily Challenge (A1/A2 -> B1 -> B2 -> C1/C2) & High-Yield Alchemy Labs
+  const packsById = {};
+  for (const sid of ['a1', 'a2', 'b1', 'b2', 'c1', 'c2']) {
+    packsById[sid] = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, `../public/data/wordcraft/stage-${sid}.json`), 'utf8')
+    );
+  }
+  const crossDailyA = buildCrossStageDailyPuzzle(packsById, '2026-12-24');
+  const crossDailyB = buildCrossStageDailyPuzzle(packsById, '2026-12-24');
+  assert(
+    crossDailyA.stages.length === 4 &&
+      crossDailyA.dateLabelVi === '24/12' &&
+      crossDailyA.stages.every((s, i) => s.id === crossDailyB.stages[i].id),
+    'Cross-stage Daily Challenge deterministically escalates 4 tiers (A1/A2 -> B1 -> B2 -> C1/C2)'
+  );
+  const allLabsOk = Object.values(packsById).every(
+    (p) => (p.sandboxPacks || []).length >= 2 && p.sandboxPacks.every((sb) => (sb.ruleIds || []).length >= 8)
+  );
+  assert(
+    allLabsOk,
+    'Every CEFR stage ships 2 high-yield Word Family Alchemy Labs with 8+ verified discoverable words each'
   );
 
   return { totalTests, passedTests };

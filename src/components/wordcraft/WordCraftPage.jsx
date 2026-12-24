@@ -25,8 +25,9 @@ import {
   buildRuleIndex,
   evaluateCraft,
   buildDailyPuzzle,
+  buildCrossStageDailyPuzzle,
   getLevelHint,
-  getDailyPuzzleNumber,
+  formatVietnamShortDate,
   getVietnamDateKey,
 } from '../../services/wordCraftEngine.js';
 import {
@@ -103,12 +104,17 @@ export function WordCraftPage() {
   const [manifest, setManifest] = useState(null);
   const [manifestError, setManifestError] = useState('');
   const [activePackRaw, setActivePackRaw] = useState(null);
+  const [crossDailyPuzzle, setCrossDailyPuzzle] = useState(null);
+  const [dailyLoading, setDailyLoading] = useState(false);
   const [codexRevision, setCodexRevision] = useState(0);
 
   const packData = useMemo(() => normalizeStagePack(activePackRaw), [activePackRaw]);
   const ruleIndex = useMemo(() => buildRuleIndex(packData), [packData]);
-  const dailyPuzzle = useMemo(() => buildDailyPuzzle(packData), [packData]);
-  const todayDailyNumber = useMemo(() => getDailyPuzzleNumber(getVietnamDateKey()), []);
+  const dailyPuzzle = useMemo(
+    () => crossDailyPuzzle || buildDailyPuzzle(packData),
+    [crossDailyPuzzle, packData]
+  );
+  const todayDateLabel = useMemo(() => formatVietnamShortDate(getVietnamDateKey()), []);
 
   // Load manifest on mount & quietly prefetch Level A1 so first click is instant
   useEffect(() => {
@@ -569,18 +575,33 @@ export function WordCraftPage() {
   );
 
   const handleStartDailyFromMap = useCallback(async () => {
-    const b1Meta = (manifest?.stages || []).find((s) => s.id === 'b1') || manifest?.stages?.[0];
-    if (!b1Meta) return;
+    const stages = manifest?.stages || [];
+    if (stages.length === 0) return;
+    setDailyLoading(true);
     try {
-      const stagePack = await handleLoadStage(b1Meta.id, b1Meta.hash);
-      setActivePackRaw(stagePack);
-      setFolderId(stagePack.stageId || 'b1');
+      // Load all 6 CEFR packs in parallel (cached in memory after 1st load!) for a true 4-tier A1->C2 Daily Run
+      const loadedPairs = await Promise.all(
+        stages.map(async (st) => {
+          const pack = await handleLoadStage(st.id, st.hash);
+          return [st.id, pack];
+        })
+      );
+      const packsById = Object.fromEntries(loadedPairs);
+      const daily = buildCrossStageDailyPuzzle(packsById);
+      setCrossDailyPuzzle(daily);
+      setActivePackRaw(daily.mergedPack);
+      setFolderId('daily');
       setMode('daily');
       setDailyStageIdx(0);
+      setDailyStageDone(daily.stages.map(() => false));
+      setDailyTotalMistakes(0);
+      setDailyTotalBonus(0);
       resetStageState();
       setView('play');
     } catch {
       // ignore
+    } finally {
+      setDailyLoading(false);
     }
   }, [manifest, handleLoadStage, resetStageState]);
 
@@ -699,7 +720,8 @@ export function WordCraftPage() {
         <WordCraftRoadMap
           manifest={manifest}
           progress={progress}
-          dailyPuzzleNumber={todayDailyNumber}
+          dailyDateLabel={todayDateLabel}
+          dailyLoading={dailyLoading}
           onPrefetchStage={handlePrefetchStage}
           onLoadStage={handleLoadStage}
           onStartLesson={handleStartLessonFromMap}
@@ -856,22 +878,36 @@ export function WordCraftPage() {
             <button
               type="button"
               onClick={() => setClueModalOpen(true)}
-              className="flex-1 min-w-0 text-left flex items-center justify-between gap-2 cursor-pointer"
+              className="flex-1 min-w-0 text-left flex flex-col gap-1.5 cursor-pointer"
             >
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-[#D98A1C] shrink-0" />
                   <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7C4B08] truncate">
-                    Xưởng Tự Do · {activeSandbox.title}
+                    Săn Gia Đình Từ · {activeSandbox?.title}
                   </span>
                 </div>
-                <p className="text-xs font-bold text-[#382E2B] truncate mt-0.5">
-                  Kéo mảnh chồng lên nhau để khám phá ({sandboxFoundCount}/{activeSandbox.ruleIds.length} từ)
-                </p>
+                <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#EAF1EC] border border-[#4D6B53]/40 text-[11px] font-black text-[#283C2C] tabular-nums">
+                  {sandboxFoundCount}/{activeSandbox?.ruleIds?.length || 0} từ
+                </span>
               </div>
-              <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#EAF1EC] border border-[#4D6B53]/40 text-[11px] font-extrabold text-[#283C2C] tabular-nums">
-                {sandboxFoundCount}/{activeSandbox.ruleIds.length}
-              </span>
+              <div className="h-2 w-full rounded-full bg-[#EDE4D3] border border-[#382E2B]/25 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#5A9A5E] transition-all duration-300"
+                  style={{
+                    width: `${
+                      activeSandbox?.ruleIds?.length
+                        ? Math.round((sandboxFoundCount / activeSandbox.ruleIds.length) * 100)
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
+              <p className="text-[11.5px] font-bold text-[#5E5147] truncate">
+                {sandboxFoundCount >= (activeSandbox?.ruleIds?.length || 1)
+                  ? '🎉 Đã săn trọn bộ họ từ trong xưởng này! Bấm để xem lại danh sách.'
+                  : 'Ghép tự do các gốc từ & phụ tố để khám phá toàn bộ gia đình từ chuẩn từ điển.'}
+              </p>
             </button>
           ) : (
             <>
@@ -898,7 +934,7 @@ export function WordCraftPage() {
                   <span className="inline-flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-wider text-[#D95D39] truncate">
                     <Puzzle className="w-3 h-3 shrink-0" />
                     {mode === 'daily'
-                      ? `Ngày #${dailyPuzzle.puzzleNumber} · `
+                      ? `${activeLevel?.dailyTierBadge || `Thử thách hôm nay (${dailyPuzzle.dateLabelVi || todayDateLabel})`} · `
                       : `${activeFolderMeta?.title || 'Ghép từ'} · `}
                     {activeClue?.slotLabel || activeLevel.title}
                   </span>

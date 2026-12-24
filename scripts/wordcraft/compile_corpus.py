@@ -1000,6 +1000,16 @@ def compile_all() -> None:
     total_compiled_levels = 0
     legacy_traps = legacy.get("traps", [])
 
+    # Pre-index all affix & inflection rules by root tile for high-yield "Săn Gia Đình Từ" Alchemy Labs
+    rules_by_root: dict[str, list[dict]] = defaultdict(list)
+    for r in all_rules.values():
+        if r["type"] in ("affix", "inflection"):
+            rt = next((x for x in r["inputs"] if x.startswith("root:")), None)
+            if rt:
+                rules_by_root[rt].append(r)
+
+    used_lab_roots: set[str] = set()
+
     for meta in STAGE_META:
         stage_id = meta["id"]
         cefr = meta["cefr"]
@@ -1206,32 +1216,89 @@ def compile_all() -> None:
             if r["id"] not in stage_rules_dict and set(r["inputs"]).issubset(stage_tile_ids):
                 stage_rules_dict[r["id"]] = r
 
-        # Build 2 focused Sandbox packs per stage
+        # Build 2 high-yield "Săn Gia Đình Từ" (Word Family Alchemy Labs) per CEFR stage!
+        # Picks 2-3 super-productive roots whose verified rules yield 8-14 real English words on one board.
         sandbox_packs = []
-        if stage_levels:
-            sb_roots = []
-            sb_affixes = []
-            seen_t = set()
-            for lv in stage_levels:
-                if lv["chapter"] in (1, 2):
-                    for t in lv.get("roots", [])[:3]:
-                        if t["id"] not in seen_t and len(sb_roots) < 6:
-                            seen_t.add(t["id"])
-                            sb_roots.append(t)
-                    for t in (lv.get("prefixes", []) + lv.get("suffixes", []) + lv.get("modifiers", [])):
-                        if t["id"] not in seen_t and len(sb_affixes) < 8:
-                            seen_t.add(t["id"])
-                            sb_affixes.append(t)
-            if sb_roots and sb_affixes:
-                sandbox_packs.append({
-                    "id": f"sb_{stage_id}_morph",
-                    "title": f"Xưởng hình thái {cefr}",
-                    "subtitle": f"Tự do phối gốc từ & phụ tố chuẩn {cefr}",
-                    "roots": sb_roots,
-                    "prefixes": [t for t in sb_affixes if t["role"] == "prefix"],
-                    "suffixes": [t for t in sb_affixes if t["role"] == "suffix"],
-                    "modifiers": [t for t in sb_affixes if t["role"] == "modifier"],
-                })
+        candidate_roots = []
+        for rt, rlist in rules_by_root.items():
+            if rt in used_lab_roots:
+                continue
+            # Root belongs to this CEFR band if its base word OR >= 40% of its rules match this CEFR
+            base_w = rt.split(":", 1)[1]
+            base_cefr = cefr_map.get(base_w)
+            stage_hits = sum(1 for x in rlist if x["cefr"] == cefr)
+            if base_cefr != cefr and stage_hits < 2:
+                continue
+            # Prefer roots with rich affix diversity (not only 1-2 forms)
+            affix_cnt = sum(1 for x in rlist if x["type"] == "affix")
+            if len(rlist) >= 3 and affix_cnt >= 2:
+                candidate_roots.append((rt, rlist, stage_hits, affix_cnt))
+
+        # Fallback if C2 has fewer roots of its own: allow C1/C2 roots with >= 3 derivations
+        if len(candidate_roots) < 4:
+            for rt, rlist in rules_by_root.items():
+                if rt in used_lab_roots or any(c[0] == rt for c in candidate_roots):
+                    continue
+                if any(x["cefr"] == cefr for x in rlist) and len(rlist) >= 3:
+                    candidate_roots.append((rt, rlist, 1, sum(1 for x in rlist if x["type"] == "affix")))
+
+        candidate_roots.sort(key=lambda x: (x[2], x[3], len(x[1])), reverse=True)
+
+        for lab_idx in range(2):
+            chosen_roots = []
+            chosen_rules: dict[str, dict] = {}
+            chosen_affix_ids: list[str] = []
+            seen_aff = set()
+
+            for rt, rlist, _, _ in candidate_roots:
+                if rt in used_lab_roots:
+                    continue
+                # Pick up to 5 highest-quality rules for this root
+                top_r = sorted(rlist, key=rule_quality_score, reverse=True)[:5]
+                chosen_roots.append(rt)
+                used_lab_roots.add(rt)
+                for r in top_r:
+                    chosen_rules[r["id"]] = r
+                    other = next((x for x in r["inputs"] if x != rt), None)
+                    if other and other not in seen_aff:
+                        seen_aff.add(other)
+                        chosen_affix_ids.append(other)
+                if len(chosen_roots) >= 3 or len(chosen_rules) >= 10:
+                    break
+
+            if not chosen_roots or len(chosen_rules) < 4:
+                continue
+
+            # Also collect any bonus/chain rules producible from the exact tiles on this lab board!
+            lab_tile_ids = set(chosen_roots) | set(chosen_affix_ids)
+            # 1-hop chainable intermediates
+            chain_roots = {
+                f"root:{r['result']['word'].lower()}"
+                for r in chosen_rules.values()
+                if r.get("chainable")
+            }
+            lab_all_ids = lab_tile_ids | chain_roots
+            for r in all_rules.values():
+                if r["id"] not in chosen_rules and set(r["inputs"]).issubset(lab_all_ids):
+                    chosen_rules[r["id"]] = r
+
+            # Register all lab rules into this stage's rules dictionary so ruleIndex finds 100% of them
+            for rid, r in chosen_rules.items():
+                if rid not in stage_rules_dict:
+                    stage_rules_dict[rid] = r
+
+            affix_tiles = [tile_from_id(tid) for tid in chosen_affix_ids]
+            root_labels = " · ".join(rt.split(":", 1)[1].upper() for rt in chosen_roots)
+            sandbox_packs.append({
+                "id": f"sb_{stage_id}_lab{lab_idx + 1}",
+                "title": f"Xưởng {cefr} #{lab_idx + 1}: {root_labels}",
+                "subtitle": f"Săn {len(chosen_rules)} từ gia đình chuẩn từ điển từ {len(chosen_roots)} gốc từ",
+                "roots": [tile_from_id(rt) for rt in chosen_roots],
+                "prefixes": [t for t in affix_tiles if t["role"] == "prefix"],
+                "suffixes": [t for t in affix_tiles if t["role"] == "suffix"],
+                "modifiers": [t for t in affix_tiles if t["role"] == "modifier"],
+                "ruleIds": list(chosen_rules.keys()),
+            })
 
         stage_payload = {
             "version": "3.0.0",

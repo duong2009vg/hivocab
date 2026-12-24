@@ -136,8 +136,8 @@ export function GameHubModal({
         <div className="grid grid-cols-3 gap-1.5 bg-[#F5EFE3] p-1.5 rounded-2xl border border-[#E3D7C5]">
           {[
             { id: 'guided', label: 'Ghép từ', icon: Compass },
-            { id: 'sandbox', label: 'Xưởng Tự Do', icon: FlaskConical },
-            { id: 'daily', label: `Ngày #${dailyPuzzle.puzzleNumber}`, icon: CalendarDays },
+            { id: 'sandbox', label: 'Săn Gia Đình Từ', icon: FlaskConical },
+            { id: 'daily', label: `Hôm nay (${dailyPuzzle.dateLabelVi || `#${dailyPuzzle.puzzleNumber}`})`, icon: CalendarDays },
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
