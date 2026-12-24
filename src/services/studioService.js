@@ -276,13 +276,13 @@ export function getStudioApiUrl() {
     typeof import.meta !== 'undefined' && import.meta.env
       ? normalizeBaseUrl(import.meta.env.VITE_STUDIO_API_URL)
       : '';
-  return envUrl || DEFAULT_STUDIO_API_URL;
+  return (envUrl && isAllowedStudioUrl(envUrl)) ? envUrl : DEFAULT_STUDIO_API_URL;
 }
 
 export function setStudioApiUrl(url) {
   const clean = normalizeBaseUrl(url);
   if (clean && !isAllowedStudioUrl(clean)) {
-    throw new Error('URL Studio Backend phải dùng HTTPS (*.modal.run) hoặc localhost.');
+    throw new Error('URL Studio Backend chỉ chấp nhận /api/studio-ai hoặc localhost.');
   }
   if (typeof window !== 'undefined') {
     try {
