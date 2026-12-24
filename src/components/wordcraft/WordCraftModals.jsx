@@ -26,6 +26,7 @@ import ResponsiveModal from './ResponsiveModal.jsx';
 import { CrayonButton } from '../ui/crayon/index.jsx';
 import { playWordAudio } from '../../services/audioService.js';
 import { formatDailyShareText } from '../../services/wordCraftEngine.js';
+import { SOURCE_LABELS } from '../../services/wordCraftPackLoader.js';
 
 /**
  * Circular Top-Left Button Pop-up: contains ALL game info & sequential mode/chapter/level selectors.
@@ -560,9 +561,10 @@ export function HelpModal({ open, onClose }) {
         </div>
 
         <div className="rounded-2xl bg-[#FAF5EB] border border-[#E3D7C5] p-3 space-y-1.5">
-          <p className="font-extrabold text-[#382E2B]">3. Cam kết 100% từ đúng</p>
+          <p className="font-extrabold text-[#382E2B]">3. Nguồn ngữ liệu từ điển chuẩn (0% AI tự bịa từ)</p>
           <ul className="text-xs sm:text-sm text-[#6E6259] font-semibold list-disc pl-4 space-y-1">
-            <li>Từ không tồn tại hoặc rơi đúng bẫy THPT (<em>do a decision</em>, <em>inpossible</em>) sẽ rung và bật lại ngay kèm giải thích — tuyệt đối không bao giờ gộp ra từ sai.</li>
+            <li>Mọi từ ghép, gốc từ &amp; phiên âm đều được kiểm chứng chéo ≥ 2 nguồn học thuật uy tín: <strong>Open English WordNet 2026</strong> (CC BY 4.0), <strong>MorphyNet</strong> (CC BY-SA 3.0), <strong>UniMorph English</strong> (CC BY-SA 4.0), <strong>CEFR-J / Octanove</strong> &amp; <strong>Open IPA Dict</strong>.</li>
+            <li>Từ không tồn tại hoặc rơi đúng bẫy dịch Việt–Anh (<em>do a decision</em>, <em>inpossible</em>) sẽ rung và bật lại kèm giải thích.</li>
             <li>Từ đúng tiếng Anh nhưng chưa phải đích của màn vẫn gộp thành công và tặng <strong>+1 Bonus</strong> lưu vào Sổ Giả Kim.</li>
           </ul>
         </div>
@@ -749,14 +751,50 @@ export function WordDetailModal({ rule, open, onClose, user, onOpenLogin }) {
           </div>
         )}
 
+        {rule.result.enDef && (
+          <div className="rounded-2xl bg-[#FAF5EB] border border-[#E3D7C5] p-2.5">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#6E6259]">
+              Định nghĩa tiếng Anh (WordNet)
+            </p>
+            <p className="text-xs font-semibold text-[#382E2B] mt-0.5 italic">
+              {rule.result.enDef}
+            </p>
+          </div>
+        )}
+
         {rule.result.morphNote && (
           <div className="rounded-2xl bg-[#FDF3DF]/80 border border-[#D98A1C]/40 p-3">
             <p className="text-xs font-extrabold uppercase tracking-wider text-[#7C4B08]">
-              Quy tắc biến đổi / Mẹo nhớ THPT
+              Quy tắc biến đổi hình thái
             </p>
             <p className="text-xs sm:text-sm font-semibold text-[#382E2B] mt-1">
               {rule.result.morphNote}
             </p>
+          </div>
+        )}
+
+        {rule.provenance?.sources?.length > 0 && (
+          <div className="rounded-2xl bg-[#EAF1EC]/85 border border-[#4D6B53]/35 p-2.5">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#283C2C]">
+                Đã kiểm chứng từ điển
+              </span>
+              {rule.provenance?.cefr && (
+                <span className="px-2 py-0.5 rounded-full bg-[#382E2B] text-[#FFFDF9] text-[10px] font-extrabold">
+                  CEFR {rule.provenance.cefr}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {rule.provenance.sources.map((srcId) => (
+                <span
+                  key={srcId}
+                  className="px-2 py-0.5 rounded-lg bg-[#FFFDF9] border border-[#4D6B53]/30 text-[10.5px] font-bold text-[#283C2C]"
+                >
+                  {SOURCE_LABELS[srcId] || srcId}
+                </span>
+              ))}
+            </div>
           </div>
         )}
 

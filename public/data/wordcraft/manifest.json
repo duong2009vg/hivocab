@@ -1,0 +1,777 @@
+{
+  "version": "3.0.0",
+  "verifiedZeroAI": true,
+  "totalStages": 6,
+  "totalLevels": 87,
+  "totalVerifiedRules": 403,
+  "totalPoolVerifiedRules": 4840,
+  "sources": [
+    {
+      "id": "oewn-2026",
+      "name": "Open English WordNet 2026 Edition",
+      "license": "CC BY 4.0",
+      "url": "https://en-word.net/",
+      "role": "Xác thực mục từ, định nghĩa tiếng Anh, câu ví dụ & cụm động từ"
+    },
+    {
+      "id": "morphynet-en",
+      "name": "MorphyNet English (SIGMORPHON)",
+      "license": "CC BY-SA 3.0",
+      "url": "https://github.com/kbatsuren/MorphyNet",
+      "role": "Cây phái sinh hình thái (tiền tố, hậu tố, chuyển đổi từ loại)"
+    },
+    {
+      "id": "unimorph-eng",
+      "name": "UniMorph English",
+      "license": "CC BY-SA 3.0 / 4.0",
+      "url": "https://github.com/unimorph/eng",
+      "role": "Bảng chia động từ bất quy tắc, số nhiều & so sánh tính từ"
+    },
+    {
+      "id": "cefrj-octanove",
+      "name": "CEFR-J 1.5 (Tono Lab, TUFS) & Octanove C1/C2",
+      "license": "Commercial-free (attribution) / CC BY-SA 4.0",
+      "url": "https://github.com/openlanguageprofiles/olp-en-cefrj",
+      "role": "Phân cấp trình độ từ vựng chuẩn CEFR A1–C2"
+    },
+    {
+      "id": "ipa-dict",
+      "name": "Open IPA Dictionary (en_UK / en_US)",
+      "license": "MIT / Open Data",
+      "url": "https://github.com/open-dict-data/ipa-dict",
+      "role": "Phiên âm IPA chuẩn Anh–Anh & Anh–Mỹ"
+    },
+    {
+      "id": "hivocab-curated",
+      "name": "HiVocab Curated Lexicon",
+      "license": "HiVocab Proprietary",
+      "url": "https://hivocab.site",
+      "role": "Nghĩa tiếng Việt, bẫy đề thi THPT/IELTS & đồng bộ FSRS-6"
+    }
+  ],
+  "stages": [
+    {
+      "id": "a1",
+      "cefr": "A1",
+      "order": 1,
+      "title": "Level A1 — Nền tảng",
+      "shortTitle": "A1",
+      "subtitle": "Biến hình động từ, số nhiều cơ bản & phụ tố đơn giản nhất",
+      "badge": "A1 · Khởi hành",
+      "tone": "sage",
+      "landmark": "Cổng Làng Chữ",
+      "packUrl": "/data/wordcraft/stage-a1.json",
+      "hash": "8c222f88",
+      "sizeBytes": 75163,
+      "levelCount": 12,
+      "ruleCount": 61,
+      "targetCount": 48,
+      "levelPreview": [
+        {
+          "id": "lv_a1_1",
+          "order": 1,
+          "chapter": 1,
+          "title": "Biến hình từ A1 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_2",
+          "order": 2,
+          "chapter": 1,
+          "title": "Biến hình từ A1 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_3",
+          "order": 3,
+          "chapter": 1,
+          "title": "Biến hình từ A1 · Bài 3",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_4",
+          "order": 4,
+          "chapter": 1,
+          "title": "Biến hình từ A1 · Bài 4",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_5",
+          "order": 5,
+          "chapter": 1,
+          "title": "Biến hình từ A1 · Bài 5",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_6",
+          "order": 6,
+          "chapter": 2,
+          "title": "Hậu tố -er (A1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_7",
+          "order": 7,
+          "chapter": 2,
+          "title": "Hậu tố -y (A1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_8",
+          "order": 8,
+          "chapter": 2,
+          "title": "Hậu tố -ion (A1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_9",
+          "order": 9,
+          "chapter": 2,
+          "title": "Hậu tố -ful (A1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_10",
+          "order": 10,
+          "chapter": 4,
+          "title": "Từ ghép A1 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_11",
+          "order": 11,
+          "chapter": 4,
+          "title": "Từ ghép A1 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a1_12",
+          "order": 12,
+          "chapter": 4,
+          "title": "Từ ghép A1 · Bài 3",
+          "targetCount": 4
+        }
+      ]
+    },
+    {
+      "id": "a2",
+      "cefr": "A2",
+      "order": 2,
+      "title": "Level A2 — Sơ cấp",
+      "shortTitle": "A2",
+      "subtitle": "Phụ tố trong suốt (un-, -er, -ly, -ful), bất quy tắc & cụm động từ cơ bản",
+      "badge": "A2 · Tăng tốc",
+      "tone": "amber",
+      "landmark": "Đồi Gió Nhẹ",
+      "packUrl": "/data/wordcraft/stage-a2.json",
+      "hash": "810feee2",
+      "sizeBytes": 91011,
+      "levelCount": 15,
+      "ruleCount": 75,
+      "targetCount": 60,
+      "levelPreview": [
+        {
+          "id": "lv_a2_1",
+          "order": 1,
+          "chapter": 1,
+          "title": "Biến hình từ A2 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_2",
+          "order": 2,
+          "chapter": 1,
+          "title": "Biến hình từ A2 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_3",
+          "order": 3,
+          "chapter": 1,
+          "title": "Biến hình từ A2 · Bài 3",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_4",
+          "order": 4,
+          "chapter": 1,
+          "title": "Biến hình từ A2 · Bài 4",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_5",
+          "order": 5,
+          "chapter": 2,
+          "title": "Hậu tố -ly (A2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_6",
+          "order": 6,
+          "chapter": 2,
+          "title": "Hậu tố -er (A2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_7",
+          "order": 7,
+          "chapter": 2,
+          "title": "Tiền tố re- (A2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_8",
+          "order": 8,
+          "chapter": 2,
+          "title": "Hậu tố -y (A2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_9",
+          "order": 9,
+          "chapter": 2,
+          "title": "Hậu tố -able (A2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_10",
+          "order": 10,
+          "chapter": 3,
+          "title": "Phrasal Verbs A2 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_11",
+          "order": 11,
+          "chapter": 3,
+          "title": "Phrasal Verbs A2 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_12",
+          "order": 12,
+          "chapter": 3,
+          "title": "Phrasal Verbs A2 · Bài 3",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_13",
+          "order": 13,
+          "chapter": 4,
+          "title": "Từ ghép A2 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_14",
+          "order": 14,
+          "chapter": 4,
+          "title": "Từ ghép A2 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_a2_15",
+          "order": 15,
+          "chapter": 4,
+          "title": "Từ ghép A2 · Bài 3",
+          "targetCount": 4
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "cefr": "B1",
+      "order": 3,
+      "title": "Level B1 — Trung cấp",
+      "shortTitle": "B1",
+      "subtitle": "Gia đình 4 từ loại (N–V–Adj–Adv), Phrasal Verbs & Collocation cốt lõi",
+      "badge": "B1 · Vượt đèo",
+      "tone": "terracotta",
+      "landmark": "Cầu Chữ Vàng",
+      "packUrl": "/data/wordcraft/stage-b1.json",
+      "hash": "2e891bcb",
+      "sizeBytes": 96694,
+      "levelCount": 17,
+      "ruleCount": 80,
+      "targetCount": 68,
+      "levelPreview": [
+        {
+          "id": "lv_b1_1",
+          "order": 1,
+          "chapter": 1,
+          "title": "Biến hình từ B1 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_2",
+          "order": 2,
+          "chapter": 1,
+          "title": "Biến hình từ B1 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_3",
+          "order": 3,
+          "chapter": 2,
+          "title": "Hậu tố -ly (B1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_4",
+          "order": 4,
+          "chapter": 2,
+          "title": "Hậu tố -er (B1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_5",
+          "order": 5,
+          "chapter": 2,
+          "title": "Hậu tố -ion (B1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_6",
+          "order": 6,
+          "chapter": 2,
+          "title": "Hậu tố -al (B1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_7",
+          "order": 7,
+          "chapter": 2,
+          "title": "Hậu tố -ation (B1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_8",
+          "order": 8,
+          "chapter": 2,
+          "title": "Tiền tố un- (B1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_9",
+          "order": 9,
+          "chapter": 3,
+          "title": "Phrasal Verbs B1 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_10",
+          "order": 10,
+          "chapter": 3,
+          "title": "Phrasal Verbs B1 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_11",
+          "order": 11,
+          "chapter": 3,
+          "title": "Phrasal Verbs B1 · Bài 3",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_12",
+          "order": 12,
+          "chapter": 3,
+          "title": "Phrasal Verbs B1 · Bài 4",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_13",
+          "order": 13,
+          "chapter": 3,
+          "title": "Collocation B1 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_14",
+          "order": 14,
+          "chapter": 3,
+          "title": "Collocation B1 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_15",
+          "order": 15,
+          "chapter": 4,
+          "title": "Từ ghép B1 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_16",
+          "order": 16,
+          "chapter": 4,
+          "title": "Từ ghép B1 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b1_17",
+          "order": 17,
+          "chapter": 4,
+          "title": "Từ ghép B1 · Bài 3",
+          "targetCount": 4
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "cefr": "B2",
+      "order": 4,
+      "title": "Level B2 — Trung cao cấp",
+      "shortTitle": "B2",
+      "subtitle": "Đồng hóa âm (im-/il-/ir-), chuỗi ghép 3 tầng & từ ghép học thuật",
+      "badge": "B2 · Bứt phá",
+      "tone": "cerulean",
+      "landmark": "Thung Lũng B2",
+      "packUrl": "/data/wordcraft/stage-b2.json",
+      "hash": "9651252e",
+      "sizeBytes": 102628,
+      "levelCount": 17,
+      "ruleCount": 85,
+      "targetCount": 67,
+      "levelPreview": [
+        {
+          "id": "lv_b2_1",
+          "order": 1,
+          "chapter": 1,
+          "title": "Biến hình từ B2 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_2",
+          "order": 2,
+          "chapter": 1,
+          "title": "Biến hình từ B2 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_3",
+          "order": 3,
+          "chapter": 2,
+          "title": "Hậu tố -ly (B2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_4",
+          "order": 4,
+          "chapter": 2,
+          "title": "Hậu tố -ion (B2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_5",
+          "order": 5,
+          "chapter": 2,
+          "title": "Hậu tố -er (B2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_6",
+          "order": 6,
+          "chapter": 2,
+          "title": "Hậu tố -ity (B2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_7",
+          "order": 7,
+          "chapter": 2,
+          "title": "Hậu tố -al (B2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_8",
+          "order": 8,
+          "chapter": 2,
+          "title": "Tiền tố un- (B2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_9",
+          "order": 9,
+          "chapter": 2,
+          "title": "Hậu tố -ation (B2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_10",
+          "order": 10,
+          "chapter": 3,
+          "title": "Phrasal Verbs B2 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_11",
+          "order": 11,
+          "chapter": 3,
+          "title": "Phrasal Verbs B2 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_12",
+          "order": 12,
+          "chapter": 3,
+          "title": "Phrasal Verbs B2 · Bài 3",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_13",
+          "order": 13,
+          "chapter": 3,
+          "title": "Collocation B2 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_14",
+          "order": 14,
+          "chapter": 3,
+          "title": "Collocation B2 · Bài 2",
+          "targetCount": 3
+        },
+        {
+          "id": "lv_b2_15",
+          "order": 15,
+          "chapter": 4,
+          "title": "Từ ghép B2 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_16",
+          "order": 16,
+          "chapter": 4,
+          "title": "Từ ghép B2 · Bài 2",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_b2_17",
+          "order": 17,
+          "chapter": 4,
+          "title": "Từ ghép B2 · Bài 3",
+          "targetCount": 4
+        }
+      ]
+    },
+    {
+      "id": "c1",
+      "cefr": "C1",
+      "order": 5,
+      "title": "Level C1 — Cao cấp",
+      "shortTitle": "C1",
+      "subtitle": "Từ học thuật đa tầng, Phrasal Verbs & Collocation chuẩn IELTS",
+      "badge": "C1 · Chinh phục",
+      "tone": "plum",
+      "landmark": "Đỉnh Học Thuật",
+      "packUrl": "/data/wordcraft/stage-c1.json",
+      "hash": "eacd8f4a",
+      "sizeBytes": 73863,
+      "levelCount": 13,
+      "ruleCount": 53,
+      "targetCount": 50,
+      "levelPreview": [
+        {
+          "id": "lv_c1_1",
+          "order": 1,
+          "chapter": 1,
+          "title": "Biến hình từ C1 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_2",
+          "order": 2,
+          "chapter": 2,
+          "title": "Hậu tố -ly (C1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_3",
+          "order": 3,
+          "chapter": 2,
+          "title": "Hậu tố -ion (C1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_4",
+          "order": 4,
+          "chapter": 2,
+          "title": "Hậu tố -ity (C1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_5",
+          "order": 5,
+          "chapter": 2,
+          "title": "Hậu tố -al (C1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_6",
+          "order": 6,
+          "chapter": 2,
+          "title": "Hậu tố -er (C1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_7",
+          "order": 7,
+          "chapter": 2,
+          "title": "Hậu tố -ation (C1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_8",
+          "order": 8,
+          "chapter": 2,
+          "title": "Tiền tố un- (C1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_9",
+          "order": 9,
+          "chapter": 2,
+          "title": "Hậu tố -ic (C1)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_10",
+          "order": 10,
+          "chapter": 3,
+          "title": "Phrasal Verbs C1 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_11",
+          "order": 11,
+          "chapter": 3,
+          "title": "Collocation C1 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c1_12",
+          "order": 12,
+          "chapter": 3,
+          "title": "Collocation C1 · Bài 2",
+          "targetCount": 2
+        },
+        {
+          "id": "lv_c1_13",
+          "order": 13,
+          "chapter": 4,
+          "title": "Từ ghép C1 · Bài 1",
+          "targetCount": 4
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "cefr": "C2",
+      "order": 6,
+      "title": "Level C2 — Tinh thông",
+      "shortTitle": "C2",
+      "subtitle": "Hình thái học chuyên sâu, từ ghép sắc thái & thành ngữ bản xứ",
+      "badge": "C2 · Đích đến",
+      "tone": "rose",
+      "landmark": "Lâu Đài Từ Vựng",
+      "packUrl": "/data/wordcraft/stage-c2.json",
+      "hash": "d6333a85",
+      "sizeBytes": 71468,
+      "levelCount": 13,
+      "ruleCount": 49,
+      "targetCount": 47,
+      "levelPreview": [
+        {
+          "id": "lv_c2_1",
+          "order": 1,
+          "chapter": 1,
+          "title": "Biến hình từ C2 · Bài 1",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c2_2",
+          "order": 2,
+          "chapter": 2,
+          "title": "Hậu tố -ion (C2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c2_3",
+          "order": 3,
+          "chapter": 2,
+          "title": "Hậu tố -ly (C2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c2_4",
+          "order": 4,
+          "chapter": 2,
+          "title": "Hậu tố -ity (C2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c2_5",
+          "order": 5,
+          "chapter": 2,
+          "title": "Hậu tố -al (C2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c2_6",
+          "order": 6,
+          "chapter": 2,
+          "title": "Hậu tố -ation (C2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c2_7",
+          "order": 7,
+          "chapter": 2,
+          "title": "Hậu tố -ic (C2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c2_8",
+          "order": 8,
+          "chapter": 2,
+          "title": "Hậu tố -ical (C2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c2_9",
+          "order": 9,
+          "chapter": 2,
+          "title": "Hậu tố -ous (C2)",
+          "targetCount": 4
+        },
+        {
+          "id": "lv_c2_10",
+          "order": 10,
+          "chapter": 3,
+          "title": "Phrasal Verbs C2 · Bài 1",
+          "targetCount": 2
+        },
+        {
+          "id": "lv_c2_11",
+          "order": 11,
+          "chapter": 4,
+          "title": "Thành ngữ C2 · Bài 1",
+          "targetCount": 3
+        },
+        {
+          "id": "lv_c2_12",
+          "order": 12,
+          "chapter": 4,
+          "title": "Thành ngữ C2 · Bài 2",
+          "targetCount": 3
+        },
+        {
+          "id": "lv_c2_13",
+          "order": 13,
+          "chapter": 4,
+          "title": "Thành ngữ C2 · Bài 3",
+          "targetCount": 3
+        }
+      ]
+    }
+  ]
+}

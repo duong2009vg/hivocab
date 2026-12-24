@@ -109,6 +109,56 @@ const ROLE_3D_THEMES = {
     badgeText: '#412A4D',
     notch: 'left',
   },
+  pv_verb: {
+    topBg: 'linear-gradient(180deg, #F0FAF7 0%, #D5EFE6 100%)',
+    tabBg: '#D5EFE6',
+    sideColor: '#2E8B78',
+    borderColor: '#382E2B',
+    textColor: '#174A40',
+    badgeBg: 'rgba(46, 139, 120, 0.16)',
+    badgeText: '#174A40',
+    notch: 'right',
+  },
+  pv_particle: {
+    topBg: 'linear-gradient(180deg, #FFF7EC 0%, #FDE2BD 100%)',
+    tabBg: '#FDE2BD',
+    sideColor: '#C97B1E',
+    borderColor: '#382E2B',
+    textColor: '#663B09',
+    badgeBg: 'rgba(201, 123, 30, 0.16)',
+    badgeText: '#663B09',
+    notch: 'left',
+  },
+  comp_left: {
+    topBg: 'linear-gradient(180deg, #FFF4F7 0%, #FADCE5 100%)',
+    tabBg: '#FADCE5',
+    sideColor: '#C45377',
+    borderColor: '#382E2B',
+    textColor: '#631D35',
+    badgeBg: 'rgba(196, 83, 119, 0.15)',
+    badgeText: '#631D35',
+    notch: 'right',
+  },
+  comp_right: {
+    topBg: 'linear-gradient(180deg, #F4F7FF 0%, #DCE5FA 100%)',
+    tabBg: '#DCE5FA',
+    sideColor: '#4E6FB8',
+    borderColor: '#382E2B',
+    textColor: '#20366B',
+    badgeBg: 'rgba(78, 111, 184, 0.15)',
+    badgeText: '#20366B',
+    notch: 'left',
+  },
+  bound_root: {
+    topBg: 'linear-gradient(180deg, #FFFBF2 0%, #F6E6C6 100%)',
+    tabBg: '#F6E6C6',
+    sideColor: '#B8893D',
+    borderColor: '#382E2B',
+    textColor: '#4F3710',
+    badgeBg: 'rgba(184, 137, 61, 0.16)',
+    badgeText: '#4F3710',
+    notch: 'root',
+  },
 };
 
 export function TilePiece({
@@ -135,7 +185,13 @@ export function TilePiece({
 
   const isLong = (tile.label || '').length >= 13;
   const isMainTile =
-    tile.role === 'root' || tile.role === 'col_left' || tile.role === 'idiom_left' || isMerged;
+    tile.role === 'root' ||
+    tile.role === 'bound_root' ||
+    tile.role === 'col_left' ||
+    tile.role === 'idiom_left' ||
+    tile.role === 'pv_verb' ||
+    tile.role === 'comp_left' ||
+    isMerged;
 
   // Extruded 3D thickness (deeper when resting, tighter & floating when lifted)
   const depthPx = lifted ? 8 : selected ? 7 : 6;

@@ -99,6 +99,71 @@
   animation: wc-bottom-pop 210ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Cute Winding-Road Map & Driving Car Animations */
+@keyframes wc-car-idle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.2px); }
+}
+
+@keyframes wc-car-drive {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  30% { transform: translateY(-2.8px) rotate(-1.5deg); }
+  70% { transform: translateY(0.8px) rotate(1.2deg); }
+}
+
+@keyframes wc-wheel-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes wc-cloud-float {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(14px); }
+}
+
+@keyframes wc-station-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.16); }
+  72% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+@keyframes wc-station-ring {
+  0% { transform: scale(0.82); opacity: 0.45; }
+  70% { transform: scale(1.45); opacity: 0.08; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+
+.wc-car-idle-bob {
+  animation: wc-car-idle 1.45s ease-in-out infinite;
+}
+
+.wc-car-drive-bob {
+  animation: wc-car-drive 260ms ease-in-out infinite;
+}
+
+.wc-wheel-spin {
+  animation: wc-wheel-rotate 260ms linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.wc-cloud-drift {
+  animation: wc-cloud-float 9s ease-in-out infinite;
+}
+
+.wc-station-bounce {
+  animation: wc-station-pop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.wc-station-pulse {
+  animation: wc-station-ring 1.2s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wc-fuse-pop,
   .wc-spawn-pop,
@@ -106,7 +171,13 @@
   .wc-hint-glow,
   .wc-modal-enter,
   .wc-toast-enter,
-  .wc-bottom-pop {
+  .wc-bottom-pop,
+  .wc-car-idle-bob,
+  .wc-car-drive-bob,
+  .wc-wheel-spin,
+  .wc-cloud-drift,
+  .wc-station-bounce,
+  .wc-station-pulse {
     animation: none !important;
   }
 }

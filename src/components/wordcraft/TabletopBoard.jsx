@@ -20,7 +20,14 @@ function clamp(v, min, max) {
 }
 
 function isPrimaryRole(role) {
-  return role === 'root' || role === 'col_left' || role === 'idiom_left';
+  return (
+    role === 'root' ||
+    role === 'bound_root' ||
+    role === 'col_left' ||
+    role === 'idiom_left' ||
+    role === 'pv_verb' ||
+    role === 'comp_left'
+  );
 }
 
 function getPlayBounds(width, height, hasBigClue = false) {

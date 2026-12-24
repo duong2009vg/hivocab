@@ -18,14 +18,22 @@ import {
   X,
   Puzzle,
   Sparkles,
+  Map as MapIcon,
+  Loader2,
 } from 'lucide-react';
-import packData from '../../data/wordcraft/wordcraft-data.json';
 import {
   buildRuleIndex,
   evaluateCraft,
   buildDailyPuzzle,
   getLevelHint,
+  getDailyPuzzleNumber,
+  getVietnamDateKey,
 } from '../../services/wordCraftEngine.js';
+import {
+  loadWordCraftManifest,
+  loadWordCraftStagePack,
+  getAllLoadedStagePacks,
+} from '../../services/wordCraftPackLoader.js';
 import {
   loadWordCraftProgress,
   recordDiscovery,
@@ -39,6 +47,7 @@ import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useRoute, checkGuestEntered } from '../../router/RouteContext.jsx';
 import TabletopBoard from './TabletopBoard.jsx';
 import CompletedTray from './CompletedTray.jsx';
+import WordCraftRoadMap from './WordCraftRoadMap.jsx';
 import {
   GameHubModal,
   ClueListModal,
@@ -50,18 +59,100 @@ import {
 } from './WordCraftModals.jsx';
 import './wordcraft.css';
 
+const EMPTY_PACK = {
+  stageId: 'a1',
+  cefr: 'A1',
+  title: 'Level A1 — Nền tảng',
+  subtitle: '',
+  folders: [],
+  chapters: [],
+  levels: [],
+  rules: [],
+  traps: [],
+  sandboxPacks: [],
+};
+
+function normalizeStagePack(rawPack) {
+  if (!rawPack) return EMPTY_PACK;
+  const stageId = rawPack.stageId || 'a1';
+  const folders = Array.isArray(rawPack.folders) && rawPack.folders.length > 0
+    ? rawPack.folders
+    : [
+        {
+          id: stageId,
+          title: rawPack.title || `Level ${String(stageId).toUpperCase()}`,
+          subtitle: rawPack.subtitle || '',
+          badge: rawPack.cefr || String(stageId).toUpperCase(),
+          tone: 'terracotta',
+          levelCount: (rawPack.levels || []).length,
+        },
+      ];
+  return {
+    ...EMPTY_PACK,
+    ...rawPack,
+    folders,
+  };
+}
+
 export function WordCraftPage() {
   const { user } = useAuth();
   const { navigateTo } = useRoute();
 
-  const ruleIndex = useMemo(() => buildRuleIndex(packData), []);
-  const dailyPuzzle = useMemo(() => buildDailyPuzzle(packData), []);
+  // Manifest + lazy-loaded CEFR stage pack state
+  const [view, setView] = useState('map'); // 'map' | 'play'
+  const [manifest, setManifest] = useState(null);
+  const [manifestError, setManifestError] = useState('');
+  const [activePackRaw, setActivePackRaw] = useState(null);
+  const [codexRevision, setCodexRevision] = useState(0);
+
+  const packData = useMemo(() => normalizeStagePack(activePackRaw), [activePackRaw]);
+  const ruleIndex = useMemo(() => buildRuleIndex(packData), [packData]);
+  const dailyPuzzle = useMemo(() => buildDailyPuzzle(packData), [packData]);
+  const todayDailyNumber = useMemo(() => getDailyPuzzleNumber(getVietnamDateKey()), []);
+
+  // Load manifest on mount & quietly prefetch Level A1 so first click is instant
+  useEffect(() => {
+    let alive = true;
+    loadWordCraftManifest()
+      .then((m) => {
+        if (!alive) return;
+        setManifest(m);
+        const first = m?.stages?.[0];
+        if (first) {
+          loadWordCraftStagePack(first.id, first.hash)
+            .then((pack) => {
+              if (!alive) return;
+              setActivePackRaw((prev) => prev || pack);
+              setCodexRevision((v) => v + 1);
+            })
+            .catch(() => {});
+        }
+      })
+      .catch((err) => {
+        if (alive) setManifestError(err?.message || 'Không tải được bản đồ lộ trình.');
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const handlePrefetchStage = useCallback((stageId, hash) => {
+    loadWordCraftStagePack(stageId, hash)
+      .then(() => setCodexRevision((v) => v + 1))
+      .catch(() => {});
+  }, []);
+
+  const handleLoadStage = useCallback(async (stageId, hash) => {
+    const loaded = await loadWordCraftStagePack(stageId, hash);
+    setCodexRevision((v) => v + 1);
+    return loaded;
+  }, []);
 
   // Core mode & stage selection
   const [mode, setMode] = useState('guided'); // 'guided' | 'sandbox' | 'daily'
-  const [folderId, setFolderId] = useState('thpt');
-  const [levelId, setLevelId] = useState('lv_2_1');
-  const [sandboxId, setSandboxId] = useState(packData.sandboxPacks[0]?.id || 'sb_create');
+  const [folderId, setFolderId] = useState('a1');
+  const [levelId, setLevelId] = useState('lv_a1_1');
+  const [sandboxId, setSandboxId] = useState('sb_a1_morph');
   const [dailyStageIdx, setDailyStageIdx] = useState(0);
   const [scatterSeed, setScatterSeed] = useState(1);
 
@@ -101,22 +192,35 @@ export function WordCraftPage() {
 
   const activeLevel = useMemo(() => {
     if (mode === 'daily') {
-      return dailyPuzzle.stages[dailyStageIdx] || dailyPuzzle.stages[0];
+      return dailyPuzzle.stages[dailyStageIdx] || dailyPuzzle.stages[0] || packData.levels[0] || null;
     }
-    return packData.levels.find((l) => l.id === levelId) || packData.levels[0];
-  }, [mode, dailyPuzzle, dailyStageIdx, levelId]);
+    return packData.levels.find((l) => l.id === levelId) || packData.levels[0] || null;
+  }, [mode, dailyPuzzle, dailyStageIdx, levelId, packData]);
 
   const activeSandbox = useMemo(
-    () => packData.sandboxPacks.find((s) => s.id === sandboxId) || packData.sandboxPacks[0],
-    [sandboxId]
+    () => packData.sandboxPacks.find((s) => s.id === sandboxId) || packData.sandboxPacks[0] || null,
+    [sandboxId, packData]
   );
 
   const boardKey =
     mode === 'sandbox'
-      ? `sb_${activeSandbox.id}`
+      ? `sb_${activeSandbox?.id || 'empty'}`
       : mode === 'daily'
         ? `daily_${dailyPuzzle.dateKey}_${dailyStageIdx}`
-        : `lv_${activeLevel.id}`;
+        : `lv_${activeLevel?.id || 'empty'}`;
+
+  // Combined rules across all loaded CEFR stages for Sổ Giả Kim (Codex)
+  const codexPackData = useMemo(() => {
+    const loaded = getAllLoadedStagePacks();
+    if (loaded.length === 0) return packData;
+    const ruleMap = new Map();
+    for (const p of loaded) {
+      for (const r of p.rules || []) {
+        if (!ruleMap.has(r.id)) ruleMap.set(r.id, r);
+      }
+    }
+    return { ...packData, rules: Array.from(ruleMap.values()) };
+  }, [packData, codexRevision]);
 
   const discoveredSet = useMemo(
     () => new Set(progress.discoveredRuleIds || []),
@@ -400,10 +504,10 @@ export function WordCraftPage() {
     }
   };
 
-  // Next level navigation within the active folder first, then next folder
+  // Next level navigation within the active CEFR stage
   const folderLevels = useMemo(
     () => packData.levels.filter((l) => l.folderId === (activeLevel?.folderId || folderId)),
-    [activeLevel, folderId]
+    [packData, activeLevel, folderId]
   );
   const currentInFolderIdx = folderLevels.findIndex((l) => l.id === activeLevel?.id);
   const nextLevel =
@@ -413,11 +517,63 @@ export function WordCraftPage() {
 
   const activeFolderMeta = useMemo(
     () => (packData.folders || []).find((f) => f.id === (activeLevel?.folderId || folderId)),
-    [activeLevel, folderId]
+    [packData, activeLevel, folderId]
   );
 
-  const boardRoots = mode === 'sandbox' ? activeSandbox.roots : activeLevel?.roots || [];
-  const boardModifiers = mode === 'sandbox' ? activeSandbox.modifiers : activeLevel?.modifiers || [];
+  const activeSource = mode === 'sandbox' ? activeSandbox : activeLevel;
+  const boardRoots = useMemo(
+    () => [...(activeSource?.roots || []), ...(activeSource?.leftTiles || [])],
+    [activeSource]
+  );
+  const boardModifiers = useMemo(
+    () => [
+      ...(activeSource?.prefixes || []),
+      ...(activeSource?.suffixes || []),
+      ...(activeSource?.modifiers || []),
+      ...(activeSource?.rightTiles || []),
+    ],
+    [activeSource]
+  );
+
+  const handleStartLessonFromMap = useCallback(
+    (stagePack, selectedLevelId) => {
+      setActivePackRaw(stagePack);
+      setFolderId(stagePack.stageId || 'a1');
+      setLevelId(selectedLevelId);
+      setMode('guided');
+      resetStageState();
+      setView('play');
+    },
+    [resetStageState]
+  );
+
+  const handleStartSandboxFromMap = useCallback(
+    (stagePack, sbId) => {
+      setActivePackRaw(stagePack);
+      setFolderId(stagePack.stageId || 'a1');
+      setSandboxId(sbId);
+      setMode('sandbox');
+      resetStageState();
+      setView('play');
+    },
+    [resetStageState]
+  );
+
+  const handleStartDailyFromMap = useCallback(async () => {
+    const b1Meta = (manifest?.stages || []).find((s) => s.id === 'b1') || manifest?.stages?.[0];
+    if (!b1Meta) return;
+    try {
+      const stagePack = await handleLoadStage(b1Meta.id, b1Meta.hash);
+      setActivePackRaw(stagePack);
+      setFolderId(stagePack.stageId || 'b1');
+      setMode('daily');
+      setDailyStageIdx(0);
+      resetStageState();
+      setView('play');
+    } catch {
+      // ignore
+    }
+  }, [manifest, handleLoadStage, resetStageState]);
 
   const targets = activeLevel?.targets || [];
   const activeClue = targets[activeClueIdx] || targets[0] || null;
@@ -472,6 +628,77 @@ export function WordCraftPage() {
     [dailyPuzzle, dailyStageDone, dailyTotalMistakes, dailyTotalBonus]
   );
 
+  if (view === 'map') {
+    if (!manifest) {
+      return (
+        <div
+          id="page-word-craft"
+          className="page active fixed inset-0 w-screen h-[100dvh] bg-[#FAF5EB] flex flex-col items-center justify-center gap-3 text-[#382E2B] px-4 text-center"
+        >
+          {manifestError ? (
+            <>
+              <p className="text-sm font-extrabold text-[#C44F2E]">{manifestError}</p>
+              <button
+                type="button"
+                onClick={handleExit}
+                className="px-4 py-2 rounded-full bg-[#382E2B] text-white text-xs font-extrabold cursor-pointer"
+              >
+                Quay lại
+              </button>
+            </>
+          ) : (
+            <>
+              <Loader2 className="w-8 h-8 animate-spin text-[#D95D39]" />
+              <p className="text-sm font-extrabold">Đang mở bản đồ Hành Trình Ghép Từ...</p>
+            </>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <>
+        <WordCraftRoadMap
+          manifest={manifest}
+          progress={progress}
+          dailyPuzzleNumber={todayDailyNumber}
+          onPrefetchStage={handlePrefetchStage}
+          onLoadStage={handleLoadStage}
+          onStartLesson={handleStartLessonFromMap}
+          onStartSandbox={handleStartSandboxFromMap}
+          onStartDaily={handleStartDailyFromMap}
+          onOpenCodex={() => setCodexOpen(true)}
+          onOpenHelp={() => setHelpOpen(true)}
+          onExit={handleExit}
+        />
+
+        <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+
+        <CodexModal
+          open={codexOpen}
+          onClose={() => setCodexOpen(false)}
+          packData={codexPackData}
+          discoveredIds={progress.discoveredRuleIds}
+          onSelectRule={(rule) => {
+            setCodexOpen(false);
+            setInspectRule(rule);
+          }}
+        />
+
+        <WordDetailModal
+          rule={inspectRule}
+          open={Boolean(inspectRule)}
+          onClose={() => setInspectRule(null)}
+          user={user}
+          onOpenLogin={() => {
+            setInspectRule(null);
+            navigateTo('login');
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <div id="page-word-craft" className="page active fixed inset-0 w-screen h-[100dvh] overflow-hidden">
       {/* ── FULL-SCREEN INTERACTIVE 3D TABLETOP BOARD ── */}
@@ -496,18 +723,21 @@ export function WordCraftPage() {
         onInspectRule={(rule) => setInspectRule(rule)}
       />
 
-      {/* ── TOP-LEFT HUD: STRICTLY 2 BUTTONS (EXIT + CIRCULAR POP-UP MENU) ── */}
+      {/* ── TOP-LEFT HUD: RETURN TO ROADMAP + CIRCULAR POP-UP MENU ── */}
       <div className="fixed top-3 left-3 sm:top-4 sm:left-4 z-50 flex items-center gap-2">
         <button
           type="button"
-          onClick={handleExit}
-          data-testid="wc-exit-btn"
-          aria-label="Thoát khỏi Xếp Từ"
-          title="Thoát"
+          onClick={() => {
+            clearClueAdvanceTimer();
+            setView('map');
+          }}
+          data-testid="wc-back-map-btn"
+          aria-label="Quay lại bản đồ lộ trình"
+          title="Về bản đồ lộ trình"
           className="h-11 px-3 sm:px-3.5 rounded-full bg-[#FFFDF9] hover:bg-[#F5EFE3] text-[#382E2B] border-2 border-[#382E2B] shadow-[0_4px_0_#382E2B] active:translate-y-[3px] active:shadow-[0_1px_0_#382E2B] inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-all cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4 shrink-0" />
-          <span className="hidden sm:inline">Thoát</span>
+          <MapIcon className="w-4 h-4 shrink-0 text-[#4D6B53]" />
+          <span className="hidden sm:inline">Bản đồ</span>
         </button>
 
         {/* Circular 3D Menu Pop-up Button */}
@@ -860,7 +1090,7 @@ export function WordCraftPage() {
       <CodexModal
         open={codexOpen}
         onClose={() => setCodexOpen(false)}
-        packData={packData}
+        packData={codexPackData}
         discoveredIds={progress.discoveredRuleIds}
         onSelectRule={(rule) => {
           setCodexOpen(false);

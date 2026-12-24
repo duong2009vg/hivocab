@@ -7,6 +7,10 @@ const ALLOWED_ROLE_PAIRS = new Set([
   'prefix|root',
   'root|suffix',
   'modifier|root',
+  'bound_root|prefix',
+  'bound_root|suffix',
+  'pv_particle|pv_verb',
+  'comp_left|comp_right',
   'col_left|col_right',
   'idiom_left|idiom_right',
 ]);

@@ -188,5 +188,43 @@ export async function runWordCraftTests() {
     '9+ THPT assimilation trap in-+legal strictly rejected with il- explanation'
   );
 
+  // 6. Extended sockets & 2-source verified CEFR A1-C2 packs (zero-AI compiler output)
+  assert(
+    canRolesCombine('pv_verb', 'pv_particle') &&
+      canRolesCombine('comp_left', 'comp_right') &&
+      canRolesCombine('prefix', 'bound_root'),
+    'Extended socket grammar supports phrasal verbs, semantic compounds, and classical bound roots'
+  );
+
+  const manifestPath = path.resolve(__dirname, '../public/data/wordcraft/manifest.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert(
+    manifest.verifiedZeroAI === true && (manifest.stages || []).length === 6 && manifest.totalLevels >= 80,
+    'Compiled CEFR manifest ships 6 A1-C2 stages with 80+ verified lessons and zero AI generation'
+  );
+
+  const a1Pack = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, '../public/data/wordcraft/stage-a1.json'), 'utf8')
+  );
+  const a1Index = buildRuleIndex(a1Pack);
+  const sampleComp = a1Pack.rules.find((r) => r.type === 'compound');
+  assert(
+    Boolean(sampleComp) && (sampleComp.provenance?.sources?.length || 0) >= 2,
+    'CEFR A1 pack contains 2-source verified semantic compound words'
+  );
+  if (sampleComp) {
+    const [inA, inB] = sampleComp.inputs;
+    const compRes = evaluateCraft(
+      a1Index,
+      { id: inA, label: inA.split(':')[1], role: 'comp_left' },
+      { id: inB, label: inB.split(':')[1], role: 'comp_right' },
+      { mode: 'guided', targetRuleIds: [sampleComp.id], solvedRuleIds: [] }
+    );
+    assert(
+      compRes.status === 'target_hit' && compRes.rule.result.word === sampleComp.result.word,
+      `Compound craft ${sampleComp.inputs.join(' + ')} produces verified "${sampleComp.result.word}"`
+    );
+  }
+
   return { totalTests, passedTests };
 }
