@@ -107,13 +107,19 @@
 
 @keyframes wc-car-drive {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
-  30% { transform: translateY(-2.8px) rotate(-1.5deg); }
-  70% { transform: translateY(0.8px) rotate(1.2deg); }
+  28% { transform: translateY(-2.4px) rotate(-1.6deg); }
+  68% { transform: translateY(0.9px) rotate(1.1deg); }
 }
 
-@keyframes wc-wheel-rotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+@keyframes wc-car-rev {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  25% { transform: translateY(-1.8px) rotate(-2.8deg); }
+  60% { transform: translateY(1px) rotate(1.8deg); }
+}
+
+@keyframes wc-puff-fade {
+  0% { transform: scale(0.55) translateY(0px); opacity: 0.92; }
+  100% { transform: scale(1.75) translateY(-12px); opacity: 0; }
 }
 
 @keyframes wc-cloud-float {
@@ -139,11 +145,15 @@
 }
 
 .wc-car-drive-bob {
-  animation: wc-car-drive 260ms ease-in-out infinite;
+  animation: wc-car-drive 240ms ease-in-out infinite;
 }
 
-.wc-wheel-spin {
-  animation: wc-wheel-rotate 260ms linear infinite;
+.wc-car-rev-shake {
+  animation: wc-car-rev 140ms ease-in-out infinite;
+}
+
+.wc-puff-float {
+  animation: wc-puff-fade 540ms ease-out forwards;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -165,19 +175,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wc-fuse-pop,
-  .wc-spawn-pop,
-  .wc-shake-piece,
-  .wc-hint-glow,
-  .wc-modal-enter,
-  .wc-toast-enter,
-  .wc-bottom-pop,
-  .wc-car-idle-bob,
-  .wc-car-drive-bob,
-  .wc-wheel-spin,
-  .wc-cloud-drift,
-  .wc-station-bounce,
-  .wc-station-pulse {
+  .wc-cloud-drift {
     animation: none !important;
   }
 }
