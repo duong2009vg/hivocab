@@ -220,7 +220,14 @@ export default function ExerciseListen({ item, onSubmit, onNext, speakWord, onRe
         return;
       }
 
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (
+        e.target.tagName === 'INPUT' ||
+        e.target.tagName === 'TEXTAREA' ||
+        e.target.dataset?.listenIndex !== undefined ||
+        e.target.closest?.('[data-listen-index]')
+      ) {
+        return;
+      }
 
       if (e.key === ' ' || e.code === 'Space') {
         e.preventDefault();

@@ -1,7 +1,11 @@
 // src/components/learning/WordSlotsGrid.jsx
 // Per-letter underline typing canvas grouped by word with instant per-character validation.
-// Each character has its own underline slot; wrong letters turn red, shake/flash the card,
-// and require typing a replacement letter before advancing to the next letter or next word.
+// Architecture:
+// - Desktop (physical keyboard): focuses a non-editable div[tabIndex=0] so OS IMEs
+//   (Windows built-in VIE Telex/VNI, macOS Telex, CJK IMEs) are disabled by the OS itself
+//   (TEXT_INPUT_TYPE_NONE), while UniKey/EVKey low-level Backspace+Unicode bursts are decoded cleanly.
+// - Mobile / Touch (coarse pointer or touch tap): focuses a hidden native <input> to summon
+//   the soft keyboard, with compositionstart/update/end diffing and post-compositionend dedupe.
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { HiSound } from '../../services/audioService.js';
 import {
@@ -12,6 +16,17 @@ import {
 } from './typingImeUtils.js';
 
 export { cleanTypedChar };
+
+function isCoarseTouchDevice() {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.matchMedia?.('(pointer: coarse)')?.matches) return true;
+    const ua = navigator?.userAgent || '';
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  } catch {
+    return false;
+  }
+}
 
 function getSlotScale(maxPartLen, totalChars, wordCount = 1) {
   // Single or short 1–2 word items: large bold underlines cleanly centered on 1 row
@@ -59,6 +74,9 @@ export default function WordSlotsGrid({
   onComplete,
 }) {
   const [isFocused, setIsFocused] = useState(false);
+  const [isTouchMode, setIsTouchMode] = useState(() => isCoarseTouchDevice());
+  const desktopCatcherRef = useRef(null);
+  const mobileInputRef = useRef(null);
   const rowRef = useRef(null);
   const rowSpringAnimRef = useRef(null);
   const rowShakeTimerRef = useRef(null);
@@ -76,10 +94,13 @@ export default function WordSlotsGrid({
   const imeBurstTextRef = useRef('');
   const imeBurstTimerRef = useRef(null);
 
-  // OS / Mobile IME composition tracking refs
+  // Desktop keydown -> keypress deduplication ref (for UniKey VK_PACKET / WM_CHAR)
+  const keydownConsumedRef = useRef(false);
+
+  // Mobile / soft-keyboard IME composition tracking refs
   const isComposingRef = useRef(false);
   const composingTextRef = useRef('');
-  const physicalImeKeyHandledRef = useRef(false);
+  const suppressInputUntilRef = useRef(0);
 
   useEffect(() => {
     HiSound.preloadTypingSounds?.();
@@ -89,6 +110,13 @@ export default function WordSlotsGrid({
     };
   }, []);
 
+  // Keep parent's inputRefs.current[0] pointed at the active focus target (desktop div or mobile input)
+  useEffect(() => {
+    if (inputRefs?.current) {
+      inputRefs.current[0] = isTouchMode ? mobileInputRef.current : desktopCatcherRef.current;
+    }
+  }, [inputRefs, isTouchMode]);
+
   // Reset transient IME buffers whenever the target word changes or answer submits
   useEffect(() => {
     if (pendingBsTimerRef.current) clearTimeout(pendingBsTimerRef.current);
@@ -97,9 +125,10 @@ export default function WordSlotsGrid({
     imeBurstTimerRef.current = null;
     pendingBsCountRef.current = 0;
     imeBurstTextRef.current = '';
+    keydownConsumedRef.current = false;
     isComposingRef.current = false;
     composingTextRef.current = '';
-    physicalImeKeyHandledRef.current = false;
+    suppressInputUntilRef.current = 0;
   }, [answerParts, submitted]);
 
   // Elastic spring bounce left-and-right on the whole answer row (WAAPI + CSS fallback)
@@ -196,11 +225,11 @@ export default function WordSlotsGrid({
 
   const activeIdx = Math.min(firstPendingIdx, totalBoxes);
 
-  const focusNativeInput = () => {
+  const focusTypingTarget = (preferTouch = isTouchMode) => {
     if (submitted) return;
-    const inp = inputRefs?.current?.[0];
-    if (inp) {
-      inp.focus({ preventScroll: true });
+    const target = preferTouch ? mobileInputRef.current : desktopCatcherRef.current;
+    if (target) {
+      target.focus({ preventScroll: true });
     }
   };
 
@@ -347,7 +376,7 @@ export default function WordSlotsGrid({
   const queueDeferredBackspace = () => {
     pendingBsCountRef.current += 1;
     if (pendingBsTimerRef.current) clearTimeout(pendingBsTimerRef.current);
-    // Defer 28ms: imperceptible to humans, but catches UniKey/EVKey synthetic Backspace+char bursts (0-15ms)
+    // Defer 28ms: imperceptible to humans, catches UniKey/EVKey synthetic Backspace+char bursts (0-15ms)
     pendingBsTimerRef.current = setTimeout(() => {
       pendingBsTimerRef.current = null;
       if (imeBurstTextRef.current) {
@@ -360,6 +389,101 @@ export default function WordSlotsGrid({
     }, 28);
   };
 
+  const ingestRawTextChunk = (rawChunk) => {
+    if (!rawChunk || submitted) return;
+    if (pendingBsCountRef.current > 0) {
+      if (pendingBsTimerRef.current) {
+        clearTimeout(pendingBsTimerRef.current);
+        pendingBsTimerRef.current = null;
+      }
+      imeBurstTextRef.current += rawChunk;
+      if (imeBurstTimerRef.current) clearTimeout(imeBurstTimerRef.current);
+      imeBurstTimerRef.current = setTimeout(flushImeBurst, 18);
+      return;
+    }
+    const ctx = getContextForIme();
+    const normalized = normalizeStandaloneTypedText(rawChunk, ctx);
+    if (normalized) applyTypedText(normalized);
+  };
+
+  // ── DESKTOP NON-EDITABLE CATCHER HANDLERS (OS IME disabled by browser!) ───
+  const handleDesktopKeyDown = (e) => {
+    if (submitted || e.target === mobileInputRef.current) return;
+    keydownConsumedRef.current = false;
+
+    // Allow browser / app shortcuts (Alt+H, Alt+M, Ctrl+Space, Ctrl+V, Tab, etc.) to pass through
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') {
+      return;
+    }
+
+    if (e.key === 'Backspace' || e.code === 'Backspace') {
+      e.preventDefault();
+      e.stopPropagation();
+      keydownConsumedRef.current = true;
+      if (imeBurstTimerRef.current) {
+        clearTimeout(imeBurstTimerRef.current);
+        imeBurstTimerRef.current = null;
+      }
+      queueDeferredBackspace();
+      return;
+    }
+
+    if (e.key === ' ' || e.code === 'Space') {
+      e.preventDefault();
+      e.stopPropagation();
+      keydownConsumedRef.current = true;
+      const cursor = computeActiveIdx(liveValuesRef.current);
+      const atNextWordBoundary = partMeta.some((m) => m.pi > 0 && cursor === m.start);
+      if (atNextWordBoundary) {
+        HiSound.playKeyType('space');
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Enter') {
+      e.preventDefault();
+      return;
+    }
+
+    // Fallback if any OS/browser still emits Process/229 with a physical KeyA..KeyZ code
+    if (
+      (e.key === 'Process' || e.keyCode === 229) &&
+      typeof e.code === 'string' &&
+      /^Key([A-Z])$/.test(e.code)
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      keydownConsumedRef.current = true;
+      ingestRawTextChunk(e.code.slice(3).toLowerCase());
+      return;
+    }
+
+    // Printable single character (ASCII a-z, 0-9, '-', "'", or UniKey Unicode char like 'á', 'ư', 'ô', 'đ')
+    if (typeof e.key === 'string' && e.key.length === 1) {
+      e.preventDefault();
+      e.stopPropagation();
+      keydownConsumedRef.current = true;
+      ingestRawTextChunk(e.key);
+    }
+  };
+
+  // Fallback for UniKey/EVKey KEYEVENTF_UNICODE (VK_PACKET -> WM_CHAR) when keydown had key='Unidentified'
+  const handleDesktopKeyPress = (e) => {
+    if (submitted || e.target === mobileInputRef.current || keydownConsumedRef.current) {
+      keydownConsumedRef.current = false;
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const ch = (typeof e.key === 'string' && e.key.length === 1)
+      ? e.key
+      : (e.charCode ? String.fromCharCode(e.charCode) : '');
+    if (!ch) return;
+    e.preventDefault();
+    e.stopPropagation();
+    ingestRawTextChunk(ch);
+  };
+
+  // ── MOBILE / TOUCH HIDDEN INPUT HANDLERS ──────────────────────────────────
   const SENTINEL = '\u200B';
 
   const resetNativeInput = (inputEl) => {
@@ -372,56 +496,24 @@ export default function WordSlotsGrid({
     }
   };
 
-  const handleKeyDown = (e) => {
+  const handleMobileKeyDown = (e) => {
     if (submitted) return;
-
-    const isImeKeyEvent = Boolean(e.isComposing || e.key === 'Process' || e.keyCode === 229);
-
     if (e.key === 'Backspace' || e.code === 'Backspace') {
       e.preventDefault();
-      if (isComposingRef.current && physicalImeKeyHandledRef.current) {
+      if (isComposingRef.current) {
         executeBackspace(1);
         return;
-      }
-      // If an IME burst was already being buffered and another BS arrives, keep batching
-      if (imeBurstTimerRef.current) {
-        clearTimeout(imeBurstTimerRef.current);
-        imeBurstTimerRef.current = null;
       }
       queueDeferredBackspace();
       return;
     }
-
-    // Desktop native OS IME (e.g. Windows built-in Vietnamese Telex): intercept physical letter keys
-    // directly via e.code so English letters never get swallowed or rewritten into accented vowels.
-    if (
-      isImeKeyEvent &&
-      !e.ctrlKey &&
-      !e.metaKey &&
-      !e.altKey &&
-      typeof e.code === 'string' &&
-      /^Key([A-Z])$/.test(e.code)
-    ) {
-      const physicalLetter = e.code.slice(3).toLowerCase();
-      physicalImeKeyHandledRef.current = true;
-      applyTypedText(physicalLetter);
-      return;
-    }
-
-    if (!isImeKeyEvent) {
-      physicalImeKeyHandledRef.current = false;
-    }
-
     if ((e.key === ' ' || e.code === 'Space') && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       const cursor = computeActiveIdx(liveValuesRef.current);
       const atNextWordBoundary = partMeta.some((m) => m.pi > 0 && cursor === m.start);
-      if (atNextWordBoundary) {
-        HiSound.playKeyType('space');
-      }
+      if (atNextWordBoundary) HiSound.playKeyType('space');
       return;
     }
-
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Enter') {
       e.preventDefault();
     }
@@ -434,9 +526,6 @@ export default function WordSlotsGrid({
 
   const handleCompositionUpdate = (e) => {
     if (submitted) return;
-    // If desktop physical key already applied the raw ASCII letter in keydown, skip duplicate IME echo
-    if (physicalImeKeyHandledRef.current) return;
-
     const nextText = String(e.data || '').replace(/\u200B/g, '');
     const ctx = getContextForIme();
     const delta = extractComposingDelta(composingTextRef.current, nextText, ctx);
@@ -447,16 +536,16 @@ export default function WordSlotsGrid({
   };
 
   const handleCompositionEnd = (e) => {
-    const wasPhysical = physicalImeKeyHandledRef.current;
     const prevComposed = composingTextRef.current;
     isComposingRef.current = false;
     composingTextRef.current = '';
-    physicalImeKeyHandledRef.current = false;
+    // Suppress the trailing React ChangeEventPlugin onChange triggered right after compositionend
+    suppressInputUntilRef.current = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 65;
 
     const finalText = String(e.data || '').replace(/\u200B/g, '');
     resetNativeInput(e.target);
 
-    if (submitted || wasPhysical) return;
+    if (submitted) return;
     if (finalText && finalText !== prevComposed) {
       const ctx = getContextForIme();
       const delta = extractComposingDelta(prevComposed, finalText, ctx);
@@ -464,18 +553,16 @@ export default function WordSlotsGrid({
     }
   };
 
-  const handleChange = (e) => {
+  const handleMobileChange = (e) => {
     const raw = e.target.value;
 
-    // While OS/mobile IME is actively composing, DO NOT mutate e.target.value mid-composition
-    // (mutating breaks OS IME buffers and causes previous letters to replay on the next keystroke).
+    // Never mutate e.target.value mid-composition (prevents IME buffer corruption & char replay)
     if (isComposingRef.current || e.nativeEvent?.isComposing) {
       return;
     }
 
-    // If desktop physical IME key already processed this keystroke in keydown, consume quietly
-    if (physicalImeKeyHandledRef.current) {
-      physicalImeKeyHandledRef.current = false;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now < suppressInputUntilRef.current) {
       resetNativeInput(e.target);
       return;
     }
@@ -490,51 +577,75 @@ export default function WordSlotsGrid({
 
     const stripped = raw.replace(/\u200B/g, '');
     if (!stripped) return;
-
-    // If a Backspace fired within the last 28ms, this is likely a UniKey/EVKey rewrite burst
-    // (e.g. BS + 'á', or BS + BS + 'ẻ' + 'a', or BS + 'as' for Telex undo). Buffer briefly to decode whole burst!
-    if (pendingBsCountRef.current > 0) {
-      if (pendingBsTimerRef.current) {
-        clearTimeout(pendingBsTimerRef.current);
-        pendingBsTimerRef.current = null;
-      }
-      imeBurstTextRef.current += stripped;
-      if (imeBurstTimerRef.current) clearTimeout(imeBurstTimerRef.current);
-      imeBurstTimerRef.current = setTimeout(flushImeBurst, 18);
-      return;
-    }
-
-    const ctx = getContextForIme();
-    const normalized = normalizeStandaloneTypedText(stripped, ctx);
-    if (!normalized) return;
-    applyTypedText(normalized);
+    ingestRawTextChunk(stripped);
   };
 
-  const handlePaste = (e) => {
+  const handleDesktopPaste = (e) => {
+    if (e.target === mobileInputRef.current) return;
     e.preventDefault();
     const pasted = e.clipboardData?.getData('text') || '';
     if (pasted) applyTypedText(pasted);
+  };
+
+  const handleMobilePaste = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const pasted = e.clipboardData?.getData('text') || '';
+    if (pasted) applyTypedText(pasted);
+  };
+
+  const handleContainerPointerDown = (e) => {
+    if (submitted) return;
+    const tappedWithFinger = e.pointerType === 'touch';
+    if (tappedWithFinger !== isTouchMode) {
+      setIsTouchMode(tappedWithFinger);
+      if (inputRefs?.current) {
+        inputRefs.current[0] = tappedWithFinger ? mobileInputRef.current : desktopCatcherRef.current;
+      }
+    }
+    focusTypingTarget(tappedWithFinger);
   };
 
   const dataProps = { [dataAttrName]: 0 };
 
   return (
     <div
-      className="relative w-full py-2.5 sm:py-4 px-1.5 sm:px-3 mb-1 cursor-text select-none rounded-2xl transition-colors overflow-x-clip"
-      onClick={focusNativeInput}
+      ref={(el) => {
+        desktopCatcherRef.current = el;
+        if (!isTouchMode && inputRefs?.current) {
+          inputRefs.current[0] = el;
+        }
+      }}
+      tabIndex={submitted ? -1 : 0}
+      role="group"
+      aria-label="Nhập từng chữ cái của từ tiếng Anh"
+      {...dataProps}
+      onPointerDown={handleContainerPointerDown}
+      onClick={() => focusTypingTarget(isTouchMode)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={(e) => {
+        if (e.relatedTarget !== mobileInputRef.current && e.relatedTarget !== desktopCatcherRef.current) {
+          setIsFocused(false);
+        }
+      }}
+      onKeyDown={handleDesktopKeyDown}
+      onKeyPress={handleDesktopKeyPress}
+      onPaste={handleDesktopPaste}
+      className="relative w-full py-2.5 sm:py-4 px-1.5 sm:px-3 mb-1 cursor-text select-none rounded-2xl transition-colors overflow-x-clip outline-none"
     >
-      {/* Single hidden native input with sentinel for bulletproof Desktop + Mobile typing & Backspace */}
+      {/* Hidden native input ONLY used on touch/mobile devices to summon the virtual keyboard */}
       <input
         ref={(el) => {
-          if (inputRefs?.current) {
+          mobileInputRef.current = el;
+          if (isTouchMode && inputRefs?.current) {
             inputRefs.current[0] = el;
           }
         }}
         type="text"
         defaultValue={SENTINEL}
         disabled={!!submitted}
-        {...dataProps}
-        aria-label="Nhập từng chữ cái của từ tiếng Anh"
+        tabIndex={-1}
+        aria-hidden={!isTouchMode}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="none"
@@ -542,20 +653,19 @@ export default function WordSlotsGrid({
         inputMode="text"
         onFocus={(e) => {
           setIsFocused(true);
-          e.target.value = SENTINEL;
-          try {
-            e.target.setSelectionRange?.(1, 1);
-          } catch {
-            // ignore selectionRange errors
+          resetNativeInput(e.target);
+        }}
+        onBlur={(e) => {
+          if (e.relatedTarget !== desktopCatcherRef.current) {
+            setIsFocused(false);
           }
         }}
-        onBlur={() => setIsFocused(false)}
         onCompositionStart={handleCompositionStart}
         onCompositionUpdate={handleCompositionUpdate}
         onCompositionEnd={handleCompositionEnd}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
-        onPaste={handlePaste}
+        onChange={handleMobileChange}
+        onKeyDown={handleMobileKeyDown}
+        onPaste={handleMobilePaste}
         className="absolute left-1/2 top-1/2 w-px h-px opacity-0 pointer-events-none text-[16px]"
       />
 
@@ -573,7 +683,7 @@ export default function WordSlotsGrid({
               key={`${meta.pi}-${meta.part}`}
               onClick={(e) => {
                 e.stopPropagation();
-                focusNativeInput();
+                focusTypingTarget(isTouchMode);
               }}
               aria-label={`Từ ${meta.pi + 1} gồm ${meta.length} chữ cái`}
               className={`inline-flex items-end justify-center ${scale.charGap} px-1 py-0.5 rounded-xl transition-opacity ${
