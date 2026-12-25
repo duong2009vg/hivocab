@@ -278,10 +278,12 @@ function resolveInitialBlockSpec(tile, isMerged, tileBlockWidths) {
 }
 
 /**
- * Resolves free horizontal rail placement + relative order enforcement + automatic rail sliding:
+ * Resolves strict horizontal rail placement (NO auto-shifting of blocks already in the tray!):
  * - Empty rail: drop at ANY column the player hovers over.
- * - Partner already on rail: prefix MUST go BEFORE root, suffix MUST go AFTER root.
- *   If there isn't enough room on that side, automatically slides the existing block along the rail!
+ * - Partner already on rail: prefix MUST fit in the open cells BEFORE root, suffix MUST fit
+ *   in the open cells AFTER root. Existing blocks NEVER slide automatically — if there isn't
+ *   enough empty room on the required side, the placement is rejected until the player moves
+ *   the existing block to the right position first.
  */
 function planRailPlacement(piece, dropWorldX, pieces, trayCols, trayCenterZ) {
   const blocks = piece.spec.blocks;
@@ -320,31 +322,27 @@ function planRailPlacement(piece, dropWorldX, pieces, trayCols, trayCenterZ) {
     (piece.isRootSlot && partner.spec.slotKind === 'prefix');
 
   if (mustBeLeft) {
-    // Reject if user deliberately drags a prefix behind (to the right of) the root
+    // Reject if user drags a prefix behind (to the right of) the root
     if (typeof dropWorldX === 'number' && dropWorldX > pCenterX + CELL_W * 0.35) {
       return { valid: false, reason: 'wrong_side', col: desiredCol, partner, partnerNewCol: pCol };
     }
-    if (pCol >= blocks) {
-      return { valid: true, col: pCol - blocks, partner, partnerNewCol: pCol };
+    // Strict no-shift rule: there MUST already be enough open cells strictly to the left of partner
+    if (pCol < blocks) {
+      return { valid: false, reason: 'no_space', col: 0, partner, partnerNewCol: pCol };
     }
-    // Auto-shift partner right just enough so both blocks fit flush in the rail!
-    const shiftedPartnerCol = Math.min(trayCols - pBlocks, blocks);
-    const col = Math.max(0, shiftedPartnerCol - blocks);
-    return { valid: true, col, partner, partnerNewCol: shiftedPartnerCol };
+    return { valid: true, col: pCol - blocks, partner, partnerNewCol: pCol };
   }
 
   if (mustBeRight) {
-    // Reject if user deliberately drags a suffix in front of (to the left of) the root
+    // Reject if user drags a suffix in front of (to the left of) the root
     if (typeof dropWorldX === 'number' && dropWorldX < pCenterX - CELL_W * 0.35) {
       return { valid: false, reason: 'wrong_side', col: desiredCol, partner, partnerNewCol: pCol };
     }
-    if (pCol + pBlocks + blocks <= trayCols) {
-      return { valid: true, col: pCol + pBlocks, partner, partnerNewCol: pCol };
+    // Strict no-shift rule: there MUST already be enough open cells strictly to the right of partner
+    if (pCol + pBlocks + blocks > trayCols) {
+      return { valid: false, reason: 'no_space', col: maxCol, partner, partnerNewCol: pCol };
     }
-    // Auto-shift partner left just enough so both blocks fit flush in the rail!
-    const shiftedPartnerCol = Math.max(0, trayCols - blocks - pBlocks);
-    const col = Math.min(maxCol, shiftedPartnerCol + pBlocks);
-    return { valid: true, col, partner, partnerNewCol: shiftedPartnerCol };
+    return { valid: true, col: pCol + pBlocks, partner, partnerNewCol: pCol };
   }
 
   return { valid: true, col: desiredCol, partner, partnerNewCol: pCol };
@@ -1738,42 +1736,10 @@ export function ToyWoodBoard3D({
             return;
           }
         } else {
-          // 2. Prefix / Root / Suffix dropped into the Horizontal Oak Rail -> snaps freely with order check!
+          // 2. Prefix / Root / Suffix MUST be placed directly into an open matching position in the rail!
           if (isOverHorizontalRail(piece.x, piece.z)) {
             placePieceOnRail(piece, piece.x);
             return;
-          }
-
-          // 3. Also allow dragging an affix directly onto a Root sitting on the Left Wooden Mat!
-          if (!piece.isRootSlot) {
-            const directRoot = findNearestRootTarget(piece, piece.x, piece.z);
-            if (directRoot) {
-              for (const other of st.pieces) {
-                if (other.onBoard && other.uid !== directRoot.uid && other.uid !== piece.uid) {
-                  other.onBoard = false;
-                  other.railCol = -1;
-                  other.state = 'rack';
-                  other.x = other.homeX;
-                  other.z = other.homeZ;
-                  other.mood = 'idle';
-                }
-              }
-              const rootCol = piece.spec.slotKind === 'prefix' ? piece.spec.blocks : 0;
-              const actionCol = piece.spec.slotKind === 'prefix' ? 0 : rootCol + directRoot.spec.blocks;
-              const rPos = getRailSlotWorldPos(rootCol, directRoot.spec.blocks, st.trayCols, st.trayCenterZ);
-              directRoot.onBoard = true;
-              directRoot.railCol = rootCol;
-              directRoot.state = 'board';
-              directRoot.x = rPos.x;
-              directRoot.z = rPos.z;
-              playTileSfx('tap');
-              resolvePair(directRoot, piece, {
-                directToss: false,
-                actionCol,
-                partnerCol: rootCol,
-              });
-              return;
-            }
           }
         }
 
