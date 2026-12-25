@@ -178,7 +178,7 @@ export function useCommunityChat({
 
       if (error) throw error;
       const nowMs = Date.now();
-      const rawRows = (data || []).toReversed();
+      const rawRows = [...(data || [])].reverse();
       const hasStaleInvites = rawRows.some((m) => isBattleInvitePurged(m, nowMs));
       const chronological = hasStaleInvites
         ? rawRows.filter((m) => !isBattleInvitePurged(m, nowMs))
