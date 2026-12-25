@@ -264,27 +264,17 @@ function getRailSlotWorldPos(slotStartCol, blocks, trayCols, trayCenterZ) {
 }
 
 /**
- * Proportionally stretches a shorter completed pair `(leftBlocks, rightBlocks)` so
- * `leftBlocks + rightBlocks === trayCols`, filling 100% of the wooden tray wall-to-wall!
+ * Resolves a tile's upfront horizontal block spec using the lesson's pre-fitted `tileBlockWidths`
+ * so EVERY valid word in the lesson fits the wooden tray wall-to-wall right from spawn!
  */
-function computeFittedBlockWidths(leftBlocks, rightBlocks, isLeftRoot, trayCols) {
-  let l = leftBlocks;
-  let r = rightBlocks;
-  let deficit = trayCols - (l + r);
-  if (deficit <= 0) return { leftBlocks: l, rightBlocks: r };
-  let giveRoot = true;
-  while (deficit > 0) {
-    if (giveRoot) {
-      if (isLeftRoot) l++;
-      else r++;
-    } else {
-      if (isLeftRoot) r++;
-      else l++;
-    }
-    giveRoot = !giveRoot;
-    deficit--;
+function resolveInitialBlockSpec(tile, isMerged, tileBlockWidths) {
+  const base = getHorizontalBlockSpec(tile, isMerged);
+  if (base.tossDirectlyOnRoot) return base;
+  const fitted = tileBlockWidths && tile?.id ? tileBlockWidths[tile.id] : null;
+  if (typeof fitted === 'number' && fitted >= 1 && fitted <= 8) {
+    return { ...base, blocks: Math.round(fitted) };
   }
-  return { leftBlocks: l, rightBlocks: r };
+  return base;
 }
 
 /**
@@ -399,8 +389,16 @@ function buildSideRunnerPlan(spotX, spotZ, fromSide, indexInGroup, seedOffset) {
  * - Portrait Mobile (<640px): Vertically stacked centered mats ("GỐC TỪ" above "GHÉP THÊM") so camera stays
  *   tightly zoomed in and blocks render ~75% larger & thumb-friendly!
  */
-function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset = 0, lessonMaxRailCols = 0) {
-  const modSpecs = modifierTiles.map((t) => getHorizontalBlockSpec(t, false));
+function computeWorkbenchLayout(
+  rootTiles,
+  modifierTiles,
+  isMobile,
+  seedOffset = 0,
+  lessonMaxRailCols = 0,
+  tileBlockWidths = null
+) {
+  const rootSpecs = rootTiles.map((t) => resolveInitialBlockSpec(t, false, tileBlockWidths));
+  const modSpecs = modifierTiles.map((t) => resolveInitialBlockSpec(t, false, tileBlockWidths));
   const maxPrefixBlocks = modSpecs.reduce(
     (mx, s) => (s.slotKind === 'prefix' ? Math.max(mx, s.blocks) : mx),
     0
@@ -409,6 +407,8 @@ function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset =
     (mx, s) => (s.slotKind === 'suffix' ? Math.max(mx, s.blocks) : mx),
     0
   );
+  const maxRootBlocks = rootSpecs.reduce((mx, s) => Math.max(mx, s.blocks), 3);
+  const maxModBlocks = modSpecs.reduce((mx, s) => Math.max(mx, s.blocks), 2);
   const fallbackCols = Math.max(4, Math.min(8, maxPrefixBlocks + 3 + maxSuffixBlocks));
   const trayCols =
     lessonMaxRailCols >= 3 ? Math.max(3, Math.min(8, lessonMaxRailCols)) : fallbackCols;
@@ -417,8 +417,8 @@ function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset =
 
   const rootCount = rootTiles.length;
   const modCount = modifierTiles.length;
-  const rootCellStepX = 3 * CELL_W * matScale + (isMobile ? 0.14 : 0.18);
-  const modCellStepX = 2 * CELL_W * matScale + (isMobile ? 0.16 : 0.20);
+  const rootCellStepX = maxRootBlocks * CELL_W * matScale + (isMobile ? 0.14 : 0.18);
+  const modCellStepX = maxModBlocks * CELL_W * matScale + (isMobile ? 0.16 : 0.20);
   const rowStepZ = CELL_D * matScale + (isMobile ? 0.20 : 0.24);
 
   let rootCols;
@@ -432,13 +432,28 @@ function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset =
 
   if (isMobile) {
     // Portrait stacked wooden mats (compact horizontal width -> huge legible blocks on phones!)
-    rootCols = rootCount <= 2 ? Math.max(1, rootCount) : 2;
+    const railW = trayCols * CELL_W;
+    rootCols =
+      rootCount <= 1
+        ? 1
+        : 2 * rootCellStepX <= railW + 0.85
+          ? 2
+          : 1;
     rootRows = Math.max(1, Math.ceil(rootCount / rootCols));
-    modCols = modCount <= 3 ? Math.max(1, modCount) : 3;
+    modCols =
+      modCount <= 1
+        ? 1
+        : modCount === 2
+          ? 2 * modCellStepX <= railW + 0.85
+            ? 2
+            : 1
+          : 3 * modCellStepX <= railW + 0.95
+            ? 3
+            : 2;
     modRows = Math.max(1, Math.ceil(modCount / modCols));
 
     const sharedW = Math.max(
-      trayCols * CELL_W + 0.25,
+      railW + 0.25,
       rootCols * rootCellStepX + 0.34,
       modCols * modCellStepX + 0.34,
       3.8
@@ -482,7 +497,7 @@ function computeWorkbenchLayout(rootTiles, modifierTiles, isMobile, seedOffset =
 
   // 1. Root blocks on the "GỐC TỪ" wooden mat (running in from the LEFT edge!)
   rootTiles.forEach((tile, i) => {
-    const spec = getHorizontalBlockSpec(tile, false);
+    const spec = rootSpecs[i];
     const row = Math.floor(i / rootCols);
     const col = i % rootCols;
     const itemsInRow = row === rootRows - 1 ? rootCount - row * rootCols : rootCols;
@@ -584,6 +599,7 @@ export function ToyWoodBoard3D({
   scatterSeed = 0,
   clueBottomY = 0,
   lessonMaxRailCols = 0,
+  tileBlockWidths = null,
   onEvaluatePair,
   onWordCompleted,
   shouldRespawnTile,
@@ -639,6 +655,8 @@ export function ToyWoodBoard3D({
   );
   const clueBottomYRef = useRef(clueBottomY);
   clueBottomYRef.current = clueBottomY;
+  const tileBlockWidthsRef = useRef(tileBlockWidths);
+  tileBlockWidthsRef.current = tileBlockWidths;
 
   useEffect(() => {
     stateRef.current.hintSet = new Set(hintIds || []);
@@ -715,53 +733,6 @@ export function ToyWoodBoard3D({
       const finalizeIntoTray = outcome.status === 'target_hit' || !isChainable;
       const keepChainedGolden = Boolean(callbacksRef.current.shouldKeepChainedResult?.(rule));
 
-      // Auto-expand shorter completed words so they fill 100% of the lesson's wooden tray wall-to-wall!
-      if (finalizeIntoTray) {
-        if (!directToss) {
-          const pCol = typeof partnerPiece.railCol === 'number' ? partnerPiece.railCol : 0;
-          const aCol = typeof actionPiece.railCol === 'number' ? actionPiece.railCol : 0;
-          const leftPiece = pCol <= aCol ? partnerPiece : actionPiece;
-          const rightPiece = leftPiece === partnerPiece ? actionPiece : partnerPiece;
-
-          const fitted = computeFittedBlockWidths(
-            leftPiece.spec.blocks,
-            rightPiece.spec.blocks,
-            leftPiece.isRootSlot,
-            st.trayCols
-          );
-
-          if (fitted.leftBlocks !== leftPiece.spec.blocks) {
-            leftPiece.spec = { ...leftPiece.spec, blocks: fitted.leftBlocks };
-            threeRef.current?.resizePieceBlock?.(leftPiece.uid, fitted.leftBlocks);
-          }
-          if (fitted.rightBlocks !== rightPiece.spec.blocks) {
-            rightPiece.spec = { ...rightPiece.spec, blocks: fitted.rightBlocks };
-            threeRef.current?.resizePieceBlock?.(rightPiece.uid, fitted.rightBlocks);
-          }
-
-          leftPiece.railCol = 0;
-          const lPos = getRailSlotWorldPos(0, fitted.leftBlocks, st.trayCols, st.trayCenterZ);
-          leftPiece.x = lPos.x;
-          leftPiece.z = lPos.z;
-          leftPiece.popUntil = performance.now() + 340;
-
-          rightPiece.railCol = fitted.leftBlocks;
-          const rPos = getRailSlotWorldPos(fitted.leftBlocks, fitted.rightBlocks, st.trayCols, st.trayCenterZ);
-          rightPiece.x = rPos.x;
-          rightPiece.z = rPos.z;
-          rightPiece.popUntil = performance.now() + 340;
-        } else if (partnerPiece.onBoard && partnerPiece.spec.blocks < st.trayCols) {
-          // Verb/comparison modifier tossed onto Root inside the tray -> stretch Root wall-to-wall!
-          partnerPiece.spec = { ...partnerPiece.spec, blocks: st.trayCols };
-          threeRef.current?.resizePieceBlock?.(partnerPiece.uid, st.trayCols);
-          partnerPiece.railCol = 0;
-          const cPos = getRailSlotWorldPos(0, st.trayCols, st.trayCols, st.trayCenterZ);
-          partnerPiece.x = cPos.x;
-          partnerPiece.z = cPos.z;
-          partnerPiece.popUntil = performance.now() + 340;
-        }
-      }
-
       resolveTimerRef.current = setTimeout(() => {
         resolveTimerRef.current = null;
         st.resolvingPair = false;
@@ -782,7 +753,7 @@ export function ToyWoodBoard3D({
             if (!alreadyOnBoard && callbacksRef.current.shouldRespawnTile?.(orig.tile.id, rule.id)) {
               nextList.push({
                 ...orig,
-                spec: getHorizontalBlockSpec(orig.tile, false),
+                spec: resolveInitialBlockSpec(orig.tile, false, tileBlockWidthsRef.current),
                 uid: `respawn3d_${++uidCounterRef.current}_${orig.tile.id}`,
                 x: orig.homeX,
                 z: orig.homeZ,
@@ -830,8 +801,8 @@ export function ToyWoodBoard3D({
           sublabel: rule.result.pos,
           isChained: true,
         };
-        // Keep golden ladder root at clean 3 blocks so the next prefix (1-2) or suffix (1-2) fits comfortably beside it!
-        const fusedSpec = { ...getHorizontalBlockSpec(fusedTile, true), blocks: 3 };
+        // Pre-fitted width so the chained golden Root + next Affix ALREADY sum to trayCols wall-to-wall!
+        const fusedSpec = resolveInitialBlockSpec(fusedTile, true, tileBlockWidthsRef.current);
         const centerCol = Math.floor((st.trayCols - fusedSpec.blocks) / 2);
         const railRootPos = getRailSlotWorldPos(centerCol, fusedSpec.blocks, st.trayCols, st.trayCenterZ);
 
@@ -1390,29 +1361,6 @@ export function ToyWoodBoard3D({
       };
     };
 
-    const resizePieceBlockImpl = (uid, newBlocks) => {
-      const entry = meshMap.get(uid);
-      const st = stateRef.current;
-      const piece = st.pieces.find((p) => p.uid === uid);
-      if (!entry || !piece) return;
-      const clamped = Math.max(1, Math.min(8, newBlocks));
-      const bundle = blockGeoCache.get(clamped);
-      if (!bundle) return;
-
-      entry.bodyMesh.geometry = bundle.bodyGeo;
-      entry.topMesh.geometry = bundle.topGeo;
-      entry.baseShW = bundle.fullW * 1.18;
-      entry.baseShD = bundle.fullD * 1.26;
-      entry.leftArmPivot.position.x = -bundle.fullW / 2 + 0.015;
-      entry.rightArmPivot.position.x = bundle.fullW / 2 - 0.015;
-      const footOffset = Math.min(bundle.fullW * 0.28, 0.56);
-      entry.leftFoot.position.x = -footOffset;
-      entry.rightFoot.position.x = footOffset;
-      // Force top texture regeneration at the new block count!
-      entry.lastMoodKey = '';
-      refreshPieceTextureImpl(uid, false);
-    };
-
     const disposeEntry = (entry) => {
       blocksHolder.remove(entry.group);
       blocksHolder.remove(entry.shadowMesh);
@@ -1866,7 +1814,6 @@ export function ToyWoodBoard3D({
     threeRef.current = {
       rebuildWorkbench,
       syncMeshes: syncMeshesImpl,
-      resizePieceBlock: resizePieceBlockImpl,
       refreshPieceTexture: refreshPieceTextureImpl,
       refreshAllTextures: refreshAllTexturesImpl,
       spawnBurst: spawnBurstImpl,
@@ -2202,7 +2149,8 @@ export function ToyWoodBoard3D({
       modifierTiles,
       isMobileViewport,
       scatterSeed,
-      lessonMaxRailCols
+      lessonMaxRailCols,
+      tileBlockWidths
     );
 
     const st = stateRef.current;

@@ -628,9 +628,10 @@ export function WordCraftPage() {
   const activeClueRule = activeClue ? ruleIndex.byId.get(activeClue.ruleId) : null;
   const isSentenceFill = mode !== 'sandbox' && Boolean(activeClue?.sentenceEn);
 
-  // Compute exact horizontal rail width from the complete target word needing the MOST blocks in this lesson
+  // Pre-compute exact horizontal rail width + upfront per-tile block widths so EVERY valid word
+  // in this lesson fits the wooden tray wall-to-wall right from spawn (no post-solve stretching!)
   // (pure JS helper so Three.js remains 100% lazy-loaded inside ToyWoodBoard3D)
-  const lessonMaxRailCols = useMemo(() => {
+  const lessonTrayLayout = useMemo(() => {
     const isRootTileRole = (role) =>
       role === 'root' ||
       role === 'bound_root' ||
@@ -638,6 +639,8 @@ export function WordCraftPage() {
       role === 'idiom_left' ||
       role === 'pv_verb' ||
       role === 'comp_left';
+    const isRootLikeId = (id, tile) =>
+      tile ? isRootTileRole(tile.role) : String(id || '').startsWith('root:');
     const affixBlocksOf = (tile) => {
       if (!tile || isRootTileRole(tile.role) || tile.role === 'modifier') return 0;
       const clean = String(tile.label || '').trim().replace(/^-+|-+$/g, '').trim();
@@ -654,6 +657,7 @@ export function WordCraftPage() {
         : targets.map((t) => t.ruleId);
 
     let maxCols = 0;
+    const lessonRuleMap = new Map();
 
     for (const ruleId of ruleIdsToCheck) {
       const visited = new Set();
@@ -664,6 +668,7 @@ export function WordCraftPage() {
         visited.add(rid);
         const r = ruleIndex.byId.get(rid);
         if (!r || !Array.isArray(r.inputs)) return;
+        lessonRuleMap.set(r.id, r);
         for (const inp of r.inputs) {
           const tile = tileById.get(inp);
           if (tile) {
@@ -694,7 +699,115 @@ export function WordCraftPage() {
       maxCols = 3 + maxP + maxS;
     }
 
-    return Math.max(3, Math.min(8, maxCols));
+    const trayCols = Math.max(3, Math.min(8, maxCols));
+
+    // Build bipartite graph of (rootId <-> affixId) across every craft step in this lesson
+    const rootAdj = new Map();
+    const affixAdj = new Map();
+    const modifierRoots = new Set();
+
+    const addEdge = (rId, aId) => {
+      if (!rootAdj.has(rId)) rootAdj.set(rId, new Set());
+      if (!affixAdj.has(aId)) affixAdj.set(aId, new Set());
+      rootAdj.get(rId).add(aId);
+      affixAdj.get(aId).add(rId);
+    };
+
+    for (const r of lessonRuleMap.values()) {
+      if (!Array.isArray(r.inputs) || r.inputs.length !== 2) continue;
+      const [idA, idB] = r.inputs;
+      const tA = tileById.get(idA);
+      const tB = tileById.get(idB);
+      const aIsRoot = isRootLikeId(idA, tA);
+      const bIsRoot = isRootLikeId(idB, tB);
+      if (aIsRoot === bIsRoot) continue;
+      const rootId = aIsRoot ? idA : idB;
+      const otherId = aIsRoot ? idB : idA;
+      const otherTile = aIsRoot ? tB : tA;
+      if (otherTile?.role === 'modifier') {
+        modifierRoots.add(rootId);
+      } else {
+        addEdge(rootId, otherId);
+      }
+    }
+
+    const fitPairToTray = (baseAffix) => {
+      let wR = 3;
+      let wA = Math.max(1, baseAffix);
+      if (wR + wA > trayCols) {
+        wR = Math.max(2, trayCols - wA);
+        wA = Math.max(1, trayCols - wR);
+        return { wR, wA };
+      }
+      let deficit = trayCols - (wR + wA);
+      let giveRoot = true;
+      while (deficit > 0) {
+        if (giveRoot || wA >= 3) {
+          wR++;
+        } else {
+          wA++;
+        }
+        giveRoot = !giveRoot;
+        deficit--;
+      }
+      return { wR, wA };
+    };
+
+    const tileBlockWidths = {};
+    const visitedRoots = new Set();
+    const visitedAffixes = new Set();
+
+    for (const startRoot of rootAdj.keys()) {
+      if (visitedRoots.has(startRoot)) continue;
+      const compRoots = [];
+      const compAffixes = [];
+      const queue = [{ kind: 'root', id: startRoot }];
+      visitedRoots.add(startRoot);
+
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        if (cur.kind === 'root') {
+          compRoots.push(cur.id);
+          for (const aId of rootAdj.get(cur.id) || []) {
+            if (!visitedAffixes.has(aId)) {
+              visitedAffixes.add(aId);
+              queue.push({ kind: 'affix', id: aId });
+            }
+          }
+        } else {
+          compAffixes.push(cur.id);
+          for (const rId of affixAdj.get(cur.id) || []) {
+            if (!visitedRoots.has(rId)) {
+              visitedRoots.add(rId);
+              queue.push({ kind: 'root', id: rId });
+            }
+          }
+        }
+      }
+
+      let maxBaseAffix = 1;
+      for (const aId of compAffixes) {
+        maxBaseAffix = Math.max(maxBaseAffix, affixBlocksOf(tileById.get(aId)) || 1);
+      }
+      const { wR, wA } = fitPairToTray(maxBaseAffix);
+      for (const rId of compRoots) tileBlockWidths[rId] = wR;
+      for (const aId of compAffixes) tileBlockWidths[aId] = wA;
+    }
+
+    // Fallback widths for modifier-only roots (full trayCols) & any distractor tiles
+    const fallbackPair = fitPairToTray(
+      boardModifiers.reduce((mx, t) => Math.max(mx, affixBlocksOf(t)), 1)
+    );
+    for (const r of boardRoots) {
+      if (tileBlockWidths[r.id] != null) continue;
+      tileBlockWidths[r.id] = modifierRoots.has(r.id) ? trayCols : fallbackPair.wR;
+    }
+    for (const m of boardModifiers) {
+      if (m.role === 'modifier' || tileBlockWidths[m.id] != null) continue;
+      tileBlockWidths[m.id] = fallbackPair.wA;
+    }
+
+    return { trayCols, tileBlockWidths };
   }, [boardRoots, boardModifiers, targets, mode, activeSandbox, ruleIndex]);
 
   // Measure actual bottom edge of the floating Clue Card so tabletop tiles NEVER sit underneath it
@@ -874,7 +987,8 @@ export function WordCraftPage() {
             modifierTiles={boardModifiers}
             scatterSeed={scatterSeed}
             clueBottomY={clueBottomY}
-            lessonMaxRailCols={lessonMaxRailCols}
+            lessonMaxRailCols={lessonTrayLayout.trayCols}
+            tileBlockWidths={lessonTrayLayout.tileBlockWidths}
             onEvaluatePair={handleEvaluatePair}
             onWordCompleted={handleWordCompleted}
             shouldRespawnTile={shouldRespawnTile}
