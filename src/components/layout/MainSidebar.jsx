@@ -206,13 +206,11 @@ export function MainSidebar() {
           id: 'exercises',
           label: 'Lộ trình THPT',
           icon: <Map className="w-[18px] h-[18px] shrink-0" />,
-          badge: '3 quyển',
         },
         {
           id: 'word-craft',
           label: 'Ghép từ',
           icon: <Puzzle className="w-[18px] h-[18px] shrink-0" />,
-          badge: 'Mới',
           onMouseEnter: () => {
             import('../wordcraft/WordCraftPage.jsx').catch(() => {});
           },
@@ -220,7 +218,6 @@ export function MainSidebar() {
         {
           id: 'bilingual-reading',
           label: 'Đọc song ngữ',
-          badge: 'IELTS',
           icon: <BookOpenText className="w-[18px] h-[18px] shrink-0" />,
           onClick: () => {
             if (typeof window !== 'undefined') {
@@ -244,7 +241,6 @@ export function MainSidebar() {
         {
           id: 'arena',
           label: 'Vocab Battle',
-          badge: 'PvP',
           icon: <Gamepad2 className="w-[18px] h-[18px] shrink-0" />,
         },
       ],
