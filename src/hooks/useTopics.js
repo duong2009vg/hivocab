@@ -89,7 +89,13 @@ export function useTopics() {
   const currentUserId = user?.id || null;
 
   const applyTopics = useCallback((list, proStatus) => {
-    const sorted = [...(Array.isArray(list) ? list : [])];
+    const sorted = (Array.isArray(list) ? list : []).map((t) => {
+      const catKey = String(t?.category || '').trim().toLowerCase();
+      if (catKey === 'personal') {
+        return { ...t, category: 'Từ vựng của tôi' };
+      }
+      return t;
+    });
     sorted.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true, sensitivity: 'base' }));
     setTopics(sorted);
     if (proStatus !== undefined) setIsUserPro(proStatus);

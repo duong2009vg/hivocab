@@ -415,7 +415,7 @@ export function useLibrary({ onOpenTopic } = {}) {
         openTopicStudy({
           id: clonedMap[topicId],
           name: `${sourceTopic?.name || 'Bộ từ'} (Bản sao)`,
-          category: 'personal',
+          category: 'Từ vựng của tôi',
         });
         return;
       }
@@ -443,7 +443,7 @@ export function useLibrary({ onOpenTopic } = {}) {
             prev ? { ...prev, clone_count: (prev.clone_count || 0) + 1 } : prev
           );
         }
-        window.showHiToast?.('Đã lưu bộ từ về mục "Từ Vựng Đã Lưu (Cá Nhân)"! 🎉', 'success');
+        window.showHiToast?.('Đã lưu bộ từ về thư mục "Từ vựng của tôi"! 🎉', 'success');
       } catch (err) {
         window.showHiToast?.(err.message || 'Lỗi khi lưu bộ từ vựng.', 'error');
       } finally {

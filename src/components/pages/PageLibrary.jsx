@@ -642,7 +642,7 @@ export function PageLibrary() {
     (topic) => {
       if (!topic?.id) return;
       const finalName = topic.name || 'Bộ từ vựng';
-      const finalCat = topic.category || 'personal';
+      const finalCat = topic.category || 'Từ vựng của tôi';
       if (typeof window !== 'undefined') {
         window._currentTopicId = topic.id;
         window._currentTopicName = finalName;
