@@ -1,5 +1,5 @@
 // HiVocab Service Worker — PWA Cache Engine
-const CACHE_NAME = 'hivocab-shell-v68';
+const CACHE_NAME = 'hivocab-shell-v69';
 const ARENA_ASSET_CACHE = 'hivocab-arena-assets-v1';
 const ARENA_R2_HOST = 'pub-cacd93fa272d490a875125df96a7ffdb.r2.dev';
 const PRECACHE_URLS = [
@@ -77,8 +77,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Bỏ qua các API requests và Supabase để luôn nhận dữ liệu mới nhất
-  if (url.pathname.startsWith('/api/') || url.hostname.includes('supabase.co')) return;
+  // Bỏ qua các API requests, version.json và Supabase để luôn nhận dữ liệu mới nhất
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/version.json' ||
+    url.hostname.includes('supabase.co')
+  ) return;
 
   // Bỏ qua Cloudflare analytics
   if (url.hostname.includes('cloudflareinsights.com')) return;
@@ -152,7 +156,35 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
-    // 2. Static non-HTML assets (CSS, SVG, fonts): Stale-While-Revalidate (never cache HTML fallback as asset)
+    // 2. Non-hashed CSS/JS (auto-stamped with ?v=<buildId>): Network-First with cache fallback
+    // để tránh lệch CSS cũ với JS mới sau mỗi lần deploy gây lỗi giao diện
+    const isCodeOrStyleAsset =
+      url.pathname.endsWith('.css') ||
+      url.pathname.endsWith('.js');
+    if (isCodeOrStyleAsset) {
+      event.respondWith(
+        fetch(event.request, { cache: 'no-cache', credentials: 'same-origin' })
+          .then((networkResponse) => {
+            const ct = networkResponse?.headers?.get('Content-Type') || '';
+            if (
+              networkResponse &&
+              networkResponse.status === 200 &&
+              networkResponse.type !== 'opaque' &&
+              !ct.toLowerCase().includes('text/html')
+            ) {
+              const responseClone = networkResponse.clone();
+              caches.open(CACHE_NAME).then((cache) => {
+                cache.put(event.request, responseClone);
+              }).catch(() => {});
+            }
+            return networkResponse;
+          })
+          .catch(() => caches.match(event.request).then((cached) => cached || offlineResponse()))
+      );
+      return;
+    }
+
+    // 3. Static visual assets (SVG, icons, fonts, manifest): Stale-While-Revalidate (never cache HTML fallback as asset)
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
         const fetchPromise = fetch(event.request).then((networkResponse) => {

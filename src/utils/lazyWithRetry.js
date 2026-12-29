@@ -2,9 +2,8 @@ import { lazy } from 'react';
 import { isChunkLoadError, tryAutoChunkReload } from './chunkRecovery.js';
 
 /**
- * Bọc React.lazy() với cơ chế tự động phục hồi khi chunk bị 404 do deploy mới.
- * Nếu dynamic import thất bại (do chunk hash thay đổi giữa các phiên bản deploy),
- * hàm sẽ gỡ Service Worker / xóa cache và tự động hard-reload trang để nạp bản build mới nhất.
+ * Bọc React.lazy() với 1 lần retry ngắn (chống rớt mạng thoáng qua / trễ propagate Cloudflare),
+ * và nếu vẫn lệch chunk do deploy mới thì gọi unified auto-reload (tối đa 1 lần / 90s).
  */
 export function lazyWithRetry(factory) {
   return lazy(async () => {
@@ -14,11 +13,25 @@ export function lazyWithRetry(factory) {
         throw new Error('ChunkLoadError: Loaded module is missing default export');
       }
       return mod;
-    } catch (err) {
-      if (isChunkLoadError(err) && tryAutoChunkReload('hi_lazy_retried', 20000)) {
-        return new Promise(() => {}); // Giữ pending cho đến khi trình duyệt điều hướng xong
+    } catch (firstErr) {
+      if (!isChunkLoadError(firstErr)) {
+        throw firstErr;
       }
-      throw err;
+
+      // Retry once after a brief backoff before ever considering a page reload
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      try {
+        const retryMod = await factory();
+        if (!retryMod || !retryMod.default) {
+          throw new Error('ChunkLoadError: Loaded module is missing default export');
+        }
+        return retryMod;
+      } catch (retryErr) {
+        if (isChunkLoadError(retryErr) && tryAutoChunkReload('hi_lazy_retried')) {
+          return new Promise(() => {}); // Giữ pending cho đến khi trình duyệt điều hướng xong
+        }
+        throw retryErr;
+      }
     }
   });
 }

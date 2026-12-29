@@ -13,7 +13,25 @@ function resolveBuildInfo() {
         .trim()
         .slice(0, 7);
     } catch {
-      commit = 'dev';
+      commit = '';
+    }
+  }
+  if (!commit) {
+    try {
+      const headPath = resolve(__dirname, '.git', 'HEAD');
+      if (fs.existsSync(headPath)) {
+        const head = fs.readFileSync(headPath, 'utf8').trim();
+        if (head.startsWith('ref: ')) {
+          const refPath = resolve(__dirname, '.git', head.slice(5).trim());
+          if (fs.existsSync(refPath)) {
+            commit = fs.readFileSync(refPath, 'utf8').trim().slice(0, 7);
+          }
+        } else if (/^[0-9a-f]{7,40}$/i.test(head)) {
+          commit = head.slice(0, 7);
+        }
+      }
+    } catch {
+      commit = '';
     }
   }
   let version = '0.2.0';
@@ -23,14 +41,43 @@ function resolveBuildInfo() {
   } catch {
     // ignore
   }
+  const builtAt = new Date().toISOString();
+  const safeCommit = commit || 'local';
+  const buildId = `${safeCommit}-${builtAt.replace(/[^0-9]/g, '').slice(0, 14)}`;
   return {
     version,
-    commit: commit || 'dev',
-    builtAt: new Date().toISOString(),
+    commit: safeCommit,
+    builtAt,
+    buildId,
   };
 }
 
 const BUILD_INFO = resolveBuildInfo();
+
+function assetVersionAndManifestPlugin() {
+  const tag = encodeURIComponent(BUILD_INFO.buildId);
+  return {
+    name: 'hivocab-asset-version-and-manifest',
+    transformIndexHtml(html) {
+      return html
+        .replace(/\/css\/hivocab\.min\.css(?:\?v=[^"']*)?/g, `/css/hivocab.min.css?v=${tag}`)
+        .replace(/\/css\/app-inline\.css(?:\?v=[^"']*)?/g, `/css/app-inline.css?v=${tag}`)
+        .replace(/\/themes\.css(?:\?v=[^"']*)?/g, `/themes.css?v=${tag}`)
+        .replace(/\/bootstrap\.js(?:\?v=[^"']*)?/g, `/bootstrap.js?v=${tag}`)
+        .replace(/\/register-sw\.js(?:\?v=[^"']*)?/g, `/register-sw.js?v=${tag}`);
+    },
+    closeBundle() {
+      const outDir = resolve(__dirname, 'dist');
+      if (!fs.existsSync(outDir)) return;
+      fs.writeFileSync(
+        resolve(outDir, 'version.json'),
+        JSON.stringify(BUILD_INFO, null, 2),
+        'utf8'
+      );
+      console.log(`[version-manifest] Wrote version.json (${BUILD_INFO.buildId})`);
+    },
+  };
+}
 
 function copyStaticAssetsPlugin() {
   return {
@@ -156,7 +203,7 @@ export default defineConfig({
   define: {
     __HIVOCAB_BUILD__: JSON.stringify(BUILD_INFO),
   },
-  plugins: [react(), spaRoutesPlugin(), ttsDevPlugin(), corpusDevPlugin(), copyStaticAssetsPlugin()],
+  plugins: [react(), spaRoutesPlugin(), ttsDevPlugin(), corpusDevPlugin(), assetVersionAndManifestPlugin(), copyStaticAssetsPlugin()],
   resolve: {
     alias: {
       '@': resolve(__dirname, './src'),

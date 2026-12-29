@@ -38,15 +38,27 @@
 /*.data
   Cache-Control: public, max-age=31536000, immutable
 
+# Build version manifest — Luôn mới nhất để client kiểm tra bản cập nhật chính xác
+/version.json
+  Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
+
 # Service Worker — Không cache
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
 
-# JS & CSS — Cache 1 giờ, stale 1 ngày
+# Non-hashed JS & CSS (auto-stamped with ?v=<buildId> on build) — Revalidate immediately
+/css/*.css
+  Cache-Control: public, max-age=300, must-revalidate
+/themes.css
+  Cache-Control: public, max-age=300, must-revalidate
+/bootstrap.js
+  Cache-Control: public, max-age=0, must-revalidate
+/register-sw.js
+  Cache-Control: public, max-age=0, must-revalidate
 /*.js
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: public, max-age=300, must-revalidate
 /*.css
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: public, max-age=300, must-revalidate
 
 # Sitemap XML
 /sitemap.xml
