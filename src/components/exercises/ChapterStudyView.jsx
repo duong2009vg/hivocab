@@ -20,6 +20,7 @@ import {
 import {
   fetchUserExamAttempts,
   getLocalBestScoresMap,
+  saveActiveExamStartConfig,
 } from '../../services/examHistoryService.js';
 import {
   buildExercisePracticeTests,
@@ -141,7 +142,7 @@ export function ChapterStudyView({ exercise, onBack }) {
 
       if (test) {
         const ptExamId = getPracticeTestExamId(exercise.id, test.index);
-        window._thptStartConfig = {
+        saveActiveExamStartConfig({
           examId: ptExamId,
           exerciseId: exercise.id,
           isExercise: true,
@@ -157,16 +158,16 @@ export function ChapterStudyView({ exercise, onBack }) {
             storageKey: ptExamId,
             baseExerciseId: exercise.id,
           },
-        };
+        });
       } else {
-        window._thptStartConfig = {
+        saveActiveExamStartConfig({
           examId: exercise.id,
           exerciseId: exercise.id,
           isExercise: true,
           exerciseTitle: exercise.title,
           topicGroup: exercise.topic_group,
           minutes: 0,
-        };
+        });
       }
       navigateTo('thpt-room', true);
     },
@@ -183,7 +184,7 @@ export function ChapterStudyView({ exercise, onBack }) {
         ? practiceTests.find((t) => t.index === Number(ptMatch[1]))
         : null;
 
-      window._thptStartConfig = {
+      saveActiveExamStartConfig({
         examId: attempt.examId || exercise.id,
         exerciseId: exercise.id,
         isExercise: true,
@@ -204,7 +205,7 @@ export function ChapterStudyView({ exercise, onBack }) {
               },
             }
           : {}),
-      };
+      });
       setShowHistory(false);
       navigateTo('thpt-room', true);
     },

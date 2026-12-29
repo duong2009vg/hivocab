@@ -506,7 +506,7 @@ export function ExamHistoryModal({
                     </div>
                   </div>
 
-                  {att.details && typeof onReviewAttempt === 'function' && (
+                  {(att.details || att.hasDetails) && typeof onReviewAttempt === 'function' && (
                     <button
                       type="button"
                       onClick={() => onReviewAttempt(att)}

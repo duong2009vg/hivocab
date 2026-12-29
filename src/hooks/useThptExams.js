@@ -1,16 +1,19 @@
 // src/hooks/useThptExams.js
-// Fetch, cache, search và load điểm cao nhất cho danh sách đề thi THPT
-// Tích hợp RPC get_thpt_exam_summaries đảm bảo Content Gating & hiển thị đầy đủ 38 đề cho Free users
+// Fetch, cache (Stale-While-Revalidate), search, best scores & in-progress drafts cho danh sách đề thi THPT
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '../lib/supabaseClient.js';
 import {
   getLocalBestScoresMap,
   getLocalExamHistoryMap,
+  getLocalExamDrafts,
   fetchUserExamAttempts,
+  fetchAllExamDrafts,
+  deleteCloudExamDraft,
 } from '../services/examHistoryService.js';
 
-const EXAMS_CACHE_KEY = 'thpt_exams_summaries_v20261112_v3';
+const EXAMS_CACHE_KEY = 'thpt_exams_summaries_v20261229';
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 phút SWR
 
 function removeAccents(str) {
   return (str || '')
@@ -21,32 +24,65 @@ function removeAccents(str) {
     .toLowerCase();
 }
 
+function readCachedSummaries() {
+  try {
+    const raw = sessionStorage.getItem(EXAMS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.data) && parsed.data.length > 0) {
+      return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
+
 export function useThptExams() {
-  const [exams, setExams] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [exams, setExams] = useState(() => readCachedSummaries()?.data || []);
+  const [loading, setLoading] = useState(() => !readCachedSummaries());
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [bestScores, setBestScores] = useState(() => getLocalBestScoresMap());
   const [attemptHistoryMap, setAttemptHistoryMap] = useState(() => getLocalExamHistoryMap());
+  const [activeDrafts, setActiveDrafts] = useState(() => getLocalExamDrafts());
 
-  // Load best scores & attempt history from localStorage + Supabase cloud
   const refreshBestScores = useCallback(async () => {
     setBestScores(getLocalBestScoresMap());
     setAttemptHistoryMap(getLocalExamHistoryMap());
-    const synced = await fetchUserExamAttempts();
+    setActiveDrafts(getLocalExamDrafts());
+    const [synced, drafts] = await Promise.all([
+      fetchUserExamAttempts(null, { includeDetails: false }),
+      fetchAllExamDrafts(),
+    ]);
     if (synced) {
       setBestScores(synced.bestScores || {});
       setAttemptHistoryMap(synced.historyMap || {});
     }
+    if (Array.isArray(drafts)) {
+      setActiveDrafts(drafts);
+    }
+  }, []);
+
+  const discardDraft = useCallback(async (examId) => {
+    if (!examId) return;
+    setActiveDrafts((prev) => prev.filter((d) => d.examId !== examId));
+    await deleteCloudExamDraft(examId);
   }, []);
 
   useEffect(() => {
     let active = true;
     const sync = async () => {
-      const synced = await fetchUserExamAttempts();
-      if (!active || !synced) return;
-      setBestScores(synced.bestScores || {});
-      setAttemptHistoryMap(synced.historyMap || {});
+      const [synced, drafts] = await Promise.all([
+        fetchUserExamAttempts(null, { includeDetails: false }),
+        fetchAllExamDrafts(),
+      ]);
+      if (!active) return;
+      if (synced) {
+        setBestScores(synced.bestScores || {});
+        setAttemptHistoryMap(synced.historyMap || {});
+      }
+      if (Array.isArray(drafts)) {
+        setActiveDrafts(drafts);
+      }
     };
     sync();
     const { data: authListener } = supabase.auth.onAuthStateChange(() => {
@@ -58,38 +94,31 @@ export function useThptExams() {
     };
   }, []);
 
-  // Fetch exams list via RPC get_thpt_exam_summaries
+  // Fetch exams list via RPC get_thpt_exam_summaries (Stale-While-Revalidate)
   useEffect(() => {
     let cancelled = false;
 
     async function fetchExams() {
-      // 1. Kiểm tra cache trong sessionStorage trước
-      try {
-        const cached = sessionStorage.getItem(EXAMS_CACHE_KEY);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            if (!cancelled) {
-              setExams(parsed);
-              setLoading(false);
-              return;
-            }
-          }
-        }
-      } catch (_) {}
+      const cached = readCachedSummaries();
+      const isFresh = cached && Date.now() - (cached.cachedAt || 0) < CACHE_TTL_MS;
 
-      // 2. Gọi hàm RPC get_thpt_exam_summaries từ Supabase
+      if (cached && !cancelled) {
+        setExams(cached.data);
+        setLoading(false);
+        if (isFresh) return;
+      }
+
       try {
-        setLoading(true);
+        if (!cached) setLoading(true);
         setError(null);
 
-        const { data: supaData, error: supaErr } = await supabase
-          .rpc('get_thpt_exam_summaries');
+        const { data: supaData, error: supaErr } = await supabase.rpc('get_thpt_exam_summaries');
 
-        if (!supaErr && supaData && Array.isArray(supaData) && supaData.length > 0) {
+        if (!supaErr && Array.isArray(supaData) && supaData.length > 0) {
           if (!cancelled) {
             const normalizedData = supaData.map((e) => ({
               ...e,
+              difficulty: e.difficulty || 'medium',
               duration_minutes: e.duration_minutes || e.time_limit || 50,
               time_limit: e.duration_minutes || e.time_limit || 50,
               is_pro: Boolean(e.is_pro),
@@ -98,7 +127,10 @@ export function useThptExams() {
             setExams(normalizedData);
             setLoading(false);
             try {
-              sessionStorage.setItem(EXAMS_CACHE_KEY, JSON.stringify(normalizedData));
+              sessionStorage.setItem(
+                EXAMS_CACHE_KEY,
+                JSON.stringify({ data: normalizedData, cachedAt: Date.now() })
+              );
             } catch (_) {}
             return;
           }
@@ -112,7 +144,7 @@ export function useThptExams() {
           setLoading(false);
         }
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && !cached) {
           setError(err.message || 'Không tải được danh sách đề thi');
           setLoading(false);
         }
@@ -125,15 +157,23 @@ export function useThptExams() {
     };
   }, []);
 
-  // Filtered list based on search query
   const filteredExams = useMemo(() => {
     if (!searchQuery.trim()) return exams;
     const q = removeAccents(searchQuery.trim());
-    return exams.filter((exam) =>
-      removeAccents(exam.title || '').includes(q) ||
-      removeAccents(String(exam.id || '')).includes(q)
+    return exams.filter(
+      (exam) =>
+        removeAccents(exam.title || '').includes(q) ||
+        removeAccents(String(exam.id || '')).includes(q)
     );
   }, [exams, searchQuery]);
+
+  const draftByExamId = useMemo(() => {
+    const map = {};
+    for (const d of activeDrafts) {
+      map[d.examId] = d;
+    }
+    return map;
+  }, [activeDrafts]);
 
   return {
     exams: filteredExams,
@@ -144,6 +184,9 @@ export function useThptExams() {
     setSearchQuery,
     bestScores,
     attemptHistoryMap,
+    activeDrafts,
+    draftByExamId,
+    discardDraft,
     refreshBestScores,
   };
 }

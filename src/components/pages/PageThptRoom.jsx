@@ -24,8 +24,16 @@ import { CrayonLockOverlay } from '../common/CrayonLockOverlay.jsx';
 import { AlertTriangle, Flag, X, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient.js';
 import { getExerciseTheory, getExerciseQuestions } from '../../services/exercisesService.js';
+import {
+  loadActiveExamStartConfig,
+  saveActiveExamStartConfig,
+  clearActiveExamStartConfig,
+  fetchThptExamForTaking,
+  fetchThptExamReview,
+  fetchExamAttemptDetail,
+  fetchCloudExamDraft,
+} from '../../services/examHistoryService.js';
 
-const THPT_EXAM_CACHE = new Map();
 const SPLIT_PRESETS = [
   { label: '50/50', leftPct: 50 },
   { label: '58/42', leftPct: 58 },
@@ -34,7 +42,7 @@ const SPLIT_PRESETS = [
 
 export function PageThptRoom() {
   const { navigateTo } = useRoute();
-  const { isPro, loading: authLoading } = useAuth();
+  const { isPro, user, loading: authLoading } = useAuth();
   const { openModal } = useModal();
 
   const roomRef = useRef(null);
@@ -67,19 +75,19 @@ export function PageThptRoom() {
   const [reportSent, setReportSent] = useState(false);
   const [reportSending, setReportSending] = useState(false);
 
-  // Timer — onTimeUp auto-submits (chỉ áp dụng cho đề thi thật có giới hạn thời gian)
+  // Timer — onTimeUp auto-submits (chỉ áp dụng cho đề thi thật có giới hạn thời gian; dùng ref tránh stale closure)
   const handleTimeUp = useCallback(() => {
-    if (!session.exam) return;
+    const curExam = session.examRef.current;
+    if (!curExam) return;
     if (
-      session.exam.is_exercise ||
+      curExam.is_exercise ||
       session.initialSecondsRef.current === 0 ||
-      session.exam.duration_minutes === 0
+      curExam.duration_minutes === 0
     ) {
       return;
     }
     window.showHiToast?.('Hết giờ làm bài! Hệ thống đang tự động nộp bài thi của bạn.', 'info');
-    session.submitExam(session.answers, session.exam, 0);
-    session.setShowResultsModal(true);
+    void session.submitExam(session.answersRef.current, curExam, 0);
   }, [session]);
 
   const timer = useThptTimer({
@@ -88,7 +96,11 @@ export function PageThptRoom() {
   });
 
   const handleExit = useCallback(() => {
+    if (!session.isReviewMode && session.exam) {
+      void session.persistProgress({ timerSec: session.timerSecondsRef.current }, { immediateCloud: true });
+    }
     timer.stop();
+    clearActiveExamStartConfig();
     if (session.exam?.is_exercise || window._thptStartConfig?.isExercise) {
       sessionStorage.setItem('hv_roadmap_open_book', 'book2');
       const exId =
@@ -101,17 +113,25 @@ export function PageThptRoom() {
       }
     }
     navigateTo('exercises', false);
-  }, [timer, navigateTo, session.exam]);
+  }, [timer, navigateTo, session]);
 
   // ──────────────────────────────────────────────
-  // 1. Kiểm tra quyền PRO & Nạp đề thi
+  // 1. Kiểm tra quyền PRO & Nạp đề thi (F5 resilient + Server-side RPC)
   // ──────────────────────────────────────────────
   useEffect(() => {
-    const config = window._thptStartConfig;
-    if (!config) {
+    const config = loadActiveExamStartConfig();
+    if (!config || !config.examId) {
       navigateTo('exercises');
       return;
     }
+    saveActiveExamStartConfig(config);
+
+    try {
+      const expectedHash = `#thpt-room?exam=${encodeURIComponent(config.examId)}`;
+      if (window.location.hash !== expectedHash) {
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${expectedHash}`);
+      }
+    } catch (_) {}
 
     if (authLoading) return; // Chờ xác thực xong
 
@@ -255,10 +275,21 @@ export function PageThptRoom() {
           });
 
           if (config?.reviewAttempt) {
-            session.loadReviewAttempt(examData, config.reviewAttempt);
+            let attemptToReview = config.reviewAttempt;
+            if (!attemptToReview.details && attemptToReview.id) {
+              const full = await fetchExamAttemptDetail(attemptToReview.id);
+              if (full) attemptToReview = full;
+            }
+            if (!cancelled) session.loadReviewAttempt(examData, attemptToReview);
             return;
           }
-          const savedProgress = session.loadSavedProgress(effectiveExamId);
+          const localSaved = session.loadSavedProgress(effectiveExamId);
+          const cloudSaved = await fetchCloudExamDraft(effectiveExamId);
+          const savedProgress =
+            cloudSaved && (!localSaved || (cloudSaved.updatedAt || 0) > (localSaved.savedAt || 0))
+              ? cloudSaved
+              : localSaved;
+          if (cancelled) return;
           const { restoredSeconds } = session.startExam(examData, 0, savedProgress);
           session.timerSecondsRef.current = restoredSeconds;
           timer.start(restoredSeconds, 0);
@@ -266,88 +297,70 @@ export function PageThptRoom() {
         }
 
         // ========================================================
-        // 2. CHẾ ĐỘ THI THỬ THPT (Mock Exams)
+        // 2. CHẾ ĐỘ THI THỬ THPT (Mock Exams — Server-Side RPC)
         // ========================================================
-        // A. Kiểm tra metadata đề thi từ cache summaries để xác định cờ is_pro
-        let summary = null;
-        try {
-          const cachedSummaries = sessionStorage.getItem('thpt_exams_summaries_v20261112_v3');
-          if (cachedSummaries) {
-            const arr = JSON.parse(cachedSummaries);
-            if (Array.isArray(arr)) {
-              summary = arr.find((e) => e.id === examId);
-            }
-          }
-        } catch (_) {}
-
-        // Nếu chưa có trong cache, gọi Supabase RPC để kiểm tra
-        if (!summary) {
-          try {
-            const { data: supaSummaries } = await supabase.rpc('get_thpt_exam_summaries');
-            if (Array.isArray(supaSummaries)) {
-              summary = supaSummaries.find((e) => e.id === examId);
-            }
-          } catch (_) {}
-        }
-
-        if (summary && !cancelled) {
-          setExamMetadata(summary);
-        }
-
-        const isExamPro = Boolean(summary?.is_pro || config?.isPro || config?.is_pro);
-
-        // B. KIỂM SOÁT BẢN QUYỀN: Nếu đề là PRO mà user chưa là PRO -> KHÓA NGAY
-        if (isExamPro && !isPro) {
-          if (!cancelled) {
-            setIsLocked(true);
-          }
-          return; // Dừng lại, tuyệt đối không nạp questions hay start timer!
-        }
-
-        // C. Người dùng hợp lệ: Mở khóa và nạp toàn bộ câu hỏi đề thi
-        if (!cancelled) {
-          setIsLocked(false);
-        }
-
-        const examCacheKey = `${examId}:${isPro ? 'pro' : 'free'}`;
-        let examData = THPT_EXAM_CACHE.get(examCacheKey) || null;
-
-        // Nạp từ Supabase thpt_exams table (bảo vệ bằng RLS — tuyệt đối không fallback sang file tĩnh)
-        if (!examData) {
-          try {
-            const { data: supaExam, error: err } = await supabase
-              .from('thpt_exams')
-              .select('id, title, year, total_questions, duration_minutes, is_pro, sections, questions')
-              .eq('id', examId)
-              .maybeSingle();
-
-            if (!err && supaExam && Array.isArray(supaExam.questions) && supaExam.questions.length > 0) {
-              examData = supaExam;
-              THPT_EXAM_CACHE.set(examCacheKey, supaExam);
-            }
-          } catch (_) {}
-        }
-
-        if (!examData) {
-          throw new Error(
-            isExamPro
-              ? 'Đề thi này dành riêng cho tài khoản PRO. Vui lòng nâng cấp để mở khóa.'
-              : `Không tìm được nội dung câu hỏi cho đề thi id: ${examId}`
-          );
-        }
-
-        if (cancelled) return;
-
         if (config?.reviewAttempt) {
-          session.loadReviewAttempt(examData, config.reviewAttempt);
+          if (!cancelled) setIsLocked(false);
+
+          let reviewBundle = null;
+          try {
+            reviewBundle = await fetchThptExamReview(examId, config.reviewAttempt.id);
+          } catch (_) {
+            reviewBundle = null;
+          }
+
+          if (cancelled) return;
+
+          if (reviewBundle?.exam) {
+            setExamMetadata(reviewBundle.exam);
+            session.loadReviewAttempt(
+              reviewBundle.exam,
+              reviewBundle.attempt || config.reviewAttempt
+            );
+            return;
+          }
+
+          const safeExam = await fetchThptExamForTaking(examId);
+          if (cancelled) return;
+          setExamMetadata(safeExam);
+          session.loadReviewAttempt(safeExam, config.reviewAttempt);
           return;
         }
 
-        // Load saved progress if any
-        const savedProgress = session.loadSavedProgress(examId);
+        let examData;
+        try {
+          examData = await fetchThptExamForTaking(examId);
+        } catch (err) {
+          if (err?.code === 'PRO_REQUIRED') {
+            if (!cancelled) {
+              setExamMetadata({ id: examId, title: config.examTitle || 'Đề thi THPT PRO', is_pro: true });
+              setIsLocked(true);
+            }
+            return;
+          }
+          throw err;
+        }
+
+        if (cancelled) return;
+        setIsLocked(false);
+        setExamMetadata(examData);
+
+        const localSaved = session.loadSavedProgress(examId);
+        const cloudSaved = await fetchCloudExamDraft(examId);
+        const savedProgress =
+          cloudSaved && (!localSaved || (cloudSaved.updatedAt || 0) > (localSaved.savedAt || 0))
+            ? cloudSaved
+            : localSaved;
+
+        if (cancelled) return;
+
+        const targetMinutes =
+          minutes !== undefined && minutes !== null
+            ? minutes
+            : savedProgress?.durationMinutes || examData.duration_minutes || 50;
 
         // Bắt đầu phiên làm bài và đếm ngược thời gian
-        const { restoredSeconds } = session.startExam(examData, minutes, savedProgress, {
+        const { restoredSeconds } = session.startExam(examData, targetMinutes, savedProgress, {
           forceResetTime: Boolean(config?.isCustomTime),
         });
         session.timerSecondsRef.current = restoredSeconds;
@@ -465,14 +478,37 @@ export function PageThptRoom() {
     session.timerSecondsRef.current = timer.secondsLeft;
   }, [timer.secondsLeft, session.timerSecondsRef]);
 
+  // Lưu checkpoint thời gian mỗi 10s + pagehide/visibilitychange để F5 không bị trôi đồng hồ
+  useEffect(() => {
+    if (!session.exam || session.isReviewMode || isLocked) return undefined;
+    const interval = setInterval(() => {
+      session.persistProgress({ timerSec: session.timerSecondsRef.current }, { syncCloud: false });
+    }, 10000);
+    const onLeave = () => {
+      session.persistProgress({ timerSec: session.timerSecondsRef.current }, { syncCloud: false });
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        session.persistProgress({ timerSec: session.timerSecondsRef.current }, { syncCloud: true });
+      }
+    };
+    window.addEventListener('pagehide', onLeave);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('pagehide', onLeave);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [session.exam, session.isReviewMode, isLocked, session]);
+
   // Handlers
   const handleSelectAnswer = useCallback((qNum, letter) => {
-    session.selectAnswer(qNum, letter, timer.secondsLeft, session.flags, session.exam);
-  }, [session, timer.secondsLeft]);
+    session.selectAnswer(qNum, letter, session.timerSecondsRef.current);
+  }, [session]);
 
   const handleToggleFlag = useCallback((qNum) => {
-    session.toggleFlag(qNum, timer.secondsLeft, session.answers, session.exam);
-  }, [session, timer.secondsLeft]);
+    session.toggleFlag(qNum, session.timerSecondsRef.current);
+  }, [session]);
 
   const handleJumpToQuestion = useCallback((qNum, fromPassage = false) => {
     session.jumpToQuestion(qNum);
@@ -484,27 +520,40 @@ export function PageThptRoom() {
   const handleConfirmSubmit = useCallback(() => {
     if (session.exam?.is_exercise && session.answeredCount > 0) {
       timer.stop();
-      session.submitExam(session.answers, session.exam, timer.secondsLeft);
+      void session.submitExam(session.answersRef.current, session.exam, session.timerSecondsRef.current);
       return;
     }
     session.setShowConfirmModal(true);
   }, [session, timer]);
 
-  const handleDoSubmit = useCallback(() => {
+  const handleDoSubmit = useCallback(async () => {
     timer.stop();
-    session.submitExam(session.answers, session.exam, timer.secondsLeft);
+    await session.submitExam(session.answersRef.current, session.exam, session.timerSecondsRef.current);
   }, [session, timer]);
 
   const handleEnterReview = useCallback(() => {
     session.enterReviewMode();
   }, [session]);
 
-  const handleRetake = useCallback(() => {
+  const handleRetake = useCallback(async () => {
+    const curExam = session.exam;
+    if (!curExam) return;
     const initSec = session.initialSecondsRef.current;
-    const targetMinutes = session.exam?.is_exercise || initSec === 0
+    const targetMinutes = curExam.is_exercise || initSec === 0
       ? 0
-      : (initSec > 0 ? initSec / 60 : session.exam?.duration_minutes || 50);
-    const { restoredSeconds } = session.retakeExam(session.exam, targetMinutes);
+      : (initSec > 0 ? initSec / 60 : curExam.duration_minutes || 50);
+    let freshExam = curExam;
+    if (!curExam.is_exercise) {
+      try {
+        freshExam = await fetchThptExamForTaking(curExam.id);
+      } catch (_) {
+        freshExam = {
+          ...curExam,
+          questions: (curExam.questions || []).map(({ correct_answer, explanation, ...rest }) => rest),
+        };
+      }
+    }
+    const { restoredSeconds } = session.retakeExam(freshExam, targetMinutes);
     timer.start(restoredSeconds, session.initialSecondsRef.current);
   }, [session, timer]);
 
@@ -804,24 +853,34 @@ export function PageThptRoom() {
                         window.showHiToast?.('Vui lòng chọn đáp án bạn cho là đúng.', 'error');
                         return;
                       }
+                      if (!user?.id) {
+                        window.showHiToast?.('Vui lòng đăng nhập tài khoản HiVocab để gửi báo lỗi câu hỏi.', 'error');
+                        return;
+                      }
                       setReportSending(true);
                       try {
                         const { error: insErr } = await supabase.from('answer_reports').insert([{
+                          user_id: user.id,
                           exam_id: String(session.exam.id),
                           question_number: Number(reportModal.qNum),
                           system_answer: reportModal.q?.correct_answer ? String(reportModal.q.correct_answer) : null,
                           reported_answer: String(reportSelAns),
                           note: reportNote ? String(reportNote) : null,
+                          status: 'pending',
                           created_at: new Date().toISOString(),
                         }]);
                         if (insErr) {
                           console.warn('[PageThptRoom] answer_reports insert error:', insErr);
+                          window.showHiToast?.(insErr.message || 'Gửi báo lỗi thất bại. Vui lòng thử lại.', 'error');
+                          setReportSending(false);
+                          return;
                         }
+                        setReportSent(true);
                       } catch (err) {
                         console.error('[PageThptRoom] Answer report exception:', err);
+                        window.showHiToast?.('Gửi báo lỗi thất bại. Vui lòng thử lại.', 'error');
                       }
                       setReportSending(false);
-                      setReportSent(true);
                     }}
                     className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors disabled:opacity-60 border border-[#382E2B] shadow-[2px_2px_0px_#382E2B]"
                   >

@@ -7,6 +7,7 @@
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useThptExams } from '../../hooks/useThptExams';
+import { saveActiveExamStartConfig } from '../../services/examHistoryService.js';
 import { ExamCard } from '../thpt/ExamCard';
 import { ExamCustomTimeModal, ExamHistoryModal } from '../thpt/ExamModals';
 import { useRoute } from '../../router/RouteContext.jsx';
@@ -230,7 +231,7 @@ export function PageExercises() {
       } catch (_) {
         /* ignore */
       }
-      window._thptStartConfig = { examId, minutes, isCustomTime: Boolean(opts?.isCustomTime) };
+      saveActiveExamStartConfig({ examId, minutes, isCustomTime: Boolean(opts?.isCustomTime) });
       navigateTo('thpt-room', true);
     },
     [navigateTo, openBook]
@@ -261,11 +262,11 @@ export function PageExercises() {
       } catch (_) {
         /* ignore */
       }
-      window._thptStartConfig = {
+      saveActiveExamStartConfig({
         examId: historyModalExam.id,
         minutes: 0,
         reviewAttempt: attempt,
-      };
+      });
       setHistoryModalExam(null);
       navigateTo('thpt-room', true);
     },
