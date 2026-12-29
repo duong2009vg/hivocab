@@ -188,30 +188,28 @@ export function ExamHighlightPopover({ roomRef, examId, onHighlightsChange }) {
       }}
       className="fixed z-[160] pointer-events-auto animate-in fade-in zoom-in-95 duration-120 select-none"
     >
-      <div className="relative flex items-center bg-[#FFFDF9] border-2 border-[#382E2B] rounded-full shadow-[0_3px_0px_#382E2B] p-0.5">
+      <div className="relative flex items-center bg-white border border-[#D8CBB8] rounded-full shadow-md p-1">
         {popover.mode === 'create' ? (
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleApplyHighlight}
-            className="flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-full bg-[#FEF08A] hover:bg-[#FDE047] active:scale-95 text-[#382E2B] font-heading font-black text-xs tracking-tight transition-all cursor-pointer whitespace-nowrap"
+            aria-label="Highlight"
+            title="Highlight"
+            className="w-9 h-9 flex items-center justify-center rounded-full bg-[#FEF08A] hover:bg-[#FDE047] active:scale-95 text-[#382E2B] transition-all cursor-pointer"
           >
-            <span
-              aria-hidden="true"
-              className="w-3 h-3 rounded-full bg-[#FACC15] border-[1.5px] border-[#382E2B] shrink-0"
-            />
-            <Highlighter className="w-3.5 h-3.5 stroke-[2.4] shrink-0" />
-            <span>Highlight</span>
+            <Highlighter className="w-4 h-4 stroke-[2.2] shrink-0" />
           </button>
         ) : (
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleRemoveHighlight}
-            className="flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-full bg-[#FBECE7] hover:bg-[#F7D7CC] active:scale-95 text-[#B43E1D] font-heading font-black text-xs tracking-tight transition-all cursor-pointer whitespace-nowrap"
+            aria-label="Bỏ highlight"
+            title="Bỏ highlight"
+            className="w-9 h-9 flex items-center justify-center rounded-full bg-[#FBECE7] hover:bg-[#F7D7CC] active:scale-95 text-[#B43E1D] transition-all cursor-pointer"
           >
-            <Eraser className="w-3.5 h-3.5 stroke-[2.4] shrink-0" />
-            <span>Bỏ highlight</span>
+            <Eraser className="w-4 h-4 stroke-[2.2] shrink-0" />
           </button>
         )}
       </div>
