@@ -36,7 +36,7 @@ export const DEFAULT_PROMO_CAMPAIGN = Object.freeze({
 });
 
 export const DEFAULT_APP_NOTICE = Object.freeze({
-  enabled: true,
+  enabled: false,
   version: '2026-12-06-v1',
   tone: 'warning',
   badgeText: 'Thông báo hệ thống',
@@ -130,7 +130,7 @@ export function normalizeAppNotice(raw) {
   const src = parsed && typeof parsed === 'object' ? parsed : {};
   const tone = ['warning', 'promo', 'info'].includes(src.tone) ? src.tone : DEFAULT_APP_NOTICE.tone;
   return {
-    enabled: src.enabled !== false,
+    enabled: src.enabled === undefined ? DEFAULT_APP_NOTICE.enabled : Boolean(src.enabled),
     version: String(src.version || DEFAULT_APP_NOTICE.version).trim().slice(0, 64) || DEFAULT_APP_NOTICE.version,
     tone,
     badgeText: String(src.badgeText ?? DEFAULT_APP_NOTICE.badgeText).trim().slice(0, 60) || DEFAULT_APP_NOTICE.badgeText,
