@@ -13,7 +13,6 @@ import {
   Minimize2,
   Send,
   Award,
-  GraduationCap,
   Sparkles,
   PanelBottomClose,
   PanelBottomOpen,
@@ -91,11 +90,6 @@ export function ExamHeader({
           <div className="h-4 w-px bg-[#E3D7C5] hidden sm:block shrink-0" />
 
           <div className="min-w-0 hidden sm:flex items-center gap-1.5">
-            <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#4D6B53]/10 text-[#4D6B53] border border-[#4D6B53]/25 shrink-0">
-              <GraduationCap className="w-3 h-3" />
-              <span>{isExercise ? 'Chuyên đề' : 'THPT QG'}</span>
-            </span>
-
             <h2
               className="font-heading font-black text-xs sm:text-[13px] text-[#382E2B] truncate max-w-[120px] sm:max-w-[180px] md:max-w-[260px] xl:max-w-md"
               title={exam?.title || 'Phòng luyện thi THPT'}
