@@ -25,7 +25,12 @@ import {
   calculateRoundScoreAndDamage,
   cleanBattleMeaning as clientCleanBattleMeaning,
   cleanBattleWord as clientCleanBattleWord,
+  matchesBattleTopicLevel as clientMatchesBattleTopicLevel,
 } from '../src/utils/battleEngine.js';
+import {
+  isPublicBattleTopic,
+  matchesBattleTopicLevel as serverMatchesBattleTopicLevel,
+} from '../functions/api/battle/[[path]].js';
 
 export async function runBattleArenaTests() {
   let totalTests = 0;
@@ -317,6 +322,34 @@ export async function runBattleArenaTests() {
       getBotProfileForRank(1000).ultiChance < getBotProfileForRank(5200).ultiChance &&
       getBotProfileForRank(0).powerupChance < getBotProfileForRank(5200).powerupChance,
     'Bot Ulti & Power-up tactical rates scale monotonically across ranks (Bronze -> Gold -> Master)'
+  );
+
+  // 10. Level C1-C2 matcher includes "Học sinh giỏi" + SAT & treats system topics (user_id === null) as public
+  const hsgTopic = { id: 'c1000000-0000-4000-8000-000000000001', name: 'Đời sống, Con người & Quan hệ', category: 'Học sinh giỏi', user_id: null, is_public: false };
+  const satTopic = { id: 'sat-1', name: 'Digital SAT Core', category: 'SAT', user_id: null, is_public: false };
+  const commonTopic = { id: 'cw-1', name: 'Common Words 1', category: 'Common Words', user_id: null, is_public: false };
+  const privateUserTopic = { id: 'priv-1', name: 'My Private Deck', category: 'Từ vựng của tôi', user_id: 'user-123', is_public: false };
+  assert(
+    clientMatchesBattleTopicLevel(hsgTopic, 'c1_c2') === true &&
+      serverMatchesBattleTopicLevel(hsgTopic, 'c1_c2') === true &&
+      clientMatchesBattleTopicLevel(satTopic, 'c1_c2') === true &&
+      serverMatchesBattleTopicLevel(satTopic, 'c1_c2') === true &&
+      clientMatchesBattleTopicLevel(hsgTopic, 'mixed') === true &&
+      serverMatchesBattleTopicLevel(hsgTopic, 'mixed') === true &&
+      clientMatchesBattleTopicLevel(hsgTopic, 'a1_a2') === false &&
+      serverMatchesBattleTopicLevel(hsgTopic, 'a1_a2') === false &&
+      clientMatchesBattleTopicLevel(hsgTopic, 'b1_b2') === false &&
+      serverMatchesBattleTopicLevel(hsgTopic, 'b1_b2') === false &&
+      clientMatchesBattleTopicLevel(commonTopic, 'c1_c2') === false &&
+      serverMatchesBattleTopicLevel(commonTopic, 'c1_c2') === false,
+    'Client & server c1_c2 level matchers both include "Học sinh giỏi" alongside SAT and exclude lower levels'
+  );
+  assert(
+    isPublicBattleTopic(hsgTopic) === true &&
+      isPublicBattleTopic(satTopic) === true &&
+      isPublicBattleTopic(privateUserTopic) === false &&
+      isPublicBattleTopic({ ...privateUserTopic, is_public: true }) === true,
+    'isPublicBattleTopic treats system folders (user_id === null) and explicitly public decks as public while blocking private user decks'
   );
 
   return { totalTests, passedTests };

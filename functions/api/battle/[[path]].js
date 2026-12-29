@@ -8,14 +8,18 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const ALLOWED_MODES = new Set(['speed_blitz', 'audio_sniper', 'word_duel', 'flash_match']);
 const ALLOWED_LEVELS = new Set(['mixed', 'a1_a2', 'b1_b2', 'c1_c2']);
 const GENERAL_POOL_CACHE_KEY = 'https://battle-cache.hivocab.internal/general-word-pool-v2';
-const TOPICS_LIST_CACHE_KEY = 'https://battle-cache.hivocab.internal/battle-topics-list-v1';
+const TOPICS_LIST_CACHE_KEY = 'https://battle-cache.hivocab.internal/battle-topics-list-v2';
+
+export function isPublicBattleTopic(topic) {
+  return Boolean(topic && (topic.is_public === true || topic.user_id === null));
+}
 
 function normalizeBattleLevelId(raw) {
   const clean = String(raw || '').trim().toLowerCase();
   return ALLOWED_LEVELS.has(clean) ? clean : 'mixed';
 }
 
-function matchesBattleTopicLevel(topic, levelId) {
+export function matchesBattleTopicLevel(topic, levelId) {
   if (!topic) return false;
   if (!levelId || levelId === 'mixed') return true;
   const cat = String(topic.category || '').trim().toLowerCase();
@@ -40,7 +44,16 @@ function matchesBattleTopicLevel(topic, levelId) {
     );
   }
   if (levelId === 'c1_c2') {
-    return cat === 'sat' || cat.includes('sat') || /\bsat\b/i.test(name);
+    return (
+      cat === 'sat' ||
+      cat.includes('sat') ||
+      /\bsat\b/i.test(name) ||
+      cat === 'học sinh giỏi' ||
+      cat.includes('học sinh giỏi') ||
+      cat.includes('hoc sinh gioi') ||
+      cat === 'hsg' ||
+      /\bhsg\b/i.test(name)
+    );
   }
   return true;
 }
@@ -194,7 +207,7 @@ async function fetchTopicWordsSlice(supabaseUrl, headers, topicId, topicName, { 
   if (!topicRow) {
     return { topicRow: null, topicName: topicName || 'Chủ đề đã chọn', usable: [] };
   }
-  if (requirePublic && !topicRow.is_public) {
+  if (requirePublic && !isPublicBattleTopic(topicRow)) {
     throw new Error('Ghép trận ngẫu nhiên chỉ dùng bộ từ công khai của hệ thống. Hãy tạo phòng riêng để đấu bằng bộ từ cá nhân.');
   }
 
@@ -307,12 +320,14 @@ async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed', { 
     }
     if (!publicTopics) {
       const tRes = await fetch(
-        `${supabaseUrl}/rest/v1/topics?select=id,name,category,word_count&is_public=eq.true&order=word_count.desc.nullslast&limit=300`,
+        `${supabaseUrl}/rest/v1/topics?select=id,name,category,word_count,is_public,is_pro,user_id&or=(user_id.is.null,is_public.eq.true)&order=word_count.desc.nullslast&limit=300`,
         { headers: userHeaders }
       );
       const tRows = tRes.ok ? await tRes.json().catch(() => []) : [];
       publicTopics = (Array.isArray(tRows) ? tRows : []).filter(
         (t) =>
+          isPublicBattleTopic(t) &&
+          !t.is_pro &&
           (Number(t.word_count) || 0) >= 6 &&
           String(t.category || '').trim().toLowerCase() !== 'từ vựng của tôi'
       );
@@ -392,9 +407,9 @@ async function fetchBattleWords(env, auth, topicId = null, levelId = 'mixed', { 
   );
 
   if (pool.length < 20) {
-    // Strictly join public topics via topic_words + lexicon so private user vocabulary can NEVER leak
+    // Strictly join curated non-Pro system topics via topic_words + lexicon so private user vocabulary can NEVER leak
     const fallbackRes = await fetch(
-      `${supabaseUrl}/rest/v1/topic_words?select=id,custom_meaning,custom_example,lexicon!inner(word,phonetic,meaning,example_sentence),topics!inner(is_public)&topics.is_public=eq.true&limit=150`,
+      `${supabaseUrl}/rest/v1/topic_words?select=id,custom_meaning,custom_example,lexicon!inner(word,phonetic,meaning,example_sentence),topics!inner(user_id,is_pro)&topics.user_id=is.null&topics.is_pro=not.is.true&limit=150`,
       {
         headers: {
           Authorization: `Bearer ${auth.token}`,
@@ -543,7 +558,7 @@ export async function onRequest(context) {
           icon: t.icon || 'folder',
           category: t.category || 'General English',
           wordCount: Number(t.word_count) || 0,
-          isPublic: Boolean(t.is_public),
+          isPublic: isPublicBattleTopic(t),
           isMine: t.user_id === auth.user.id,
         }));
       return jsonResponse({ ok: true, topics: usableTopics }, 200, corsHeaders);

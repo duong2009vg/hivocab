@@ -463,3 +463,42 @@ export function generateSoloDeck(rawWords, mode = 'speed_blitz') {
   }
   return rounds;
 }
+
+export function matchesBattleTopicLevel(topic, levelId) {
+  if (!topic) return false;
+  if (!levelId || levelId === 'mixed') return true;
+  const cat = String(topic.category || '').trim().toLowerCase();
+  const name = String(topic.name || '').trim().toLowerCase();
+  if (levelId === 'a1_a2') {
+    return cat === 'common words' || cat.includes('common word') || name.includes('common word');
+  }
+  if (levelId === 'b1_b2') {
+    return (
+      cat === 'cam' ||
+      cat.includes('cambridge') ||
+      cat === 'ielts actual tests' ||
+      cat.includes('actual') ||
+      cat.includes('vol') ||
+      cat.includes('thpt') ||
+      cat.includes('đgnl') ||
+      cat.includes('dgnl') ||
+      /^cam\s*\d+/i.test(name) ||
+      /\bvol\s*\d+/i.test(name) ||
+      name.includes('thpt') ||
+      name.includes('đgnl')
+    );
+  }
+  if (levelId === 'c1_c2') {
+    return (
+      cat === 'sat' ||
+      cat.includes('sat') ||
+      /\bsat\b/i.test(name) ||
+      cat === 'học sinh giỏi' ||
+      cat.includes('học sinh giỏi') ||
+      cat.includes('hoc sinh gioi') ||
+      cat === 'hsg' ||
+      /\bhsg\b/i.test(name)
+    );
+  }
+  return true;
+}

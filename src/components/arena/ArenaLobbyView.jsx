@@ -20,6 +20,7 @@ import {
   ALL_SINGLE_MODES,
   BATTLE_MODES,
   getRankTier,
+  matchesBattleTopicLevel,
 } from '../../utils/battleEngine.js';
 import { ARENA_STAGES } from './CharacterRoster.js';
 import { playBattleSfx } from '../../services/sound.js';
@@ -52,36 +53,6 @@ const FROSTED_PRIMARY_STYLE = {
   backdropFilter: 'blur(10px)',
   WebkitBackdropFilter: 'blur(10px)',
 };
-
-function matchesTopicLevel(topic, levelId) {
-  if (!topic) return false;
-  if (!levelId || levelId === 'mixed') return true;
-  const cat = String(topic.category || '').trim().toLowerCase();
-  const name = String(topic.name || '').trim().toLowerCase();
-  if (levelId === 'a1_a2') {
-    return cat === 'common words' || cat.includes('common word') || name.includes('common word');
-  }
-  if (levelId === 'b1_b2') {
-    return (
-      cat === 'cam' ||
-      cat.includes('cambridge') ||
-      cat === 'ielts actual tests' ||
-      cat.includes('actual') ||
-      cat.includes('vol') ||
-      cat.includes('thpt') ||
-      cat.includes('đgnl') ||
-      cat.includes('dgnl') ||
-      /^cam\s*\d+/i.test(name) ||
-      /\bvol\s*\d+/i.test(name) ||
-      name.includes('thpt') ||
-      name.includes('đgnl')
-    );
-  }
-  if (levelId === 'c1_c2') {
-    return cat === 'sat' || cat.includes('sat') || /\bsat\b/i.test(name);
-  }
-  return true;
-}
 
 const EMPTY_TOPIC_SELECTION = {
   mode: 'auto',
@@ -122,7 +93,7 @@ function resolveTopicSelection(selection, levelId, topics, { allowPrivate = true
   // Default: auto random by Level (strictly public topics when picking automatically so random pools stay clean)
   const publicList = rawList.filter((t) => t.isPublic === true);
   const autoBase = publicList.length ? publicList : list;
-  const matches = autoBase.filter((t) => matchesTopicLevel(t, levelId));
+  const matches = autoBase.filter((t) => matchesBattleTopicLevel(t, levelId));
   const pool = matches.length ? matches : autoBase;
   const pick = pool[Math.floor(Math.random() * pool.length)];
   return { topicId: pick?.id || '', testId: '', testName: '' };

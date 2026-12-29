@@ -201,19 +201,19 @@ export async function fetchPublicArenaTopicsFallback() {
   try {
     const { data } = await supabase
       .from('topics')
-      .select('id, name, icon, category, word_count, is_public, user_id')
-      .eq('is_public', true)
+      .select('id, name, icon, category, word_count, is_public, is_pro, user_id')
+      .or('user_id.is.null,is_public.eq.true')
       .order('word_count', { ascending: false, nullsFirst: false })
       .limit(300);
     return (Array.isArray(data) ? data : [])
-      .filter((t) => (Number(t.word_count) || 0) >= 6)
+      .filter((t) => (Number(t.word_count) || 0) >= 6 && !t.is_pro)
       .map((t) => ({
         id: t.id,
         name: t.name,
         icon: t.icon || 'folder',
         category: t.category || 'General English',
         wordCount: Number(t.word_count) || 0,
-        isPublic: true,
+        isPublic: Boolean(t.is_public || t.user_id === null),
         isMine: false,
       }));
   } catch (_) {
