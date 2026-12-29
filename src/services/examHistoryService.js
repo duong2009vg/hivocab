@@ -444,7 +444,13 @@ export function getLocalExamDrafts() {
       const examId = parsed.examId || k.slice('thpt_progress_'.length);
       if (!examId) continue;
       const draft = normalizeDraft({ ...parsed, examId });
-      if (draft && (draft.answeredCount > 0 || Object.keys(draft.flags).length > 0 || draft.currentQIndex > 0)) {
+      if (
+        draft &&
+        (draft.answeredCount > 0 ||
+          Object.keys(draft.flags).length > 0 ||
+          draft.currentQIndex > 0 ||
+          (draft.initialSeconds > 0 && draft.secondsLeft < draft.initialSeconds))
+      ) {
         drafts.push(draft);
       }
     }

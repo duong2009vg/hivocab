@@ -64,11 +64,11 @@ function buildArrangementSectionHtml(sec, questions) {
       if (!text) return;
 
       sHtml += `
-        <div class="flex items-start gap-3 p-3 rounded-xl bg-[#FAF9F6] border border-[#EFE8D6] hover:bg-[#F3EFE6] transition-colors">
-          <span class="w-6 h-6 rounded-lg bg-[#5a7d4d] text-white font-black text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+        <div class="flex items-start gap-3 p-3 rounded-xl bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB] transition-colors">
+          <span class="w-6 h-6 rounded-lg bg-[#4D6B53] text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
             ${escHtml(letter)}
           </span>
-          <div class="text-[#2D2422] leading-relaxed q-text-size select-text font-sans flex-1">
+          <div class="text-[#1F2421] leading-relaxed q-text-size select-text font-sans flex-1">
             ${escHtml(text)}
           </div>
         </div>`;
@@ -76,24 +76,24 @@ function buildArrangementSectionHtml(sec, questions) {
 
     arrCardsHtml += `
       <div id="passage-q-${qNum}"
-           class="passage-q-arr-card p-5 rounded-2xl bg-white border border-[#EFE8D6] shadow-xs space-y-3.5 transition-all duration-200">
-        <div class="flex items-center justify-between pb-2.5 border-b border-[#EFE8D6]">
+           class="passage-q-arr-card p-5 rounded-xl bg-white border border-[#E5E7EB] space-y-3.5 transition-all duration-200">
+        <div class="flex items-center justify-between pb-2.5 border-b border-[#ECEFF1]">
           <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-[#5a7d4d]/10 text-[#486b3c] font-black text-xs flex items-center justify-center shrink-0">
+            <span class="w-6 h-6 rounded-lg bg-[#4D6B53]/10 text-[#3F5944] font-bold text-xs flex items-center justify-center shrink-0">
               ${qNum}
             </span>
-            <span class="font-bold text-xs uppercase tracking-wide text-[#2D2422] font-sans">
+            <span class="font-bold text-xs uppercase tracking-wide text-[#1F2421] font-sans">
               Câu ${qNum}: Ngữ liệu sắp xếp câu
             </span>
           </div>
-          <span class="text-[10px] font-bold text-[#486b3c] bg-[#5a7d4d]/10 px-2.5 py-0.5 rounded-full border border-[#5a7d4d]/20 font-sans">
+          <span class="text-[10px] font-semibold text-[#3F5944] bg-[#4D6B53]/10 px-2.5 py-0.5 rounded-full border border-[#4D6B53]/20 font-sans">
             Sắp xếp logic
           </span>
         </div>
 
         ${
           q.arrangement_context
-            ? `<div class="font-medium text-[#2D2422] italic pb-1 whitespace-pre-line bg-[#FAF5EB]/40 p-2.5 rounded-lg border border-[#EFE8D6]/60">${escHtml(q.arrangement_context)}</div>`
+            ? `<div class="font-medium text-[#1F2421] italic pb-1 whitespace-pre-line bg-[#F9FAFB] p-2.5 rounded-lg border border-[#E5E7EB]">${escHtml(q.arrangement_context)}</div>`
             : ''
         }
 
@@ -115,24 +115,24 @@ function buildArrangementSectionHtml(sec, questions) {
   });
 
   const sectionInstruction = sec.instruction
-    ? `<div class="text-xs text-[#6B5A4E] font-medium italic pb-1 font-serif leading-relaxed border-l-2 border-[#5a7d4d] pl-3 py-1 bg-[#FAF5EB]/50 rounded-r-lg">
+    ? `<div class="text-xs text-[#4B5563] font-medium italic pb-1 font-serif leading-relaxed border-l-2 border-[#4D6B53] pl-3 py-1 bg-[#F9FAFB] rounded-r-lg">
          ${escHtml(sec.instruction)}
        </div>`
     : '';
 
   return `
     <div id="passage-sec-${escHtml(String(sec.index ?? ''))}"
-         class="passage-sec-card p-6 md:p-8 rounded-2xl bg-white border border-[#EFE8D6] shadow-xs space-y-4 transition-all duration-300 font-sans">
-      <div class="flex items-center justify-between pb-3 border-b border-[#EFE8D6] gap-2">
+         class="passage-sec-card p-5 md:p-6 rounded-xl bg-white border border-[#E5E7EB] space-y-4 transition-all duration-300 font-sans">
+      <div class="flex items-center justify-between pb-3 border-b border-[#ECEFF1] gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="w-6 h-6 rounded-lg bg-[#5a7d4d]/10 text-[#486b3c] font-black text-xs flex items-center justify-center shrink-0">
+          <span class="w-6 h-6 rounded-lg bg-[#4D6B53]/10 text-[#3F5944] font-bold text-xs flex items-center justify-center shrink-0">
             ${escHtml(String(sec.index ?? ''))}
           </span>
-          <h3 class="font-heading font-black text-xs sm:text-sm uppercase tracking-wide text-[#2D2422] truncate">
+          <h3 class="font-heading font-bold text-xs sm:text-sm uppercase tracking-wide text-[#1F2421] truncate">
             ${escHtml(sec.name || sec.group || '')}
           </h3>
         </div>
-        <span class="text-[11px] font-bold text-[#486b3c] bg-[#5a7d4d]/10 px-2.5 py-0.5 rounded-full border border-[#5a7d4d]/20 shrink-0">
+        <span class="text-[11px] font-semibold text-[#3F5944] bg-[#4D6B53]/10 px-2.5 py-0.5 rounded-full border border-[#4D6B53]/20 shrink-0">
           Câu ${startQ} - ${endQ}
         </span>
       </div>
@@ -276,30 +276,30 @@ function buildReadingSectionHtml(sec, questions) {
   const parasHtml = buildParagraphsHtml(sec, questions);
 
   const instructionHtml = sec.instruction
-    ? `<div class="italic text-[#6B5A4E] text-xs mb-2.5 font-serif leading-relaxed border-l-2 border-[#5a7d4d] pl-2.5 py-0.5 bg-[#FAF5EB]/50 rounded-r-lg">
+    ? `<div class="italic text-[#4B5563] text-xs mb-2.5 font-serif leading-relaxed border-l-2 border-[#4D6B53] pl-2.5 py-1 bg-[#F9FAFB] rounded-r-lg">
          ${escHtml(sec.instruction)}
        </div>`
     : '';
 
   const titleHtml = sec.title
-    ? `<h4 class="text-center font-heading font-black text-sm uppercase tracking-wider text-[#2D2422] my-2.5 pb-1.5 border-b border-[#EFE8D6]">
+    ? `<h4 class="text-center font-heading font-bold text-sm uppercase tracking-wider text-[#1F2421] my-2.5 pb-1.5 border-b border-[#ECEFF1]">
          ${escHtml(sec.title)}
        </h4>`
     : '';
 
   return `
     <div id="passage-sec-${escHtml(String(sec.index ?? ''))}"
-         class="passage-sec-card p-3.5 sm:p-4 md:p-5 rounded-2xl bg-white border border-[#E8DFCE] shadow-2xs space-y-3 transition-all duration-300 font-sans">
-      <div class="flex items-center justify-between pb-2 border-b border-[#EFE8D6] gap-2">
+         class="passage-sec-card p-4 sm:p-5 md:p-6 rounded-xl bg-white border border-[#E5E7EB] space-y-3 transition-all duration-300 font-sans">
+      <div class="flex items-center justify-between pb-2.5 border-b border-[#ECEFF1] gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="w-5 h-5 rounded-md bg-[#5a7d4d]/10 text-[#486b3c] font-black text-[11px] flex items-center justify-center shrink-0">
+          <span class="w-5 h-5 rounded-md bg-[#4D6B53]/10 text-[#3F5944] font-bold text-[11px] flex items-center justify-center shrink-0">
             ${escHtml(String(sec.index ?? ''))}
           </span>
-          <h3 class="font-heading font-black text-xs sm:text-[13px] uppercase tracking-wide text-[#2D2422] truncate">
+          <h3 class="font-heading font-bold text-xs sm:text-[13px] uppercase tracking-wide text-[#1F2421] truncate">
             ${escHtml(sec.name || sec.group || '')}
           </h3>
         </div>
-        <span class="text-[11px] font-bold text-[#486b3c] bg-[#5a7d4d]/10 px-2 py-0.5 rounded-full border border-[#5a7d4d]/20 shrink-0">
+        <span class="text-[11px] font-semibold text-[#3F5944] bg-[#4D6B53]/10 px-2 py-0.5 rounded-full border border-[#4D6B53]/20 shrink-0">
           Câu ${startQ} - ${endQ}
         </span>
       </div>
@@ -580,7 +580,7 @@ export function ExamPassagePanel({
 
       // Remove existing ring highlights
       pane.querySelectorAll('.passage-sec-card, .passage-q-arr-card').forEach((c) => {
-        c.classList.remove('ring-2', 'ring-[#5a7d4d]', 'border-[#5a7d4d]', 'shadow-sm');
+        c.classList.remove('ring-1', 'ring-[#4D6B53]/50', 'border-[#4D6B53]/60', 'shadow-xs');
       });
 
       const q =
@@ -594,7 +594,7 @@ export function ExamPassagePanel({
         const arrCard = pane.querySelector(`#passage-q-${qNum}`);
         if (arrCard) {
           arrCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          arrCard.classList.add('ring-2', 'ring-[#5a7d4d]', 'border-[#5a7d4d]', 'shadow-sm');
+          arrCard.classList.add('ring-1', 'ring-[#4D6B53]/50', 'border-[#4D6B53]/60', 'shadow-xs');
         }
         // Highlight the parent section pill
         const targetSec = sections.find((s) => {
@@ -614,7 +614,7 @@ export function ExamPassagePanel({
           const card = pane.querySelector(`#passage-sec-${targetSec.index}`);
           if (card) {
             card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            card.classList.add('ring-2', 'ring-[#5a7d4d]', 'border-[#5a7d4d]', 'shadow-sm');
+            card.classList.add('ring-1', 'ring-[#4D6B53]/50', 'border-[#4D6B53]/60', 'shadow-xs');
           }
         }
 
@@ -696,13 +696,13 @@ export function ExamPassagePanel({
 
       // Remove old highlights
       pane.querySelectorAll('.passage-sec-card, .passage-q-arr-card').forEach((c) => {
-        c.classList.remove('ring-2', 'ring-[#5a7d4d]', 'border-[#5a7d4d]', 'shadow-sm');
+        c.classList.remove('ring-1', 'ring-[#4D6B53]/50', 'border-[#4D6B53]/60', 'shadow-xs');
       });
 
       const card = pane.querySelector(`#passage-sec-${sec.index}`);
       if (card) {
         card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        card.classList.add('ring-2', 'ring-[#5a7d4d]', 'border-[#5a7d4d]', 'shadow-sm');
+        card.classList.add('ring-1', 'ring-[#4D6B53]/50', 'border-[#4D6B53]/60', 'shadow-xs');
       }
     },
     [passagePaneRef],
@@ -712,7 +712,7 @@ export function ExamPassagePanel({
   // Render
   // ---------------------------------------------------------------------------
   return (
-    <div className="w-full flex flex-col bg-[#FAF9F6] overflow-hidden min-h-0 h-full relative">
+    <div className="w-full flex flex-col bg-white overflow-hidden min-h-0 h-full relative">
       {/* Nút nổi mở thanh ngữ liệu (khi đang ẩn) */}
       {!showNav && (
         <button

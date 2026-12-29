@@ -97,7 +97,7 @@ export function ExamPalette({
         cls += 'bg-rose-600 text-white shadow-2xs hover:bg-rose-700 ';
         title = `Câu ${i}: Sai - Bạn chọn ${userAns} · Đúng là ${correctAns}`;
       } else {
-        cls += 'bg-[#FAF9F6] text-[#8C827A] border-2 border-dashed border-[#EFE8D6] hover:bg-slate-100 ';
+        cls += 'bg-[#FAF9F6] text-[#8C827A] border border-dashed border-[#DFD5C5] hover:bg-slate-100 ';
         title = `Câu ${i}: Chưa làm · Đáp án đúng là ${correctAns}`;
       }
     } else {
@@ -111,7 +111,7 @@ export function ExamPalette({
     }
 
     if (isCurrent) {
-      cls += 'ring-2 ring-[#382E2B] ring-offset-1 font-black shadow-xs ';
+      cls += 'ring-1.5 ring-[#4D6B53] ring-offset-1 font-bold shadow-xs ';
     }
 
     return (
@@ -148,7 +148,7 @@ export function ExamPalette({
                 triggerHaptic(8);
                 onSetMobileView(mobileView === 'passage' ? 'questions' : 'passage');
               }}
-              className="md:hidden px-3 py-1.5 min-h-[36px] rounded-full bg-[#FFFDF9] border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] text-xs font-bold text-[#382E2B] inline-flex items-center gap-1 cursor-pointer active:translate-y-0.5"
+              className="md:hidden px-3 py-1.5 min-h-[36px] rounded-full bg-[#FFFDF9] border border-[#D8CBB8] shadow-sm text-xs font-bold text-[#382E2B] inline-flex items-center gap-1 cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#4D6B53]" />
               <span>{mobileView === 'passage' ? 'Câu hỏi' : 'Bài đọc'}</span>
@@ -157,7 +157,7 @@ export function ExamPalette({
           <button
             type="button"
             onClick={() => onToggleZenMode?.()}
-            className="px-3 py-1.5 min-h-[34px] rounded-full bg-[#FFFDF9]/95 backdrop-blur-sm border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] text-xs font-extrabold text-[#382E2B] hover:bg-[#FAF5EB] inline-flex items-center gap-1.5 cursor-pointer active:translate-y-0.5 transition-all"
+            className="px-3 py-1.5 min-h-[34px] rounded-full bg-[#FFFDF9]/95 backdrop-blur-sm border border-[#D8CBB8] shadow-sm text-xs font-bold text-[#382E2B] hover:bg-[#FAF5EB] inline-flex items-center gap-1.5 cursor-pointer transition-all"
             title="Mở lại thanh điều hướng câu hỏi (Z)"
           >
             <ChevronUp className="w-3.5 h-3.5 text-[#4D6B53]" />
@@ -355,7 +355,7 @@ export function ExamPalette({
           <button
             type="button"
             onClick={() => setShowGridModal(false)}
-            className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-2xl bg-[#4D6B53] text-white text-xs font-bold border-2 border-[#382E2B] shadow-[0_2px_0px_#382E2B] cursor-pointer hover:bg-[#3F5944] flex items-center justify-center"
+            className="w-full sm:w-auto px-5 py-2.5 min-h-[42px] rounded-xl bg-[#4D6B53] text-white text-xs font-bold border border-[#3F5944] shadow-xs cursor-pointer hover:bg-[#3F5944] flex items-center justify-center"
           >
             Đóng
           </button>

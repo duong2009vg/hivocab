@@ -187,7 +187,7 @@ function RoadmapEditorialArt({ bookId }) {
 
 export function PageExercises() {
   const { navigateTo } = useRoute();
-  const { allExams, loading, error, bestScores, attemptHistoryMap } = useThptExams();
+  const { allExams, loading, error, bestScores, attemptHistoryMap, draftByExamId } = useThptExams();
 
   // Quyển đang mở: null = đang ở kệ sách, 'book1' | 'book2' | 'book3'
   const [openBook, setOpenBook] = useState(() => {
@@ -694,6 +694,7 @@ export function PageExercises() {
                         exam={exam}
                         is_pro={exam.is_pro}
                         bestScore={bestScores[exam.id]}
+                        draft={draftByExamId[exam.id] || null}
                         attemptsCount={(attemptHistoryMap[exam.id] || []).length}
                         onStart={handleStart}
                         onCustomTime={handleOpenCustomTime}

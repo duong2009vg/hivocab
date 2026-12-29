@@ -45,35 +45,35 @@ function OptionButton({
   const isWrong = isReviewMode && isSelected && !isCorrect;
   const optionHtml = useMemo(() => ({ __html: escapeOptionHtml(text) }), [text]);
 
-  // Build compact modern styling
+  // Build compact modern styling (pure white surface, crisp thin 1px border)
   let containerCls =
-    'w-full text-left px-3 py-2.5 sm:px-3.5 sm:py-2.5 rounded-xl border-[1.5px] transition-all flex items-start gap-2.5 cursor-pointer';
+    'w-full text-left px-3.5 py-2.5 rounded-xl border transition-all flex items-start gap-2.5 cursor-pointer';
   let circleCls =
     'w-6 h-6 rounded-full font-bold flex items-center justify-center shrink-0 text-[11.5px] transition-colors mt-0.5 select-none';
 
   if (isReviewMode) {
     if (isCorrect && isSelected) {
-      containerCls += ' bg-emerald-50 border-emerald-500 text-emerald-950 font-semibold shadow-2xs';
+      containerCls += ' bg-emerald-50 border-emerald-500 text-emerald-950 font-semibold';
       circleCls += ' bg-emerald-600 text-white';
     } else if (isCorrect && !isSelected) {
       containerCls += ' bg-emerald-50/70 border-emerald-400 text-emerald-900 border-dashed';
       circleCls += ' bg-emerald-600 text-white';
     } else if (isWrong) {
-      containerCls += ' bg-rose-50 border-rose-500 text-rose-950 font-semibold shadow-2xs';
+      containerCls += ' bg-rose-50 border-rose-500 text-rose-950 font-semibold';
       circleCls += ' bg-rose-600 text-white';
     } else {
-      containerCls += ' opacity-55 border-[#EFE8D6] bg-white text-[#786F66]';
-      circleCls += ' border border-[#382E2B]/20 bg-white text-[#786F66]';
+      containerCls += ' opacity-55 border-[#E5E7EB] bg-white text-[#786F66]';
+      circleCls += ' border border-[#D1D5DB] bg-white text-[#786F66]';
     }
   } else {
     if (isSelected) {
       containerCls +=
-        ' bg-[#FAF5EB] border-[#4D6B53] text-[#1E3B14] font-semibold shadow-2xs ring-1 ring-[#4D6B53]/50';
+        ' bg-[#F3F8F4] border-[#4D6B53] text-[#1E3B14] font-semibold ring-1 ring-[#4D6B53]/35';
       circleCls += ' bg-[#4D6B53] text-white';
     } else {
       containerCls +=
-        ' bg-[#FAF9F6] border-[#E8DFCE] hover:bg-[#F3EFE6] hover:border-[#382E2B]/35 text-[#2D2422]';
-      circleCls += ' border border-[#382E2B]/25 bg-white text-[#6B5A4E]';
+        ' bg-white border-[#E5E7EB] hover:bg-[#F9FAFB] hover:border-[#9CA3AF] text-[#1F2421]';
+      circleCls += ' border border-[#D1D5DB] bg-white text-[#6B7280]';
     }
   }
 
@@ -274,7 +274,7 @@ function formatExplanation(text) {
     }
     if (para.type === 'quote') {
       elements.push(
-        <p key={key++} className="leading-relaxed italic text-[#6B5A4E] bg-[#FAF5EB] border-l-3 border-[#5a7d4d] pl-3 py-1.5 rounded-r-lg my-1">
+        <p key={key++} className="leading-relaxed italic text-[#4B5563] bg-[#F9FAFB] border-l-2 border-[#4D6B53] pl-3 py-1.5 rounded-r-lg my-1">
           {para.content}
         </p>
       );
@@ -315,10 +315,10 @@ function SolutionBox({ explanation, fontSizeClass }) {
   if (!explanation) return null;
   return (
     <div
-      className={`mt-4 p-4 sm:p-5 rounded-2xl bg-[#FAF9F6] border border-[#EFE8D6] text-[#2D2422] space-y-2 ${fontSizeClass ?? 'text-xs sm:text-sm'}`}
+      className={`mt-4 p-4 sm:p-5 rounded-xl bg-white border border-[#E5E7EB] text-[#1F2421] space-y-2 ${fontSizeClass ?? 'text-xs sm:text-sm'}`}
     >
-      <div className="font-bold text-[#557A46] flex items-center gap-2 pb-2 border-b border-[#EFE8D6]">
-        <Lightbulb className="w-4 h-4 text-[#557A46] shrink-0" />
+      <div className="font-bold text-[#3F5944] flex items-center gap-2 pb-2 border-b border-[#ECEFF1]">
+        <Lightbulb className="w-4 h-4 text-[#4D6B53] shrink-0" />
         <span className="uppercase tracking-wider text-xs">Giải thích chi tiết</span>
       </div>
       <div className="space-y-1.5 pt-1 leading-relaxed">
@@ -418,11 +418,11 @@ function QuestionCard({
   );
 
   let cardCls =
-    'question-card scroll-mt-3 p-3.5 sm:p-4 rounded-2xl bg-[#FFFDF9] border transition-all duration-200';
+    'question-card scroll-mt-3 p-4 sm:p-5 rounded-xl bg-white border transition-all duration-200';
   if (isCurrent) {
-    cardCls += ' border-[#4D6B53]/70 border-l-[3px] border-l-[#4D6B53] shadow-[0_2px_10px_rgba(77,107,83,0.10)]';
+    cardCls += ' border-[#4D6B53]/55 border-l-2 border-l-[#4D6B53] shadow-[0_2px_8px_rgba(77,107,83,0.07)]';
   } else {
-    cardCls += ' border-[#E3D7C5] hover:border-[#382E2B]/35';
+    cardCls += ' border-[#E5E7EB] hover:border-[#D1D5DB]';
   }
 
   return (
@@ -453,8 +453,8 @@ function QuestionCard({
             title={isFlagged ? 'Bỏ đánh dấu cờ' : 'Đánh dấu cờ câu này để xem lại sau'}
             className={`w-8 h-8 sm:w-auto sm:h-7 px-1.5 sm:px-2 rounded-lg border text-[11px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
               isFlagged
-                ? 'bg-amber-100/90 text-amber-800 border-amber-300'
-                : 'text-[#8C827A] bg-[#FAF9F6] border-[#EFE8D6] hover:text-amber-600 hover:bg-amber-50 hover:border-amber-200'
+                ? 'bg-amber-50 text-amber-800 border-amber-300'
+                : 'text-[#6B7280] bg-white border-[#E5E7EB] hover:text-amber-600 hover:bg-amber-50 hover:border-amber-200'
             }`}
           >
             <Flag className={`w-3.5 h-3.5 ${isFlagged ? 'fill-current text-amber-600' : ''}`} />
@@ -465,7 +465,7 @@ function QuestionCard({
             type="button"
             onClick={() => onReportAnswer(qNum, q)}
             title="Báo lỗi nội dung hoặc đáp án câu hỏi này"
-            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg border text-[#8C827A] bg-[#FAF9F6] border-[#EFE8D6] hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors cursor-pointer flex items-center justify-center"
+            className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg border text-[#6B7280] bg-white border-[#E5E7EB] hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 transition-colors cursor-pointer flex items-center justify-center"
           >
             <AlertCircle className="w-3.5 h-3.5" />
           </button>
@@ -516,7 +516,7 @@ function QuestionCard({
             <button
               type="button"
               onClick={() => onNextQuestion?.()}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs font-bold border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] active:translate-y-0.5 inline-flex items-center gap-1.5 cursor-pointer transition-all"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs font-bold border border-[#3F5944] shadow-xs inline-flex items-center gap-1.5 cursor-pointer transition-all"
             >
               <span>Câu tiếp theo</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -525,7 +525,7 @@ function QuestionCard({
             <button
               type="button"
               onClick={() => onOpenResults?.()}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#D95D39] hover:brightness-105 text-white text-xs font-bold border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] active:translate-y-0.5 inline-flex items-center gap-1.5 cursor-pointer transition-all"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-[#D95D39] hover:brightness-105 text-white text-xs font-bold border border-[#C64D2B] shadow-xs inline-flex items-center gap-1.5 cursor-pointer transition-all"
             >
               <Award className="w-3.5 h-3.5 shrink-0" />
               <span>Xem tổng kết</span>
@@ -582,7 +582,7 @@ export function ExamQuestionsPanel({
       ref={questionsPaneRef}
       data-highlightable="true"
       data-hl-key="questions"
-      className="questions-panel h-full overflow-y-auto px-2.5 sm:px-4 py-2.5 sm:py-3"
+      className="questions-panel h-full overflow-y-auto bg-white px-3 sm:px-5 py-3 sm:py-4"
     >
       <div className={isFullWidth ? 'max-w-5xl mx-auto w-full space-y-2.5' : 'space-y-2.5'}>
         {questions.map((q, idx) => (

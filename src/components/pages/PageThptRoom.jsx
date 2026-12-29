@@ -96,9 +96,6 @@ export function PageThptRoom() {
   });
 
   const handleExit = useCallback(() => {
-    if (!session.isReviewMode && session.exam) {
-      void session.persistProgress({ timerSec: session.timerSecondsRef.current }, { immediateCloud: true });
-    }
     timer.stop();
     clearActiveExamStartConfig();
     if (session.exam?.is_exercise || window._thptStartConfig?.isExercise) {
@@ -113,7 +110,22 @@ export function PageThptRoom() {
       }
     }
     navigateTo('exercises', false);
-  }, [timer, navigateTo, session]);
+  }, [timer, navigateTo, session.exam]);
+
+  const handleSaveAndExit = useCallback(async () => {
+    if (!session.isReviewMode && session.exam) {
+      try {
+        await session.persistProgress(
+          { timerSec: session.timerSecondsRef.current },
+          { immediateCloud: true }
+        );
+        window.showHiToast?.('Đã lưu tiến độ làm bài! Bạn có thể quay lại làm tiếp bất cứ lúc nào.', 'success');
+      } catch (_) {
+        // local copy already saved synchronously
+      }
+    }
+    handleExit();
+  }, [session, handleExit]);
 
   // ──────────────────────────────────────────────
   // 1. Kiểm tra quyền PRO & Nạp đề thi (F5 resilient + Server-side RPC)
@@ -634,18 +646,18 @@ export function PageThptRoom() {
   }[session.mobileView] || 'w-full md:w-1/2 flex flex-col bg-white overflow-hidden min-h-0 h-1/2 md:h-full';
 
   const rightColClass = !showPassagePanel
-    ? 'w-full flex flex-col bg-[#FAF9F6] overflow-hidden min-h-0 h-full transition-all'
+    ? 'w-full flex flex-col bg-white overflow-hidden min-h-0 h-full transition-all'
     : ({
-        passage:   'hidden md:flex w-full md:w-1/2 flex-col bg-[#FAF9F6] overflow-hidden min-h-0 md:h-full transition-all border-l border-[#EFE8D6] md:border-l-0',
-        questions: 'w-full md:w-1/2 flex flex-col bg-[#FAF9F6] overflow-hidden min-h-0 h-full transition-all border-l border-[#EFE8D6] md:border-l-0',
-        both:      'w-full md:w-1/2 flex flex-col bg-[#FAF9F6] overflow-hidden min-h-0 h-1/2 md:h-full transition-all border-l border-[#EFE8D6] md:border-l-0',
-      }[session.mobileView] || 'w-full md:w-1/2 flex flex-col bg-[#FAF9F6] overflow-hidden min-h-0 h-1/2 md:h-full');
+        passage:   'hidden md:flex w-full md:w-1/2 flex-col bg-white overflow-hidden min-h-0 md:h-full transition-all border-l border-[#E5E7EB] md:border-l-0',
+        questions: 'w-full md:w-1/2 flex flex-col bg-white overflow-hidden min-h-0 h-full transition-all border-l border-[#E5E7EB] md:border-l-0',
+        both:      'w-full md:w-1/2 flex flex-col bg-white overflow-hidden min-h-0 h-1/2 md:h-full transition-all border-l border-[#E5E7EB] md:border-l-0',
+      }[session.mobileView] || 'w-full md:w-1/2 flex flex-col bg-white overflow-hidden min-h-0 h-1/2 md:h-full');
 
   return (
     <div
       ref={roomRef}
       id="page-thpt-room"
-      className="page active fixed inset-0 z-[100] bg-[#FAF9F6] flex flex-col h-[100dvh] min-h-[100dvh] w-screen overflow-hidden"
+      className="page active fixed inset-0 z-[100] bg-white flex flex-col h-[100dvh] min-h-[100dvh] w-screen overflow-hidden"
     >
       <ExamHeader
         exam={session.exam}
@@ -673,7 +685,8 @@ export function PageThptRoom() {
         }}
         onConfirmSubmit={handleConfirmSubmit}
         onShowResults={() => session.setShowResultsModal(true)}
-        onExit={handleExit}
+        onSaveAndExit={handleSaveAndExit}
+        onExit={handleSaveAndExit}
       />
 
       <div ref={splitPanel.containerRef} className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden relative">
@@ -694,10 +707,10 @@ export function PageThptRoom() {
           <div
             ref={splitPanel.dividerRef}
             onDoubleClick={() => applySplitPreset(0)}
-            className="hidden md:flex items-center justify-center w-1.5 bg-[#EFE8D6] hover:bg-[#4D6B53]/70 cursor-col-resize shrink-0 transition-colors z-10 select-none group"
+            className="hidden md:flex items-center justify-center w-1 bg-[#E5E7EB] hover:bg-[#4D6B53]/70 cursor-col-resize shrink-0 transition-colors z-10 select-none group"
             title="Kéo trái/phải để chỉnh kích thước · Nháy đúp để về 50/50"
           >
-            <span className="w-0.5 h-8 rounded-full bg-[#C7B8A2] group-hover:bg-white transition-colors" />
+            <span className="w-0.5 h-8 rounded-full bg-[#CBD5E1] group-hover:bg-white transition-colors" />
           </div>
         )}
 
@@ -771,9 +784,9 @@ export function PageThptRoom() {
 
       {/* Answer Report Modal */}
       {reportModal && (
-        <div className="fixed inset-0 z-[150] bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border-2 border-[#382E2B] shadow-[5px_6px_0px_#382E2B] p-6 max-w-md w-full select-none animate-in fade-in duration-150">
-            <div className="flex items-center justify-between pb-3 border-b-2 border-dashed border-[#EFE8D6] mb-4">
+        <div className="fixed inset-0 z-[150] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-[#E5E7EB] shadow-xl p-6 max-w-md w-full select-none animate-in fade-in duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-[#ECEFF1] mb-4">
               <h3 className="font-heading font-black text-base text-[#382E2B] flex items-center gap-2">
                 <Flag className="w-4 h-4 text-[#C85A3F] shrink-0" />
                 <span>Báo lỗi câu {reportModal.qNum}</span>
@@ -882,7 +895,7 @@ export function PageThptRoom() {
                       }
                       setReportSending(false);
                     }}
-                    className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors disabled:opacity-60 border border-[#382E2B] shadow-[2px_2px_0px_#382E2B]"
+                    className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors disabled:opacity-60 shadow-xs cursor-pointer"
                   >
                     {reportSending ? 'Đang gửi...' : 'Gửi báo cáo'}
                   </button>

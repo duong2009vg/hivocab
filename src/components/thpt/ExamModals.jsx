@@ -32,10 +32,10 @@ export function ExamConfirmModal({ exam, answers = {}, onConfirm, onCancel }) {
   const unans = total - answered;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-[#FFFDF9] rounded-3xl border-2 border-[#382E2B] shadow-[5px_6px_0px_#382E2B] w-full max-w-sm max-h-[90vh] overflow-y-auto p-6 sm:p-7 space-y-4 font-sans select-none">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+      <div className="bg-white rounded-2xl border border-[#E3D7C5] shadow-xl w-full max-w-sm max-h-[90vh] overflow-y-auto p-6 sm:p-7 space-y-4 font-sans select-none">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#5a7d4d]/10 text-[#5a7d4d] border-2 border-[#5a7d4d]/30 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-[#4D6B53]/10 text-[#4D6B53] border border-[#4D6B53]/25 flex items-center justify-center shrink-0">
             <Send className="w-5 h-5" />
           </div>
           <div>
@@ -74,7 +74,7 @@ export function ExamConfirmModal({ exam, answers = {}, onConfirm, onCancel }) {
           <button
             type="button"
             onClick={onConfirm}
-            className="px-5 py-2.5 rounded-xl bg-[#5a7d4d] hover:bg-[#4d6d41] text-white text-xs sm:text-sm font-black transition-all border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] active:translate-y-0.5 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer"
           >
             Nộp bài ngay
           </button>
@@ -127,8 +127,8 @@ export function ExamResultsModal({ exam, results, onReview, onRetake, onExit }) 
       : 'text-[#D95D39]';
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-150">
-      <div className="hi-peak-pop bg-[#FFFDF9] rounded-3xl border-2 border-[#382E2B] shadow-[5px_6px_0px_#382E2B] w-full max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-6 space-y-4 font-sans select-none">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-150">
+      <div className="hi-peak-pop bg-white rounded-2xl border border-[#E3D7C5] shadow-xl w-full max-w-md max-h-[92dvh] overflow-y-auto p-5 sm:p-6 space-y-4 font-sans select-none">
         {/* Header */}
         <div className="text-center space-y-1">
           <div className="w-12 h-12 mx-auto rounded-2xl bg-[#E8F1E8] border-[1.5px] border-[#4D6B53]/35 text-[#4D6B53] flex items-center justify-center mb-1.5">
@@ -200,7 +200,7 @@ export function ExamResultsModal({ exam, results, onReview, onRetake, onExit }) 
           <button
             type="button"
             onClick={onReview}
-            className="w-full min-h-[46px] py-2.5 px-4 rounded-2xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-sm font-bold transition-all border-2 border-[#382E2B] hi-crayon-btn-highlight active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-1.5"
+            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-sm font-bold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
           >
             <BookOpen className="w-4 h-4" />
             <span>Xem đáp án &amp; giải chi tiết</span>
@@ -282,12 +282,12 @@ export function ExamCustomTimeModal({
       onClick={handleClose}
     >
       <div
-        className="bg-[#FFFDF9] rounded-3xl border-[3px] border-[#382E2B] shadow-[6px_8px_0px_#382E2B] w-full max-w-sm max-h-[90vh] overflow-y-auto p-5 sm:p-7 space-y-4 sm:space-y-5 font-sans select-none"
+        className="bg-white rounded-2xl border border-[#E3D7C5] shadow-xl w-full max-w-sm max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 sm:space-y-5 font-sans select-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#FFF3D6] text-[#D36135] border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] flex items-center justify-center text-xl shrink-0">
-            <Clock className="w-6 h-6 text-[#D36135]" />
+          <div className="w-11 h-11 rounded-xl bg-[#FFF3D6] text-[#D36135] border border-[#E5C98B] flex items-center justify-center text-xl shrink-0">
+            <Clock className="w-5 h-5 text-[#D36135]" />
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="font-heading font-black text-[#382E2B] text-lg">Tùy chỉnh thời gian</h3>
@@ -306,10 +306,10 @@ export function ExamCustomTimeModal({
                   setCustomInput('');
                   setSelectedMinutes(mins);
                 }}
-                className={`py-3 px-3.5 rounded-2xl border-2 text-xs sm:text-sm font-black transition-all cursor-pointer min-h-[44px] flex flex-col items-center justify-center ${
+                className={`py-3 px-3.5 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer min-h-[44px] flex flex-col items-center justify-center ${
                   isSelected
-                    ? 'border-[#382E2B] bg-[#5a7d4d] text-white shadow-[2px_3px_0px_#382E2B]'
-                    : 'border-[#382E2B]/30 bg-white text-[#382E2B] hover:border-[#382E2B] hover:bg-[#FAF5EB]'
+                    ? 'border-[#4D6B53] bg-[#4D6B53] text-white shadow-xs'
+                    : 'border-[#E3D7C5] bg-white text-[#382E2B] hover:border-[#4D6B53]/50 hover:bg-[#FAF5EB]'
                 }`}
               >
                 <span>{mins === 0 ? 'Không giới hạn' : `${mins} phút`}</span>
@@ -338,22 +338,22 @@ export function ExamCustomTimeModal({
             value={customInput}
             onChange={(e) => setCustomInput(e.target.value)}
             placeholder="Ví dụ: 35"
-            className="w-full px-3.5 py-2 rounded-xl bg-white border-2 border-[#382E2B]/40 focus:border-[#382E2B] text-sm font-bold text-[#382E2B] focus:outline-none"
+            className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D8CBB8] focus:border-[#4D6B53] text-sm font-semibold text-[#382E2B] focus:outline-none"
           />
         </label>
 
-        <div className="flex gap-2.5 justify-end pt-2 border-t-2 border-dashed border-[#EFE8D6]">
+        <div className="flex gap-2.5 justify-end pt-2 border-t border-[#EFE8D6]">
           <button
             type="button"
             onClick={handleClose}
-            className="min-h-[44px] px-4 py-2.5 rounded-2xl text-xs sm:text-sm text-[#786F66] hover:text-[#382E2B] hover:bg-[#FAF5EB] border-2 border-transparent transition-colors font-bold cursor-pointer flex items-center justify-center"
+            className="min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm text-[#786F66] hover:text-[#382E2B] hover:bg-[#FAF5EB] border border-[#E3D7C5] transition-colors font-bold cursor-pointer flex items-center justify-center"
           >
             Huỷ
           </button>
           <button
             type="button"
             onClick={handleStart}
-            className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-[#D36135] text-white text-xs sm:text-sm font-black hover:bg-[#c2542a] transition-all border-2 border-[#382E2B] shadow-[2px_3px_0px_#382E2B] active:translate-y-0.5 cursor-pointer flex items-center justify-center"
+            className="min-h-[42px] px-5 py-2 rounded-xl bg-[#D36135] text-white text-xs sm:text-sm font-bold hover:bg-[#c2542a] transition-all shadow-xs cursor-pointer flex items-center justify-center"
           >
             Bắt đầu thi
           </button>
@@ -405,20 +405,20 @@ export function ExamHistoryModal({
       onClick={onClose}
     >
       <div
-        className="bg-[#FFFDF9] rounded-3xl border-[3px] border-[#382E2B] shadow-[6px_8px_0px_#382E2B] w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden font-sans"
+        className="bg-white rounded-2xl border border-[#E3D7C5] shadow-xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-5 border-b-2 border-[#EFE8D6] flex items-start justify-between gap-3 bg-[#FAF5EB]">
+        <div className="p-5 border-b border-[#EFE8D6] flex items-start justify-between gap-3 bg-[#FAF5EB]">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-[#EEF5EC] text-[#4f7d4b] border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#EEF5EC] text-[#4f7d4b] border border-[#4D6B53]/25 flex items-center justify-center shrink-0">
               <History className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-heading font-black text-[#382E2B] text-base sm:text-lg leading-tight">
+              <h3 className="font-heading font-bold text-[#382E2B] text-base sm:text-lg leading-tight">
                 Lịch sử làm bài
               </h3>
-              <p className="text-xs font-bold text-[#786F66] truncate mt-0.5">{examTitle}</p>
+              <p className="text-xs font-semibold text-[#786F66] truncate mt-0.5">{examTitle}</p>
             </div>
           </div>
 
@@ -426,7 +426,7 @@ export function ExamHistoryModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng lịch sử"
-            className="w-9 h-9 rounded-xl bg-white hover:bg-[#FEF3C7] border-2 border-[#382E2B] flex items-center justify-center text-[#382E2B] shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-white hover:bg-[#EFE8D6] border border-[#E3D7C5] flex items-center justify-center text-[#382E2B] shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -475,7 +475,7 @@ export function ExamHistoryModal({
               return (
                 <div
                   key={att.id || `${att.submittedAt}-${index}`}
-                  className="rounded-2xl bg-white border-2 border-[#382E2B]/25 hover:border-[#382E2B]/60 p-3.5 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="rounded-xl bg-white border border-[#E5E7EB] hover:border-[#C9BBA5] p-3.5 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -510,7 +510,7 @@ export function ExamHistoryModal({
                     <button
                       type="button"
                       onClick={() => onReviewAttempt(att)}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF5EB] hover:bg-[#FEF3C7] text-[#382E2B] text-xs font-black border-2 border-[#382E2B] shadow-[1.5px_1.5px_0px_#382E2B] cursor-pointer shrink-0 active:translate-y-0.5"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF5EB] hover:bg-[#EFE8D6] text-[#382E2B] text-xs font-bold border border-[#E3D7C5] cursor-pointer shrink-0"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Xem lại bài</span>
@@ -523,11 +523,11 @@ export function ExamHistoryModal({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t-2 border-[#EFE8D6] bg-[#FAF5EB] flex items-center justify-end gap-2.5">
+        <div className="p-4 border-t border-[#EFE8D6] bg-[#FAF5EB] flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-white text-xs sm:text-sm font-bold text-[#6B5A4E] border-2 border-[#382E2B]/30 hover:border-[#382E2B] cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-white text-xs sm:text-sm font-bold text-[#6B5A4E] border border-[#E3D7C5] hover:border-[#C9BBA5] cursor-pointer"
           >
             Đóng
           </button>
@@ -535,7 +535,7 @@ export function ExamHistoryModal({
             <button
               type="button"
               onClick={onRetake}
-              className="px-4 py-2 rounded-xl bg-[#5a7d4d] hover:bg-[#4d6d41] text-white text-xs sm:text-sm font-black border-2 border-[#382E2B] shadow-[2px_2px_0px_#382E2B] cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-[#4D6B53] hover:bg-[#3F5944] text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Làm lại ngay</span>

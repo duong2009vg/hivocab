@@ -18,6 +18,7 @@ import {
   PanelBottomClose,
   PanelBottomOpen,
   Columns2,
+  LogOut,
 } from 'lucide-react';
 
 export function ExamHeader({
@@ -40,6 +41,7 @@ export function ExamHeader({
   onToggleFullscreen,
   onConfirmSubmit,
   onShowResults,
+  onSaveAndExit,
   onExit,
 }) {
   const totalQ = exam?.total_questions || 40;
@@ -245,12 +247,26 @@ export function ExamHeader({
             )}
           </button>
 
+          {/* Nút Save & Exit (Lưu tiến độ & Thoát) */}
+          {!isReviewMode && typeof onSaveAndExit === 'function' && (
+            <button
+              type="button"
+              onClick={onSaveAndExit}
+              className="px-2.5 sm:px-3 py-1 min-h-[34px] md:min-h-[30px] rounded-full md:rounded-lg bg-[#FAF5EB] hover:bg-[#EFE8D6] text-[#382E2B] font-bold text-[11.5px] border border-[#D8CBB8] transition-colors flex items-center gap-1.5 cursor-pointer"
+              title="Lưu lại tiến độ làm bài hiện tại và thoát ra ngoài"
+            >
+              <LogOut className="w-3.5 h-3.5 text-[#6E6259] shrink-0" />
+              <span className="hidden sm:inline">Save &amp; Exit</span>
+              <span className="sm:hidden">Lưu</span>
+            </button>
+          )}
+
           {/* Nút Nộp Bài / Tổng Kết / Xem Kết Quả */}
           {isReviewMode ? (
             <button
               type="button"
               onClick={onShowResults}
-              className="px-3 py-1 min-h-[34px] md:min-h-[30px] rounded-full md:rounded-lg bg-[#4D6B53] hover:bg-[#3F5944] text-white font-black text-[11.5px] uppercase tracking-wider border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] active:translate-y-0.5 transition-all flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1 min-h-[34px] md:min-h-[30px] rounded-full md:rounded-lg bg-[#4D6B53] hover:bg-[#3F5944] text-white font-bold text-[11.5px] tracking-wide border border-[#3F5944] shadow-xs transition-all flex items-center gap-1 cursor-pointer"
             >
               <Award className="w-3.5 h-3.5 shrink-0" />
               <span>Kết quả</span>
@@ -259,7 +275,7 @@ export function ExamHeader({
             <button
               type="button"
               onClick={onConfirmSubmit}
-              className="px-3 py-1 min-h-[34px] md:min-h-[30px] rounded-full md:rounded-lg bg-[#4D6B53] hover:bg-[#3F5944] text-white font-black text-[11.5px] uppercase tracking-wider border-[1.5px] border-[#382E2B] shadow-[0_2px_0px_#382E2B] active:translate-y-0.5 transition-all flex items-center gap-1 cursor-pointer"
+              className="px-3.5 py-1 min-h-[34px] md:min-h-[30px] rounded-full md:rounded-lg bg-[#4D6B53] hover:bg-[#3F5944] text-white font-bold text-[11.5px] tracking-wide border border-[#3F5944] shadow-xs transition-all flex items-center gap-1 cursor-pointer"
             >
               <Send className="w-3 h-3 shrink-0" />
               <span>{isExercise ? 'Tổng kết' : 'Nộp bài'}</span>
