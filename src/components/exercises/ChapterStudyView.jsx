@@ -7,7 +7,6 @@ import {
   History,
   BookOpen,
   PenTool,
-  CheckCircle2,
   Play,
   Layers,
 } from 'lucide-react';
@@ -274,11 +273,7 @@ export function ChapterStudyView({ exercise, onBack }) {
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-dashed border-[#E3D7C5]">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#4D6B53]">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Chia nhỏ 25 câu / Practice Test · Thoát giữa chừng vẫn lưu bài</span>
-          </div>
-          <h2 className="text-[18px] sm:text-xl font-bold text-[#382E2B] font-heading mt-0.5">
+          <h2 className="text-[18px] sm:text-xl font-bold text-[#382E2B] font-heading">
             Bài tập thực chiến ({practiceTests.length} đề · {totalCount} câu)
           </h2>
         </div>
