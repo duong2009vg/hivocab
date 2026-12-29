@@ -34,6 +34,9 @@ const ACCENT_DOT_COLORS = [
 function formatShelfDisplayName(folderId, folderLabel, count) {
   const key = String(folderId || '').trim().toLowerCase();
   const suffix = count > 0 ? ` (${count})` : '';
+  if (key.includes('học sinh giỏi') || key.includes('hoc sinh gioi') || key === 'hsg') {
+    return `Học sinh giỏi${suffix}`;
+  }
   if (key.includes('9+') || (key.includes('thpt') && key.includes('2027'))) {
     return `9+ THPT Quốc Gia 2027${suffix}`;
   }
@@ -119,7 +122,15 @@ function getShortTopicTitle(rawName, category) {
 
 function inferBookCefr(rawName, category) {
   const text = `${rawName || ''} ${category || ''}`.toLowerCase();
-  if (text.includes('c1-c2') || text.includes('c1–c2') || text.includes('dest') || text.includes('sat')) {
+  if (
+    text.includes('c1-c2') ||
+    text.includes('c1–c2') ||
+    text.includes('dest') ||
+    text.includes('sat') ||
+    text.includes('học sinh giỏi') ||
+    text.includes('hoc sinh gioi') ||
+    text.includes('hsg')
+  ) {
     return 'C1–C2';
   }
   if (text.includes('5000') || text.includes('7.5') || text.includes('cam') || text.includes('actual')) {
@@ -145,6 +156,7 @@ function getTopicContextLabel(book, shelf) {
   if (key === 'cam' || key.includes('cambridge')) return 'Bộ đề Cambridge IELTS · Học từ theo Passage';
   if (key.includes('actual')) return 'Bộ đề IELTS Actual Tests · Từ vựng đọc hiểu';
   if (key.includes('dest')) return 'Giáo trình Destination C1–C2 chuyên sâu';
+  if (key.includes('học sinh giỏi') || key.includes('hoc sinh gioi') || key === 'hsg') return 'Từ vựng C1–C2, Collocation & Idiom tuyển chọn từ đề HSG';
   if (key.includes('thpt') || key.includes('dgnl') || key.includes('đgnl')) return 'Từ vựng & cấu trúc trọng điểm ôn thi THPT';
   if (key.includes('sat')) return 'Digital SAT · Từ vựng học thuật cấp cao';
   if (key.includes('cefr') || key.includes('oxford')) return 'Từ vựng cốt lõi chuẩn Oxford CEFR';

@@ -40,6 +40,7 @@ function throwRpcError(error, operation) {
 }
 
 export const PROTECTED_PUBLIC_FOLDERS = new Set([
+  'học sinh giỏi',
   '9+ thpt quốc gia 2027',
   'thpt/đgnl',
   'thpt-qg',

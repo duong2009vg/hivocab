@@ -6,6 +6,9 @@ import { useRoute } from '../router/RouteContext.jsx';
 import { useAuth } from '../providers/AuthProvider.jsx';
 
 export const DEFAULT_TOPIC_CATEGORIES = [
+  'Từ vựng của tôi',
+  'personal',
+  'Học sinh giỏi',
   '9+ THPT Quốc Gia 2027',
   'THPT/ĐGNL',
   'THPT-QG',
@@ -18,8 +21,6 @@ export const DEFAULT_TOPIC_CATEGORIES = [
   'SAT 3500',
   'TOEIC',
   'Common Words',
-  'Từ vựng của tôi',
-  'personal',
   'general',
 ];
 
@@ -32,6 +33,7 @@ export function getCategoryIcon(category) {
   if (compact.includes('sat')) return 'school';
   if (compact.includes('ielts') || compact.includes('toeic')) return 'military_tech';
   if (compact.includes('cefr')) return 'workspace_premium';
+  if (compact.includes('hocsinhgioi') || compact.includes('họcsinhgiỏi') || compact === 'hsg') return 'emoji_events';
   if (compact.includes('thpt')) return 'school';
   if (compact.includes('common')) return 'auto_stories';
   if (compact.includes('idiom') || compact.includes('collocation')) return 'format_quote';
@@ -179,11 +181,25 @@ export function useTopics() {
     return result;
   }, [topics]);
 
-  // Build folders list when in 'all' view
+  // Build folders list: user's personal folders ("Từ vựng của tôi", "personal", custom folders)
+  // ALWAYS appear first, followed by the web's public/system folders in DEFAULT_TOPIC_CATEGORIES order.
   const folderList = useMemo(() => {
     const list = categories.filter(c => c.id !== 'all');
     const defaultOrder = DEFAULT_TOPIC_CATEGORIES.map(c => c.toLowerCase());
+
+    const getFolderPriority = (catId) => {
+      const key = String(catId || '').trim().toLowerCase();
+      if (key === 'từ vựng của tôi') return 0;
+      if (key === 'personal') return 1;
+      if (!isProtectedPublicFolder(key)) return 2; // User-created custom folders
+      return 3; // Public / system folders of the web
+    };
+
     list.sort((a, b) => {
+      const prioA = getFolderPriority(a.id);
+      const prioB = getFolderPriority(b.id);
+      if (prioA !== prioB) return prioA - prioB;
+
       const idxA = defaultOrder.indexOf(a.id.toLowerCase());
       const idxB = defaultOrder.indexOf(b.id.toLowerCase());
       if (idxA !== -1 && idxB !== -1) return idxA - idxB;
