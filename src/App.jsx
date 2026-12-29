@@ -52,7 +52,6 @@ const PageArena = lazy(() => import('./components/pages/PageArena.jsx'));
 const PageSettings = lazy(() => import('./components/pages/PageSettings.jsx'));
 const PageProfile = lazy(() => import('./components/pages/PageProfile.jsx'));
 const PageBilingualReading = lazy(() => import('./components/pages/PageBilingualReading.jsx'));
-const PageWordCraft = lazy(() => import('./components/wordcraft/WordCraftPage.jsx'));
 const PageLearning = lazy(() => import('./components/pages/PageLearning.jsx'));
 const PageAdmin = lazy(() => import('./components/admin/PageAdmin.jsx'));
 
@@ -66,6 +65,11 @@ function AppRoutes() {
     if (loading) return;
 
     if (user) {
+      // Redirect temporarily hidden word-craft route back to home
+      if (currentRoute === 'word-craft') {
+        navigateTo('dashboard');
+        return;
+      }
       if (currentRoute === 'login') {
         navigateTo('dashboard');
       } else if (currentRoute === 'landing') {
@@ -76,9 +80,13 @@ function AppRoutes() {
         }
       }
     } else {
-      // Guest user: if on an in-app route without having clicked "Bắt đầu ngay" in this session, redirect to landing
+      // Redirect temporarily hidden word-craft route back to landing
       const guestEntered = checkGuestEntered();
-      const isPublic = ['landing', 'features', 'reviews', 'faq', 'support', 'login', 'word-craft'].includes(currentRoute) ||
+      if (currentRoute === 'word-craft') {
+        navigateTo(guestEntered ? 'dashboard' : 'landing');
+        return;
+      }
+      const isPublic = ['landing', 'features', 'reviews', 'faq', 'support', 'login'].includes(currentRoute) ||
         currentRoute.startsWith('d=') || currentRoute.startsWith('deck=');
       // Admin has its own authentication gate and must remain reachable even
       // before a normal guest has entered the study room.
@@ -158,7 +166,7 @@ function AppRoutes() {
       case 'bilingual-reading':
         return <PageBilingualReading onReadingModeChange={setBilingualReadingFocused} />;
       case 'word-craft':
-        return <PageWordCraft />;
+        return user ? <PageDashboard /> : <PageLanding />;
       case 'learning':
         return <PageLearning />;
       case 'admin':

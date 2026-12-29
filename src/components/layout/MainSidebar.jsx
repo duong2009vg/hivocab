@@ -20,7 +20,6 @@ import {
   Map,
   Globe,
   Search,
-  Puzzle,
 } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider.jsx';
 import { useRoute } from '../../router/RouteContext.jsx';
@@ -193,8 +192,6 @@ export function MainSidebar() {
           id: 'vocabulary',
           label: 'Sổ từ cá nhân',
           icon: <BookMarked className="w-[18px] h-[18px] shrink-0" />,
-          badge: displayWordCount,
-          badgeTabular: true,
         },
       ],
     },
@@ -206,14 +203,6 @@ export function MainSidebar() {
           id: 'exercises',
           label: 'Lộ trình THPT',
           icon: <Map className="w-[18px] h-[18px] shrink-0" />,
-        },
-        {
-          id: 'word-craft',
-          label: 'Ghép từ',
-          icon: <Puzzle className="w-[18px] h-[18px] shrink-0" />,
-          onMouseEnter: () => {
-            import('../wordcraft/WordCraftPage.jsx').catch(() => {});
-          },
         },
         {
           id: 'bilingual-reading',
